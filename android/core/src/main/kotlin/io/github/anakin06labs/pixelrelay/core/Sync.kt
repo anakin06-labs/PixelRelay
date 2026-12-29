@@ -79,6 +79,8 @@ data class GameStatus(
     val compared: Boolean = true,
     /** Of a second save file: the game has several, none of them is known to be the one in use, and it does not sync. */
     val untold: Boolean = false,
+    /** Its game has not been compared with the server's, or cannot be: nothing of it goes anywhere before that. */
+    val uncompared: Boolean = false,
     /** Of one that failed: the kind of what stood in the way, where it is one of these. */
     val stop: Stop? = null,
 ) {
@@ -86,7 +88,10 @@ data class GameStatus(
 }
 
 /** The saves folder could not be read, or has lost every save it had. This is never treated as deletion. */
-class SavesFolderUnavailable(message: String) : Exception(message)
+open class SavesFolderUnavailable(message: String) : Exception(message)
+
+/** The memory card is there and holds something that cannot be read: another folder does not help. */
+class CardUnreadable(message: String) : SavesFolderUnavailable(message)
 
 /** A look made way for something that cannot wait, between two saves: what was seen to stands, and the look is made again. */
 class GaveWay : Exception("the look made way")
@@ -264,7 +269,7 @@ class SyncRunner(
                     if (key == null) keepHere(save, whose.game, whose.unsure) else if (!planning) runCatching { ledger.capture(key, save.file, save.relativePath) }
                     if (whose.rom != null) seenRoms += whose.rom.id
                     statuses += GameStatus(key ?: looseKey(save), whose.rom?.nameNoExtension ?: save.stem, whose.rom?.platform ?: whose.game?.system, save.relativePath, GameState.WAITING_FOR_SERVER,
-                        "Recorded on this device. It will be uploaded when its game has been compared with the server's.", game = whose.game?.path)
+                        "Recorded on this device. It will be uploaded when its game has been compared with the server's.", game = whose.game?.path, uncompared = true)
                 }
                 is Whose.Game -> {
                     val rom = whose.rom

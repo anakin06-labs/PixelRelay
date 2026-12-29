@@ -198,7 +198,8 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
 
     // ---- Your saves ----
     var running by mutableStateOf(false)
-    var notReached by mutableStateOf(false)
+    /** "Sync" was pressed here: when the server has answered to everything since, the step has its result. */
+    var pressed by mutableStateOf(false)
     /** The emulator in hand, which one it is, and of how many. Two versions of one emulator are one to a look. */
     var inHand by mutableStateOf<Engine.Progress?>(null)
     var step by mutableStateOf<Int?>(null)
@@ -213,7 +214,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     /** The first sync, started by the player (PR-SETUP-1.13): the emulators are looked through one after the other. */
     fun sync() {
         if (running) return
-        running = true; notReached = false; inHand = null; step = null; of = null
+        running = true; pressed = true; inHand = null; step = null; of = null
         scope.launch {
             val watch = launch {
                 engine.progress.collect { now ->
@@ -225,7 +226,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
                 // and one more look where the first one moved saves. Home then opens as it will stay (PR-SETUP-3.16).
                 for (round in 0 until 3) {
                     if (round > 0 && engine.tiles().none { it.mark == Engine.Mark.GOING || it.say == Engine.TileSay.LAST_SAVE }) break
-                    runCatching { engine.sync(Engine.FIRST_SYNC) }
+                    engine.pressed = true; runCatching { engine.sync(Engine.FIRST_SYNC) }
                     delay(200); val until = System.currentTimeMillis() + 90_000
                     while (engine.busy && System.currentTimeMillis() < until) delay(200)
                 }
@@ -233,10 +234,14 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
             watch.cancel()
             val now = withContext(Dispatchers.IO) { engine.tiles() }
             tiles = now
-            notReached = SavesStep.unreached(now)
-            if (!notReached) { done = now.map { Emulators.familyOf(it.id) }.toSet(); inHand = null; engine.store.serverUrl?.let { engine.store.setText(SYNCED_WITH, it) } }
-            running = false
+            inHand = null; through(); running = false
         }
+    }
+
+    /** Whether the server answered to everything: said by the engine alone, also when it was a look in the background that got through. */
+    fun through() {
+        if (!pressed || !engine.reached) return
+        done = tiles.orEmpty().map { Emulators.familyOf(it.id) }.toSet(); engine.store.serverUrl?.let { engine.store.setText(SYNCED_WITH, it) }
     }
 
     companion object {
@@ -923,6 +928,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val server = engine.store.serverUrl
     val roots = remember(library) { engine.library.romsRoots.map { it.path } }
     val compared = library.read && server != null && library.comparedWith == server
+    // Compared once, that it is not any more means that the server has not answered since: it is said, and not that the games are being read.
+    LaunchedEffect(compared) { if (compared) session.tried = true }
     LaunchedEffect(Unit) {
         // Also when the games are being read this moment, as after another folder was chosen: the page waits for that, and shows it.
         // While games move their tiles are shown as they come, and the library is read at the end of the run.
@@ -937,6 +944,11 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val first = LibraryStep.phase(session.asked, read, compared, session.tried, unknown = inSetup && unknown.isNotEmpty() && !session.passedUnknown)
     // The server did not say what the helper is to move: said as it is when comparing.
     val phase = if (session.notPrepared && first == LibraryStep.Phase.TILES) LibraryStep.Phase.NOT_REACHED else first
+
+    // The server is asked now and then while it is not reached, and the page goes on by itself once it answers.
+    LaunchedEffect(phase == LibraryStep.Phase.NOT_REACHED) {
+        while (phase == LibraryStep.Phase.NOT_REACHED) { delay(LibraryStep.ASKED_AGAIN_MILLIS); if (!session.asked && withContext(Dispatchers.IO) { engine.answers() }) { session.compare(); return@LaunchedEffect } }
+    }
 
     // Worked out once for a list of games, which can be thousands; what is on its way changes many times a second.
     val byKey = remember(library.games) { library.games.associateBy { it.key } }
@@ -1083,8 +1095,9 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     val installed = remember { engine.installedHere() }
     val icons = remember(installed) { installed.associate { it.emulator.id to it.icon } }
     val home = remember(tiles) { HomePage.cards(tiles.orEmpty(), Emulators.known.map { it.id }) }
+    androidx.compose.runtime.SideEffect { if (!session.running) session.through() }
     val synced = engine.store.text(SetupSession.SYNCED_WITH).let { it != null && it == engine.store.serverUrl }
-    val phase = SavesStep.phase(session.running, session.notReached, synced)
+    val phase = SavesStep.phase(session.running, session.pressed && snapshot.standing != LookEnd.FINE, synced)
     val cards = SavesStep.cards(home, phase, session.inHand?.id, session.done)
     val saves = snapshot.statuses.count { it.state == GameState.IN_SYNC || it.state == GameState.SENT || it.state == GameState.RECEIVED }
     val needs = snapshot.statuses.count { engine.markOf(it) == Engine.Mark.NEEDS }

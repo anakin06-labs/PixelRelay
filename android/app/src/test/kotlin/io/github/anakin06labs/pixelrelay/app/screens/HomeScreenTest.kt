@@ -57,6 +57,49 @@ class HomeScreenTest {
         assertTrue(on().startsWith("Last played: Game"), "it is on '${on()}'")
     }
 
+    /** The cards of Home in their order, each by its name alone, and what the highlight is on, at every frame from the first one that has cards, until the page has stood for a while. */
+    private fun frames(held: java.util.concurrent.CountDownLatch, during: () -> Boolean = { true }): List<Pair<List<String>, String>> {
+        val seen = mutableListOf<Pair<List<String>, String>>(); var marks = 0
+        for (n in 0 until 260) {
+            stage.step(50); Thread.sleep(10)
+            val cards = stage.things().filter { it.within.isEmpty() && (it.name.startsWith("Last played: ") || emulators.any { one -> it.name.startsWith("$one: ") }) }
+            if (cards.isEmpty()) { check(seen.isEmpty()) { "the cards went away" }; continue }
+            val read = stage.engine.library.flow.value.read; if (!read && cards.any { it.name.startsWith("Last played") && it.name.endsWith("Synced") }) marks++
+            val now = cards.map { (if (it.name.startsWith("Last played")) it.name.split(": ").take(2).joinToString(": ") else it.name.substringBefore(":")) + " @" + it.bounds.left.toInt() + "," + it.bounds.top.toInt() } to on().split(": ").let { if (it[0] == "Last played") it.take(2).joinToString(": ") else it[0] }
+            if (seen.lastOrNull() != now) seen += now
+            if (during() && n > 30) held.countDown(); if (read && n > 120) break
+        }
+        assertEquals(0, marks, "called synced before anything was read"); assertTrue(stage.engine.library.flow.value.read, "the games were never read"); return seen
+    }
+
+    @Test
+    fun `at a cold start Last played stands there with the first cards and the highlight on it, and nothing moves when the games have been read`() {
+        val wrong = mutableListOf<String>(); stage.library()
+        for (size in Size.entries) for (carousel in listOf(false, true)) {
+            stage.engine.store.setFlag("home:carousel", carousel); stage.open("home", size); val was = on(); assertTrue(was.startsWith("Last played: Game") || carousel, was)
+            val held = java.util.concurrent.CountDownLatch(1); stage.coldStart(held); stage.open("home", size, settled = false); val seen = frames(held); stage.settle()
+            val still = seen.map { it.second }.dropWhile { it == "(nothing)" }.distinct()
+            if (carousel) { if (seen.first().first.none { it.startsWith("Last played: Game") }) wrong += "$size, carousel: it comes later: ${seen.map { it.first }}"; if (still.size > 1) wrong += "$size, carousel: $still" }
+            else { if (!seen.first().first.first().startsWith("Last played: Game")) wrong += "$size: the first cards are ${seen.first().first}"; if (seen.map { it.first }.distinct().size > 1) wrong += "$size: the cards moved: ${seen.map { it.first }.distinct()}"; if (still != listOf("Last played: Game")) wrong += "$size: the highlight was on $still" }
+            if (!carousel && on() != was) wrong += "$size: it ends on '${on()}', and stood on '$was' before"
+        }
+        none(wrong)
+    }
+
+    @Test
+    fun `a game last played that is gone at the next start takes its card with it, and a highlight the player moved stays on its emulator`() {
+        val wrong = mutableListOf<String>(); stage.library()
+        for (carousel in listOf(false, true)) {
+            stage.engine.store.setFlag("home:carousel", carousel); stage.open("home")
+            stage.engine.store.setText("home:last", stage.engine.store.text("home:last")!!.replace("gba/Game.gba", "gba/Gone.gba").replace("Game", "Gone"))
+            val held = java.util.concurrent.CountDownLatch(1); stage.coldStart(held); stage.open("home", settled = false); var moved = false; val seen = mutableListOf<String>()
+            frames(held) { if (!moved && on() != "(nothing)") { moved = true; stage.press(Key.RIGHT) }; if (moved) seen += if (carousel) stage.thing(on()).name.substringBefore(" of") + "/" + stage.things().filter { it.name.substringBefore(":") in emulators }.minByOrNull { kotlin.math.abs(it.bounds.center.x - stage.screen.center.x) }?.name?.substringBefore(":") else on().substringBefore(":"); moved }
+            stage.settle(); if (stage.things().any { it.name.startsWith("Last played: Gone") }) wrong += "carousel $carousel: the card of a game that is gone stays"
+            val on = seen.map { it.substringAfter("/") }.distinct(); if (on != listOf("RetroArch")) wrong += "carousel $carousel: the highlight went by itself: ${seen.distinct()}"
+        }
+        none(wrong)
+    }
+
     @Test
     fun `everything that is pressed on Home, on an emulator's page, a game's page and Activity is large enough for a finger, on both screens`() {
         val wrong = linkedSetOf<String>()

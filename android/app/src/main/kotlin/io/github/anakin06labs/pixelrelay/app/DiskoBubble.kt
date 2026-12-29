@@ -56,7 +56,7 @@ object DiskoBubbles {
     }
 
     /** A save or a save state synced in the open emulator. */
-    data class Synced(val key: String, val name: String, val at: Long, val device: String?, val state: Boolean)
+    data class Synced(val key: String, val name: String, val at: Long, val device: String?, val state: Boolean, /** When it was synced: the last one synced stands first, whatever its own time is. */ val order: Long = at)
 
     data class Emulator(val id: String, val name: String, val matter: Matter? = null, /** The save folder, as it is said on a line. */ val folder: String = "", /** In how many folders its saves were found. */ val folders: Int = 0, /** The folder to choose is that of its save states. */ val states: Boolean = false)
 
@@ -352,7 +352,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     val away = snapshot.standing.away
     val games = library.flow.value.games
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
-    val mine = snapshot.statuses.filter { ownerOf(it) == id }
+    val mine = snapshot.statuses.filter { ownerOf(it) == id }.map(::shownAs)
     fun gameOf(status: GameStatus) = status.game?.let { path -> games.firstOrNull { it.local?.path == path } } ?: romIdOf(status)?.let { rom -> games.firstOrNull { it.rom?.id == rom && it.here } }
     val looked = chosen(id) && !skipped(id)
     val matter = when {
@@ -384,7 +384,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         if (light.unsupported) return@let DiskoBubbles.GameFacts(game.key, light.title, "", DiskoBubbles.Stand.UNSUPPORTED, console = Systems.fullName(game.system))
         val status = statusInPlay(id, game.key)
         val name = light.title
-        val conflict = status?.let { runCatching { ledger.look(it.key)?.conflict != null }.getOrDefault(false) } == true
+        val conflict = status?.let { runCatching { ledger.look(it.key)?.conflict != null && !decided(it) }.getOrDefault(false) } == true
         val (stand, why) = DiskoBubbles.stand(light, status?.state, conflict, snapshot.standing)
         val asked = status?.takeIf { stand == DiskoBubbles.Stand.TWO || stand == DiskoBubbles.Stand.HELD }?.let { if (it.needsUser) it else it.copy(state = if (conflict) GameState.CONFLICT else GameState.HELD) }
         when {
@@ -403,8 +403,8 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         .sortedByDescending { it.status?.let(::savedAt) ?: 0 }
     val saves = mine.filter(::calledSynced).mapNotNull { status ->
         val game = gameOf(status)?.takeIf { it.onServer } ?: return@mapNotNull null
-        val at = runCatching { ledger.look(status.key)?.syncedAtMillis }.getOrNull() ?: savedAt(status)
-        DiskoBubbles.Synced(game.key, shortTitle(status.title), at, deviceOf(status)?.let { if (it == thisDeviceName()) THIS_DEVICE else it }, state = false)
+        val at = usedAt(status) ?: savedAt(status); val order = runCatching { ledger.look(status.key)?.syncedAtMillis }.getOrNull() ?: at
+        DiskoBubbles.Synced(game.key, shortTitle(status.title), at, deviceOf(status)?.let { if (it == thisDeviceName()) THIS_DEVICE else it }, state = false, order = order)
     }
     val states = if (snapshot.standing != LookEnd.FINE) emptyList() else states.value.filter { stateOwner(it) == id && it.onServer && standOf(it)?.stand == io.github.anakin06labs.pixelrelay.core.Stand.SYNCED }.mapNotNull { state ->
         val game = games.firstOrNull { state.of(it) }?.takeIf { it.onServer } ?: return@mapNotNull null
@@ -412,7 +412,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     }
     // In a game never another game's save (PR-DISKO-1.7): the others are listed only while the emulator is not playing.
     val others = atItsMenu(id)
-    return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.at }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.silent != true, found = light?.say == Engine.Light.Say.FOUND)
+    return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.order }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.silent != true, found = light?.say == Engine.Light.Say.FOUND)
 }
 
 /**

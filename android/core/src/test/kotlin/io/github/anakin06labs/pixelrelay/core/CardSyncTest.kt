@@ -76,7 +76,7 @@ class CardSyncTest {
         }
     }
 
-    private inner class Device(server: Server) : CardFile {
+    private inner class Device(server: Server, through: CardServer = server) : CardFile {
         var card: ByteArray = CardBuilder.card(emptyMap())
         var modified = 0L
         var running = false
@@ -87,7 +87,7 @@ class CardSyncTest {
         val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now })
         val runner = CardSyncRunner(
             ledger,
-            listOf(burnout, gta), server, clock = { now }, log = { log += it }, wanted = { it.rom.id != burnout.rom.id || gameHere }, pausedNow = { pausedNow },
+            listOf(burnout, gta), through, clock = { now }, log = { log += it }, wanted = { it.rom.id != burnout.rom.id || gameHere }, pausedNow = { pausedNow },
         )
         override val path = "memcards/mcd001.ps2"
         override fun stat() = card.size.toLong() to modified
@@ -726,6 +726,76 @@ class CardSyncTest {
         val kept = CardOnce.Kept(card.size.toLong() to 1L, card)
         assertTrue(kept.held < 900_000, "${kept.held} bytes are held"); assertTrue(card.contentEquals(kept.bytes())); assertTrue(card.contentEquals(kept.bytes()))
         val none = CardOnce.Kept(0L to 1L, ByteArray(0)); assertEquals(0, none.bytes()!!.size)
+    }
+
+    // ---- a write that was not finished as the emulator ended ----
+
+    /** The server's way of putting a save on a card: every other byte of the card stays as it was given. */
+    private fun inPlace(server: Server) = object : CardServer by server {
+        override fun merge(save: ChannelSave, card: ByteArray): ByteArray {
+            val theirs = parse(server.ever.getValue(save.saveId)); val made = CardBuilder.console(parse(card).toSortedMap(reverseOrder()).mapValues { theirs[it.key] ?: it.value }, card.size == 32 * 16 * 528)
+            return card.copyOf().also { made.copyInto(it, 0, 0, CardBuilder.NOTE * CardBuilder.block(card)) }
+        }
+    }
+    /** A device whose card is made by the console, with the write of one block left open: the saves on it [were], and are to be [now]. */
+    private fun ended(server: Server, were: Saves, now: Saves, spare: Boolean = true, whole: Boolean = true): Device = Device(server, inPlace(server)).also { a ->
+        val before = CardBuilder.console(were.toSortedMap(reverseOrder()), spare); val after = CardBuilder.console(now.toSortedMap(reverseOrder()), spare); val size = CardBuilder.block(before)
+        val target = (1 until CardBuilder.NOTE).single { b -> (0 until size).any { before[b * size + it] != after[b * size + it] } }
+        a.card = CardBuilder.unfinished(before, after, target, whole); a.modified = this.now - 120_000
+    }
+    private fun data(saves: Saves, game: CardGame) = saves.getValue(game.saveTarget + "-X").getValue("data")
+
+    @Test
+    fun `after an emulator ended in the middle of a write, a save put on the card is still there at the console's next start, and so is every other game's`() {
+        for (spare in listOf(true, false)) {
+            val server = Server(); val were = saveOf(burnout, 1) + saveOf(gta, 2); val played = saveOf(burnout, 1) + played(saveOf(gta, 2))
+            val a = ended(server, were, played, spare); val raw = a.card.copyOf()
+            // What the console will see is what the app reads: the other game's save as it was last written.
+            assertContentEquals(data(played, gta), Ps2Card(Ps2Card.asSeen(raw)).foldersOf(gta.saveTarget).single().files.toMap()["data"]); assertContentEquals(data(were, gta), Ps2Card(raw).foldersOf(gta.saveTarget).single().files.toMap()["data"])
+            a.sync(); assertContentEquals(raw, a.card, "the card was written for the note alone"); assertContentEquals(data(played, gta), data(parse(server.current.getValue(2).second), gta))
+            server.put(burnout, saveOf(burnout, 9)); a.sync(); a.sync(); assertContentEquals(data(saveOf(burnout, 9), burnout), a.on(burnout)!!["data"], "spare $spare")
+            assertContentEquals(raw, a.undo, "the copy to go back to is not the card as it was")
+            // The console starts the next game.
+            val then = parse(CardBuilder.atNextStart(a.card))
+            assertContentEquals(data(saveOf(burnout, 9), burnout), data(then, burnout), "the save that was put there is gone, spare $spare"); assertContentEquals(data(played, gta), data(then, gta), "another game's save went back")
+            assertContentEquals(CardBuilder.atNextStart(a.card), a.card, "a note was left open")
+        }
+    }
+
+    @Test
+    fun `a write whose copy was not whole is dropped as the console drops it, and one that only changed times asks nothing and sends nothing`() {
+        val server = Server(); val were = saveOf(burnout, 1) + saveOf(gta, 2); val half = ended(server, were, saveOf(burnout, 1) + played(saveOf(gta, 2)), whole = false)
+        assertContentEquals(data(were, gta), Ps2Card(Ps2Card.asSeen(half.card)).foldersOf(gta.saveTarget).single().files.toMap()["data"])
+        half.sync(); assertContentEquals(data(were, gta), data(parse(server.current.getValue(2).second), gta))
+        // Synced, and then a note is found open whose block differs in the time of a folder alone, as on every handheld at the first look after an update.
+        val there = Server(); val a = Device(there, inPlace(there)); val card = CardBuilder.console(were.toSortedMap(reverseOrder())); a.card = card; a.modified = now - 120_000; a.sync(); a.sync()
+        val name = "data\u0000\u0000\u0000\u0000".toByteArray(); val at = (0 until card.size - 14).first { i -> name.indices.all { card[i + it] == name[it] } } - 0x40
+        val timed = card.copyOf().also { it[at + 0x1A] = 44; CardBuilder.codes(it) }; val block = at / CardBuilder.block(card); val sent = there.ever.size
+        a.card = CardBuilder.unfinished(card, timed, block); a.modified = now - 110_000; val raw = a.card.copyOf()
+        repeat(2) { assertEquals(mapOf("Burnout" to GameState.IN_SYNC, "Vice City" to GameState.IN_SYNC), a.sync()) }; assertEquals(sent, there.ever.size); assertContentEquals(raw, a.card)
+        // One with other content is progress like any other.
+        a.card = CardBuilder.unfinished(card, CardBuilder.console((saveOf(burnout, 1) + played(saveOf(gta, 2))).toSortedMap(reverseOrder())), (1 until CardBuilder.NOTE).single { b -> val size = CardBuilder.block(card); val after = CardBuilder.console((saveOf(burnout, 1) + played(saveOf(gta, 2))).toSortedMap(reverseOrder())); (0 until size).any { card[b * size + it] != after[b * size + it] } }); a.modified = now - 100_000
+        assertEquals(GameState.SENT, a.sync()["Vice City"]); assertEquals(sent + 1, there.ever.size)
+    }
+
+    @Test
+    fun `a note that cannot be trusted is never carried out, and its card is neither written nor called synced`() {
+        val were = (saveOf(burnout, 1) + saveOf(gta, 2)).toSortedMap(reverseOrder()); val after = CardBuilder.console((saveOf(burnout, 1) + played(saveOf(gta, 2))).toSortedMap(reverseOrder())); val card = CardBuilder.console(were)
+        fun open(number: Int) = CardBuilder.unfinished(card, after, 1, number = number)
+        val size = CardBuilder.block(card); val bad = mapOf(
+            "out of the card" to open(5_000), "the first block, which says what the card is" to open(0), "the copy itself" to open(CardBuilder.COPY), "the note itself" to open(CardBuilder.NOTE),
+            "its two pages name two blocks" to open(1).also { it[CardBuilder.NOTE * size + 528] = 2; CardBuilder.codes(it, CardBuilder.NOTE..CardBuilder.NOTE) },
+            "the second page alone" to open(1).also { it.fill(0xFF.toByte(), CardBuilder.NOTE * size, CardBuilder.NOTE * size + 528) },
+            "a copy whose codes are wrong" to open(1).also { it[CardBuilder.COPY * size + 700] = (it[CardBuilder.COPY * size + 700] + 1).toByte() },
+            "a note whose codes are wrong" to open(1).also { it[CardBuilder.NOTE * size + 513] = 1 },
+        )
+        for ((what, raw) in bad) {
+            assertFailsWith<IllegalArgumentException>(what) { Ps2Card.asSeen(raw) }
+            val server = Server(); val a = Device(server, inPlace(server)); a.card = raw.copyOf(); a.modified = now - 120_000; server.put(burnout, saveOf(burnout, 9))
+            assertFailsWith<SavesFolderUnavailable>(what) { a.sync() }; assertContentEquals(raw, a.card, what); assertEquals(1, server.ever.size, what)
+        }
+        // A card that has no such blocks, or none that lie behind its saves, has no note, whatever stands there.
+        for (other in listOf(CardBuilder.card(were), CardBuilder.card(were, spare = true), ByteArray(4_000), open(1).also { java.nio.ByteBuffer.wrap(it).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(0x44, 5) }, card)) kotlin.test.assertSame(other, Ps2Card.asSeen(other))
     }
 
     @Test

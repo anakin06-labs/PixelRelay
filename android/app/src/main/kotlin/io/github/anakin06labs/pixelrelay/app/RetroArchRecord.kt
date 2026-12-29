@@ -54,6 +54,15 @@ object RetroArchRecord {
         return open(list.path)?.let(RetroArchFiles::lastPath)?.let { list.lastModified() to it }
     }
 
+    /**
+     * When RetroArch last closed a game. It writes how long one was played, a small file for each beside its lists, at that moment and
+     * at no other: as "Close Content" is chosen, as another game takes its place, and as RetroArch itself is closed. Null where it keeps none.
+     */
+    fun lastClosed(): Long? {
+        val logs = listForTest?.let { listOf(File(it.parentFile, "logs")) } ?: Storage.roots().map { File("${it.path}/RetroArch/playlists/logs") }
+        return logs.flatMap { it.listFiles().orEmpty().asList() }.flatMap { one -> if (one.isDirectory) one.listFiles().orEmpty().asList() else listOf(one) }.filter { it.name.endsWith(".lrtl") }.maxOfOrNull { it.lastModified() }
+    }
+
     /** Whether RetroArch keeps that list at all: with it switched off, what stands at its top is of long ago. */
     fun keepsList(context: Context): Boolean = runCatching { settings(context, 0) }.getOrNull()?.let { Regex("(?m)^\\s*history_list_enable\\s*=\\s*\"?false").containsMatchIn(it) } != true
 

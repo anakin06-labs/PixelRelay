@@ -12,6 +12,7 @@ enum class Because {
     /** The server has not answered for so long that it is said. */ NO_ANSWER,
     FAILED, PAUSED,
     /** The game has several saves here, and which is the one in use is not known. */ UNTOLD,
+    /** Its emulator was installed again, and where it saves now is not known. */ UNPLACED,
     TOO_LARGE, /** On this device alone, for any other reason. */ HERE_ONLY,
     /** The folder was never seen to be written in by its emulator: it may be a copy. The mildest: one save in the game settles it. */ UNSEEN,
 }
@@ -20,6 +21,8 @@ data class Verdict(val stand: Stand, val because: Because)
 
 /** What is known of the emulator a save belongs to, and of the server, at this moment. */
 data class Known(
+    /** The games here are being compared with the server's at this moment. */ val comparing: Boolean = false,
+    /** It is known where its emulator saves now. */ val placed: Boolean = true,
     /** Its emulator was seen to save where the app looks. */ val trusted: Boolean = true,
     /** Its folder is there and was read. */ val readable: Boolean = true,
     /** The server has been silent for so long that it is said. */ val away: Boolean = false,
@@ -41,6 +44,8 @@ object Standing {
         // The player is asked first, whatever else goes on.
         if (state == GameState.CONFLICT) return Verdict(Stand.NEEDS, Because.TWO)
         if (state == GameState.HELD) return Verdict(Stand.NEEDS, Because.HELD)
+        // What was so of the folder it had before says nothing of the one it uses now (PR-SYNC-5.1).
+        if (!known.placed) return Verdict(Stand.NOT_SYNCED, if (known.away) Because.NO_ANSWER else Because.UNPLACED)
         if (!known.readable) return Verdict(Stand.NOT_SYNCED, Because.UNREAD)
         if (state == GameState.PAUSED) return Verdict(Stand.NOT_SYNCED, Because.PAUSED)
         // It has changed here: whatever was so of it before is over (PR-SYNC-5.5).
@@ -50,7 +55,8 @@ object Standing {
         if (known.up != null) return moving(known, Because.UPLOADING)
         return when (state) {
             GameState.WAITING_FOR_EMULATOR -> Verdict(Stand.NEEDS, Because.NEWER)
-            GameState.WAITING_FOR_SERVER -> Verdict(Stand.MOVING, Because.UPLOADING)
+            // Not on its way: whose it is has to be known first. That takes a while with many games, and for some it is never known.
+            GameState.WAITING_FOR_SERVER -> if (!save.uncompared) Verdict(Stand.MOVING, Because.UPLOADING) else if (known.comparing) Verdict(Stand.MOVING, Because.WRITTEN) else Verdict(Stand.NOT_SYNCED, Because.HERE_ONLY)
             GameState.FAILED -> Verdict(Stand.NOT_SYNCED, Because.FAILED)
             // Not asked about in the last look: it is the save the two agreed on, and stays so until the break is said (PR-SYNC-4.1).
             else -> if (!known.trusted || save.seen == false) Verdict(Stand.NOT_SYNCED, Because.UNSEEN) else Verdict(Stand.SYNCED, Because.PROVEN)
@@ -60,6 +66,7 @@ object Standing {
     /** The same for a save state. Null for one that is only on the server, and for an older file beside the one that is the slot's. */
     fun of(state: StateStatus, known: Known): Verdict? {
         if (state.path == null || state.older) return null
+        if (!known.placed) return Verdict(Stand.NOT_SYNCED, if (known.away) Because.NO_ANSWER else Because.UNPLACED)
         if (!known.readable) return Verdict(Stand.NOT_SYNCED, Because.UNREAD)
         if (state.waits == StateWait.TOO_LARGE) return Verdict(Stand.NOT_SYNCED, Because.TOO_LARGE)
         if (known.away) return Verdict(Stand.NOT_SYNCED, Because.NO_ANSWER)
@@ -139,6 +146,9 @@ class Calm(private val patience: Long = PATIENCE, private val stands: Long = STA
         return wanted
     }
 
+    /** The player decided about a save: what comes of that is shown at once. */
+    @Synchronized fun pressed(key: String, so: Verdict) { shown[key] = Shown(so, clock()) }
+
     /** A try that failed is over: it counts as one of those that are made before it is said. True while another is to be made soon. */
     @Synchronized fun failed(key: String): Boolean = shown[key]?.let { ++it.tries < TRIES } ?: false
 
@@ -160,7 +170,5 @@ class Calm(private val patience: Long = PATIENCE, private val stands: Long = STA
         const val STANDS = 2_000L
         const val SHORT = 1_000L
         const val TRIES = 3
-        /** After a first question without an answer it is asked again this much later, each counted from the one before. */
-        val AGAIN = longArrayOf(5_000, 10_000, 15_000)
     }
 }

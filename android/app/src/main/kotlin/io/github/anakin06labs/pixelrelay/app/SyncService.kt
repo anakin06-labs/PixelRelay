@@ -79,8 +79,20 @@ class SyncService : Service() {
             val news = runCatching { WakeLook.untilAnswered({ WakeLook.afresh(engine::serverMoved) }, { engine.away }) { kotlinx.coroutines.delay(it) }.let { moved -> WakeLook.needed(engine.unsettled(), engine.wholeOwed()) { moved } } }.getOrDefault(true)
             Diag.detail("$why: " + if (news) "something changed, a look" else "nothing changed, no look")
             if (news) request(0)
+            // The look may find the network not ready yet, and the server may need a moment more: asked on, until everything had its answer.
+            if (news || !engine.reached) askOn()
         }
     }
+    /** Asks the server again and again for a while after it was silent, whether that is said already or not. One at a time, and not while the screen is off (PR-SYNC-4.1). */
+    private fun askOn() = synchronized(this) {
+        asking?.cancel()
+        asking = scope.launch(Dispatchers.IO) {
+            val power = getSystemService(android.os.PowerManager::class.java)
+            WakeLook.askOn({ engine.reached }, { power.isInteractive }, { engine.snapshot.value.running }, { WakeLook.afresh(engine::serverMoved) }, { request(0) }) { kotlinx.coroutines.delay(it) }
+        }
+    }
+    private var asking: kotlinx.coroutines.Job? = null
+
     /** An app was installed or taken off this device. One that is only updated is neither. */
     private val apps = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -132,7 +144,7 @@ class SyncService : Service() {
             engine.snapshot.collectLatest { snapshot ->
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, snapshot))
                 // A save that needs a decision is a notification, unless Disko has it over its emulator (PR-DISKO-2).
-                Notes.decisions(this@SyncService, engine, snapshot.needUser, OpenDisko.shownOver)
+                Notes.decisions(this@SyncService, engine, snapshot.needUser.filterNot(engine::decided), OpenDisko.shownOver)
                 Notes.files(this@SyncService, snapshot.standing == LookEnd.NO_FILES)
                 // A save was still being written: look again once it has been left alone, without waiting for the next regular look.
                 if (snapshot.settling && !snapshot.running) request(engine.lookAgainMillis(), engine.leftWriting.ifEmpty { null } ?: engine.lastOnly)
@@ -159,9 +171,7 @@ class SyncService : Service() {
         }
         engine.awayNews = { OpenDisko.refresh(this, engine) }
         // A question had no answer: it is asked again soon, and nothing is said before the break has lasted (PR-SYNC-4.1).
-        engine.silentNews = { scope.launch(Dispatchers.IO) {
-            for (pause in io.github.anakin06labs.pixelrelay.core.Calm.AGAIN) { kotlinx.coroutines.delay(pause); if (!engine.inBreak) break; if (engine.serverMoved()) { request(0); break } }
-        } }
+        engine.silentNews = ::askOn
         // Told whose save went, the look is at that emulator alone, and at once (PR-SYNC-2).
         nudges = Nudge.listen(this, { engine.store.serverUrl }) { named -> if (named.isEmpty()) request(1_500) else request(HEARD_MILLIS, named) }
         // With usage access the app can see an emulator leave the screen: the save is then read and sent at once,
@@ -235,16 +245,17 @@ class SyncService : Service() {
                 // For the notes: this look every second was held up, or no game is told while an emulator is open.
                 if (ranAt > 0 && now - ranAt > 4_000) Diag.detail("the watch on the open app was held up for ${now - ranAt} ms")
                 ranAt = now
-                if (opened != null && playing == null && now - openedAt > 12_000 && now - notedAt > 20_000) { notedAt = now; Diag.detail("no game told: $opened, Disko over ${OpenDisko.emulator}; " + OpenDisko.emulator?.let(engine::toldFrom)) }
+                if (opened != null && playing == null && now - openedAt > 12_000 && now - notedAt > NO_GAME_NOTED) { notedAt = now; Diag.detail("no game told: $opened, Disko over ${OpenDisko.emulator}; " + OpenDisko.emulator?.let(engine::toldFrom)) }
+                // RetroArch closes its game without leaving the screen it was played on, and notes that.
                 // A game of a folder Android tells nothing of: how the emulator was opened, or RetroArch's own list, names it.
-                if (opened != null && (playing == null || engine.supposed) && !askingList && now - openedAt > 1_500) { askingList = true; scope.launch(Dispatchers.IO) { runCatching { engine.askWhatRuns() }.onFailure { Diag.error("what runs", it) }; askingList = false } }
+                if (opened != null && (playing == null || engine.supposed || OpenDisko.emulator == Engine.RETROARCH) && !askingList && now - openedAt > 1_500) { askingList = true; scope.launch(Dispatchers.IO) { runCatching { engine.askWhatRuns() }.onFailure { Diag.error("what runs", it) }; askingList = false } }
                 // The emulator went to its game screen or back to its menu, and no game is told: what he says is another then (PR-DISKO-1.7).
                 if (opened != null && playing == null && now - openedAt > 4_500) {
                     val on = OpenDisko.emulator?.let(engine::onGameScreen) == true
                     if (on != gameScreen) { gameScreen = on; OpenDisko.refresh(this@SyncService, engine) }
                 } else if (opened == null) gameScreen = false
                 // Another game in the same emulator, or the first one: Disko shows how that one stands (PR-DISKO-1).
-                if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine); scope.launch(Dispatchers.IO) { runCatching { engine.noteRunning() }.onFailure { Diag.error("the running game", it) } } } }
+                if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; engine.noteFiles(); Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine); scope.launch(Dispatchers.IO) { runCatching { engine.noteRunning() }.onFailure { Diag.error("the running game", it) } } } }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
                 // emulator is no longer running, not at the next regular look.
                 val held = runCatching { engine.heldBy() }.getOrDefault(emptyList())
@@ -405,6 +416,8 @@ class SyncService : Service() {
         private const val AGAIN_MILLIS = 30_000L
         /** How often an open emulator behind the unlock is asked whether it has saved. */
         private const val PEEK_MILLIS = 2_000L
+        /** How often it is noted that no game is told while an emulator is open. */
+        private const val NO_GAME_NOTED = 60_000L
         private const val CLOSED_MILLIS = 6_000L
         /** Longer than the while after a reading in which the games are not read again. */
         private const val GAMES_CHANGED_MILLIS = 5_500L
@@ -445,7 +458,7 @@ class SyncService : Service() {
         fun startedSyncing(context: Context, ids: List<String>) { Notes.syncsNow(context, ids) }
 
         /** Disko has come over an emulator, or has gone: a decision he does not show is a notification, and one he shows is not (PR-DISKO-2). */
-        fun notes(context: Context) { val engine = Engine.get(context); Notes.decisions(context, engine, engine.snapshot.value.needUser, OpenDisko.shownOver) }
+        fun notes(context: Context) { val engine = Engine.get(context); Notes.decisions(context, engine, engine.toDecide(), OpenDisko.shownOver) }
 
         /** The one ongoing notification: silent, names the last save that moved, and offers Pause, or Resume while everything is paused. */
         fun notification(context: Context, snapshot: Snapshot): Notification =
@@ -471,6 +484,17 @@ class KeepAliveWorker(context: Context, parameters: WorkerParameters) : Coroutin
 object WakeLook {
     /** The pauses between two questions while the server does not answer: Android names a network before anything can be reached through it. */
     val PAUSES = longArrayOf(700, 1_000, 1_500, 2_000, 3_000, 5_000)
+
+    /** How long after a question without an answer it is asked again, each counted from the one before. After the last the regular question goes on. */
+    val AGAIN = longArrayOf(2_000, 5_000, 10_000, 20_000)
+
+    /**
+     * Asks again until everything is [well]: the server answered, and the look that followed had all its answers too. A look that is [looking] is
+     * left to end. It ends with the last of [AGAIN], or when the screen is not [awake] any more.
+     */
+    suspend fun askOn(well: () -> Boolean, awake: () -> Boolean, looking: () -> Boolean, ask: () -> Boolean, look: () -> Unit, wait: suspend (Long) -> Unit) {
+        for (pause in AGAIN) { wait(pause); if (!awake() || well()) return; if (!looking() && ask()) look() }
+    }
 
     /** Asks the server itself: that it was away a moment ago says nothing once a network is back, or the handheld awake. */
     fun afresh(moved: () -> Boolean): Boolean { io.github.anakin06labs.pixelrelay.core.Reach.forget(); return moved() }

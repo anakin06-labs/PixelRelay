@@ -668,7 +668,7 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
                 for ((day, rows) in days) {
                     // A day's heading scrolls with its rows.
                     item(key = day.toString()) { Text(ActivityRows.heading(day), color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 3.dp, top = 4.5.dp)) }
-                    items(rows.size, key = { day.toString() + "/" + it + "/" + rows[it].id }) { at ->
+                    items(rows.size, key = { day.toString() + "/" + rows[it].id }) { at ->
                         val row = rows[at]
                         val route = ActivityRows.route(row.told, gameRoute) { id -> found.any { it.emulator.id == id } }
                         ActivityRow(

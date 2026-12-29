@@ -49,6 +49,7 @@ CHAPTERS = [
   ('UX-ACT-52', 'B, on the page a row opened, leads back to Activity, with the highlight on that row.', 'PR-SCREEN-7.3', ''),
   ('UX-ACT-32', 'A on a choice in the menu, or a tap on it: the menu closes, the rows of that choice are shown, and the highlight is on the first of them.', 'PR-SCREEN-7', ''),
   ('UX-ACT-33', 'LB and RB go to Home and to Settings (UX-ALL-17). Select does nothing on Activity.', 'PR-SCREEN-7', ''),
+  ('UX-ACT-53', 'When a row arrives while the page is open, the highlight stays on the row it is on.', 'PR-SCREEN-5.7', ''),
   ('UX-ACT-47', 'Y, or a tap on "Filter": opens the menu. From the moment it opens the highlight is in it, on the choice that is on. Up and down move among the three and stop at both ends.', 'PR-SCREEN-7.1, PR-SCREEN-7.2', ''),
   ('UX-ACT-48', 'B, Y again, or a tap beside the menu: closes it and changes nothing. The highlight is back on the row it was on.', 'PR-SCREEN-7', ''),
   ('UX-ACT-34', 'Activity has no Search. "Filter" is the one way to narrow the rows.', '', ''),

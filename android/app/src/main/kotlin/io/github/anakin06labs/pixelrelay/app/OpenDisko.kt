@@ -312,7 +312,7 @@ object OpenDisko {
     private fun tell(context: Context? = shownIn) {
         val app = context ?: return; val e = engine ?: return
         if (rehearsing) return
-        kotlin.concurrent.thread(name = "pixelrelay-notes") { runCatching { Notes.decisions(app, e, e.snapshot.value.needUser, shownOver) } }
+        kotlin.concurrent.thread(name = "pixelrelay-notes") { runCatching { Notes.decisions(app, e, e.toDecide(), shownOver) } }
     }
 
     /** What he shows now: with a save moving, or a look asked for with Sync, he is at work, and the bar stands in the place of Sync. */
@@ -660,7 +660,7 @@ object OpenDisko {
         kotlin.concurrent.thread(name = "pixelrelay-pick") {
             // One that takes the place of the save here is carried out with the emulator closed: while it is open nothing is put under it.
             if (theirs && e.canRestart()) main.post { restart(app) { e.choose(status, choice) } }
-            else { runCatching { e.choose(status, choice) }.onFailure { Diag.error("Disko's choice", it) }; refresh(app, e) }
+            else { runCatching { e.choose(status, choice) { refresh(app, e) } }.onFailure { Diag.error("Disko's choice", it) }; refresh(app, e) }
         }
     }
 

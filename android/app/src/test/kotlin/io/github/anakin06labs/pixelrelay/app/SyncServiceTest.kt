@@ -208,6 +208,21 @@ class SyncServiceTest {
     }
 
     @Test
+    fun `the network is back before the server can be reached - it is asked again within seconds, also after the break was said, and not for ever nor with the screen off`() {
+        var now = 1_000_000L; engine = Engine.forTest(app, io.github.anakin06labs.pixelrelay.core.Calm { now }); engine.unlockedForTest = true; engine.library.refreshNow()
+        SyncService.listMillis = 600_000; settled(); quiet(); server.down = true; engine.serverMoved(); now += 31_000; engine.again(); assertEquals(LookEnd.NO_ANSWER, engine.standing)
+        // It answers the question, and the look that follows finds it silent once more: the network was not ready yet.
+        val there = shadowOf(app.getSystemService(ConnectivityManager::class.java)); server.down = false; var broken = 1
+        server.trouble = { if (it.startsWith("GET /api/platforms") && broken-- > 0) throw java.io.IOException("not ready") else null }
+        val began = System.currentTimeMillis(); there.networkCallbacks.single().onAvailable(org.robolectric.shadows.ShadowNetwork.newInstance(77))
+        until("the break is over") { engine.standing == LookEnd.FINE }; assertTrue(broken < 0, "the look did not fail"); assertTrue(System.currentTimeMillis() - began < 12_000, "it took ${System.currentTimeMillis() - began} ms")
+        // By itself: until it is well, one question at a time, and never without end.
+        fun asked(well: (Int) -> Boolean = { false }, awake: (Int) -> Boolean = { true }, looking: (Int) -> Boolean = { false }): Pair<List<Long>, Int> { val waits = mutableListOf<Long>(); var asks = 0
+            kotlinx.coroutines.runBlocking { WakeLook.askOn({ well(waits.size) }, { awake(waits.size) }, { looking(waits.size) }, { asks++; false }, {}) { waits += it } }; return waits to asks }
+        assertEquals(listOf(2_000L, 5_000L, 10_000L, 20_000L) to 4, asked()); assertEquals(listOf(2_000L, 5_000L) to 1, asked(well = { it == 2 })); assertEquals(listOf(2_000L) to 0, asked(awake = { false })); assertEquals(3, asked(looking = { it == 1 }).second)
+    }
+
+    @Test
     fun `a service that was stopped asks nothing more when the screen comes on`() {
         settled()
         screen(Intent.ACTION_SCREEN_ON); quiet()

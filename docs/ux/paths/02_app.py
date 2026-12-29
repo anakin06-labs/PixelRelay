@@ -174,7 +174,7 @@ SET = ('The app\'s pages', [
   (None, 0, 'Holds the D-pad down', 'The highlight runs through the list. Only the game it stops on is loaded on the right', None),
   ('Delete', 0, 'Presses right, then A on Delete', 'Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning', 'e5'),
   ('Also in NetherSX2', 0, 'Presses right, then A on Also in', 'The other emulator\'s list opens, with the same game in its middle, the highlight on it and its details beside it. B leads back. With two or more others it is the next one', 'e18'),
-  ('Restore', 0, 'Presses right, then A on Restore on a save', 'That save is restored. The save it replaces is kept first. Left moves the highlight back to the game', None),
+  ('Restore', 0, 'Presses right, then A on Restore on a save', 'That save is restored. The save it replaces is kept first. The highlight stays on it, and a second A does nothing. Left moves the highlight back to the game', None),
   ('On device', 0, 'Presses RB', 'The games on this device', 'e4'),
   ('On server', 0, 'Presses RB twice', 'The games on the server only', 'e3'),
   (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs', 'e7'),
@@ -333,7 +333,7 @@ SET = ('The app\'s pages', [
   ('ARMSX2', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e1'),
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up, the same as on the emulator\'s page', 'e5'),
   ('Also in NetherSX2', 0, 'Presses A on Also in', 'The same game\'s page in the other emulator. B leads back. With two or more others it is the next one, whose own line leads on', 'g1'),
-  ('Restore', 0, 'Presses A on a save that shows Restore', 'That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored"', None),
+  ('Restore', 0, 'Presses A on a save that shows Restore', 'That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored". The highlight stays on it, and a second A does nothing', None),
   ('In use', 0, 'Presses A on the save in use', 'Nothing', None),
   ('Save state', 0, 'Presses A on a save state', 'Nothing. A save state\'s row holds nothing on its right side', None),
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search, no View and no gear', None),
@@ -363,7 +363,7 @@ SET = ('The app\'s pages', [
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up', 'e5'),
   ('RetroArch', 0, 'Presses B, Back', 'Back one level, to the emulator. The choice still waits, and the bottom card shows it there and on Home', 'e1'),
   ('?', 'Is a save picked?', [
-   ('yes', 'The game\'s mark is the tick again, with "Synced"', 'g1'),
+   ('yes', 'The game\'s mark is the arrow at once, then the tick, with "Synced"', 'g1'),
    ('no', 'The card stays. The game\'s mark is red, with "Not synced"', None)])]),
  ('g3', 'A game: a save held back', 'game', '3', [
   ('Save · Today, 11:10 AM', 0, 'Presses the first tile, the save of this device', 'That save is kept. The card is gone', 'g1'),

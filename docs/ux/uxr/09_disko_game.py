@@ -34,7 +34,7 @@ CHAPTERS = [
   ('UX-DGAME-17', 'Nothing is overwritten before the player picks. Both saves stay in the game\'s history.', 'PR-SAFE-2', ''),
   ('UX-DGAME-18', 'In the action form the choice is the only thing to press. The Sync button is not there.', 'PR-DISKO-1', ''),
   ('UX-DGAME-19', 'A save that is held back is asked about in the same bubble and with the same tiles as two different saves. In the place of "Two different saves" stands the line that names what looks wrong, one of six: "Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save". His line is "Pick one to keep." The first tile is the save on this device. The second is the save last synced, with its time and "Last synced" in the place of the device (as in "Save · 25 Dec, 9:30 PM", "Last synced · 8 KB"). A tap on a tile picks that save.', 'PR-SAFE-3.1', ''),
-  ('UX-DGAME-20', 'After a save is picked or "Restart" is tapped the bubble closes. The emulator closes and opens again only where a newer save has to be put in place: after "Restart", and after the pick of a save that is not the one on this device. A picked save of this device goes up, and the badge shows the arrow and then the tick.', '', ''),
+  ('UX-DGAME-20', 'After a save is picked or "Restart" is tapped the bubble closes. The emulator closes and opens again only where a newer save has to be put in place: after "Restart", and after the pick of a save that is not the one on this device. A picked save of this device goes up: the badge shows the arrow from the tap on, and then the tick. The red badge goes with the tap.', 'PR-SAFE-2.5, PR-DISKO-1.9', ''),
   ('UX-DGAME-21', 'A newer save is called "Newer save found" on Disko, on the bottom card and on a game\'s page. One state is said the same way at every level (UX-ALL-33).', 'PR-SCREEN-2', ''),
   ('UX-DGAME-22', 'A tile says its save as everywhere: "Save" and its time, then its device and its size (UX-ALL-44). The name of the file is not in the bubble.', '', ''),
  ], [('disko', '4', 'A newer save found, with Restart'), ('disko', '5', 'Two different saves'), ('disko', '6', 'A save held back')]),
@@ -82,6 +82,8 @@ CHAPTERS = [
   ('UX-DGAME-41', 'There is no way from Disko to a game\'s earlier saves. Earlier saves are on the game\'s page in the app.', 'PR-SAFE-5', ''),
  ]),
  ('Empty and first moments', [
+  ('UX-DGAME-60', 'A game that was closed is not named any more once the emulator is at its menu, also in RetroArch, which shows its menu on the game\'s own screen. Then his bubble is the emulator\'s.', 'PR-DISKO-1.7', ''),
+  ('UX-DGAME-61', 'When Android ended the app in the middle of a game, Disko comes back by himself with that game, and in red again when a newer save waits for it. Until the game is known again he names none and lists no other.', 'PR-DISKO-1.7, PR-DISKO-1.5', ''),
   ('UX-DGAME-42', 'While the emulator shows its own menu Disko speaks of the emulator (UX-DEMU-19 to UX-DEMU-26). In the first four seconds after it was opened he does not yet say that he cannot tell the game.', 'PR-DISKO-1.7', ''),
   ('UX-DGAME-43', 'For a game that has no save yet the status form shows the game\'s cover and name and the line "No save yet".', '', ''),
   ('UX-DGAME-46', 'For a game with no save yet the mark is the gray one, and "Sync" stands at the foot. When the emulator writes the first save, the line says "Save found", and the save goes up (UX-DGAME-08).', '', ''),

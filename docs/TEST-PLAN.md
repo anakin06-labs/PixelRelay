@@ -343,6 +343,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1106 | app | PR-SETUP-2 | App storage is always the first row of Emulators, unlocked or not needed with nothing to press |
 | TC-SETUP-1710 | app | PR-SETUP-2 | before it is unlocked the Unlock page shows every step in full words and everything Unlock is used for |
 | TC-SETUP-1711 | app | PR-SETUP-2 | once unlocked the Unlock page shows every step ticked and everything Unlock is used for |
+| TC-SETUP-2020 | app | PR-SETUP-2.4 | only a key that the device turns down twice takes Unlock away, and nothing that may be a matter of Wi-Fi does |
+| TC-SETUP-2021 | app | PR-SETUP-2.4 | an emulator whose pairing was taken away in Android is locked everywhere, and unlocked again its save made meanwhile goes up |
 
 #### TS-SETUP-2.2 On a handheld
 
@@ -459,6 +461,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1733 | app | PR-SETUP-3.25 | games copied from the PC to the server are seen at the server itself, which is asked to look through its library, and the helper then has the new lists |
 | TC-SETUP-1734 | app | PR-SETUP-3.8 | the helper's page shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost |
 | TC-SETUP-1736 | app | PR-SETUP-3.4 | Use helper can be pressed whatever is ticked, missing or there, and with an empty server it has the highlight and Disko says what it is for |
+| TC-SETUP-2022 | app | PR-SETUP-3.28 | Set up game library says that the server is not reached for as long as that is so, never that it is reading, and goes on by itself once it answers |
+| TC-SETUP-2023 | app | PR-SETUP-3.28 | in the last step the strip, Disko and the cards say the same of the server, no card is without a word, and it ends by itself once a look got through |
 
 #### TS-SETUP-3.2 By hand
 
@@ -1216,6 +1220,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-950 | app | PR-FIND-1 | the saves of RetroArch's PSP core are no longer listed once their folder is PPSSPP's own |
 | TC-FIND-1000 | pc | PR-FIND-1.3 | saves kept beside the games are one tree over every games folder, and only RetroArch's own files in it are saves |
 | TC-FIND-1502 | app | PR-FIND-1.10 | the player walks to the folder the saves are in, up and down and by the steps, selects it, and it is the one in use with nothing moved |
+| TC-FIND-2007 | app | PR-FIND-1.11 | an emulator is found where it makes its folders in the one the player picked, whether it was installed again or is new, and whatever lies beside |
+| TC-FIND-2008 | app | PR-FIND-1.11 | where an emulator's folders lie in a picked one is said once for each, and the others use the picked one itself |
 
 #### TS-FIND-1.2 On a handheld
 
@@ -1325,6 +1331,11 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-1505 | app | PR-FIND-2.5 | an emulator installed again in a folder with another save asks, and sends no older one as progress |
 | TC-FIND-1506 | app | PR-FIND-2.5 | installed again in the same folder an emulator goes on as before, an update changes nothing, and without the unlock its next save says where it is |
 | TC-FIND-1507 | app | PR-FIND-2.5 | RetroArch and an emulator that saves in its own app storage are not looked for afresh when they are installed again |
+| TC-FIND-2002 | app | PR-FIND-2.5 | an emulator installed again and not opened yet waits for its first save at every place, however sure its old folder was, and its settings name no folder |
+| TC-FIND-2003 | app | PR-FIND-2.5 | one save in the new folder of an emulator installed again says where all its saves are now, and none is called synced that is not there |
+| TC-FIND-2004 | app | PR-FIND-2.5 | an emulator installed again that saves in its old folder goes on there, and a place without its own folders around it stays that one game's |
+| TC-FIND-2005 | app | PR-FIND-2.2 | a folder changed inside the emulator is followed whole by the first save there, and changing it back puts no older save or state over a newer one |
+| TC-FIND-2006 | app | PR-FIND-2.2 | an emulator lives where its own folders lie around the saves, by what is there, and a saves folder alone says nothing of its others |
 
 #### TS-FIND-2.2 By hand
 
@@ -2538,6 +2549,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2015 | app | PR-SYNC-4.1 | the player's own Sync is answered as soon as its tries are over |
 | TC-SYNC-2016 | app | PR-SYNC-4.1 | an app started anew while the server is away goes on saying so, and one that knew it reached does not start with a warning |
 | TC-SYNC-2018 | app | PR-SYNC-4.1 | the app counts by a clock that no change of the time of day moves |
+| TC-SYNC-2023 | app | PR-SYNC-4.1 | the network is back before the server can be reached - it is asked again within seconds, also after the break was said, and not for ever nor with the screen off |
 
 #### TS-SYNC-4.2 On a handheld
 
@@ -2617,6 +2629,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2020 | app | PR-SYNC-5.3 | a game with several saves of which none is known to be in use is not synced, the same at every place |
 | TC-SYNC-2021 | app | PR-SYNC-5.3 | a save state that cannot go is not synced, the same at every place, and never a game with no save yet |
 | TC-SYNC-2022 | app | PR-SYNC-5.6 | a save that was gone and comes back starts anew, and its old failures do not speak for it |
+| TC-SYNC-2024 | pc | PR-SYNC-5.4 | a save whose game was not compared with the server's is on its way only while they are being compared |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 
@@ -2868,6 +2881,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-2000 | app | PR-SAFE-2.2 | a choice made without the server is kept and carried out once it answers, and asked again when one of the two has changed |
 | TC-SAFE-2001 | app | PR-SAFE-2.4 | the server's empty save is put in place when the player picks it, and the one here is kept in the history first |
 | TC-SAFE-2002 | pc | PR-SAFE-2.2 | a choice about a card's save made without the server is kept, carried out later, and asked again when either has changed |
+| TC-SAFE-2004 | app | PR-SAFE-2.5 | a save that was picked is on its way at once at every place, without the whole list of games, and nothing stays so once the pick is over |
 
 #### TS-SAFE-2.2 On a handheld
 
@@ -3069,6 +3083,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-1005 | pc | PR-SAFE-5 | a pin is let go of only once its version is an ordinary earlier one, and stays when the server cannot say |
 | TC-SAFE-1006 | pc | PR-SAFE-5 | a save's own name is its file name without the time the server wrote into it |
 | TC-SAFE-1500 | app | PR-SAFE-5.2 | an earlier save is restored with one press, the save it replaced can be restored in turn, and the page opened again says which is in use |
+| TC-SAFE-2003 | app | PR-SAFE-5.4 | after Restore the highlight is on the save that was restored, whole on the screen, and a second press of A does nothing |
 
 #### TS-SAFE-5.2 On a handheld
 
@@ -3120,6 +3135,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-142 | app | PR-SAFE-6.1 | an emulator whose look goes wrong in any way stops no other, and the server is not called away |
 | TC-SAFE-143 | app | PR-SAFE-6.1 | an error on this device in RetroArch's part of a look stops no other emulator |
 | TC-SAFE-1007 | pc | PR-SAFE-6.1 | one game gone from the server does not hide the card saves of the others |
+| TC-SAFE-2005 | app | PR-SAFE-6.2 | a save on a memory card is noticed and sent while its emulator is open, and Sync pressed at once waits out the writing and sends it |
 
 ## PS2 memory cards
 
@@ -3164,6 +3180,9 @@ for the build at hand. Results are not kept in this document.
 | TC-CARD-024 | pc | PR-CARD-1 | a good card of another size from the server is not put in place of the card here |
 | TC-CARD-1004 | pc | PR-CARD-1.1 | the server puts one game's save into the card it is sent, and what it gives back is the card |
 | TC-CARD-1005 | pc | PR-CARD-1 | the PS2 games are those the server read a save code from, and a game listed without its files is asked about by itself |
+| TC-CARD-2000 | pc | PR-CARD-1.6 | after an emulator ended in the middle of a write, a save put on the card is still there at the console's next start, and so is every other game's |
+| TC-CARD-2001 | pc | PR-CARD-1.6 | a write whose copy was not whole is dropped as the console drops it, and one that only changed times asks nothing and sends nothing |
+| TC-CARD-2002 | pc | PR-CARD-1.7 | a note that cannot be trusted is never carried out, and its card is neither written nor called synced |
 
 #### TS-CARD-1.2 On a handheld
 
@@ -4097,6 +4116,12 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1612 | app | PR-DISKO-1.9 | after an emulator is left Disko goes in five seconds, also when the look at its saves is not over, and shows a save that is found meanwhile |
 | TC-DISKO-1732 | app | PR-DISKO-1.9 | the arrow is the played game's by its number on the server, whatever its file is called here, and never another game's of that name |
 | TC-DISKO-1733 | app | PR-DISKO-1.7 | back at an emulator's own list after a game, the game just left is not named any more, and its last saves are listed again |
+| TC-DISKO-2000 | app | PR-DISKO-1.7 | a game and the newer save that waits for it are known again though nothing can be asked in the first seconds after this app was stopped |
+| TC-DISKO-2001 | app | PR-DISKO-1.7 | without a way to ask for its run a game is known again only while nothing came to the front since |
+| TC-DISKO-2002 | app | PR-DISKO-1.7 | in RetroArch's own menu the game that was closed is not named any more, and a game that runs is |
+| TC-DISKO-2003 | app | PR-DISKO-1.7 | a game started while the emulator still looks through its list is named, and one that nothing names is looked for again |
+| TC-DISKO-2004 | pc | PR-DISKO-1.7 | a game started while its list is still looked through is told by the screen it runs on, and never guessed |
+| TC-DISKO-2005 | pc | PR-DISKO-1.7 | an app stayed in front only while nothing came up after it |
 
 #### TS-DISKO-1.2 On a handheld
 
@@ -4655,6 +4680,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1723 | app | PR-SCREEN-3.6 | three versions of a game with a long name are told apart at a glance in the list, the grid and the details, on both screens |
 | TC-SCREEN-1726 | app | PR-SCREEN-3.1 | each mark is read out once, a row with nothing to press is not told as one to press, and a switch says that it is one |
 | TC-SCREEN-2005 | app | PR-SCREEN-3.8 | no device is named for a save of which it is not known where it was made |
+| TC-SCREEN-2006 | app | PR-SCREEN-3.8 | the time beside Synced is that of the save in use, also after an earlier one was put back |
 
 #### TS-SCREEN-3.2 By hand
 
@@ -4841,6 +4867,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-2003 | app | PR-SCREEN-5.6 | a handheld without a browser, a file being made and one that could not be made are said on the rows of Help |
 | TC-SCREEN-2004 | app | PR-SCREEN-5.6 | the row of the logs says that the file is made, and why it was not where that is known |
 | TC-SCREEN-1730 | app | PR-SCREEN-5 | a name longer than its place fades at its end and is never cut hard, on a card, a row and a folder's card |
+| TC-SCREEN-2007 | app | PR-SCREEN-5.7 | a row that arrives leaves the highlight on the row it stands on, on the first and further down, also when it is the same thing once more |
+| TC-SCREEN-2009 | app | PR-SCREEN-5.7 | at a cold start Last played stands there with the first cards and the highlight on it, and nothing moves when the games have been read |
+| TC-SCREEN-2010 | app | PR-SCREEN-5.7 | a game last played that is gone at the next start takes its card with it, and a highlight the player moved stays on its emulator |
 
 #### TS-SCREEN-5.2 By hand
 
@@ -5059,6 +5088,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1229 | app | PR-SCREEN-7.1 | on every page of the nearly square screen the highlight never goes into the header |
 | TC-SCREEN-1230 | app | PR-SCREEN-7.1 | on every page of the wide screen the highlight never goes into the header |
 | TC-SCREEN-1226 | app | PR-SCREEN-7.2 | with the filter's menu open the highlight is in it at once and never leaves it, and B leads back to the row it came from |
+| TC-SCREEN-2008 | app | PR-SCREEN-7.1 | down and up lead over a stretch of missing games longer than the screen, in the grid and in the list, and stop whole on the screen before one that ends the list |
 
 #### TS-SCREEN-7.2 On a handheld
 
@@ -5188,6 +5218,9 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-1327 | app | PR-PROJECT-1.7 | thousands of lines of the routine push out no error and no step, and stay within their size |
 | TC-PROJECT-1328 | app | PR-PROJECT-1.8 | no address, token or identifier is in the report after three servers, one of them a plain name, and the names of games are |
 | TC-PROJECT-1329 | app | PR-PROJECT-1.8 | nothing of the record leaves the device before Share |
+| TC-PROJECT-2021 | app | PR-PROJECT-1.7 | four hours of a game whose file is opened without a pause are in the routine from their first minute |
+| TC-PROJECT-2022 | pc | PR-PROJECT-1.7 | an evening of a game whose file is opened without a pause leaves room in the notes, and what was seen is still told |
+| TC-PROJECT-2023 | app | PR-PROJECT-1.8 | an app's version that looks like an address stays, and every address is taken out |
 
 #### TS-PROJECT-1.2 By hand
 
@@ -5685,7 +5718,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ALL-02 | manual | UX-ALL-06 to UX-ALL-11 | Scrolling |
 | TC-UX-ALL-03 | manual | UX-ALL-12, UX-ALL-63, UX-ALL-69, UX-ALL-13 to UX-ALL-25 | The highlight and the controller |
 | TC-UX-ALL-04 | manual | UX-ALL-64 to UX-ALL-65, UX-ALL-59 to UX-ALL-61, UX-ALL-26 to UX-ALL-29, UX-ALL-66 to UX-ALL-67 | Movement |
-| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-72 to UX-ALL-75, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
+| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-72 to UX-ALL-77, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
 | TC-UX-ALL-06 | manual | UX-ALL-34 to UX-ALL-37 | The bottom card |
 | TC-UX-ALL-07 | manual | UX-ALL-38 to UX-ALL-40 | Warnings and pop-ups |
 | TC-UX-ALL-08 | manual | UX-ALL-41 to UX-ALL-46 | Words |
@@ -5713,9 +5746,9 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-02 | manual | UX-HOME-08 to UX-HOME-11 | Carousel view |
 | TC-UX-HOME-03 | manual | UX-HOME-12 to UX-HOME-13 | Scrolling |
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
-| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24, UX-HOME-56, UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
+| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24, UX-HOME-56, UX-HOME-60, UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
 | TC-UX-HOME-06 | manual | UX-HOME-27 to UX-HOME-30 | What is not on Home |
-| TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-34 | Empty and first moments |
+| TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-33, UX-HOME-58 to UX-HOME-59, UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
 | TC-UX-HOME-09 | manual | UX-HOME-41 to UX-HOME-42 | An emulator whose sync is switched off |
 | TC-UX-HOME-10 | manual | UX-HOME-43 to UX-HOME-47, UX-HOME-50, UX-HOME-48 to UX-HOME-49 | An emulator that is not installed |
@@ -5804,7 +5837,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ESET-07 | manual | UX-ESET-42 to UX-ESET-45 | How the state shows at the other levels |
 | TC-UX-ESET-08 | manual | UX-ESET-46 | Warnings |
 | TC-UX-ESET-09 | manual | UX-ESET-47 to UX-ESET-51 | What is not on this page |
-| TC-UX-ESET-10 | manual | UX-ESET-52 to UX-ESET-55 | Empty and first moments |
+| TC-UX-ESET-10 | manual | UX-ESET-57, UX-ESET-52 to UX-ESET-55 | Empty and first moments |
 
 ### The folder browser
 
@@ -5857,7 +5890,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ACT-02 | manual | UX-ACT-11 to UX-ACT-19, UX-ACT-49 to UX-ACT-50, UX-ACT-20 to UX-ACT-21 | The kinds of row and their words |
 | TC-UX-ACT-03 | manual | UX-ACT-22 to UX-ACT-25, UX-ACT-45 to UX-ACT-46 | Filter and its three choices |
 | TC-UX-ACT-04 | manual | UX-ACT-26 to UX-ACT-28 | Scrolling |
-| TC-UX-ACT-05 | manual | UX-ACT-29 to UX-ACT-31, UX-ACT-51 to UX-ACT-52, UX-ACT-32 to UX-ACT-33, UX-ACT-47 to UX-ACT-48, UX-ACT-34 to UX-ACT-35 | What a press does |
+| TC-UX-ACT-05 | manual | UX-ACT-29 to UX-ACT-31, UX-ACT-51 to UX-ACT-52, UX-ACT-32 to UX-ACT-33, UX-ACT-53, UX-ACT-47 to UX-ACT-48, UX-ACT-34 to UX-ACT-35 | What a press does |
 | TC-UX-ACT-06 | manual | UX-ACT-36 to UX-ACT-39 | Problems and what needs the player |
 | TC-UX-ACT-07 | manual | UX-ACT-40 to UX-ACT-41 | What is not on Activity |
 | TC-UX-ACT-08 | manual | UX-ACT-42 to UX-ACT-44 | Empty and first moments |
@@ -5927,7 +5960,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-DGAME-10 | manual | UX-DGAME-26 to UX-DGAME-28, UX-DGAME-56, UX-DGAME-29 to UX-DGAME-33 | When a thing appears and when it goes |
 | TC-UX-DGAME-11 | manual | UX-DGAME-34 to UX-DGAME-38 | What a press does |
 | TC-UX-DGAME-12 | manual | UX-DGAME-39 to UX-DGAME-41 | What is not there |
-| TC-UX-DGAME-13 | manual | UX-DGAME-42 to UX-DGAME-43, UX-DGAME-46 | Empty and first moments |
+| TC-UX-DGAME-13 | manual | UX-DGAME-60 to UX-DGAME-61, UX-DGAME-42 to UX-DGAME-43, UX-DGAME-46 | Empty and first moments |
 
 ### Disko in an emulator
 
@@ -6238,7 +6271,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-UNL-03 | manual | UX-UNL-15 to UX-UNL-20, UX-UNL-30 | What a press does |
 | TC-UX-UNL-04 | manual | UX-UNL-21 to UX-UNL-22 | What Disko says |
 | TC-UX-UNL-05 | manual | UX-UNL-23 to UX-UNL-26, UX-UNL-31 | Where it opens from, and what it hands on |
-| TC-UX-UNL-06 | manual | UX-UNL-27 to UX-UNL-28 | What is not on it |
+| TC-UX-UNL-06 | manual | UX-UNL-27, UX-UNL-32, UX-UNL-28 | What is not on it |
 
 ### When a card is made
 
@@ -6607,6 +6640,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Retry: The page compares again. The screen is then "Set up game library: comparing".
 2. Presses Next: Appearance. Nothing is compared and nothing is downloaded. The screen is then "Appearance".
 3. Presses Back: The server step. The screen is then "Server: connected".
+4. When "Does the server answer again?" is answered "yes": The page compares by itself. The screen is then "Set up game library: comparing".
+5. When "Does the server answer again?" is answered "not yet": The strip goes on saying "Server not reached".
 
 **TC-FLOW-SETUP-024.** Set up game library: the consoles.
 
@@ -6893,8 +6928,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Sync: The app carries on with the emulators not done yet. The screen is then "Your saves: syncing".
+1. Presses Sync: The app tries again. The screen is then "Your saves: syncing".
 2. Presses Back: Appearance. The screen is then "Appearance".
+3. When "Does the server answer again?" is answered "yes, and a look got through": The step has its result by itself. The screen is then "Your saves: done".
+4. When "Does the server answer again?" is answered "not yet": The page stays as it is.
 
 **TC-FLOW-SETUP-049.** Your saves: an emulator with no save yet.
 
@@ -7697,7 +7734,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Holds the D-pad down: The highlight runs through the list. Only the game it stops on is loaded on the right.
 4. Presses right, then A on Delete: Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning. The screen is then "An emulator: Delete and its warning".
 5. Presses right, then A on Also in: The other emulator's list opens, with the same game in its middle, the highlight on it and its details beside it. B leads back. With two or more others it is the next one. The screen is then "An emulator: led to by Also in".
-6. Presses right, then A on Restore on a save: That save is restored. The save it replaces is kept first. Left moves the highlight back to the game.
+6. Presses right, then A on Restore on a save: That save is restored. The save it replaces is kept first. The highlight stays on it, and a second A does nothing. Left moves the highlight back to the game.
 7. Presses RB: The games on this device. The screen is then "An emulator: a game missing on the server".
 8. Presses RB twice: The games on the server only. The screen is then "An emulator: On server".
 9. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
@@ -7895,7 +7932,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses B, Back: Back one level, to the emulator as it was left. The screen is then "An emulator: grid view".
 2. Presses A on Delete: The warning comes up, the same as on the emulator's page. The screen is then "An emulator: Delete and its warning".
 3. Presses A on Also in: The same game's page in the other emulator. B leads back. With two or more others it is the next one, whose own line leads on. The screen is then "A game: its page".
-4. Presses A on a save that shows Restore: That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored".
+4. Presses A on a save that shows Restore: That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored". The highlight stays on it, and a second A does nothing.
 5. Presses A on the save in use: Nothing.
 6. Presses A on a save state: Nothing. A save state's row holds nothing on its right side.
 7. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search, no View and no gear.
@@ -7926,7 +7963,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Presses A on one of the two top rows: Nothing. The two rows hold nothing on their right side. The choice is made on the bottom card.
 5. Presses A on Delete: The warning comes up. The screen is then "An emulator: Delete and its warning".
 6. Presses B, Back: Back one level, to the emulator. The choice still waits, and the bottom card shows it there and on Home. The screen is then "An emulator: grid view".
-7. When "Is a save picked?" is answered "yes": The game's mark is the tick again, with "Synced". The screen is then "A game: its page".
+7. When "Is a save picked?" is answered "yes": The game's mark is the arrow at once, then the tick, with "Synced". The screen is then "A game: its page".
 8. When "Is a save picked?" is answered "no": The card stays. The game's mark is red, with "Not synced".
 
 **TC-FLOW-APP-022.** A game: a save held back.
@@ -9250,7 +9287,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the tile of the save from this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+1. Taps the tile of the save from this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick. The screen is then "Disko at rest: moving".
 2. Taps the tile of the save from the other device: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
 3. Taps Back, the arrow in the bubble's header: The list is shown again, with the card on top. The screen is then "Emulator open, no game: a save needs you".
 4. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. The screen is then "Disko at rest: needs you".
@@ -9373,7 +9410,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the tile of this device's save: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+1. Taps the tile of this device's save: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick. The screen is then "Disko at rest: moving".
 2. Taps the tile of the other device's save: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
 3. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. Sync is not in this bubble, and a tile has no button. The screen is then "Disko at rest: needs you".
 4. When "Answered on the app's pages?" is answered "yes, in the bottom card": It is answered here too. The red badge goes when the check after the answer finds nothing left to ask. The screen is then "A game: synced".
@@ -9486,7 +9523,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick. The screen is then "Disko at rest: moving".
 2. Taps the tile of the save last synced: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
 3. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. Sync is not in this bubble, and a tile has no button. The screen is then "Disko at rest: needs you".
 4. When "What looks wrong?" is answered "one of six": The top line names it: "Blank save", "Smaller save", "Missing files", "Major change", "Different format" or "Older save". The rest of the bubble is the same.
@@ -9580,7 +9617,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick. The screen is then "Disko at rest: moving".
 2. Taps the tile of the save last synced: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
 3. Taps Back, the arrow in the bubble's header: The list is shown again, with the card on top. The screen is then "Emulator open, no game: a save needs you".
 4. Taps the card on top: Nothing. The choice stands open under it.

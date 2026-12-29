@@ -47,6 +47,29 @@ import kotlin.concurrent.thread
  *   the app leaves it off and reaches protected saves over Wireless debugging only, which needs Wi-Fi.
  * - A device that has never been approved gets Android's "Allow USB debugging?" prompt, never access.
  */
+/** The way to this device's own debugging service. Apart from [ProtectedAccess], so that a test can stand in for the device. */
+internal interface DeviceWay {
+    /** The port of Wireless debugging. Null when there is none, as with no Wi-Fi. */
+    fun port(context: Context): Int?
+    fun pairingPort(context: Context): Int?
+    /** Opens a connection, runs one command and gives what it says. Throws when no connection opens. */
+    fun shell(port: Int, command: String, connectMillis: Int, answerMillis: Int): String
+    fun pair(port: Int, code: String)
+    fun pause(millis: Long) = Thread.sleep(millis)
+
+    companion object {
+        /**
+         * Whether a connection was turned down because the device does not know this app's key (any more). Android says so in the
+         * sign-in, as an alert about the certificate: during the handshake, or, as with TLS 1.3, in the first answer after it. A port
+         * that has gone, one that closes the connection, one that does not answer and any other fault of the sign-in are none of that.
+         */
+        fun refused(error: Throwable): Boolean = generateSequence(error) { it.cause }.take(10).any { one ->
+            one is javax.net.ssl.SSLException && one.message.orEmpty().lowercase().let { said -> KEY_ALERTS.any { it in said } }
+        }
+        private val KEY_ALERTS = listOf("certificate_unknown", "certificate_required", "unknown_ca", "access_denied")
+    }
+}
+
 object ProtectedAccess {
     private const val LOOPBACK = "127.0.0.1"
     private const val LOCAL_PORT = 5555
@@ -71,7 +94,36 @@ object ProtectedAccess {
 
     /** True once the device has approved this app's key and the app can manage Wireless debugging by itself. */
     fun paired(context: Context): Boolean =
-        !pretendLocked && File(context.noBackupFilesDir, KEY_FILE).isFile && canChangeSettings(context)
+        !pretendLocked && File(context.noBackupFilesDir, KEY_FILE).isFile && canChangeSettings(context) && !refused(context)
+
+    /**
+     * True once this device has turned the app's key down: the pairing was taken away in Android's settings, and Unlock has to be done
+     * again (PR-SETUP-2). It is kept over a restart of the app, until a connection opens again.
+     */
+    private fun refused(context: Context) = flags(context).getBoolean(REFUSED, false)
+    private const val REFUSED = "refused"
+    private fun opens(context: Context) { shut = false; if (refused(context)) flags(context).edit().remove(REFUSED).commit() }
+
+    private object Real : DeviceWay {
+        override fun port(context: Context) = wirelessPort(context)
+        override fun pairingPort(context: Context) = findPort(context, "_adb-tls-pairing._tcp")
+        override fun shell(port: Int, command: String, connectMillis: Int, answerMillis: Int) =
+            try { Kadb.create(LOOPBACK, port, connectMillis, answerMillis).use { it.shell(command).output } }
+            // What the library makes of the same alerts when they come during the handshake.
+            catch (error: com.flyfishxu.kadb.exception.AdbPairAuthException) { throw javax.net.ssl.SSLHandshakeException("certificate_unknown").apply { initCause(error) } }
+        override fun pair(port: Int, code: String) { runBlocking { Kadb.pair(LOOPBACK, port, code, "PixelRelay") } }
+    }
+    /** Tests only: a stand-in for the device's debugging service. */
+    @Volatile internal var wayForTest: DeviceWay? = null
+    private val way: DeviceWay get() = wayForTest ?: Real
+
+    /** Whether the device turns the app's key down at [port]. Once may be chance: it is asked a second time, after a pause and at the port of then. */
+    private fun turnedDown(context: Context, port: Int): Boolean {
+        fun once(at: Int) = runCatching { way.shell(at, "echo ok", 4_000, 5_000) }.exceptionOrNull()?.let(DeviceWay::refused) == true
+        if (!once(port)) return false
+        way.pause(2_000)
+        return once(way.port(context) ?: return false)
+    }
 
     private fun canChangeSettings(context: Context) =
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
@@ -83,7 +135,7 @@ object ProtectedAccess {
     fun usbDebuggingOn(context: Context) = global(context, Settings.Global.ADB_ENABLED) == 1
 
     private fun alive(port: Int): Boolean = runCatching {
-        Kadb.create(LOOPBACK, port, 1_500, 4_000).use { it.shell("echo ok").output.trim() == "ok" }
+        way.shell(port, "echo ok", 1_500, 4_000).trim() == "ok"
     }.getOrDefault(false)
 
     @Volatile private var kept = false
@@ -96,8 +148,8 @@ object ProtectedAccess {
      */
     @Volatile var shut = false
 
-    /** [work], which runs only once a connection is open: then app storage is within reach again. */
-    private fun <T> reached(work: (Kadb) -> T): (Kadb) -> T = { opened = true; shut = false; work(it) }
+    /** [work] at a port where a connection has just opened: app storage is within reach again. */
+    private fun <T> reached(context: Context, port: Int, work: (Int) -> T): T { opened = true; opens(context); return work(port) }
     private var opened = false
 
     /**
@@ -114,11 +166,14 @@ object ProtectedAccess {
      * right now (not paired, or no Wi-Fi since the last restart). Wireless debugging is switched back
      * off afterward if this call switched it on.
      */
-    fun <T> withDevice(context: Context, work: (Kadb) -> T): T? = synchronized(lock) {
+    fun <T> withDevice(context: Context, work: (Kadb) -> T): T? = atPort(context) { port -> Kadb.create(LOOPBACK, port, 3_000, 60_000).use(work) }
+
+    /** [withDevice], with the port alone. */
+    internal fun <T> atPort(context: Context, work: (Int) -> T): T? = synchronized(lock) {
         if (!paired(context)) return null
-        configure(context)
-        if (alive(LOCAL_PORT)) return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(reached(work))
-        keptPort?.let { port -> if (alive(port)) return Kadb.create(LOOPBACK, port, 3_000, 60_000).use(reached(work)) else keptPort = null }
+        if (wayForTest == null) configure(context)
+        if (alive(LOCAL_PORT)) return reached(context, LOCAL_PORT, work)
+        keptPort?.let { port -> if (alive(port)) return reached(context, port, work) else keptPort = null }
         // Whether a connection opened in this try: only when none did is app storage out of reach.
         opened = false
         val wasOn = wirelessDebuggingOn(context)
@@ -128,20 +183,24 @@ object ProtectedAccess {
                 Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 1)
             }
             var port: Int? = null
-            repeat(6) { if (port == null) { Thread.sleep(1_200); port = wirelessPort(context) } }
+            repeat(6) { if (port == null) { way.pause(1_200); port = way.port(context) } }
             val found = port ?: run { shut = true; return null }
+            // The pairing is gone: not a matter of Wi-Fi, and nothing opens before Unlock is done again.
+            if (turnedDown(context, found)) { flags(context).edit().putBoolean(REFUSED, true).commit(); keptPort = null; return null }
             // With USB debugging on, ask for a port that keeps working without Wi-Fi until the next restart.
             if (usbDebuggingOn(context)) {
-                runCatching { Kadb.create(LOOPBACK, found, 4_000, 5_000).use { it.open("tcpip:$LOCAL_PORT").close() } }
-                repeat(6) { if (!alive(LOCAL_PORT)) Thread.sleep(1_200) }
+                if (wayForTest == null) runCatching { Kadb.create(LOOPBACK, found, 4_000, 5_000).use { it.open("tcpip:$LOCAL_PORT").close() } }
+                repeat(6) { if (!alive(LOCAL_PORT)) way.pause(1_200) }
                 if (alive(LOCAL_PORT)) {
                     if (!wasOn) Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0)
-                    return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(reached(work))
+                    return reached(context, LOCAL_PORT, work)
                 }
             }
-            val again = wirelessPort(context) ?: found
+            val again = way.port(context) ?: found
+            // A connection is made with the first command: only one that answers is open.
+            way.shell(again, "echo ok", 4_000, 10_000)
             if (kept) keptPort = again
-            Kadb.create(LOOPBACK, again, 4_000, 60_000).use(reached(work))
+            reached(context, again, work)
         } catch (error: Exception) {
             // No connection could be opened. Work that failed on an open one says nothing about the way there.
             if (!opened) shut = true
@@ -159,20 +218,19 @@ object ProtectedAccess {
 
     /** Pairs with the code Android is showing, then grants this app what it needs to manage the connection itself. */
     fun pair(context: Context, code: String): String? {
-        configure(context)
-        val pairingPort = findPort(context, "_adb-tls-pairing._tcp") ?: return "Open the pairing code, then try again"
+        if (wayForTest == null) configure(context)
+        val pairingPort = way.pairingPort(context) ?: return "Open the pairing code, then try again"
         try {
-            runBlocking { Kadb.pair(LOOPBACK, pairingPort, code, "PixelRelay") }
+            way.pair(pairingPort, code)
         } catch (error: Exception) {
             return NOT_ACCEPTED
         }
         var port: Int? = null
-        repeat(6) { if (port == null) { Thread.sleep(1_000); port = wirelessPort(context) } }
+        repeat(6) { if (port == null) { way.pause(1_000); port = way.port(context) } }
         val found = port ?: return "Not connected. Is Wireless debugging still on?"
         return try {
-            Kadb.create(LOOPBACK, found, 4_000, 20_000).use { adb ->
-                adb.shell("pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
-            }
+            way.shell(found, "pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS", 4_000, 20_000)
+            opens(context)
             if (!canChangeSettings(context)) return "Paired, but Android did not allow the app to manage the connection."
             // Android forgets a debugging approval that goes unused for a week unless this is set.
             runCatching { Settings.Global.putLong(context.contentResolver, "adb_allowed_connection_time", 0) }
@@ -204,10 +262,11 @@ object ProtectedAccess {
             }
         }.getOrNull() == true
         // Out of reach (no Wi-Fi since a restart): keep the key so this can be tried again, and say so.
-        if (!reached && canChangeSettings(context)) return false
+        // A key the device does not take any more undoes nothing, now or later: it goes.
+        if (!reached && canChangeSettings(context) && !refused(context)) return false
         File(context.noBackupFilesDir, KEY_FILE).delete()
         configured = false
-        flags(context).edit().remove("switchedOn").apply()
+        flags(context).edit().remove("switchedOn").remove(REFUSED).apply()
         return true
     }
 

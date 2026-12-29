@@ -53,6 +53,19 @@ class ActivityScreenTest {
     private fun of(title: String): String = stage.engine.about(stage.server.games.first { it.name == title }.id)
 
     @Test
+    fun `a row that arrives leaves the highlight on the row it stands on, on the first and further down, also when it is the same thing once more`() {
+        record(); val wrong = mutableListOf<String>()
+        for (down in listOf(0, 3, 7)) for (more in listOf("Harbor Lights", "Amber Road")) {
+            stage.engine.activity.add("Harbor Lights: game downloaded (8 MB · ROMs/gba).", of("Harbor Lights")); stage.engine.activity.add("Amber Road: game downloaded (8 MB · ROMs/gba).", of("Amber Road"))
+            stage.open("history"); stage.press(Key.DOWN, down); val was = on(); val name = was.substringBefore(","); val at = rows().indexOfFirst { it.name == was }; assertTrue(at >= 0, was)
+            stage.engine.activity.add("$more: game downloaded (8 MB · ROMs/gba).", of(more)); stage.until("the row is there") { stage.settle(1_000); rows().firstOrNull()?.name?.startsWith(more) == true || stage.begins(more) != null }
+            stage.settle(5_000); if (on().substringBefore(",") != name || (down > 0 && on() != was)) wrong += "$down down, $more arrives: from '$was' to '${on()}'"
+            stage.lost()?.let { wrong += "$down down, $more arrives: $it" }
+        }
+        none(wrong)
+    }
+
+    @Test
     fun `the filter shows each choice's own rows, by the controller and by a tap, and is kept when the player comes back from another tab`() {
         record(); stage.open("history")
         val wrong = mutableListOf<String>()

@@ -33,7 +33,7 @@ namespace PixelRelayHelper
         static void Main(string[] options)
         {
             // The second one of this program, which Windows let have administrator rights: no window, a few words, one number.
-            if (options.Length > 0 && options[0] == Rights.Option) { RightHands.Guard(); Environment.Exit(Rights.Run(options.Skip(1).ToArray(), new RightHands())); }
+            if (options.Length > 0 && options[0] == Rights.Option) { RightHands.Guard(); Environment.Exit(Rights.Run(options.Skip(1).ToArray(), new RightHands(), Wanted.Still)); }
             // With Windows: the server is opened, and nothing is shown.
             if (options.Length == 3 && options[0] == "-Start" && options[1] == "-Root") { new PcSetup(new Machine(false)).StartQuietly(options[2]); return; }
             string library = null, pages = null; bool here = false; int port = Helper.Port; float scale = 0;

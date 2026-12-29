@@ -18,8 +18,9 @@ sealed class MadeUpMachine : IMachine
     public List<string> Boxes = new List<string>(); public string Volumes = ""; public HashSet<int> Ports = new HashSet<int>(); public Dictionary<string, string> Pages = new Dictionary<string, string>(); public Firewall Wall = new Firewall(); public int Waited;
     public MadeUpMachine(string home) { this.home = home; Directory.CreateDirectory(home); Is = new Facts { Virtualizes = true, Allowed = true, Able = true, Features = true, Wsl = new Version(2, 6, 0), Started = 1000000000000, WindowsDrive = Path.Combine(home, "win"), OwnDrive = Path.Combine(home, "win") }; }
     public string RomM { get { return Path.Combine(home, "win", "RomM"); } }
+    public string Short(string what) { return what.Replace(home, "~"); }
     public string All { get { return string.Join(" | ", Did.ToArray()); } }
-    void Note(string what) { Did.Add(what.Replace(home, "~")); }
+    void Note(string what) { Did.Add(Short(what)); }
     void Mine(string path) { if (!(Path.GetFullPath(path) + "\\").StartsWith(home + "\\", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("outside of the test: " + path); }
 
     public Facts Facts() { return Is; } public Net Net() { return Way; } public Drive Drive(string path) { return Drives.Where(d => path.StartsWith(d.Key, StringComparison.OrdinalIgnoreCase)).Select(d => d.Value).FirstOrDefault() ?? Any; }
@@ -43,7 +44,9 @@ sealed class MadeUpMachine : IMachine
         if (arguments.StartsWith("desktop start")) { Opened = OpensIn >= 0; return new Ran(); } if (arguments.StartsWith("desktop engine")) { System0 = "linux"; return new Ran(); }
         if (arguments.Contains(" pull")) return Pull; if (arguments.Contains(" up -d") || arguments.EndsWith(" start")) { Ran said = Starts; if (said.Good && Works) OnStart(); return said; } throw new InvalidOperationException("done: " + arguments);
     }
-    public Asked WithRights(string words) { Note("rights: " + words); if (Rights0 != Answer.Ok) return new Asked { Began = Rights0 }; return new Asked { Began = Answer.Ok, Ends = delegate { OnRights(); return Ends; } }; }
+    /// <summary>What the player answers, and what is done after a Yes: with the very words Windows would start the program with.</summary>
+    public Action<string> OnAsk = delegate { }; public readonly List<int> Asks = new List<int>();
+    public Asked WithRights(string words) { Match asked = Regex.Match(words, @" asked=(\d+)\z"); if (!asked.Success) throw new InvalidOperationException("no number: " + words); Asks.Add(int.Parse(asked.Groups[1].Value)); Note("rights: " + words.Remove(asked.Index)); OnAsk(words); if (Rights0 != Answer.Ok) return new Asked { Began = Rights0 }; return new Asked { Began = Answer.Ok, Ends = delegate { OnRights(); return Ends; } }; }
     public bool Show(string what) { Note("show " + what); return true; } public bool Restart() { Note("restart"); return Reboots; }
     public void Write(string file, string text) { Mine(file); Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllText(file, text); if (!file.StartsWith(Own)) Note("write " + file); } public void MakeFolder(string folder) { Mine(folder); Directory.CreateDirectory(folder); }
     public bool MayWrite(string folder) { return MayWrite0; } public Answer Fetch(string address, string file, string signedBy) { Note("fetch " + address + " signed by " + signedBy); return Fetches; }
@@ -52,7 +55,7 @@ sealed class MadeUpMachine : IMachine
 
 sealed class MadeUpHands : IRightHands
 {
-    public readonly List<string> Did = new List<string>(); public readonly Dictionary<string, int> Ends = new Dictionary<string, int>(); int Do(string what) { Did.Add(what); int code; return Ends.TryGetValue(what, out code) ? code : 0; } public string All { get { return string.Join(" ", Did.ToArray()); } }
+    public readonly List<string> Did = new List<string>(); public readonly Dictionary<string, int> Ends = new Dictionary<string, int>(); public Action<string> OnDo = delegate { }; int Do(string what) { Did.Add(what); OnDo(what); int code; return Ends.TryGetValue(what, out code) ? code : 0; } public string All { get { return string.Join(" ", Did.ToArray()); } }
     public int Feature(string name) { return Do(name); } public int Wsl() { return Do("wsl"); } public int Rule(int port) { return Do("rule:" + port); } public int Private(int connection) { return Do("private:" + connection); } public int IntoBios() { return Do("bios"); }
 }
 
@@ -62,6 +65,8 @@ static class PcTests
     static void Check(string what, bool ok) { if (ok) passed++; else { failed++; System.Console.WriteLine("        " + (m == null ? "" : m.All)); } System.Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); }
     static void New() { m = new MadeUpMachine(Path.Combine(work, (++cases).ToString())); pc = new PcSetup(m); with = new Kept { Folder = m.RomM, Agreed = true }; written.Clear(); }
     static void Case(string name, Action body) { System.Console.WriteLine(); System.Console.WriteLine(name); New(); try { body(); } catch (Exception error) { Check("ran to its end: " + error, false); } }
+    /// <summary>The part with administrator rights, for a question that is wanted.</summary>
+    static int Go(string words, IRightHands hands) { return Rights.Run((words + " " + Rights.For(7)).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries), hands, n => n == 7); }
     static Answer Do(Work what) { return pc.Do(what, with, written.Add); }
     static void Put(string file, string text) { Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllText(file, text); }
     const string Beat = "{\"SYSTEM\":{\"VERSION\":\"5.5.2\",\"SHOW_SETUP_WIZARD\":false}}", NoAccount = "{\"SYSTEM\":{\"VERSION\":\"5.5.2\",\"SHOW_SETUP_WIZARD\":true}}";
@@ -89,15 +94,26 @@ static class PcTests
 
         Case("The part with administrator rights knows five words, and does nothing at one it does not know", delegate
         {
-            Func<string, Rights.Said?> run = words => { MadeUpHands h = new MadeUpHands(); int code = Rights.Run(words.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries), h); if (h.Did.Count > 0) throw new InvalidOperationException("did " + h.All); return Rights.Read(code); };
+            Func<string, Rights.Said?> run = words => { MadeUpHands h = new MadeUpHands(); int code = Go(words, h); if (h.Did.Count > 0) throw new InvalidOperationException("did " + h.All); return Rights.Read(code); };
             foreach (string bad in new[] { "", "feature", "Features", "features features", "rule=0", "rule=080", "rule=70000", "rule=8080,22", "rule=8080;x", "rule=", "rule=8080 rule=3000", "private=0", "private=-1", "private=x", "private=99999999999", "bios features", "features bios", "features rule=8080 x", "/x", "wsl --update", "rule=\u0661" }) Check("not understood: \"" + bad + "\"", run(bad) == Rights.Said.NotUnderstood);
-            MadeUpHands all = new MadeUpHands(); int good = Rights.Run(Rights.Words(true, true, 8080, 7).Split(' '), all); Check("in its own order: " + all.All, all.All == "VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux wsl rule:8080 private:7" && Rights.Read(good) == Rights.Said.Good); Check("only what is asked for", Rights.Words(false, false, 0, 0) == "" && Rights.Words(true, false, 0, 0) == "features" && Rights.Words(false, false, 3000, 0) == "rule=3000");
-            all = new MadeUpHands(); Rights.Run(new[] { "private=7", "wsl", "features" }, all); Check("whatever order they come in", all.All == "VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux wsl private:7"); all = new MadeUpHands(); Rights.Run(new[] { Rights.Bios }, all); Check("into the BIOS alone", all.All == "bios");
+            MadeUpHands all = new MadeUpHands(); int good = Go(Rights.Words(true, true, 8080, 7), all); Check("in its own order: " + all.All, all.All == "VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux wsl rule:8080 private:7" && Rights.Read(good) == Rights.Said.Good); Check("only what is asked for", Rights.Words(false, false, 0, 0) == "" && Rights.Words(true, false, 0, 0) == "features" && Rights.Words(false, false, 3000, 0) == "rule=3000");
+            all = new MadeUpHands(); Go("private=7 wsl features", all); Check("whatever order they come in", all.All == "VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux wsl private:7"); all = new MadeUpHands(); Go(Rights.Bios, all); Check("into the BIOS alone", all.All == "bios");
+        });
+
+        Case("The part with administrator rights does nothing that is not wanted any more", delegate
+        {
+            Func<string, int, string> after = (words, left) => { MadeUpHands h = new MadeUpHands(); int code = Rights.Run(words.Split(' '), h, n => left-- > 0); return h.All + "/" + Rights.Read(code); }; string all = Rights.Words(true, true, 8080, 7) + " asked=5";
+            Check("not at all", after(all, 0) == "/NotWanted" && after("bios asked=5", 0) == "/NotWanted"); Check("it looks before each thing it does: " + after(all, 1), after(all, 1) == "VirtualMachinePlatform/NotWanted" && after(all, 2) == "VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux/NotWanted" && after(all, 3).EndsWith(" wsl/NotWanted") && after(all, 4).EndsWith(" rule:8080/NotWanted") && after(all, 5).EndsWith("private:7/Good"));
+            foreach (string bad in new[] { "features", "bios", "features asked=0", "features asked=x", "features asked=5 asked=6", "asked=5", "features bios asked=5" }) Check("without a question it was started for it does nothing: " + bad, after(bad, 99) == "/NotUnderstood");
+            Wanted one = new Wanted(), two = new Wanted(); Check("each question has a mark of its own", one.Number != two.Number && Wanted.Still(one.Number) && Wanted.Still(two.Number)); one.Dispose(); Check("one that was taken back", !Wanted.Still(one.Number) && Wanted.Still(two.Number)); two.Dispose(); one.Dispose(); Check("and one nobody asked", !Wanted.Still(two.Number) && !Wanted.Still(3));
+            using (Wanted held = new Wanted()) using (System.Threading.EventWaitHandle other = System.Threading.EventWaitHandle.OpenExisting("Local\\PixelRelay-Helper-Wanted-" + held.Number, System.Security.AccessControl.EventWaitHandleRights.Synchronize)) { held.Dispose(); Check("a mark that another program keeps open does not keep the question", !Wanted.Still(held.Number)); }
+            m.Is.Features = false; Do(Work.Permission); int asked = m.Asks.Last(); Check("the question is wanted while the program waits", Wanted.Still(asked)); pc.Wants = false; Check("taken back it is not", !Wanted.Still(asked)); Check("and no other is asked", Do(Work.Permission) == Answer.Failed && m.Asks.Count == 1); pc.Wants = true; Do(Work.Permission); Check("a new one has a new number, and the old one stays over", m.Asks.Last() != asked && Wanted.Still(m.Asks.Last()) && !Wanted.Still(asked));
+            asked = m.Asks.Last(); Do(Work.Permission); Check("the next question ends the one before", !Wanted.Still(asked)); m.Ends = 0x2080; Check("a part that found itself not wanted is no success", Do(Work.Virtualization) == Answer.Failed);
         });
 
         Case("What the part with administrator rights came to is one number, and a crash is never taken for it", delegate
         {
-            Func<string, int, string, Rights.Said?> run = (what, code, words) => { MadeUpHands h = new MadeUpHands(); h.Ends[what] = code; int said = Rights.Run(words.Split(' '), h); written.Add(h.All + " / " + Rights.Tool(said)); return Rights.Read(said); };
+            Func<string, int, string, Rights.Said?> run = (what, code, words) => { MadeUpHands h = new MadeUpHands(); h.Ends[what] = code; int said = Go(words, h); written.Add(h.All + " / " + Rights.Tool(said)); return Rights.Read(said); };
             Check("a restart is needed", run("VirtualMachinePlatform", 3010, "features wsl rule=8080") == Rights.Said.RestartNeeded && written.Last().StartsWith("VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux wsl rule:8080")); Check("a feature fails: the layer on it is not tried, the network is", run("VirtualMachinePlatform", 87, "features wsl rule=8080") == Rights.Said.FeatureFailed && written.Last() == "VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux rule:8080 / 87");
             Check("the Linux layer fails", run("wsl", 1, "features wsl") == Rights.Said.WslFailed); Check("the rule fails", run("rule:8080", 5, "rule=8080 private=7") == Rights.Said.RuleFailed && written.Last().Contains("private:7")); Check("the network fails", run("private:7", 5, "private=7") == Rights.Said.NetworkFailed); Check("the BIOS is not to be had", run("bios", 203, "bios") == Rights.Said.BiosFailed && written.Last().EndsWith("/ 203"));
             Check("numbers that are no result", new[] { 0, 1, -1, 3010, unchecked((int)0xE0434352), unchecked((int)0xC0000005), 0x40010004 }.All(c => Rights.Read(c) == null));

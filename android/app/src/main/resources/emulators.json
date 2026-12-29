@@ -15,7 +15,7 @@
      "packages": ["org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android", "org.citra.emu"]},
     {"id": "eden", "name": "Eden", "systems": "Nintendo Switch", "plays": ["switch"],
      "packages": ["dev.eden.eden_emulator", "dev.eden.eden_emulator.nightly", "dev.legacy.eden_emulator", "dev.igawa6.edenduo", "org.citron.citron_emu", "dev.eden.eden_nightly"]},
-    {"id": "pokedaisy", "name": "PokeDaisy", "systems": "Pokémon games", "plays": [],
+    {"id": "pokedaisy", "name": "PokeDaisy", "systems": "Game Boy, Advance and DS games", "plays": [],
      "packages": ["com.pokedaisy.app"]},
     {"id": "cemu", "name": "Cemu", "systems": "Wii U", "plays": ["wiiu"],
      "packages": ["info.cemu.cemu"]},

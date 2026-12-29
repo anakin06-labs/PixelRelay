@@ -14,19 +14,21 @@ object SettingsParts {
     const val GAMES = "Games"
     const val APPEARANCE = "Appearance"
     const val PERMISSIONS = "Permissions"
+    /** The questions players have, and the logs to share when something went wrong (PR-SCREEN-5.6). */
+    const val HELP = "Help"
     const val MORE = "More"
 
     /** A page of its own behind the row Disko of Emulators: how he looks and where he stands (PR-DISKO-1.8). */
     const val DISKO = "Disko"
 
-    /** The six parts, in the order of their rows. */
-    val PARTS = listOf(SERVER, EMULATORS, GAMES, APPEARANCE, PERMISSIONS, MORE)
+    /** The seven parts, in the order of their rows. */
+    val PARTS = listOf(SERVER, EMULATORS, GAMES, APPEARANCE, PERMISSIONS, HELP, MORE)
 
     /** The one control at the right of a row. */
     sealed interface Control {
         /** Nothing to press: the row only shows. */
         object None : Control
-        /** One of the six rows: it opens its part. */
+        /** One of the seven rows: it opens its part. */
         object Arrow : Control
         /** [red]: for an act that takes something away. */
         data class Button(val word: String, val red: Boolean = false) : Control
@@ -34,6 +36,8 @@ object SettingsParts {
         object Allowed : Control
         /** In the place of a button that was pressed, while its work goes on. */
         object Busy : Control
+        /** The same as a turning circle, where a file is made. */
+        object Turning : Control
         data class Switch(val on: Boolean) : Control
         /** Minus and plus. One that cannot go further is dimmed. */
         data class Steps(val less: Boolean, val more: Boolean, /** The number, where it stands between the two. */ val number: String = "") : Control
@@ -54,6 +58,14 @@ object SettingsParts {
         val pressable: Boolean get() = control is Control.Arrow || control is Control.Button || control is Control.Switch || choices != null
         /** How many choices it has and which one is on, where it has any. */
         val choices: Pair<Int, Int>? get() = when (control) { is Control.Choice -> control.words.size to control.on; is Control.Diskos -> control.words.size to control.on; is Control.Colors -> Px.Accents.size to control.on; else -> null }
+    }
+
+    /** The file of the logs, from the press of "Share" until Android's own page for sharing opens. */
+    sealed interface Logs {
+        object Ready : Logs
+        object Preparing : Logs
+        /** It could not be made; [full] for want of room. */
+        data class NotMade(val full: Boolean) : Logs
     }
 
     /** One games folder: its name, whether it is on a card that can be taken out, and how many games are in it. */
@@ -91,6 +103,9 @@ object SettingsParts {
         val devices: List<Device>? = null,
         /** The server was asked for them and did not answer. */
         val devicesAway: Boolean = false,
+        /** No app on the handheld opened the page of questions. */
+        val noBrowser: Boolean = false,
+        val logs: Logs = Logs.Ready,
         val version: String = "",
         /** Whether the page Set up game library can be opened by itself. */
         val library: Boolean = false,
@@ -106,7 +121,7 @@ object SettingsParts {
 
     private fun count(n: Int, one: String, many: String) = if (n == 1) "1 $one" else String.format(java.util.Locale.US, "%,d", n) + " $many"
 
-    /** The six rows of the first page (PR-SCREEN-5): each says how its part stands, and carries a mark only when it needs the player. */
+    /** The seven rows of the first page (PR-SCREEN-5): each says how its part stands, and carries a mark only when it needs the player. */
     fun first(facts: Facts): List<Row> = listOf(
         if (facts.paired && !facts.address.isNullOrEmpty()) Row(SERVER, PxIcon.Server, SERVER, Said(address(facts.address)), Control.Arrow)
         else Row(SERVER, PxIcon.Server, SERVER, Said("Not connected"), Control.Arrow, Sign.NEEDS),
@@ -121,6 +136,7 @@ object SettingsParts {
         Row(APPEARANCE, PxIcon.Palette, APPEARANCE, Said(if (facts.dark) "Dark" else "Light"), Control.Arrow),
         if (facts.toAllow.isEmpty()) Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("All allowed"), Control.Arrow)
         else Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("${facts.toAllow.size} to allow"), Control.Arrow, Sign.NEEDS.takeIf { facts.toAllow.any { it.needed } }),
+        Row(HELP, PxIcon.Question, HELP, Said("", "Questions, logs"), Control.Arrow),
         Row(MORE, PxIcon.Queue, MORE, Said("", "Setup, sign out, about"), Control.Arrow),
     )
 
@@ -141,12 +157,20 @@ object SettingsParts {
         PERMISSIONS ->
             // The same five always. Red is only what sync cannot do without (PR-SETUP-1.8).
             Permission.entries.map { if (it in facts.toAllow) Row(it.word, it.icon, it.word, Said("", it.use), Control.Button("Allow"), Sign.NEEDS.takeIf { _ -> it.needed }) else Row(it.word, it.icon, it.word, Said("", it.use), Control.Allowed) }
+        HELP -> listOf(
+            Row("Questions", PxIcon.Question, "Questions", if (facts.noBrowser) Said("No browser found") else Said("", "Opens in browser"), Control.Button("Open")),
+            when (val logs = facts.logs) {
+                Logs.Ready -> Row("Logs", PxIcon.Upload, "Logs", null, Control.Button("Share"))
+                Logs.Preparing -> Row("Logs", PxIcon.Upload, "Logs", Said("Preparing file"), Control.Turning)
+                is Logs.NotMade -> Row("Logs", PxIcon.Upload, "Logs", Said("File not created", if (logs.full) " · Storage full" else ""), Control.Button("Retry"))
+            },
+        )
         else -> listOf(
             Row("Setup", PxIcon.Gear, "Setup", Said("", "Run it again. Nothing is erased"), Control.Button("Open")),
             if (facts.paired && !facts.address.isNullOrEmpty()) Row("Sign out", PxIcon.SignOut, "Sign out", Said("", "Saves, games and earlier saves stay"), Control.Button("Sign out", red = true))
             else Row("Sign out", PxIcon.SignOut, "Sign out", Said("Not connected"), Control.Button("Connect")),
             Row("Reset app", PxIcon.Trash, "Reset app", Said("", "Forgets server, folders and Unlock"), Control.Button("Reset", red = true)),
-            Row("About", PxIcon.Info, "About", Said("", "PixelRelay ${facts.version} · logs"), Control.Button("Open")),
+            Row("About", PxIcon.Info, "About", Said("", "PixelRelay ${facts.version}"), Control.Button("Open")),
         )
     }
 
@@ -206,11 +230,10 @@ object SettingsParts {
 
     // ---- About, and the tools behind it ----
 
-    /** About: the app's name with its version, its license and the logs. The developer tools are in a development build alone (PR-PROJECT-1.4). */
-    fun about(version: String, development: Boolean = false, sharing: Boolean = false, /** The newer version there is, and whether it is on its way. */ newer: String? = null, going: Boolean = false): List<Row> = listOfNotNull(
+    /** About: the app's name with its version, and its license. The developer tools are in a development build alone (PR-PROJECT-1.4). */
+    fun about(version: String, development: Boolean = false, /** The newer version there is, and whether it is on its way. */ newer: String? = null, going: Boolean = false): List<Row> = listOfNotNull(
         Row("PixelRelay", PxIcon.Info, "PixelRelay", Said("Version $version", if (newer == null) "" else " · $newer is ready"), if (newer == null) Control.None else if (going) Control.Busy else Control.Button("Update")),
         Row("License", PxIcon.State, "License", Said("GNU GPL version 3"), Control.None),
-        Row("Logs", PxIcon.Upload, "Logs", null, if (sharing) Control.Busy else Control.Button("Share")),
         Row("Developer tools", PxIcon.Terminal, "Developer tools", null, Control.Button("Open")).takeIf { development },
     )
 

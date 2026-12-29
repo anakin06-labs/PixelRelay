@@ -162,10 +162,10 @@ class ActivitySettingsTest {
     private fun button(row: SettingsParts.Row) = (row.control as? SettingsParts.Control.Button)?.word
 
     @Test
-    fun `Settings opens on six rows, each with how it stands, and a mark only when it needs the player`() {
+    fun `Settings opens on seven rows, each with how it stands, and a mark only when it needs the player`() {
         val rows = SettingsParts.first(facts)
-        assertEquals(listOf("Server", "Emulators", "Games", "Appearance", "Permissions", "More"), rows.map { it.name })
-        assertEquals(listOf("192.0.2.10:8080", "10 found · App storage unlocked", "1 folder · 4,017 games", "Dark", "1 to allow", "Setup, sign out, about"), rows.map(::said))
+        assertEquals(listOf("Server", "Emulators", "Games", "Appearance", "Permissions", "Help", "More"), rows.map { it.name })
+        assertEquals(listOf("192.0.2.10:8080", "10 found · App storage unlocked", "1 folder · 4,017 games", "Dark", "1 to allow", "Questions, logs", "Setup, sign out, about"), rows.map(::said))
         assertTrue(rows.all { it.mark == null }, "red, though sync can do without what is left to allow"); assertEquals(Sign.NEEDS, SettingsParts.first(facts.copy(toAllow = listOf(SettingsParts.Permission.BACKGROUND)))[4].mark); assertTrue(rows.all { it.control == SettingsParts.Control.Arrow })
         // How each row stands when something is missing.
         val bare = SettingsParts.first(SettingsParts.Facts(paired = false, found = 0, dark = false)).associate { it.name to (said(it) to it.mark) }
@@ -180,6 +180,17 @@ class ActivitySettingsTest {
         assertTrue("BackHandler(enabled = now != null && shownNow) { closePart() }" in page)
         // Inside a part the bar has no tabs: Back with "Settings", and the part's name on the right.
         assertTrue("if (now == null) TopBar({ Section.SETTINGS }) else PageBar(\"Settings\", { closePart() }, right = { NamePiece(now) })" in page)
+    }
+
+    @Test
+    fun `the row of the logs says that the file is made, and why it was not where that is known`() {
+        fun logs(now: SettingsParts.Logs) = SettingsParts.part(SettingsParts.HELP, facts.copy(logs = now)).last()
+        assertEquals("" to "Share", logs(SettingsParts.Logs.Ready).let { said(it) to button(it) })
+        logs(SettingsParts.Logs.Preparing).let { assertEquals("Preparing file", said(it)); assertEquals(SettingsParts.Control.Turning, it.control); assertFalse(it.pressable) }
+        assertEquals("File not created · Storage full" to "Retry", logs(SettingsParts.Logs.NotMade(true)).let { said(it) to button(it) }); assertEquals("File not created", said(logs(SettingsParts.Logs.NotMade(false))))
+        assertTrue(Diag.full(java.io.IOException("write failed", RuntimeException("ENOSPC (No space left on device)")))); assertFalse(Diag.full(java.io.IOException("read-only")))
+        // About has no logs, and its row in More names the version alone.
+        assertEquals(listOf("PixelRelay", "License"), SettingsParts.about("0.2.1").map { it.name }); assertEquals("PixelRelay ${facts.version}", said(SettingsParts.part(SettingsParts.MORE, facts).last()))
     }
 
     @Test

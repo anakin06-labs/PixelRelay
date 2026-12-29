@@ -39,7 +39,7 @@ class SettingsScreenTest {
 
     // ---- reading the page ----
 
-    private val parts = listOf("Server", "Emulators", "Games", "Appearance", "Permissions", "More")
+    private val parts = listOf("Server", "Emulators", "Games", "Appearance", "Permissions", "Help", "More")
 
     /** The warning that is up, or null. */
     private fun warning(): Thing? = Warnings.up?.let { asked -> stage.things().firstOrNull { it.described == asked.warning.heading && !it.pressable } }
@@ -116,11 +116,11 @@ class SettingsScreenTest {
 
     // UX-SET-01, UX-SET-03, UX-SET-04, UX-SET-05, UX-SET-06 (nothing left to allow), UX-SET-42, UX-ALL-01
     @Test
-    fun `Settings shows six rows in their order with how each stands, under Disko and the three tabs and nothing else`() {
+    fun `Settings shows seven rows in their order with how each stands, under Disko and the three tabs and nothing else`() {
         stage.setUp()
         stage.open("settings")
         val rows = said()
-        assertEquals(listOf("Server server.test", "Emulators 3 found · App storage unlocked", "Appearance Dark", "Permissions All allowed", "More Setup, sign out, about"), rows.filterNot { it.startsWith("Games") }, stage.describe())
+        assertEquals(listOf("Server server.test", "Emulators 3 found · App storage unlocked", "Appearance Dark", "Permissions All allowed", "Help Questions, logs", "More Setup, sign out, about"), rows.filterNot { it.startsWith("Games") }, stage.describe())
         assertEquals(2, rows.indexOfFirst { it.startsWith("Games") }, "Games is the third row")
         assertTrue(Regex("Games 1 folder · " + games(3).pattern).matches(rows[2]), rows[2])
         // The bar holds Disko and the three tabs, with the letters of the buttons that change tab: no Search and no View.
@@ -129,8 +129,10 @@ class SettingsScreenTest {
         // Nothing needs the player: no row carries a mark, and no card is up.
         assertEquals(emptyList(), rows().filter { markOf(it) != null }.map { it.words })
         assertNull(stage.card(), "a card is up with nothing to show")
-        // The six rows fit without scrolling.
-        assertTrue(rows().all { it.seen == it.bounds && it.scroll!!.most == 0f }, "the six rows do not fit the screen")
+        // The seven rows fit without scrolling.
+        assertTrue(rows().all { it.seen == it.bounds && it.scroll!!.most == 0f }, "the seven rows do not fit the screen")
+        // Each is as high as a finger needs, by the handheld's own measure.
+        val dp = stage.activity.resources.displayMetrics.density; assertTrue(rows().all { it.bounds.height >= 48 * dp }, "${rows().map { it.bounds.height / dp }}")
         stage.picture("set-up-first")
     }
 
@@ -139,7 +141,7 @@ class SettingsScreenTest {
     fun `with nothing set up, Server and Permissions say what is missing and carry the red mark, and no other row does`() {
         stage.fresh()
         stage.open("settings")
-        assertRows(listOf("Server Not connected", "Emulators No emulators found", "Games No games folder", "Appearance Dark", "Permissions 5 to allow", "More Setup, sign out, about"))
+        assertRows(listOf("Server Not connected", "Emulators No emulators found", "Games No games folder", "Appearance Dark", "Permissions 5 to allow", "Help Questions, logs", "More Setup, sign out, about"))
         val marked = rows().filter { markOf(it) != null }
         assertEquals(listOf("Server Not connected", "Permissions 5 to allow"), marked.map { it.words })
         for (row in marked) assertTrue(red(markOf(row)!!), "the mark of '${row.words}' is not red: " + stage.colorIn(markOf(row)!!.bounds, across = 0.15f))
@@ -204,7 +206,7 @@ class SettingsScreenTest {
                 else if (control == 0) wrong += "$page: '$name' has no control at its right"
             }
         }
-        look("the six rows")
+        look("the seven rows")
         for (part in parts) { openPart(part); look(part, bare = setOf("App storage")); stage.press(Key.B) }
         // A switch is filled with the accent while it is on, and is not while it is off.
         openPart("Emulators")
@@ -313,7 +315,7 @@ class SettingsScreenTest {
 
     // UX-SET-23
     @Test
-    fun `with several games folders Games holds a row for each, and its row among the six counts the folders and all their games`() {
+    fun `with several games folders Games holds a row for each, and its row among the seven counts the folders and all their games`() {
         stage.setUp()
         val second = File(stage.games.parentFile, stage.games.name + "-more").apply { File(this, "gba/Fourth.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 4 }) } }
         stage.engine.library.addFolder(second.path); stage.engine.library.refreshNow()
@@ -397,7 +399,7 @@ class SettingsScreenTest {
         val version = Engine.appVersion(RuntimeEnvironment.getApplication())
         assertRows(listOf(
             "Setup Run it again. Nothing is erased Open", "Sign out Saves, games and earlier saves stay Sign out",
-            "Reset app Forgets server, folders and Unlock Reset", "About PixelRelay $version · logs Open",
+            "Reset app Forgets server, folders and Unlock Reset", "About PixelRelay $version Open",
         ))
         fun redIn(name: String) = row(name).let { r -> stage.ink(stage.drawn(), androidx.compose.ui.geometry.Rect(r.bounds.right - 80 * r.scale, r.bounds.top, r.bounds.right - 12 * r.scale, r.bounds.bottom)) { red, g, b -> red > 150 && g < 120 && b < 120 } > 0 }
         assertEquals(listOf(false, true, true, false), listOf("Setup", "Sign out", "Reset app", "About").map { redIn(it) })
@@ -408,13 +410,13 @@ class SettingsScreenTest {
 
     // UX-SET-07, UX-SET-44, UX-SET-46, UX-ALL-15, UX-ALL-16, UX-ALL-23
     @Test
-    fun `A on each of the six rows opens its part, and B comes back to the six rows with the highlight on the row that was opened`() {
+    fun `A on each of the seven rows opens its part, and B comes back to the seven rows with the highlight on the row that was opened`() {
         arrive()
         for (part in parts) {
             openPart(part)
             stage.press(Key.B)
-            assertEquals(listOf("Disko", "PIXELRELAY", "LB", "Home", "Activity", "Settings", "RB"), bar(), "B in $part did not lead back to the six rows")
-            assertEquals(6, rows().size)
+            assertEquals(listOf("Disko", "PIXELRELAY", "LB", "Home", "Activity", "Settings", "RB"), bar(), "B in $part did not lead back to the seven rows")
+            assertEquals(7, rows().size)
             assertTrue(onRow(part), "back from $part the highlight is on '${on()}'")
         }
         // A keyboard does the same: Enter is A, and Escape is B.
@@ -434,7 +436,7 @@ class SettingsScreenTest {
             stage.tap(row(part))
             assertEquals(listOf("Disko", "Back", part), bar(), "a tap on '$part' did not open it")
             stage.tap("Back")
-            assertEquals(6, rows().size, "a tap on Back in $part did not lead back")
+            assertEquals(7, rows().size, "a tap on Back in $part did not lead back")
         }
         stage.press(Key.DOWN)
         assertTrue(rows().count { it.highlighted } == 1, "after a button was pressed the highlight is on '${on()}'")
@@ -484,7 +486,7 @@ class SettingsScreenTest {
     fun `after the parts were opened one after another, up stops at the first row and down still moves the highlight`() {
         arrive()
         for (part in parts.dropLast(1)) { assertTrue(onRow(part), "the highlight is on '${on()}', not on $part"); stage.press(Key.A); stage.press(Key.B); stage.press(Key.DOWN) }
-        stage.press(Key.UP, 5)
+        stage.press(Key.UP, 6)
         assertTrue(onRow("Server"), "the highlight is on '${on()}'")
         stage.press(Key.DOWN)
         assertTrue(onRow("Emulators"), "down from Server led to '${on()}'")
@@ -775,7 +777,7 @@ class SettingsScreenTest {
         // By touch.
         stage.tap(stage.inside(row("Color"))[5]); assertEquals(listOf(names[5]), color()); assertEquals(Px.Accents[5], Px.picked)
         stage.tap("Light"); assertEquals("Light", theme()); assertFalse(Px.dark)
-        // The row among the six says the look that was chosen.
+        // The row among the seven says the look that was chosen.
         stage.press(Key.B)
         assertEquals("Appearance Light", row("Appearance").words)
     }
@@ -821,11 +823,11 @@ class SettingsScreenTest {
         stage.fresh()
         stage.open("settings", Size.DUO)
         assertNotNull(stage.card(), "no card is up while no server is connected")
-        // X on the card, from the six rows and from inside Server, and A on the row: the same step.
+        // X on the card, from the seven rows and from inside Server, and A on the row: the same step.
         stage.press(Key.X)
-        assertTrue(stage.has("SERVER"), "X on the six rows did not open the server step:\n" + stage.describe())
+        assertTrue(stage.has("SERVER"), "X on the seven rows did not open the server step:\n" + stage.describe())
         stage.press(Key.B)
-        assertEquals(6, rows().size, "B on the server step did not lead back to the six rows")
+        assertEquals(7, rows().size, "B on the server step did not lead back to the seven rows")
         openPart("Server")
         // The row says it with the same button: no card beside it, and X does nothing.
         stage.settle(600); val again = { stage.card()?.let { "Connect your server" in textsIn(it) } == true }
@@ -927,12 +929,12 @@ class SettingsScreenTest {
         runCatching { io.github.anakin06labs.pixelrelay.app.SyncService.ensureRunning(app) }
         assertEquals(io.github.anakin06labs.pixelrelay.app.SyncService::class.java.name, shadowOf(app).nextStartedService?.component?.className, "sync is not started while Setup was left open")
         // B leads back to Settings.
-        stage.press(Key.B); stage.settle(500); assertEquals(6, rows().size, "B on Welcome did not lead back to Settings:\n" + stage.describe())
+        stage.press(Key.B); stage.settle(500); assertEquals(7, rows().size, "B on Welcome did not lead back to Settings:\n" + stage.describe())
         // Closed in the middle of it, the app opens on Home the next time.
         openSetup(); stage.press(Key.A); stage.settle(500); stage.open("home"); assertEquals(true, stage.thing("Home").selected, "the app opened in setup:\n" + stage.describe())
         // The same with no server connected: looked at and left again.
         stage.engine.disconnect(); stage.open("settings"); openPart("More"); moveTo("Setup"); stage.press(Key.A); stage.settle(500)
-        assertTrue(stage.words().any { it.text == "YOU SAVE" }, stage.describe()); stage.press(Key.B); stage.settle(500); assertEquals(6, rows().size, "B on Welcome did not lead back:\n" + stage.describe())
+        assertTrue(stage.words().any { it.text == "YOU SAVE" }, stage.describe()); stage.press(Key.B); stage.settle(500); assertEquals(7, rows().size, "B on Welcome did not lead back:\n" + stage.describe())
     }
 
     // UX-SET-31, UX-SET-35, UX-SET-36, UX-SET-38, UX-SET-39, UX-SET-40, UX-SET-62, UX-ALL-38, UX-ALL-39
@@ -1063,13 +1065,13 @@ class SettingsScreenTest {
 
     // UX-SET-33, UX-SET-34, UX-SET-59, UX-SET-61
     @Test
-    fun `Open on About opens it with Back to More, its three rows, and the developer tools in a development build alone, and B leads back to More with the highlight on About`() {
+    fun `Open on About opens it with Back to More, its two rows, and the developer tools in a development build alone, and B leads back to More with the highlight on About`() {
         arrive()
         openPart("More")
         moveTo("About"); stage.press(Key.A)
         assertEquals(listOf("Disko", "Back", "About"), bar()); assertEquals("B More", stage.thing("Back").words)
         val version = Engine.appVersion(RuntimeEnvironment.getApplication())
-        assertRows(listOf("PixelRelay Version $version", "License GNU GPL version 3", "Logs Share", "Developer tools Open"))
+        assertRows(listOf("PixelRelay Version $version", "License GNU GPL version 3", "Developer tools Open"))
         assertEquals(1, rows().count { it.highlighted }, "About opens with the highlight on '${on()}'")
         assertEquals(emptyList(), LayoutChecks.all(stage))
         stage.picture("set-up-About")
@@ -1082,9 +1084,46 @@ class SettingsScreenTest {
         // In the app users get there are no developer tools, whoever asks for them.
         try {
             io.github.anakin06labs.pixelrelay.app.builtForUsers = true; stage.press(Key.A)
-            assertRows(listOf("PixelRelay Version $version", "License GNU GPL version 3", "Logs Share"))
+            assertRows(listOf("PixelRelay Version $version", "License GNU GPL version 3"))
             for (page in listOf("developer", "mascots")) { stage.open(page); stage.settle(500); assertFalse(stage.words().any { it.text in setOf("Developer tools", "Test crash", "Playing", "Mascot") }, "$page opened:\n" + stage.describe()) }
         } finally { io.github.anakin06labs.pixelrelay.app.builtForUsers = false }
+    }
+
+    /** What was handed to Android for sharing, once the file is made: that takes real time, as the server is asked its version. */
+    private fun shared(): Intent? {
+        val own = io.github.anakin06labs.pixelrelay.app.Diag.handedAs
+        io.github.anakin06labs.pixelrelay.app.Diag.handedAs = { _, file -> assertTrue(file.length() > 0); android.net.Uri.parse("content://logs/" + file.name) }
+        try { stage.press(Key.A); return sent() } finally { io.github.anakin06labs.pixelrelay.app.Diag.handedAs = own }
+    }
+    private fun sent(): Intent? { repeat(200) { started()?.let { return it }; Thread.sleep(100); stage.settle(50) }; return null }
+
+    // UX-SET-86, UX-SET-87, UX-SET-88, UX-SET-59
+    @Test
+    fun `Help has Questions, which the browser opens, and Logs, which are shared, and B leads back to its row`() {
+        arrive(); openPart("Help"); assertRows(listOf("Questions Opens in browser Open", "Logs Share")); assertTrue(onRow("Questions"), "Help opens with the highlight on '${on()}'")
+        assertEquals(emptyList(), LayoutChecks.all(stage)); stage.picture("set-up-Help")
+        val asked = stage.server.asked.size
+        stage.press(Key.A); assertNotNull(started(), "Open started nothing").let { assertEquals(Intent.ACTION_VIEW, it.action); assertEquals("https://github.com/anakin06-labs/PixelRelay/blob/main/docs/HELP.md", it.dataString) }
+        assertEquals(asked, stage.server.asked.size, "the app itself asked something"); assertRows(listOf("Questions Opens in browser Open", "Logs Share"))
+        moveTo("Logs")
+        val sent = shared(); assertEquals(Intent.ACTION_CHOOSER, sent?.action)
+        stage.settle(300); assertRows(listOf("Questions Opens in browser Open", "Logs Share"))
+        stage.press(Key.B); assertTrue(onRow("Help"), "back from Help the highlight is on '${on()}'")
+    }
+
+    // UX-SET-89, UX-SET-90, UX-SET-91
+    @Test
+    fun `a handheld without a browser, a file being made and one that could not be made are said on the rows of Help`() {
+        arrive(); openPart("Help")
+        shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true)
+        try { stage.press(Key.A); stage.settle(200); assertEquals("Questions No browser found Open", row("Questions").words); stage.picture("help-no-browser") } finally { shadowOf(RuntimeEnvironment.getApplication()).checkActivities(false) }
+        // Where the file would go there is something in the way: it is not made, and Retry makes it once that is gone.
+        val share = java.io.File(RuntimeEnvironment.getApplication().cacheDir, "share"); share.deleteRecursively(); share.writeText("in its place")
+        moveTo("Logs"); stage.press(Key.A)
+        repeat(100) { if ("File not created" !in row("Logs").words) { Thread.sleep(100); stage.settle(50) } }; assertEquals("Logs File not created Retry", row("Logs").words); stage.picture("help-not-made"); assertEquals(emptyList(), LayoutChecks.all(stage))
+        assertTrue(share.delete()); assertNotNull(shared(), "Retry shared nothing")
+        // Opened again, Help is as it was at first.
+        stage.press(Key.B); openPart("Help"); assertRows(listOf("Questions Opens in browser Open", "Logs Share"))
     }
 
     // UX-SET-42, UX-ALL-06, UX-ALL-07, UX-ALL-08, UX-ALL-09
@@ -1125,7 +1164,7 @@ class SettingsScreenTest {
 
     // ---- the layout, at both sizes and in both looks ----
 
-    /** Walks Settings and its six parts in one scene, checks the layout of each, and keeps a picture of each. */
+    /** Walks Settings and its seven parts in one scene, checks the layout of each, and keeps a picture of each. */
     private fun walk(scene: String, size: Size, light: Boolean) {
         if (scene == "fresh") stage.fresh() else stage.setUp()
         stage.open("settings", size, light)

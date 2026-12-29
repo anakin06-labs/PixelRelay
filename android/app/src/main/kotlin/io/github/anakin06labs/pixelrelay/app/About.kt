@@ -302,10 +302,15 @@ object Diag {
         return bundle(context, engine).copyTo(File(folder, "pixelrelay-logs.zip"), overwrite = true)
     }
 
+    /** Whether a file could not be written for want of room. */
+    fun full(error: Throwable): Boolean = generateSequence(error) { it.cause }.any { "ENOSPC" in it.message.orEmpty() || "space left" in it.message.orEmpty() }
+
+    /** What another app is given to read the file by. Android's own way does not know the paths of a PC, where a test puts its own in its place. */
+    @Volatile internal var handedAs: (Context, File) -> Uri = { context, file -> androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".logs", file) }
+
     /** Hands the zip to Android's own share sheet. The user picks where it goes. */
-    fun share(context: Context, engine: Engine) {
-        val file = bundle(context, engine)
-        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".logs", file)
+    fun share(context: Context, file: File) {
+        val uri = handedAs(context, file)
         val send = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(Intent.createChooser(send, "Share logs").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -317,12 +322,11 @@ internal fun developmentBuild(context: Context): Boolean = !builtForUsers && con
 
 /**
  * About (PR-SCREEN-5), opened from "More": a page of rows like a part of Settings, with Back and "More" in the bar and its
- * name on the right. The app's name with its version, its license, the logs with Share, and in a development build the developer tools.
+ * name on the right. The app's name with its version, its license, and in a development build the developer tools.
  */
 @Composable
 fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSetup: () -> Unit) {
     val context = LocalContext.current
-    var sharing by remember { mutableStateOf(false) }
     // The project's page is asked as About is opened (PR-PROJECT-4.1). Without an answer the version stands alone.
     val updater = remember { Updates.of(engine, context) }
     val update by updater.state.collectAsState()
@@ -330,17 +334,14 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
     val going = update is UpdateState.Downloading || update is UpdateState.Installing
     // A file that is not genuine is not tried again: nothing is offered until the page is asked again.
     val newer = update.of?.takeIf { (update as? UpdateState.Failed)?.again != false }?.version
-    val rows = SettingsParts.about(remember { Engine.appVersion(context) }, developmentBuild(context), sharing, newer, going)
+    val rows = SettingsParts.about(remember { Engine.appVersion(context) }, developmentBuild(context), newer, going)
     Box(Modifier.fillMaxSize()) {
-        // The page opens with the highlight on the first row that can be pressed.
-        RowsUnderBar(if (newer != null) "About/PixelRelay" else "About/Logs") {
+        // The page opens with the highlight on its first row.
+        RowsUnderBar("About/PixelRelay") {
             for (row in rows) SetRow("About/" + row.id, row, {
                 when (row.id) {
                     // The same as "Update" on Home: the bottom card shows how far it is.
                     "PixelRelay" -> updater.update()
-                    // The logs are handed, as one file, to Android's own page for sharing. Gathering them asks the server a question
-                    // and looks into folders, so it is done off the screen's own thread.
-                    "Logs" -> { sharing = true; kotlin.concurrent.thread { runCatching { Diag.share(context, engine) }.onFailure { Diag.error("share logs", it) }; sharing = false } }
                     "Developer tools" -> open(SettingsParts.TOOLS_PAGE)
                     else -> Unit
                 }

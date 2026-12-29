@@ -2335,6 +2335,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SYNC-090 | person | PR-SYNC-7 | walk |
 | TC-SYNC-091 | manual | PR-SYNC-7.3 | After "Force stop" in Android's settings the app stays stopped until the user opens it |
+| TC-SYNC-1219 | app | PR-SYNC-5 | an emulator counts as open only while it is on the screen, and a save just made there is on its way until it was looked at |
 
 **TC-SYNC-090.** A person has looked at every screen of this exact build, in both themes and on both screen shapes, and found them right.
 
@@ -4834,6 +4835,8 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-1309 | app | PR-PROJECT-1 | an update that failed says its one reason and is tried again, and a no to Android's question leaves it as before |
 | TC-PROJECT-1310 | app | PR-PROJECT-1 | the card of an update comes after every other, that of one that failed after a failed download, and each has its one button |
 | TC-PROJECT-1311 | app | PR-PROJECT-1 | a newer version is offered on Home once a day after everything that needs the player, goes when the player goes on, and About offers it too |
+| TC-PROJECT-1312 | app | PR-PROJECT-1 | the file is handed over only when no emulator is open and no save moves, however long that takes, and when the emulator is closed it goes on by itself |
+| TC-PROJECT-1313 | app | PR-PROJECT-1 | when Android's question is left open the version is offered as before once the app is looked at again, and a late answer does no harm |
 
 **TC-PROJECT-025.** The README and the app promise only what was seen to work, by emulator and kind of game file.
 

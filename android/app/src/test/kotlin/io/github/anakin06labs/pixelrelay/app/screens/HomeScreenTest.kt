@@ -213,7 +213,7 @@ class HomeScreenTest {
     @Test
     fun `a newer version is offered on Home once a day after everything that needs the player, goes when the player goes on, and About offers it too`() {
         val content = ByteArray(2_000) { 5 }; val started = java.util.concurrent.atomic.AtomicInteger(); val new = io.github.anakin06labs.pixelrelay.app.Release("0.9.2", 24L shl 20, "0", "http://127.0.0.1:1/x.apk")
-        val phone = object : io.github.anakin06labs.pixelrelay.app.Installer { override val running = io.github.anakin06labs.pixelrelay.app.Apk("a", 1, setOf("s")); override fun inspect(file: java.io.File) = null; override fun install(file: java.io.File, ended: (io.github.anakin06labs.pixelrelay.app.Installer.End) -> Unit) = Unit }
+        val phone = object : io.github.anakin06labs.pixelrelay.app.Installer { override val running = io.github.anakin06labs.pixelrelay.app.Apk("a", 1, setOf("s")); override fun inspect(file: java.io.File) = null; override fun install(file: java.io.File, asked: () -> Unit, ended: (io.github.anakin06labs.pixelrelay.app.Installer.End) -> Unit) = Unit }
         fun updater() = io.github.anakin06labs.pixelrelay.app.Updater(java.io.File(stage.saves, "update"), "0.2.0", phone, { listOf(new.version, new.size, new.sha256, new.url).joinToString("\n") }, {}, { System.currentTimeMillis() }, {}, { true }, { true }, start = { started.incrementAndGet() })
         try {
             stage.library(); io.github.anakin06labs.pixelrelay.app.Updates.forTest = updater(); val wrong = mutableListOf<String>(); assertTrue(content.isNotEmpty())

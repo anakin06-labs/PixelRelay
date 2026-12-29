@@ -1304,8 +1304,14 @@ class Engine private constructor(private val context: Context) {
     @Volatile private var openedAt = 0L
     /** The emulator in front, and each one that was: what ran it, and the game it was playing (PR-DISKO-1). */
     @Volatile private var openIs: InstalledEmulator? = null
-    /** An emulator is open, on whichever screen. */
-    val emulatorOpen: Boolean get() = openIs != null
+    /** An emulator is on the screen now, on whichever of them. Where Android does not say (no Usage access), only this app being looked at says that none is. */
+    val emulatorOpen: Boolean get() = if (Foreground.frontForTest != null || Foreground.allowed(context)) Foreground.onScreen(context, EMULATOR_PACKAGES) else !Feedback.appOnScreen
+
+    /**
+     * A save is on its way, or may be: a look is going on, one is being written or sent, or an emulator was left so lately that what it
+     * writes last is not looked at yet. One that waits for a server that is away is not on its way: nothing moves.
+     */
+    val saveMoves: Boolean get() = busy || movingSave.value != null || System.currentTimeMillis() - closedAt in 0 until AFTER_LEAVING || (!away && !store.pausedAll && state.value.statuses.any { it.state == GameState.WRITING })
     /** The emulators whose opening this run of the app has seen. */
     private val openedHere: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val wasPlaying = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
@@ -4051,6 +4057,8 @@ class Engine private constructor(private val context: Context) {
         private val TOLD_BY_SAVE = mapOf("melonds" to "nds")
         /** Settings opens at "More", once: the app has started afresh after "Erase everything". */
         const val OPEN_MORE = "openMore"
+        /** The last look after an emulator was left comes half a minute later: until then a save of it may still come. */
+        private const val AFTER_LEAVING = 40_000L
         const val RETROARCH_TROUBLE = "RetroArch could not be synced. Will try again."
 
         val CARD_EMULATORS = setOf("armsx2", "nethersx2")

@@ -4121,6 +4121,14 @@ class EngineRulesTest {
         assertEquals(listOf(saidOf("Save states", empty)), followedTo())
     }
 
+    @Test
+    fun `an emulator counts as open only while it is on the screen, and a save just made there is on its way until it was looked at`() {
+        val one = InstalledEmulator(Emulators.known.first { it.id == "ppsspp" }, "org.ppsspp.ppsspp", "PPSSPP", null); Foreground.frontForTest = { "org.ppsspp.ppsspp" }; engine.atOpen(one); assertTrue(engine.emulatorOpen)
+        Foreground.frontForTest = { "home" }; assertFalse(engine.emulatorOpen, "once one was opened it counts as open for good"); until("the look is over") { !engine.busy }
+        engine.closedAt = 0; assertFalse(engine.saveMoves); engine.closedAt = System.currentTimeMillis(); assertTrue(engine.saveMoves, "it was closed this moment, and its save is not looked at yet")
+        engine.closedAt = System.currentTimeMillis() - 60_000; assertFalse(engine.saveMoves)
+    }
+
     // ---- PR-FIND-8 ----
 
     /** What each emulator's page says of its games: by game, its mark. */

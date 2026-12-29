@@ -40,14 +40,14 @@ class UpdatesTest {
     private fun page(url: String = "$home/PixelRelay-$version.apk") = """{"tag_name":"v$version","draft":false,"prerelease":false$more,"assets":[{"name":"PixelRelay-Helper.exe","size":5,"digest":"sha256:${"0".repeat(64)}","browser_download_url":"$home/x.exe"},{"name":"PixelRelay-$version.apk","size":$size,"digest":"$sha","browser_download_url":"$url"}]}"""
 
     private inner class Android : Installer {
-        var inside: Apk? = Apk("the.app", 3, setOf("signer")); var end: Installer.End? = null; val given = mutableListOf<ByteArray>()
+        var inside: Apk? = Apk("the.app", 3, setOf("signer")); var end: Installer.End? = null; var asks = false; var late: ((Installer.End) -> Unit)? = null; val given = mutableListOf<ByteArray>()
         override val running = Apk("the.app", 2, setOf("signer"))
         override fun inspect(file: File): Apk? = inside
-        override fun install(file: File, ended: (Installer.End) -> Unit) { given += file.readBytes(); end?.let(ended) }
+        override fun install(file: File, asked: () -> Unit, ended: (Installer.End) -> Unit) { given += file.readBytes(); late = ended; if (asks) asked(); end?.let(ended) }
     }
     private val android = Android(); private val folder = File(Files.createTempDirectory("update").toFile(), "update")
     private var kept: String? = null; private var at = 0L; private var clock = 1_800_000_000_000L; private var playing = false; private var idle = true
-    private fun updater(running: String = "0.2.1") = Updater(folder, running, android, { kept }, { kept = it }, { at }, { at = it }, { playing }, { idle }, { "$home/latest.json" }, { clock })
+    private fun updater(running: String = "0.2.1") = Updater(folder, running, android, { kept }, { kept = it }, { at }, { at = it }, { playing }, { idle }, { "$home/latest.json" }, { clock }, answer = 200)
     private fun until(what: String, done: () -> Boolean) { repeat(500) { if (done()) return; Thread.sleep(20) }; error("never happened: $what") }
     private fun over(one: Updater): UpdateState { until("the update ends") { one.state.value !is UpdateState.Downloading }; return one.state.value }
 
@@ -121,6 +121,30 @@ class UpdatesTest {
             android.end = end; one.update(); until("Android's answer") { one.state.value.let { it is UpdateState.Ready || it is UpdateState.Failed && it.why == why } }
             assertEquals(why, (one.state.value as? UpdateState.Failed)?.why); assertTrue(folder.walkTopDown().none { it.isFile })
         }
+    }
+
+    @Test
+    fun `the file is handed over only when no emulator is open and no save moves, however long that takes, and when the emulator is closed it goes on by itself`() {
+        val one = updater(); one.look(); playing = true; one.update(); until("it is whole") { one.state.value is UpdateState.Installing }
+        clock += 3 * 3_600_000L; Thread.sleep(700); assertTrue(android.given.isEmpty(), "the app was ended in the middle of a game"); assertTrue(one.state.value is UpdateState.Installing)
+        // Closed: its save goes first, for as long as it moves.
+        idle = false; playing = false; clock += 3 * 3_600_000L; Thread.sleep(700); assertTrue(android.given.isEmpty(), "the app was ended while a save was on its way")
+        idle = true; until("Android has it") { android.given.isNotEmpty() }; assertEquals(1, android.given.size)
+    }
+
+    @Test
+    fun `when Android's question is left open the version is offered as before once the app is looked at again, and a late answer does no harm`() {
+        android.asks = true; val one = updater(); one.look(); one.update(); until("Android asks") { android.given.size == 1 }
+        // For as long as the player is with Android's question nothing changes.
+        Thread.sleep(500); assertTrue(one.state.value is UpdateState.Installing)
+        one.look(); until("it is offered again") { one.state.value is UpdateState.Ready }
+        val first = android.late!!; first(Installer.End.DECLINED); assertTrue(one.state.value is UpdateState.Ready)
+        // Pressed again: the answer to the first question is not taken for one to the second, and the second file stays.
+        val gate = java.util.concurrent.CountDownLatch(1); hold = { gate.await() }; one.update(); until("half of it has come") { (one.state.value as? UpdateState.Downloading)?.fraction?.let { it > 0.3f } == true }
+        first(Installer.End.REFUSED); assertTrue(one.state.value is UpdateState.Downloading, "a late answer stopped the next try"); gate.countDown(); hold = null
+        until("Android asks again") { android.given.size == 2 }; assertTrue(android.given.last().contentEquals(content)); android.late!!(Installer.End.REFUSED); assertEquals("Android refused it", (one.state.value as UpdateState.Failed).why)
+        // Without a question the player is not waited for: looked at meanwhile, it goes on.
+        android.asks = false; one.update(); until("Android has it") { android.given.size == 3 }; one.look(); Thread.sleep(600); assertTrue(one.state.value is UpdateState.Installing)
     }
 
     @Test

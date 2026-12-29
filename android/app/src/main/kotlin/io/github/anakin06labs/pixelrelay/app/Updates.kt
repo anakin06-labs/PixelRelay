@@ -74,22 +74,27 @@ interface Installer {
     enum class End { DECLINED, NO_ROOM, REFUSED }
     val running: Apk
     fun inspect(file: File): Apk?
-    /** Hands the file over. With the update in place this app is ended by Android, so only another end is told. */
-    fun install(file: File, ended: (End) -> Unit)
+    /** Hands the file over. [asked] is told when Android has a question for the player first. With the update in place this app is ended by Android, so only another end is told, and none at all when its question is left open. */
+    fun install(file: File, asked: () -> Unit, ended: (End) -> Unit)
 }
 
 class Updater(
     private val folder: File, private val runningVersion: String, private val installer: Installer,
     private val kept: () -> String?, private val keep: (String) -> Unit,
     private val askedAt: () -> Long, private val asked: (Long) -> Unit,
-    /** An emulator is open: nothing is asked then. */ private val playing: () -> Boolean,
+    /** An emulator is open: nothing is asked then, and nothing handed over. */ private val playing: () -> Boolean,
     /** No save is on its way. */ private val idle: () -> Boolean,
     private val trial: () -> String? = { null }, private val clock: () -> Long = System::currentTimeMillis,
     private val start: (() -> Unit) -> Unit = { work -> kotlin.concurrent.thread(name = "pixelrelay-update") { work() } },
+    /** How long Android has, once the player is back, before a question it still has not answered counts as left. */ private val answer: Long = 10_000,
 ) {
     private val now = MutableStateFlow(remembered())
     val state: StateFlow<UpdateState> get() = now
     @Volatile private var stopped = false
+    /** Which try this is: an answer to an earlier one is not taken for one to this. */
+    @Volatile private var turn = 0
+    /** Android has a question for the player, and has not said how it was answered. */
+    @Volatile private var asking = false
 
     /** What the page said last, for as long as that version is newer than the one that runs. */
     private fun remembered(): UpdateState = kept()?.split('\n')?.takeIf { it.size == 4 && Release.newer(it[0], runningVersion) }?.let { (version, size, sha, url) ->
@@ -101,6 +106,7 @@ class Updater(
      * With no answer everything stays as it was, and nothing is said. Not for the main thread.
      */
     fun look(opened: Boolean = false) {
+        left()
         if (now.value is UpdateState.Downloading || now.value is UpdateState.Installing || playing()) return
         if (!opened && clock() - askedAt() in 0 until 24 * 3_600_000L) return
         asked(clock())
@@ -109,6 +115,15 @@ class Updater(
         keep(found?.let { listOf(it.version, it.size, it.sha256, it.url).joinToString("\n") }.orEmpty())
         // One that failed is still said, unless another version is there by now.
         if ((now.value as? UpdateState.Failed)?.release != found || found == null) now.value = found?.let(UpdateState::Ready) ?: UpdateState.None
+    }
+
+    /**
+     * The player is back, and Android's question may have been left with Home: then no answer ever comes. One that was answered a moment
+     * ago has its time first. Without an answer by then the version is offered as before.
+     */
+    private fun left() {
+        val mine = turn; if (!asking) return
+        start { Thread.sleep(answer); synchronized(this) { if (asking && turn == mine) { asking = false; now.value.of?.let { now.value = UpdateState.Ready(it) } } } }
     }
 
     private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -126,7 +141,7 @@ class Updater(
     /** "Update", or "Retry": the version is fetched, checked, and handed to Android. */
     @Synchronized fun update() {
         val release = when (val at = now.value) { is UpdateState.Ready -> at.release; is UpdateState.Failed -> at.release.takeIf { at.again }; else -> null } ?: return
-        stopped = false; now.value = UpdateState.Downloading(release, 0f)
+        stopped = false; asking = false; turn++; now.value = UpdateState.Downloading(release, 0f)
         start { run(release) }
     }
 
@@ -162,17 +177,19 @@ class Updater(
             if (got < release.size) return fail(DOWNLOAD_FAILED)
             if (sum.digest().joinToString("") { "%02x".format(it) } != release.sha256 || !genuine(file)) return fail(NOT_GENUINE, again = false)
             now.value = UpdateState.Installing(release)
-            // Android ends the app for it: a save on its way arrives first.
-            val until = clock() + WAIT_MILLIS
-            while (!idle() && clock() < until) Thread.sleep(200)
-            installer.install(file) { end ->
-                file.delete()
+            // Android ends the app for it, and nobody watches a save before it is back: not while an emulator is open, and not before a save
+            // on its way has arrived, however long that takes.
+            while (playing() || !idle()) Thread.sleep(200)
+            val mine = turn
+            installer.install(file, { if (turn == mine) asking = true }) { end -> synchronized(this) {
+                if (turn != mine) return@synchronized
+                asking = false; file.delete()
                 now.value = when (end) {
                     Installer.End.DECLINED -> UpdateState.Ready(release)
                     Installer.End.NO_ROOM -> UpdateState.Failed(release, NO_ROOM, again = true)
                     Installer.End.REFUSED -> UpdateState.Failed(release, REFUSED, again = true)
                 }
-            }
+            } }
         } catch (error: Exception) {
             Diag.error("update", error)
             fail(if (error.message.orEmpty().let { "ENOSPC" in it || "No space" in it }) NO_ROOM else DOWNLOAD_FAILED)
@@ -192,7 +209,6 @@ class Updater(
         /** Android has the file, which is genuine, and does not install it: for example where installing apps is not allowed on this device. */
         const val REFUSED = "Android refused it"
         private const val ROOM = 32L shl 20
-        private const val WAIT_MILLIS = 120_000L
     }
 }
 
@@ -214,7 +230,7 @@ object Updates {
             File(app.cacheDir, "update"), Engine.appVersion(app), AndroidInstaller(app),
             kept = { store.text("update:found") }, keep = { store.setText("update:found", it) },
             askedAt = { store.text("update:asked")?.toLongOrNull() ?: 0 }, asked = { store.setText("update:asked", it.toString()) },
-            playing = { quietForTest || engine.emulatorOpen }, idle = { !engine.busy && engine.movingSave.value == null },
+            playing = { quietForTest || engine.emulatorOpen }, idle = { !engine.saveMoves },
             trial = { HelperFetcher.trial(store.text(TRIAL), developmentBuild(app)) },
         ).also { one = it }
     }
@@ -224,8 +240,9 @@ object Updates {
     fun due(store: Store, version: String): Boolean = store.text(SHOWN) != today(version)
     fun shown(store: Store, version: String) { if (due(store, version)) store.setText(SHOWN, today(version)) }
 
-    /** What Android answered to a file handed over. */
-    @Volatile internal var ended: ((Int) -> Unit)? = null
+    /** Who is told what Android says of a file handed over, by the number Android gave that handing over. */
+    internal class Told(val asked: () -> Unit, val ended: (Int) -> Unit)
+    internal val told = java.util.concurrent.ConcurrentHashMap<Int, Told>()
 }
 
 /** Android's own way to install an app's file, for this app alone. */
@@ -240,37 +257,39 @@ private class AndroidInstaller(private val context: Context) : Installer {
     override val running: Apk get() = apk(packages.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())))!!
     override fun inspect(file: File): Apk? = packages.getPackageArchiveInfo(file.path, PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()))?.let(::apk)
 
-    override fun install(file: File, ended: (Installer.End) -> Unit) {
+    override fun install(file: File, asked: () -> Unit, ended: (Installer.End) -> Unit) {
         val installer = packages.packageInstaller
-        val asked = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName); setSize(file.length())
             // Android installs it without a question where it allows that, and asks its own where it does not.
             setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
-        Updates.ended = { status ->
-            Updates.ended = null
+        val id = installer.createSession(params)
+        Updates.told[id] = Updates.Told(asked) { status ->
+            Updates.told.remove(id)
             ended(when (status) { PackageInstaller.STATUS_FAILURE_ABORTED -> Installer.End.DECLINED; PackageInstaller.STATUS_FAILURE_STORAGE -> Installer.End.NO_ROOM; else -> Installer.End.REFUSED })
         }
-        val id = installer.createSession(asked)
         try {
             installer.openSession(id).use { session ->
                 session.openWrite("PixelRelay", 0, file.length()).use { to -> file.inputStream().use { it.copyTo(to) }; session.fsync(to) }
                 session.commit(PendingIntent.getBroadcast(context, id, Intent(context, UpdateReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE).intentSender)
             }
-        } catch (error: Exception) { Updates.ended = null; runCatching { installer.abandonSession(id) }; throw error }
+        } catch (error: Exception) { Updates.told.remove(id); runCatching { installer.abandonSession(id) }; throw error }
     }
 }
 
 /** What Android says of an update handed to it: that it asks the player first, or how it ended. */
 class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val told = Updates.told[intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)]
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             // Android's own window: the player answers there, and the first time it is where installing is allowed for this app.
             PackageInstaller.STATUS_PENDING_USER_ACTION -> intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)?.let { question ->
-                runCatching { context.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { Updates.ended?.invoke(PackageInstaller.STATUS_FAILURE) }
+                told?.asked?.invoke()
+                runCatching { context.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { told?.ended?.invoke(PackageInstaller.STATUS_FAILURE) }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit
-            else -> { Diag.note("The update was not installed: $status " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()); Updates.ended?.invoke(status) }
+            else -> { Diag.note("The update was not installed: $status " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()); told?.ended?.invoke(status) }
         }
     }
 }

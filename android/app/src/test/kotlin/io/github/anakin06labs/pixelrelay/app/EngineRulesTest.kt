@@ -1010,6 +1010,28 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game started while the emulator still looks through its list is named, and one that nothing names is looked for again`() {
+        synced(onTop = true); val top = Files.createTempDirectory("discs").toFile(); for (n in 0..4) File(top, "ps2/Disc $n.iso").apply { parentFile.mkdirs(); writeBytes(contents("Disc $n")) }
+        addGames(top.path); engine.library.refreshNow(); val open = InstalledEmulator(Emulators.known.first { it.id == "nethersx2" }, "app.nethersx2", "NetherSX2", null)
+        val now = System.currentTimeMillis(); var screen = "x.MainActivity"; val root = Files.createTempDirectory("storage").toFile()
+        try {
+            Foreground.screenForTest = { screen }; Foreground.screenSinceForTest = { now - 40_000 }; engine.runOfForTest = { "a run" }; engine.howForTest = { null }; Storage.rootsForTest = listOf(root)
+            engine.atOpen(open, now - 49_000)
+            for (n in 0..45) { engine.play.opened("ps2/Disc ${n % 5}.iso", now - 48_000 + n * 200L); engine.play.closed("ps2/Disc ${n % 5}.iso", now - 47_950 + n * 200L) }
+            screen = "x.EmulationActivity"; engine.askWhatRuns(); assertNull(engine.playing("nethersx2"), "a game was guessed from a list")
+            assertTrue(engine.onGameScreen("nethersx2")); assertFalse(engine.atItsMenu("nethersx2"))
+            engine.play.opened("ps2/Disc 3.iso", now - 38_900); engine.askWhatRuns(); assertEquals("ps2/Disc 3.iso", engine.playing("nethersx2"))
+            // Nothing names it: its folder is looked for as the game is found to run, and again later, less often each time. Nothing is named meanwhile.
+            engine.runOfForTest = { "another run" }; engine.unknownPause = 300; engine.atOpen(open, System.currentTimeMillis() - 20_000); engine.play.clear(); Foreground.screenSinceForTest = { System.currentTimeMillis() - 10_000 }
+            var looks = 0; var last = 0L; fun ask() { engine.askWhatRuns(); if (engine.lookedForFoldersAt != last) { last = engine.lookedForFoldersAt; looks++ } }
+            last = engine.lookedForFoldersAt; Thread.sleep(5); ask(); assertEquals(1, looks); repeat(5) { ask() }; assertEquals(1, looks, "asked every time")
+            File(root, "Other/ps2/Late.iso").apply { parentFile.mkdirs(); writeBytes(ByteArray(900) { 3 }) }
+            until("it is looked for again") { ask(); engine.library.linkedRoots.any { it.name == "Other" } }; val until = System.currentTimeMillis() + 2_500; while (System.currentTimeMillis() < until) { ask(); Thread.sleep(20) }
+            assertTrue(looks in 3..5, "asked $looks times"); assertNull(engine.playing("nethersx2"))
+        } finally { Foreground.screenForTest = null; Foreground.screenSinceForTest = null; Storage.rootsForTest = null; engine.runOfForTest = null; engine.howForTest = null }
+    }
+
+    @Test
     fun `a game that is renamed on the server while it waits in the queue keeps its place, what has come of it and its failure`() {
         for (newNumber in listOf(false, true)) for (failed in listOf(false, true)) {
             val whole = farGame(5_000); server.cutAfter = 2_000; val was = server.games.first { it.name == "Far" }

@@ -14,6 +14,8 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
     private class Use(val key: String, val from: Long, var to: Long, /** When it was last opened in it. Zero for one that was only let go of. */ var openedAt: Long, /** It began by being let go of: it was opened before. */ val beganClosing: Boolean, var closed: Boolean, val saved: Boolean = false, /** It was opened last, and not let go of since. */ var open: Boolean = false)
 
     private val uses = ArrayDeque<Use>()
+    /** How often each file was opened and not let go of again. */
+    private val held = HashMap<String, Int>()
 
     /** A game's file was opened. */
     @Synchronized
@@ -32,6 +34,7 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
     fun saved(key: String, at: Long) = keep(Use(key, at, at, 0, beganClosing = false, closed = false, saved = true))
 
     private fun add(key: String, at: Long, open: Boolean) {
+        held[key] = ((held[key] ?: 0) + if (open) 1 else -1).coerceAtLeast(0)
         val last = uses.lastOrNull()
         // Opened again and again and never let go of: Peanuts does so with a game of its list for as long as the list is up. That is
         // no going on with it, or the start of that very game would not be told from the list.
@@ -95,13 +98,25 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
         return last.key.takeIf { last.closed && last.openedAt > others && last.openedAt >= since && last.to - others >= 2 * apartMillis }
     }
 
+    /**
+     * The game that runs in an emulator whose game screen came up at [screenAt], where the files alone did not say it: its list was still
+     * being drawn, or looked through, as the game was started. The game is the one file opened with that screen that stays in use
+     * under it: still open, or opened again long after everything that was looked through then. A file that was opened and let go of names nobody, nor do two.
+     */
+    @Synchronized
+    fun underScreen(now: Long, screenAt: Long, plays: (String) -> Boolean = { true }): String? {
+        if (now - screenAt < 2 * apartMillis) return null
+        val opened = uses.filter { !it.saved && plays(it.key) && it.openedAt >= screenAt - 2 * apartMillis }.groupBy { it.key }.mapValues { (_, all) -> all.maxOf { it.openedAt } }
+        return opened.filter { (key, at) -> (held[key] ?: 0) > 0 || at >= screenAt + 2 * apartMillis }.keys.singleOrNull()
+    }
+
     /** The last files in use since a moment, each with when it was used from and to, counted back from now. For the notes. */
     @Synchronized
     fun describe(since: Long, now: Long = System.currentTimeMillis()): String = uses.filter { it.to >= since }.takeLast(5)
         .joinToString("; ") { "${it.key} ${now - it.from} to ${now - it.to} ms ago" + (if (it.openedAt > 0) ", opened" else "") + (if (it.closed) ", let go of" else "") + if (it.saved) ", saved" else "" }
 
     @Synchronized
-    fun clear() = uses.clear()
+    fun clear() { uses.clear(); held.clear() }
 
     private companion object { const val MOST = 4_000 }
 }

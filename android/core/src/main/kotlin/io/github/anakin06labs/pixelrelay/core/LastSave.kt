@@ -104,6 +104,9 @@ class OnScreen {
     /** The screen of an app that is shown, the latest to come up; null when none is. */
     fun screenOf(app: String): String? = open.entries.filter { it.key.substringBefore('/') == app }.maxByOrNull { it.value }?.key?.substringAfter('/')?.ifEmpty { null }
 
+    /** Since when that screen is up; null when none is. */
+    fun screenSince(app: String): Long? = open.entries.filter { it.key.substringBefore('/') == app }.maxOfOrNull { it.value }
+
     /** The app in front: one of [held] that is still shown, else the last that came up. */
     fun front(held: Set<String>): String? = shown(held) ?: last
 

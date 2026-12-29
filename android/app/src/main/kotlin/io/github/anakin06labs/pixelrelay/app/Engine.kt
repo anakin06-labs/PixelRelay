@@ -1583,8 +1583,17 @@ class Engine private constructor(private val context: Context) {
             how?.file?.let { file -> itRuns(id, file, openedAt)?.let { frontGame = id to it } }
         }
         if (id == RETROARCH) askRetroArch()
-        // A game runs and nothing names it: it may be in a folder that came here since the storage was last looked through.
-        if (lookedForUnknown != openedAt && System.currentTimeMillis() - openedAt > 6_000 && started(id) == null && frontGame == null && onGameScreen(id)) { lookedForUnknown = openedAt; lookedForFoldersAt = 0; findGamesFolders() }
+        if (!onGameScreen(id)) { unknownSince = 0; return }
+        if (started(id) != null || frontGame != null || playing(id) != null) return
+        val now = System.currentTimeMillis()
+        // Its list was still being drawn as the game was started: the screen that came up with it tells which file is the game's.
+        Foreground.screenSince(context, open.packageName)?.let { at -> play.underScreen(now, maxOf(at, openedAt)) { key -> canPlay(id, key, LOOKED_THROUGH[id].orEmpty()) } }?.let {
+            Diag.detail("$id: told by its game screen: $it"); play.saved(it, now); return
+        }
+        // A game runs and nothing names it: it may be in a folder that came here since the storage was last looked through. A game can be
+        // started long after its emulator was opened, and a folder be ready later still: asked again, less and less often.
+        if (unknownSince == 0L) { unknownSince = now; unknownTries = 0; unknownNext = maxOf(now, openedAt + 6_000) }
+        if (now >= unknownNext) { unknownNext = now + (unknownPause shl minOf(unknownTries++, 5)); lookedForFoldersAt = 0; findGamesFolders() }
     }
 
     /** RetroArch's own list: it writes the file of the game at its top as the game starts. */
@@ -1647,7 +1656,11 @@ class Engine private constructor(private val context: Context) {
     /** The emulator that another app opened with a game, for as long as it is that opening. */
     @Volatile private var openedByAnother: String? = null
     @Volatile private var howAskedFor = 0L
-    @Volatile private var lookedForUnknown = 0L
+    /** Since when a game runs that nothing names, how often its folder was looked for, and when that is done next. Zero while there is none. */
+    @Volatile private var unknownSince = 0L
+    @Volatile private var unknownTries = 0
+    @Volatile private var unknownNext = 0L
+    internal var unknownPause = 30_000L
     /** The game is told from the top of RetroArch's list, which was not written anew. */
     @Volatile internal var supposed = false
         private set
@@ -1714,7 +1727,7 @@ class Engine private constructor(private val context: Context) {
         val id = found.emulator.id
         if (openIs?.emulator?.id != id) keepPlaying()
         noteInstall(id, found)
-        openIs = found; openedAt = at; openedByAnother = null; frontGame = null; frontGamePlayed = false; supposed = false
+        openIs = found; openedAt = at; openedByAnother = null; unknownSince = 0; frontGame = null; frontGamePlayed = false; supposed = false
         // This app was started anew while it ran: what was noted of it before is read again, and holds for the same run alone.
         // The same run of it as before: what it was playing it is playing still. Started anew, it is not.
         noted = null; val before = wasPlaying[id]
@@ -1758,8 +1771,13 @@ class Engine private constructor(private val context: Context) {
 
     /** The game whose file says that it was started. Files of the systems [without] are passed by as if they had not been touched. */
     private fun started(emulatorId: String, without: Set<String> = emptySet()): String? {
+        return play.current(System.currentTimeMillis(), openedAt - 3_000) { key -> canPlay(emulatorId, key, without) }
+    }
+
+    /** Whether an emulator can play a game, by its console. */
+    private fun canPlay(emulatorId: String, key: String, without: Set<String>): Boolean {
         val plays = Emulators.known.firstOrNull { it.id == emulatorId }?.plays.orEmpty()
-        return play.current(System.currentTimeMillis(), openedAt - 3_000) { key -> key.substringBefore('/').let { it !in without && (emulatorId == RETROARCH || plays.isEmpty() || it in plays) } }
+        return key.substringBefore('/').let { it !in without && (emulatorId == RETROARCH || plays.isEmpty() || it in plays) }
     }
 
     // ---- saves behind the unlock, while their emulator is open (PR-SYNC-5) ----
@@ -4615,6 +4633,12 @@ object Foreground {
     /** Whether an emulator is on the screen it plays games on; null when that cannot be told. */
     fun plays(context: Context, packageName: String): Boolean? = io.github.anakin06labs.pixelrelay.core.GameScreen.plays(
         screenForTest?.let { it(packageName) } ?: if (screenForTest != null || !allowed(context)) null else synchronized(this) { front(context); screenNow.screenOf(packageName) })
+
+    /** For tests: since when an app shows that screen. */
+    @Volatile var screenSinceForTest: ((String) -> Long?)? = null
+
+    /** Since when an app shows the screen it shows now; null when that cannot be told. */
+    fun screenSince(context: Context, packageName: String): Long? = screenSinceForTest?.let { it(packageName) } ?: if (screenForTest != null || !allowed(context)) null else synchronized(this) { front(context); screenNow.screenSince(packageName) }
 
     private var knownAt = 0L
     private val screenNow = io.github.anakin06labs.pixelrelay.core.OnScreen()

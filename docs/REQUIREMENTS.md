@@ -214,18 +214,22 @@ is on the PC already is used and left as it is.
   answer.
 - **PR-SETUP-4.9** Before it changes anything it asks for all it has to know: the folder,
   whether the server starts with Windows, whether handhelds may connect, and the agreement
-  to Docker's terms, which is never given beforehand. It lists the steps to come, each with
-  its reason, and shows the same steps while they run. Each option says what it does and
-  what it means to turn it off.
+  to Docker's terms, which is never given beforehand and stands at Docker. The steps come on
+  two pages: first virtualization and Docker, then RomM and the account. One press begins it,
+  and the second page goes on by itself. Where nothing of the first page is left to do, it
+  does not come. A step to come is named by what is done, with its reason, and the same steps
+  show how far it is while they run. Each option says what it does and what it means to turn
+  it off.
 - **PR-SETUP-4.10** The server gets a folder of its own inside the one the player chose,
   unless a server is in it already. A folder the server cannot use is refused with its one
   reason before anything is installed, and so is a drive with less than 5 GB free, for the
   server or for Docker. It puts nothing on the Desktop.
 - **PR-SETUP-4.11** What is there already is not installed or set up again. While a server
   runs, "Set up server" leads to its address. Of one that is found and does not run, the
-  player chooses whether it is used or another is set up beside it. Nothing in a server that
-  is there is changed, and no other program's files, containers or data are touched or
-  deleted.
+  player chooses whether it is used or another is set up beside it. One that is used is started
+  with one press, and each part is said as it answers: Docker, RomM, the address. Nothing in
+  a server that is there is changed, and no other program's files, containers or data are
+  touched or deleted.
 - **PR-SETUP-4.12** Only what Windows allows an administrator alone runs with those rights:
   turning on Windows' features, installing or updating Windows' own Linux layer, the restart
   into the PC's BIOS, the rule in the firewall and the kind of the network. All else, Docker
@@ -236,13 +240,18 @@ is on the PC already is used and left as it is.
 - **PR-SETUP-4.14** With handhelds allowed, devices on the home network reach the server;
   without, only this PC does. A network that Windows treats as public is changed only after
   the player has allowed it.
-- **PR-SETUP-4.15** At the end it shows the address of the server, and the current one each
-  time "Set up server" is chosen. When handhelds cannot reach the server it says so, with
+- **PR-SETUP-4.15** At the end it shows the address of the server and the folder it is in, which
+  one press opens, also for a server that was there before. It shows the current ones each time
+  "Set up server" is chosen. When handhelds cannot reach the server it says so, with
   the reason.
 - **PR-SETUP-4.16** It can be stopped at any step. It asks first, and says what stays and
   what goes on to its end by itself.
 - **PR-SETUP-4.17** No installation that has begun is ever broken off, neither by "Stop" nor
   because it takes long. The PC stays awake until it is over.
+- **PR-SETUP-4.18** Every press is answered at once. Where the helper has to look at the PC
+  first, as with a Docker that was just started, a page says so and moves until the next page is
+  known, and the player can go back. Pages go over into each other without a jump, and none says
+  more than is known.
 
 #### PR-SETUP-5 Another server gets everything
 **Requirement.** After connecting to another server, the app sends every save and

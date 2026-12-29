@@ -384,10 +384,10 @@ up on your Windows PC.
 
 | Step | What it is for |
 | --- | --- |
-| Virtualization | Docker needs it to run. Your PC may have to restart. |
-| Docker | The program your server runs in. |
-| RomM | The server itself. It keeps your games and saves. |
-| Account | You sign in to your server with it. |
+| Enable virtualization | Docker needs it to run. Your PC may have to restart. |
+| Install Docker | The program your server runs in. |
+| Set up RomM | The server itself. It keeps your games and saves. |
+| Create account | You sign in to your server with it. |
 
 **Options** has **Start with Windows** and **Handheld access**. Leave both on, unless the
 server is for this PC alone.

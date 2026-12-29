@@ -262,6 +262,18 @@ RomM, the network, the account. Virtualization comes before Docker, which does n
 it. Whether it runs already is asked first, because Windows says that the PC's own setting is
 off while it is in use. What is there is not done again.
 
+**Two pages, one press.** The first page has virtualization and Docker, with Docker's terms in
+Docker's row; the second has RomM and the account. All that is asked is known before the press on
+the first page, so the second begins by itself: after a long installation nobody comes back only
+to press again. It has a press of its own where the first page does not come, because Docker is
+there, and for a server that is stopped.
+
+**It says what it does.** The look at the PC at the start (`PcSetup.Look`) can take long while
+Docker starts, so it has a page of its own (`At.Looking`), without a bar, since nobody knows how
+far it is. Back leaves it, and an answer that comes later is dropped. While a server that is there
+is started, a part has its tick only when it has answered: Docker, then RomM, then the address,
+for which the network and the account are looked at. The bars move by the parts that are over.
+
 **Each step answers with a fixed result,** and the window has a page for each. It never reads
 the sentences of another program. A result nobody foresaw leads to one page that names the step
 and shows the log.
@@ -307,6 +319,10 @@ it has an account.
 A RomM that is there is started as it is, with its settings kept, and never gets a second one
 beside it without being asked. A database whose settings are gone is left alone, and the new
 server gets another name. A port that another program uses, or that Windows keeps, is passed over.
+
+**Where it is.** The last page has the address and the server's folder, as it is on the PC, and
+opens it in Windows. A path too long for its field is shortened in its middle, and the pointer
+shows all of it.
 
 **Who can reach it.** With "Handheld access" on, the firewall has a rule for the
 server's port on private networks. With it off, the port is tied to this PC, because Docker has

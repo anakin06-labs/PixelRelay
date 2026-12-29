@@ -180,6 +180,14 @@ namespace PixelRelayHelper
             }
         }
 
+        /// <summary>Whether this person may put something there. It is tried, with a folder that is gone again at once.</summary>
+        public bool MayWrite()
+        {
+            string mine = Path.Combine(Root, ".helper" + Guid.NewGuid().ToString("N").Substring(0, 8) + Names.Partial);
+            // One that is gone is not built up anew: that it is gone is said later, by its own word.
+            if (!Files.IsFolder(Root)) return true; try { Directory.CreateDirectory(Files.Long(mine)); Directory.Delete(Files.Long(mine)); return true; } catch (UnauthorizedAccessException) { return false; } catch (IOException) { return !Files.IsFolder(Root); }
+        }
+
         // ---- finding it ----
 
         /// <summary>The library folder a server's settings file names, or null. The file is only read.</summary>

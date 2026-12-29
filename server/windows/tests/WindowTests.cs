@@ -71,7 +71,7 @@ static class WindowTests
     {
         work = Path.GetFullPath(options[0]); Style.Scale = 1;
 
-        Case("From a folder on the PC to the server", delegate
+        Case("From a folder on the PC to the server (B33 B37 B38 B39 B48 B58)", delegate
         {
             for (int n = 0; n < 5; n++) Put(pile, "gba/Game " + n + ".gba", Game(5000 + n, n)); Put(pile, "Boy.gb", Boy(1)); Put(pile, "misc/what.bin", Enumerable.Repeat((byte)200, 5000).ToArray()); Put(pile, "empty.gba", new byte[0]); Put(roms, "gba/There.gba", Game(5000, 0));
             Dictionary<string, string> before = Sums(pile); Check("the first page waits", window.Here == Page.Start && Can("Set up server") && Can("Copy games")); Way("PC", "Server"); Check("it says that it looks", window.Told.Contains("Looking") || window.Told.Contains("5 games")); Check("and then what it found", Soon(() => window.Told.Contains("5 games"))); Check("from and to are said", window.Told.Contains(pile) && window.Told.Contains("Server, " + Path.GetDirectoryName(roms)) && window.Told.Contains(" free"));
@@ -82,7 +82,7 @@ static class WindowTests
             Check("RomM has to look before it shows them; where its address is not known there is no button", window.Told.Contains("Choose Scan there") && !Can("Open RomM") && Text("check") == "1 to check"); Check("Copy more leads to from and to, as they were", Press("Copy more") && window.Here == Page.Ends && Text("From folder") == pile); Check("where all is there already, that is said", Press("Find games") && Soon(() => window.Told.Contains("0 games") && window.Part("check") != null) && !Can("Copy games") && window.Part("nothing").AccessibleName == "All 6 games are on your server already");
         });
 
-        Case("Looking is said with its count, and one game that cannot be read is no reason for the others to stay", delegate
+        Case("Looking is said with its count, and one game that cannot be read is no reason for the others to stay (B31 B52)", delegate
         {
             for (int n = 0; n < 400; n++) Put(pile, "many/n" + n + ".gba", Game(3000, n)); HashSet<string> counts = new HashSet<string>(); Way("PC", "Server"); Soon(() => { System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(window.Told, "Looking \u00B7 ([0-9,]+) files?"); if (m.Success) counts.Add(m.Groups[1].Value); return window.Told.Contains("400 games"); });
             Check("the number of files grew: " + string.Join(" ", counts.Take(6)), counts.Count > 1); string held = Path.Combine(pile, "many", "n7.gba");
@@ -90,10 +90,10 @@ static class WindowTests
             Check("the one stands to be checked", window.Part("check").AccessibleName == "1 to check" && Press("Show") && window.Told.Contains("1 to check")); Check("with its reason", desk.Stays.Single().Name == "n7.gba" && desk.Stays.Single().Reason == "Could not be read" && Tree(roms).Count == 399);
         });
 
-        Case("Stopped, it goes on with what is left; closed, it leaves nothing half", delegate
+        Case("Stopped, it goes on with what is left; closed, it leaves nothing half (B49 B50 C22)", delegate
         {
             for (int n = 0; n < 80; n++) Put(pile, "Game " + n + ".gba", Game(3000000, n)); Way("PC", "Server"); Soon(() => window.Told.Contains("80 games")); Press("Copy games"); Check("it copies", Soon(() => desk.View.Arrived >= 2) && window.Told.Contains(" of 80")); Check("Esc does nothing then", window.Key(Keys.Escape) && desk.View.Stage == Stage.Copying);
-            Check("stopped", Press("Stop") && Soon(() => desk.View.Stage == Stage.Stopped)); int had = desk.View.Arrived; Check("then there is Back and Copy games, and no more", Can("Back") && Can("Copy games") && Part("Add folder") == null); Check("what arrived is said", had < 80 && window.Told.Contains("Stopped \u00B7 " + had + " of 80") && Tree(roms).Count == had && !Tree(roms).Any(p => p.Contains(Names.Partial)));
+            Check("Stop is dim until what is on its way has come to its end", Press("Stop") && !Can("Stop")); Check("stopped", Soon(() => desk.View.Stage == Stage.Stopped)); int had = desk.View.Arrived; Check("then there is Back and Copy games, and no more", Can("Back") && Can("Copy games") && Part("Add folder") == null); Check("what arrived is said", had < 80 && window.Told.Contains("Stopped \u00B7 " + had + " of 80") && Tree(roms).Count == had && !Tree(roms).Any(p => p.Contains(Names.Partial)));
             Check("it goes on", Press("Copy games") && Soon(() => desk.View.Arrived > had)); window.Close(); Check("closed in the middle, only whole games are there", !Tree(roms).Any(p => p.Contains(Names.Partial)) && Tree(roms).All(p => new FileInfo(Path.Combine(roms, p.Replace('/', '\\'))).Length == 3000000));
         });
 
@@ -107,7 +107,7 @@ static class WindowTests
             Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line); Check("a word is made smaller before it is broken", Style.Lines("SM-G998B/DS", 124, sizes, out size, out line).Length == 1 && size == 16); Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line); Check("two lines in full size for a common one", size == 20 && Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line).Length == 2);
         });
 
-        Case("The side that is gone is the one that says so", delegate
+        Case("The side that is gone is the one that says so (B47 B53)", delegate
         {
             string library = Path.Combine(home, "RomM", "library"); Directory.Move(library, Path.Combine(home, "its library")); Join(library, Path.Combine(home, "its library")); Directory.Move(pile, Path.Combine(home, "its games")); Join(pile, Path.Combine(home, "its games")); Action<bool, string> gone = delegate(bool to, string word) { Func<int, string> side = n => window.Told.Split(new[] { ". To " }, StringSplitOptions.None)[n]; bool right = Soon(() => side(to ? 1 : 0).Contains(word)) && !side(to ? 0 : 1).Contains("Not "); Check(side(to ? 1 : 0).Split(',')[0] + ", and it alone, says " + word, right && !Can("Copy games")); };
             for (int n = 0; n < 40; n++) Put(pile, "Game " + n + ".gba", Game(2000000, n)); Way("PC", "Server"); Soon(() => window.Told.Contains("40 games")); Press("Copy games"); Soon(() => desk.View.Arrived >= 2); Directory.Delete(library);
@@ -143,7 +143,7 @@ static class WindowTests
             Press("From PC"); Check("the kind that is chosen changes nothing when it is pressed again", Text("From folder") == pile); Press("Find games"); Soon(() => window.Here == Page.Work && window.Told.Contains("0 games")); Check("Back leads there, and all is as it was", Press("Back") && window.Here == Page.Ends && Text("From folder") == pile && Text("To folder") == Path.GetDirectoryName(roms)); Check("and from there to the first page", Press("Back") && window.Here == Page.Start);
         });
 
-        Case("What cannot be taken is said under the fields (B5 B7 B8 B10 B11 B20 B21 B23)", delegate
+        Case("What cannot be taken is said under the fields (B5 B7 B8 B10 B11 B20 B21 B22 B23)", delegate
         {
             StandIn pocket = new StandIn("Pocket Duo", Path.Combine(home, "pocket")); cable.All.Add(pocket); cable.There.Add(pocket); Directory.CreateDirectory(Path.Combine(home, "pocket", "SD card", "ROMs", "GBA")); Press("Copy games");
             choose = new[] { roms }; Side("From", "PC", null); Side("To", "Server", null); Check("the server's own folder", Text("wrong") == "These games are on your server already." && !Can("Find games")); choose = new[] { Environment.GetEnvironmentVariable("SystemDrive") + "\\" }; Press("From Browse"); Check("a whole Windows drive", Text("wrong") == "Choose a folder, not the whole drive." && !Can("Find games"));
@@ -187,7 +187,7 @@ static class WindowTests
             Press("Copy more"); string library = Path.Combine(home, "RomM", "library"), away = Path.Combine(home, "away"); using (Handheld one = new Handheld(helper.ListensAt)) { one.Hello("Nova", new object[0], down); Soon(() => Can("Find games")); Press("Find games"); Soon(() => window.Part("console gba") != null); Moved(library, away); Check("the server's folder is gone: that side says so", Soon(() => window.Told.Contains(", Not there. To ")) && !Can("Copy games") && !window.Told.Contains("Not connected")); Moved(away, library); Check("and it goes on when it is back", Soon(() => !window.Told.Contains("Not there"))); }
         });
 
-        Case("From the PC to a handheld, by cable (B26 B35)", delegate
+        Case("From the PC to a handheld, by cable (B6 B26 B35)", delegate
         {
             StandIn pocket = new StandIn("Pocket Duo", Path.Combine(home, "pocket")) { Room = 10L << 30 }; cable.All.Add(pocket); cable.There.Add(pocket); string sd = Path.Combine(home, "pocket", "SD card", "ROMs"); Directory.CreateDirectory(Path.Combine(sd, "GBA")); Put(sd, "GBA/Has.gba", Game(5000, 1)); cable.Chosen = pocket.Root + "\\SD card\\ROMs";
             Put(pile, "mixed/One.gba", Game(6000, 2)); Put(pile, "mixed/Again.gba", Game(5000, 1)); Put(pile, "mixed/Boy.gb", Boy(1)); Put(pile, "misc/what.bin", Enumerable.Repeat((byte)200, 5000).ToArray()); Dictionary<string, string> before = Sums(pile); desk.Server = helper.Folder = null; string more = Path.Combine(home, "More"); Put(more, "Two.gba", Game(7000, 3));
@@ -203,7 +203,7 @@ static class WindowTests
             Put(pile, "B.gba", Game(5000, 2)); Put(pile, "empty.gba", new byte[0]); Press("Copy more"); Press("Find games"); Soon(() => Can("Copy games")); Press("Copy games"); Soon(() => window.Told.Contains("1 copied")); Check("with files to check the scan is said in the bar", Text("scan") == null && window.Told.Contains(", Choose Scan there. 1 copied") && Can("Open RomM") && Text("check") == "1 to check" && window.Part("Show").Right < window.Part("Open RomM").Left && window.Part("Open RomM").Right < window.Part("Copy more").Left);
         });
 
-        Case("To a handheld: whole consoles, none ticked to start with", delegate
+        Case("To a handheld: whole consoles, none ticked to start with (B34 B41 B42 B60)", delegate
         {
             StandIn pocket = new StandIn("Pocket Duo", Path.Combine(home, "pocket")) { Room = 10L << 30 }; cable.All.Add(pocket); cable.There.Add(pocket); string sd = Path.Combine(home, "pocket", "ROMs"); Directory.CreateDirectory(Path.Combine(sd, "GBA")); Directory.CreateDirectory(Path.Combine(sd, "gb")); cable.Chosen = pocket.Root + "\\ROMs";
             for (int n = 0; n < 4; n++) Put(roms, "gba/G" + n + ".gba", Game(400000, n)); Put(roms, "gb/Boy.gb", Boy(1)); Put(roms, "n64/None.z64", Game(9000, 9));
@@ -220,6 +220,33 @@ static class WindowTests
             Put(roms, "gba/Old.gba", Game(5000, 77)); Press("Copy games"); Press("From Handheld"); Press("To Server"); Check("they stand there by name", Press("From Browse") && Soon(() => Part(Places.Handheld + "Nova") != null && Part(Places.Handheld + "Pocket Duo") != null)); cable.Chosen = Places.Handheld + "Pocket Duo\\ROMs";
             Check("the field names the one picked", Press(Places.Handheld + "Pocket Duo") && window.Here == Page.Ends && Text("From folder") == "Pocket Duo \u00B7 ROMs"); Soon(() => Can("Find games")); Check("its games by console", Press("Find games") && Soon(() => window.Part("console gba") != null) && window.Told.Contains("1 game"));
             Check("only its games come", Press("Copy games") && Soon(() => window.Told.Contains("1 copied")) && Tree(roms).SequenceEqual(new[] { "gba/From Pocket Duo.gba", "gba/Old.gba" })); Press("Copy more"); cable.Chosen = Places.Handheld + "Nova\\ROMs"; Way("Server", "Handheld", Places.Handheld + "Nova"); Check("to a handheld the server's part says how many games it has", Soon(() => window.Told.Contains("From Server, " + Path.GetDirectoryName(roms) + ", 2 games") && window.Told.Contains("To Handheld, Nova")));
+        });
+
+        Case("What was found: none, very many, and a large file on the way (B32 B36 B40 B42 B46 D22)", delegate
+        {
+            Way("PC", "Server"); Check("a folder without games", Soon(() => Text("nothing") == "No games in it") && !Can("Copy games")); Press("Back"); for (int n = 0; n < 450; n++) Put(pile, "empty/Game " + n + ".gba", new byte[0]); string[] consoles = { "gb", "gbc", "nes", "snes", "n64", "genesis", "sms", "gamegear", "atari2600", "atari7800", "lynx", "fds" }; Press("Find games"); Check("as many to check as there are", Soon(() => Text("check") == "450 to check")); Press("Show"); Check("the list has its end, and says how many more", Soon(() => window.Here == Page.Check) && Said("and 50 more") && window.Every().OfType<Row>().Count() == 401);
+            Check("it goes down with the keys", window.Key(Keys.End)); Press("Back"); Press("Back"); Directory.Delete(Path.Combine(pile, "empty"), true); for (int c = 0; c < 12; c++) Put(roms, consoles[c] + "/One.bin", Enumerable.Repeat((byte)(c + 1), 5000).ToArray()); StandIn pocket = new StandIn("Pocket Duo", Path.Combine(home, "pocket")); cable.All.Add(pocket); cable.There.Add(pocket); Directory.CreateDirectory(Path.Combine(home, "pocket", "ROMs")); cable.Chosen = pocket.Root + "\\ROMs"; Way("Server", "Handheld", pocket.Root);
+            Check("twelve consoles: the page scrolls to the last", Soon(() => window.Every().OfType<Plate>().Count() == 12) && window.Key(Keys.End)); Check("a room that cannot be measured is not said, and stops nobody", window.Told.EndsWith("To Handheld, Pocket Duo. 0 games") && Press("console gb") && Can("Copy games")); Press("Back"); cable.There.Clear();
+            using (FileStream large = new FileStream(Path.Combine(pile, "Large.iso"), FileMode.Create)) large.SetLength(400L << 20); Directory.CreateDirectory(Path.Combine(roms, "ps2")); using (FileStream large = new FileStream(Path.Combine(roms, "ps2", "Same.iso"), FileMode.Create)) large.SetLength(400L << 20); choose = new[] { pile }; Way("PC", "Server"); DateTime now = DateTime.UtcNow; Press("Back"); Check("Back works at once, also while large files are compared", window.Here == Page.Ends && (DateTime.UtcNow - now).TotalMilliseconds < 500);
+        });
+
+        Case("The same handheld twice, and two of one name (B15 B17 B19 B30)", delegate
+        {
+            StandIn nova = new StandIn("Nova", Path.Combine(home, "nova")); cable.All.Add(nova); cable.There.Add(nova); Press("Copy games"); Press("From Handheld"); Press("From Browse");
+            using (Handheld one = new Handheld(helper.ListensAt)) { one.Hello("Nova", new object[0], new object[0]); Check("by cable and over Wi-Fi it has two rows", Soon(() => Text("air") == "Nova, Wi-Fi" && Text(nova.Root) == "Nova, Cable")); } Check("each goes by itself", Soon(() => window.Part("air") == null) && Text(nova.Root) != null);
+            Check("two of one name are told apart by a number", Cable.Free("Nova", new[] { "Pocket", "nova", "Nova (2)" }) == "Nova (3)" && Cable.Free("Nova", new string[0]) == "Nova"); Check("a phone whose name cannot stand in a path has a row too", Cable.Plain("Pixel 9 \"Pro\" / me.") == "Pixel 9  Pro    me" && Cable.Plain("...") == "Handheld"); Check("while nobody comes over Wi-Fi the page says what to do", Said("on the handheld, open Use helper in PixelRelay."));
+        });
+
+        Case("A server's folder that this person may not write in (C16)", delegate
+        {
+            Put(pile, "A.gba", Game(5000, 1)); System.Security.AccessControl.DirectorySecurity no = Directory.GetAccessControl(roms); System.Security.AccessControl.FileSystemAccessRule deny = new System.Security.AccessControl.FileSystemAccessRule(System.Security.Principal.WindowsIdentity.GetCurrent().User, System.Security.AccessControl.FileSystemRights.CreateDirectories, System.Security.AccessControl.AccessControlType.Deny); no.AddAccessRule(deny); Directory.SetAccessControl(roms, no);
+            try { Way("PC", "Server"); Check("it is said before anything is looked through", window.Here == Page.Ends && Text("wrong") == "You cannot write in this folder." && !Can("Find games")); } finally { no.RemoveAccessRule(deny); Directory.SetAccessControl(roms, no); } choose = new[] { roms }; Press("To Browse"); choose = new[] { pile }; Check("chosen again, when it is allowed, it goes on", Soon(() => Can("Find games")) && Press("Find games") && Soon(() => window.Told.Contains("1 game")) && Tree(roms).Count == 0);
+        });
+
+        Case("When the program itself fails there is a page for it (C24)", delegate
+        {
+            for (int n = 0; n < 40; n++) Put(pile, "Game " + n + ".gba", Game(2000000, n)); Way("PC", "Server"); Soon(() => Can("Copy games")); Press("Copy games"); Soon(() => desk.View.Arrived >= 1); string copied = null; window.Clip = text => copied = text; window.Fails(new InvalidOperationException("made up, by " + Environment.UserName + " in " + Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+            Check("what it says", window.Here == Page.Failed && Text("title") == "Something went wrong" && Text("under") == "The helper cannot go on. What was copied whole stays."); Check("the copying was stopped, and only whole games are there", Soon(() => desk.View.Stage != Stage.Copying) && !Tree(roms).Any(p => p.Contains(Names.Partial))); Press("Details"); Check("what went wrong, without the name of the Windows user", Text("log").Contains("made up, by (user)") && Press("Copy") && copied.Contains("made up") && !copied.Contains(Environment.UserName)); window.Fails(new Exception("a second one")); Check("the first one is what counts", !Text("log").Contains("second")); Check("it can only be closed", Press("Close") && window.IsDisposed);
         });
 
         // ---- the cable itself, through Windows' Shell, with a folder of this PC for the handheld ----

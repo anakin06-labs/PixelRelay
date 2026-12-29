@@ -119,6 +119,8 @@ namespace PixelRelayHelper
         /// <summary>Restarts the PC, or restarts it into its own settings, for which Windows asks the player. Ok when Windows goes about it.</summary>
         Answer Restart(bool intoBios);
         void Log(string line);
+        /// <summary>The PC does not go to sleep while the thread that says so is at work.</summary>
+        void Awake(bool on);
         Kept Remembered { get; set; }
     }
 
@@ -148,7 +150,7 @@ namespace PixelRelayHelper
             { Answer.DownloadBusy, new[] { "Docker\u2019s download page is busy", "Try again later.", "Try again", "I can wait." } },
             { Answer.RommSilent, new[] { "Your server does not answer yet", "The first start can take longer.", "Wait longer", "I can wait." } } };
 
-        readonly object gate = new object(); readonly ISetupPc pc; At at = At.Looking; bool asking, thenClose, details, refusedRestart, opened = true; Answer problem;
+        readonly object gate = new object(); readonly ISetupPc pc; At at = At.Looking; bool asking, thenClose, details, refusedRestart, refusedAllow, opened = true; DateTime began; Answer problem;
         Standing found = new Standing(); Spot spot = new Spot { Folder = "" }; Kept kept = new Kept(); Work now; readonly HashSet<Work> done = new HashSet<Work>();
         Thread worker; bool stopping, closed; int turn; DateTime copied; readonly List<string> written = new List<string>();
 
@@ -158,6 +160,8 @@ namespace PixelRelayHelper
         public Action<string> Clip = delegate { }; public Func<string> Asks = () => null;
         /// <summary>How long between two looks for the account, in milliseconds.</summary>
         public int Every = 3000;
+        /// <summary>After how long the page says that Windows is still at work, in milliseconds.</summary>
+        public int Still = 180000;
 
         public Setup(ISetupPc pc) { this.pc = pc; }
 
@@ -210,7 +214,10 @@ namespace PixelRelayHelper
         Work Next() { foreach (Work one in Enum.GetValues(typeof(Work))) if (!done.Contains(one)) return one; return Work.Network; }
         At Page(Work work) { return done.Count == 5 ? At.Account : work == Work.Permission ? At.Permission : At.Building; }
 
-        void Run()
+        void Run() { pc.Awake(true); bool all; try { all = Works(); } finally { pc.Awake(false); } if (all) Account(); }
+
+        /// <summary>One part after the other. Whether all of them are done.</summary>
+        bool Works()
         {
             foreach (Work work in Enum.GetValues(typeof(Work)))
             {
@@ -218,19 +225,19 @@ namespace PixelRelayHelper
                 {
                     if (done.Contains(work)) continue;
                     // While the player is asked whether to stop, nothing new begins.
-                    while (asking && !closed) Monitor.Wait(gate); if (stopping || closed) { worker = null; return; }
-                    now = work; at = Page(work);
+                    while (asking && !closed) Monitor.Wait(gate); if (stopping || closed) { worker = null; return false; }
+                    now = work; at = Page(work); began = DateTime.UtcNow;
                 }
                 Write(Told(work)); Answer said; try { said = pc.Do(work, kept, Write); } catch (Exception error) { if (!(error is IOException || error is UnauthorizedAccessException || error is InvalidOperationException || error is System.ComponentModel.Win32Exception || error is System.Runtime.InteropServices.COMException)) throw; Write(error.Message); said = Answer.Failed; }
                 Spot room = said == Answer.Full ? pc.Spot(kept.Folder) : null;
                 lock (gate)
                 {
                     if (said == Answer.Ok) { done.Add(work); continue; }
-                    if (said == Answer.Full) spot = room; Write("Stopped: " + said); worker = null; if (closed || stopping) return; asking = false;
-                    if (said == Answer.Restart || said == Answer.RestartForDocker) { problem = said; at = At.Restart; } else if (said == Answer.Bios) at = At.Bios; else Fail(said); return;
+                    if (said == Answer.Full) spot = room; Write("Stopped: " + said); worker = null; if (said == Answer.Refused && work == Work.Permission) { kept.Begun = false; pc.Remembered = kept; } if (closed || stopping) return false; asking = false;
+                    if (said == Answer.Restart || said == Answer.RestartForDocker) { problem = said; at = At.Restart; } else if (said == Answer.Bios) at = At.Bios; else Fail(said); return false;
                 }
             }
-            Account();
+            return true;
         }
 
         void Account()
@@ -293,7 +300,7 @@ namespace PixelRelayHelper
                     case At.Account: if (what == "Close") after = Closes; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = found.Here; after = delegate { Clip(text); }; } else after = delegate { bool there = pc.Open(Thing.Account); lock (gate) opened = there; }; break;
                     case At.Ready:
                         if (what == "Close") after = Closes; else if (what == "Copy games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
-                        else if (what == "Allow") after = delegate { Beside(delegate { pc.Allow(kept); Standing all = pc.Look(); lock (gate) found = all; }); };
+                        else if (what == "Allow") after = delegate { lock (gate) refusedAllow = false; Beside(delegate { Answer said = pc.Allow(kept); Standing all = pc.Look(); lock (gate) { found = all; refusedAllow = said != Answer.Ok; } }); };
                         break;
                     case At.Problem: after = Solve(what); break;
                 }
@@ -421,7 +428,7 @@ namespace PixelRelayHelper
         {
             Asking asks = pc.DockerAsks; if (asks == Asking.Start) return new Guide { Title = "Docker is paused", Under = "Start it in its window.", Says = "Then I go on.", Lights = 2 }.Foot("Show Docker", true, "Cancel");
             if (asks != Asking.Nothing) return new Guide { Title = "Docker needs an answer", Under = "Look at its window. It may ask one of these.", Says = "Then I go on.", Lights = 2 }.Row("1", "To accept its terms", found.Docker ? "Docker does not run without it." : "You agreed to them before the installation.").Row("2", "To sign in", asks == Asking.OrderedSignIn ? "Your organization asks for it." : "You can skip it. Your server does not need it.").Foot("Show Docker", true, "Cancel");
-            int row = now == Work.Virtualization ? 0 : now == Work.Docker ? 1 : 2; Guide g = new Guide { Title = "Building your server", Under = "You can keep using this PC.", Says = new[] { "Getting things ready.", "Carrying Docker in.", "Carrying RomM in." }[row], Lights = now == Work.Network ? 3 : row, Carries = row > 0 };
+            int row = now == Work.Virtualization ? 0 : now == Work.Docker ? 1 : 2; Guide g = new Guide { Title = "Building your server", Under = row == 0 && (DateTime.UtcNow - began).TotalMilliseconds >= Still ? "Windows is still working. You can keep using this PC." : "You can keep using this PC.", Says = new[] { "Getting things ready.", "Carrying Docker in.", "Carrying RomM in." }[row], Lights = now == Work.Network ? 3 : row, Carries = row > 0 };
             for (int i = 0; i < 4; i++) g.Bits.Add(new Bit { Kind = BitKind.Row, Mark = i < row ? Mark.Done : i == row ? Mark.Works : Mark.Number, Number = (i + 1).ToString(), Text = Rows[i][0], Under = Rows[i][1], Faint = i > row });
             // It goes by the parts that are over: nobody says how far one of them is.
             g.Bits.Add(new Bit { Kind = BitKind.Progress, Far = now == Work.Network ? 0.9 : new[] { 0.08, 0.4, 0.72 }[row] }); return g.Foot("Cancel", false);
@@ -438,8 +445,8 @@ namespace PixelRelayHelper
         Guide Ready()
         {
             Guide g = new Guide { Title = "Your server is ready", Says = "Now, your games.", Lights = 4, Wired = true }.Foot("Copy games", true, "Close"); string copy = WasCopied ? "Copied" : "Copy";
-            if (kept.Handhelds && found.PublicNetwork != null) { g.Under = "But your handhelds cannot reach it yet."; g.Says = "One more door to open."; return g.Choice("Allow this network", "Windows treats \u201C" + found.PublicNetwork + "\u201D as public. Allow it only if this is your own network.", "Allow").Hint("On this PC it works already."); }
-            if (kept.Handhelds && found.KeptOut) { g.Under = "But your handhelds cannot reach it yet."; g.Says = "One more door to open."; return g.Choice("Let handhelds in", "Windows\u2019 firewall keeps them out.", "Allow").Hint("On this PC it works already."); }
+            if (kept.Handhelds && found.PublicNetwork != null) { g.Under = "But your handhelds cannot reach it yet."; g.Says = "One more door to open."; g.Choice("Allow this network", "Windows treats \u201C" + found.PublicNetwork + "\u201D as public. Allow it only if this is your own network.", "Allow"); return refusedAllow ? g.Warn("Windows did not change it.") : g.Hint("On this PC it works already."); }
+            if (kept.Handhelds && found.KeptOut) { g.Under = "But your handhelds cannot reach it yet."; g.Says = "One more door to open."; g.Choice("Let handhelds in", "Windows\u2019 firewall keeps them out.", "Allow"); return refusedAllow ? g.Warn("Windows did not change it.") : g.Hint("On this PC it works already."); }
             if (!kept.Handhelds) { g.Under = "Only this PC can reach it, as you chose."; g.Label("Its address on this PC:").Field(found.Here, copy); }
             else if (found.Address == null) { g.Under = "This PC is not in a network. Your handhelds reach the server once it is."; g.Label("Its address on this PC:").Field(found.Here, copy); }
             else { g.Under = "Open PixelRelay on your handheld. It looks for the server by itself."; g.Label("If it does not find it, type this address:").Field(found.Address, copy).Hint("The address can change. Set up server shows the current one."); }

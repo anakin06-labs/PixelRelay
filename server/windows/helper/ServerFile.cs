@@ -55,6 +55,18 @@ namespace PixelRelayHelper
         /// <summary>The same file with its one port line for handhelds as well, or for this PC alone. Only for a file of ours.</summary>
         public string For(bool handhelds) { return Port0.Replace(Text, m => m.Groups["before"].Value + (handhelds ? "" : "127.0.0.1:") + m.Groups["port"].Value + ":8080" + m.Groups["after"].Value, 1); }
 
+        /// <summary>
+        /// A file of ours whose games, saves and settings lie beside it, though it names the folder they were in before: the same file with
+        /// the folder it is in now. Null when it is right as it is, or when the folder it names is still there.
+        /// </summary>
+        public string At(string folder)
+        {
+            Match m = Regex.Match(Text, @"^\s*- ""(.+)/library:/romm/library""\s*$", RegexOptions.Multiline); if (!m.Success) return null; string was = m.Groups[1].Value, now = Place(folder);
+            if (was.Equals(now, StringComparison.OrdinalIgnoreCase) || !Directory.Exists(System.IO.Path.Combine(folder, "library"))) return null;
+            try { if (Directory.Exists(was.Replace("$$", "$").Replace('/', '\\'))) return null; } catch (ArgumentException) { return null; }
+            return Regex.Replace(Text, @"(?m)^(\s*- "")" + Regex.Escape(was) + @"(/(?:library|assets|config):/romm/)", x => x.Groups[1].Value + now + x.Groups[2].Value);
+        }
+
         // ---- a new one ----
 
         /// <summary>Letters and numbers alone, so that nothing in the file has to be written in another way.</summary>

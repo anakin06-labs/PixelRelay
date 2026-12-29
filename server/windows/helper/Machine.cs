@@ -25,7 +25,7 @@ namespace PixelRelayHelper
     {
         public static readonly string System32 = Environment.SystemDirectory;
 
-        /// <summary>Runs a tool without a window, hears what it says, and waits for its end. One that takes too long is ended, and only that one.</summary>
+        /// <summary>Runs a tool without a window, hears what it says, and waits for its end. One that only answers a question and takes too long is ended, and only that one. With 0 for the time it is never ended: what installs something is let come to its end.</summary>
         public static Ran Run(string program, string arguments, int milliseconds)
         {
             ProcessStartInfo info = new ProcessStartInfo(program, arguments) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, WorkingDirectory = System32, StandardOutputEncoding = new UTF8Encoding(false), StandardErrorEncoding = new UTF8Encoding(false) };
@@ -35,7 +35,7 @@ namespace PixelRelayHelper
                 process.OutputDataReceived += hear; process.ErrorDataReceived += hear;
                 try { process.Start(); } catch (System.ComponentModel.Win32Exception error) { return new Ran { Code = error.NativeErrorCode == 0 ? -1 : error.NativeErrorCode, Said = error.Message }; }
                 process.StandardInput.Close(); process.BeginOutputReadLine(); process.BeginErrorReadLine();
-                if (!process.WaitForExit(milliseconds)) { try { process.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } lock (said) return new Ran { Code = -1, OutOfTime = true, Said = said.ToString() }; }
+                if (!process.WaitForExit(milliseconds == 0 ? -1 : milliseconds)) { try { process.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } lock (said) return new Ran { Code = -1, OutOfTime = true, Said = said.ToString() }; }
                 process.WaitForExit(); lock (said) return new Ran { Code = process.ExitCode, Said = said.ToString() };
             }
         }
@@ -56,8 +56,8 @@ namespace PixelRelayHelper
 
         static int Run(string tool, string arguments, int minutes) { Ran ran = Tools.Run(Path.Combine(Tools.System32, tool), arguments, minutes * 60000); return ran.OutOfTime ? 1460 : ran.Code; }
 
-        public int Feature(string name) { return Run("dism.exe", "/Online /Enable-Feature /FeatureName:" + name + " /All /NoRestart /Quiet", 30); }
-        public int Wsl() { return Run("wsl.exe", Machine.WslVersion() == null ? "--install --no-distribution" : "--update", 60); }
+        public int Feature(string name) { return Run("dism.exe", "/Online /Enable-Feature /FeatureName:" + name + " /All /NoRestart /Quiet", 0); }
+        public int Wsl() { return Run("wsl.exe", Machine.WslVersion() == null ? "--install --no-distribution" : "--update", 0); }
         public int Rule(int port)
         {
             const string name = "name=\"PixelRelay server\""; Run("netsh.exe", "advfirewall firewall delete rule " + name, 2);
@@ -189,6 +189,8 @@ namespace PixelRelayHelper
         }
 
         public string Guard() { try { foreach (ManagementObject one in Tools.Ask(@"root\SecurityCenter2", "SELECT displayName, productState FROM FirewallProduct")) if ((Convert.ToInt32(one["productState"]) & 0xF000) == 0x1000) return one["displayName"] as string; } catch (ManagementException) { } catch (COMException) { } return null; }
+        [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
+        public void Awake(bool on) { SetThreadExecutionState(on ? 0x80000001u : 0x80000000u); }
         public void Wait(int milliseconds) { Thread.Sleep(milliseconds); }
 
         // ---- doing ----

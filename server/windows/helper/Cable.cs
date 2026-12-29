@@ -159,13 +159,13 @@ namespace PixelRelayHelper
             {
                 if (!Shell.Portable(one)) continue;
                 // Two of one name are told apart by a number.
-                string name = Plain(Shell.Shown(one) ?? "Handheld"), said = name; for (int n = 2; all.ContainsKey(said); n++) said = name + " (" + n + ")";
-                all[said] = one;
+                all[Free(Plain(Shell.Shown(one) ?? "Handheld"), all.Keys)] = one;
             }
             return all;
         }
+        internal static string Free(string name, ICollection<string> taken) { string said = name; for (int n = 2; taken.Contains(said, StringComparer.OrdinalIgnoreCase); n++) said = name + " (" + n + ")"; return said; }
         /// <summary>A name that can stand in a path.</summary>
-        static string Plain(string name) { StringBuilder said = new StringBuilder(); foreach (char c in name) said.Append(c < ' ' || "<>:\"/\\|?*".IndexOf(c) >= 0 ? ' ' : c); string text = said.ToString().Trim().TrimEnd('.'); return text.Length == 0 ? "Handheld" : text; }
+        internal static string Plain(string name) { StringBuilder said = new StringBuilder(); foreach (char c in name) said.Append(c < ' ' || "<>:\"/\\|?*".IndexOf(c) >= 0 ? ' ' : c); string text = said.ToString().Trim().TrimEnd('.'); return text.Length == 0 ? "Handheld" : text; }
 
         public List<Device> Look()
         {

@@ -95,7 +95,7 @@ static class SetupTests
         Case("Windows' question (A36 A44 A45 A46 D6)", p => p.Holds = Work.Permission, delegate
         {
             Install(); Check("while it waits, where to look is said", Title("Windows asks you") && Row("Waiting for your permission").Contains("behind another window")); Press("Cancel"); Check("Cancel leads back", Title(Next)); pc.Free.Set(); Thread.Sleep(200); Check("a Yes that comes later begins nothing", pc.All == "Permission" && Title(Next));
-            Shut(); pc = new MadeUpPc(); pc.Says[Work.Permission] = Answer.Refused; Window0(); Install(); Check("a No is no fault", Title("Windows needs your permission") && Text("under") == "Nothing was changed."); pc.Says.Clear(); Press("Try again"); Check("and it can be asked again", Title(Account) && pc.All.StartsWith("Permission Permission Virtualization"));
+            Shut(); pc = new MadeUpPc(); pc.Says[Work.Permission] = Answer.Refused; Window0(); Install(); Check("a No is no fault", Title("Windows needs your permission") && Text("under") == "Nothing was changed."); Check("nothing was begun, so nothing goes on by itself next time", !pc.Remembered.Begun); pc.Says.Clear(); Press("Try again"); Check("and it can be asked again", Title(Account) && pc.All.StartsWith("Permission Permission Virtualization"));
             Shut(); pc = new MadeUpPc(); pc.There.AsksForAdministrator = true; Window0(); Open(); Press("Next"); Check("somebody else's password is said before", Text("under").StartsWith("Windows asks for an administrator\u2019s password first."));
         });
 
@@ -113,21 +113,33 @@ static class SetupTests
             Kept kept = pc.Remembered; Shut(); pc = new MadeUpPc { Remembered = kept }; pc.There.OpensBios = false; pc.Says[Work.Virtualization] = Answer.Bios; Window0(); Press("Set up server"); Check("back from it and still off, that is said, and the keys where no restart leads there", Title("It is still off") && Row("Press Restart").Contains("F2, F10 or Del"));
         });
 
+        Case("Windows takes its time (A53)", p => p.Holds = Work.Virtualization, delegate
+        {
+            window.Setting.Still = 300; Install(); Check("at first nothing is said of it", Title(Building) && Text("under") == "You can keep using this PC."); Check("after a while it says that Windows is still working", Soon(() => Text("under") == "Windows is still working. You can keep using this PC.")); pc.Holds = null; pc.Free.Set(); Check("and it goes on when Windows is done", Title(Account));
+        });
+
+        Case("The account is waited for, however long, also after the program was closed (A115 A122 C9)", null, delegate
+        {
+            Install(); Title(Account); Thread.Sleep(600); Application.DoEvents(); window.Refresh0(); Check("thirty looks later it still waits", Text("title") == Account && !pc.All.Contains("Restart")); Kept kept = pc.Remembered; Shut(); pc = new MadeUpPc { Remembered = kept }; pc.There = new Standing { Server = "C:\\RomM", Virtualization = true, Docker = true, Runs = true, AsksForFeatures = false, AsksForNetwork = false, Address = "192.0.2.20:8080" }; Window0(); Press("Set up server"); Check("one press leads back to it, and nothing is done again", Title(Account) && pc.All == "Open:Account"); pc.There.Account = true; pc.Has = true; Check("then it is ready", Title(Ready) && Text("field") == "192.0.2.20:8080" && !pc.Remembered.Begun);
+            pc.There.Address = "192.0.2.77:8080"; kept = pc.Remembered; Standing there = pc.There; Shut(); pc = new MadeUpPc { Remembered = kept, There = there, Has = true }; Window0(); Open(); Press("Next"); Check("the address of another day is that day's", Title(Ready) && Text("field") == "192.0.2.77:8080");
+        });
+
         Case("Docker wants an answer (A80 A86 A88 A89 A92 D11 D12)", p => { p.Holds = Work.Docker; p.DockerAsks = Asking.Answer; }, delegate
         {
             Install(); Check("what it may ask", Title("Docker needs an answer") && Row("To accept its terms").Contains("You agreed to them")); Press("Show Docker"); Check("its window comes", Soon(() => pc.All.EndsWith("Open:Docker"))); pc.DockerAsks = Asking.Nothing; Check("answered, it goes on by itself", Title(Building)); pc.DockerAsks = Asking.Start; Check("paused, that is said", Title("Docker is paused") && Can("Show Docker")); pc.DockerAsks = Asking.OrderedSignIn; Check("a sign-in that is ordered is not called one to skip", Title("Docker needs an answer") && !Row("To sign in").Contains("skip")); Press("Cancel"); Check("and there is a way out", Title("Stop here?"));
         });
 
-        Case("Stop asks first, and says what stays (A64 A91 A106 C20 C21 D6)", p => p.Holds = Work.Docker, delegate
+        Case("Stop asks first, and says what stays (A64 A91 A106 A107 A108 C20 C21 C23 D6 D14)", p => p.Holds = Work.Docker, delegate
         {
             Install(); Title(Building); Check("Docker is at work, the rest waits", Row("Turn on virtualization").EndsWith("Done.") && Row("Install Docker").EndsWith("At work.") && Text("progress") == "40 percent"); Press("Cancel"); Check("what is done, and what goes on", Title("Stop here?") && Row("Virtualization is on") != null && Row("Docker is being installed").Contains("Windows finishes this, also if you stop."));
             pc.Free.Set(); Check("the part that ran comes to its end, and nothing new begins while it is asked", Soon(() => Row("Docker is on this PC") != null) && !pc.All.Contains("RomM")); Press("Go on"); Check("Go on", Title(Account) && pc.All.Contains("Docker RomM Network"));
             Shut(); pc = new MadeUpPc { Holds = Work.Docker }; Window0(); Install(); Title(Building); Press("Cancel"); Press("Stop"); Check("Stop leads back, where the part still runs", Title(Next) && Row("Install Docker").Contains("This still runs to its end.")); Press("Install"); Check("Install again joins it, and begins nothing twice", Title(Building)); pc.Free.Set(); Title(Account); Check(pc.All, pc.All == "Permission Virtualization Docker RomM Network Open:Account");
             Shut(); pc = new MadeUpPc { Holds = Work.Docker }; Window0(); Install(); Title(Building); window.Close(); Check("closing the window asks as well", !window.IsDisposed && Title("Stop here?")); Press("Go on"); Check("Go on keeps it open", Title(Building) && !window.IsDisposed); window.Close(); Title("Stop here?"); Press("Stop"); Check("Stop closes it", Soon(() => window.IsDisposed));
+            Shut(); pc = new MadeUpPc { Holds = Work.Docker }; Window0(); Install(); Title(Building); Check("the PC is kept awake while it works", pc.Wakes == 1); Check("when Windows shuts down nobody is asked", !window.AsksFirst(CloseReason.WindowsShutDown) && Text("title") == Building && window.AsksFirst(CloseReason.UserClosing)); Kept left = pc.Remembered; Check("and it is known where it was", left.Begun && left.Agreed); Title("Stop here?"); Press("Go on"); pc.Free.Set(); Title(Account); Check("while it waits for the player the PC may sleep", pc.Wakes == 0);
             Shut(); pc = new MadeUpPc(); Window0(); Install(); Title(Account); Press("Close"); Check("while the account is waited for it closes at once", Soon(() => window.IsDisposed));
         });
 
-        Case("Every known problem has its page and its way on (A22 A23 A24 A27 A29 A47 A63 A67 A68 A69 A72 A73 A81 A82 A84 A87 A90 A100 A103)", null, delegate
+        Case("Every known problem has its page and its way on (A22 A23 A24 A27 A29 A47 A63 A67 A68 A69 A70 A72 A73 A81 A82 A84 A87 A90 A100 A103)", null, delegate
         {
             foreach (string[] one in new[] { new[] { "WindowsTooOld", "Windows is too old for Docker", "Windows Update", "Open:Update" }, new[] { "Forbidden", "Your organization does not allow it", "Close", null }, new[] { "NoVirtualization", "Virtualization does not start", "Try again", "Docker" }, new[] { "NoInternet", "No internet", "Try again", "Docker" }, new[] { "OtherInstallation", "Another installation is running", "Try again", "Docker" }, new[] { "Full", "C: is full", "Try again", "Docker" },
                 new[] { "DockerForWindows", "Docker is set to Windows programs", "Switch", "Switch" }, new[] { "DockerTooOld", "Docker is too old", "Show Docker", "Open:Docker" }, new[] { "DockerNoEntry", "Docker does not let you in", "Close", null }, new[] { "DockerClosed", "Docker was closed", "Open Docker", "Docker" }, new[] { "DockerSilent", "Docker does not start", "Restart now", "Restart" }, new[] { "DownloadBusy", "Docker\u2019s download page is busy", "Try again", "Docker" }, new[] { "RommSilent", "Your server does not answer yet", "Wait longer", "Docker" } })
@@ -144,9 +156,10 @@ static class SetupTests
             pc.Says.Clear(); int had = pc.Did.Count; Press("Try again"); Check("trying again begins at that part", Title(Account) && pc.Did[had] == "RomM"); pc.Has = null; Check("the server stops answering while the account is waited for", Title("Docker was closed")); pc.Has = false; had = pc.Did.Count; Press("Open Docker"); Check("and is started again", Title(Account) && pc.Did.Skip(had).Take(2).SequenceEqual(new[] { "Docker", "RomM" }));
         });
 
-        Case("Handhelds cannot reach it yet (A40 A111 A112 A119)", p => { p.Has = true; p.There.PublicNetwork = "Home Wi-Fi"; }, delegate
+        Case("Handhelds cannot reach it yet (A40 A42 A111 A112 A119)", p => { p.Has = true; p.There.PublicNetwork = "Home Wi-Fi"; }, delegate
         {
             Install(); Check("why, and what Allow means", Title(Ready) && Text("under") == "But your handhelds cannot reach it yet." && Row("Allow this network") == "Allow this network. Windows treats \u201CHome Wi-Fi\u201D as public. Allow it only if this is your own network."); Press("Allow"); Check("allowed, the address is there", Soon(() => Text("field") == "192.0.2.20:8080") && pc.All.EndsWith("Allow"));
+            Shut(); pc = new MadeUpPc { Has = true, Goes = false }; pc.There.PublicNetwork = "Work"; Window0(); Install(); Title(Ready); Press("Allow"); Check("a network the PC's rules keep public: that is said, and the server is there all the same", Soon(() => Text("warn") == "Windows did not change it.") && Can("Allow") && Can("Copy games"));
             Shut(); pc = new MadeUpPc { Has = true }; pc.There.KeptOut = true; Window0(); Install(); Check("a private network, and the firewall all the same", Title(Ready) && Row("Let handhelds in") == "Let handhelds in. Windows\u2019 firewall keeps them out." && Can("Allow"));
             Shut(); pc = new MadeUpPc { Goes = false }; Window0(); Install(); Check("where no browser opens, the address stands there", Soon(() => Text("under") == "Your browser did not open. Type this address in it:" && Text("field") == "localhost:8080")); window.Setting.Clip = clipped.Add; Press("Copy"); Check("and can be copied", clipped.Last() == "localhost:8080");
             Shut(); pc = new MadeUpPc { Has = true }; pc.There.Guard = "Norton 360"; Window0(); Install(); Check("another security program is named, with the port", Title(Ready) && window.Every().Any(e => e.AccessibleName == "If a handheld does not find it, allow port 8080 in Norton 360."));

@@ -108,11 +108,12 @@ namespace PixelRelayHelper
         public Answer Do(Work work, Kept with, Action<string> write) { Note(work.ToString()); if (Holds == work) Free.WaitOne(); if (Writes != null) write(Writes); Answer said; return Says.TryGetValue(work, out said) ? said : Answer.Ok; }
         public Asking DockerAsks { get; set; }
         public bool? HasAccount() { return Has; }
-        public Answer Allow(Kept with) { Note("Allow"); There.PublicNetwork = null; There.KeptOut = false; return Answer.Ok; }
+        public Answer Allow(Kept with) { Note("Allow"); if (!Goes) return Answer.Failed; There.PublicNetwork = null; There.KeptOut = false; return Answer.Ok; }
         public Answer SwitchDocker() { Note("Switch"); Says.Remove(Work.Docker); return Answer.Ok; }
         public bool Open(Thing what) { Note("Open:" + what); return Goes; }
         public Answer Restart(bool intoBios) { Note(intoBios ? "RestartIntoBios" : "Restart"); return Goes ? Answer.Ok : Answer.Failed; }
         public void Log(string line) { }
+        public int Wakes; public void Awake(bool on) { if (on) Interlocked.Increment(ref Wakes); else Interlocked.Decrement(ref Wakes); }
         Kept kept; public Kept Remembered { get { return kept; } set { if (Remembers) kept = value; } }
 
         /// <summary>A page as the setup itself makes it, after these buttons were pressed.</summary>

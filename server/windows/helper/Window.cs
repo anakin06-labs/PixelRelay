@@ -37,7 +37,7 @@ namespace PixelRelayHelper
     }
 
     /// <summary>The first page and those of the setup, from and to, which handheld, what was found and what became of it, and what is to be checked.</summary>
-    public enum Page { Start, Setup, Ends, Which, Work, Check }
+    public enum Page { Start, Setup, Ends, Which, Work, Check, Failed }
 
     public enum Kind0 { None, Pc, Handheld, Server }
 
@@ -85,7 +85,7 @@ namespace PixelRelayHelper
             Says = delegate(string what) { MessageBox.Show(this, what, Words.Title, MessageBoxButtons.OK, MessageBoxIcon.Information); };
             Opens = delegate(string what) { try { System.Diagnostics.Process.Start(what); } catch (System.ComponentModel.Win32Exception) { } };
             Listens = delegate { return helper.TryListen(System.Net.IPAddress.Any, Helper.Port); };
-            if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Copies = CopyAfterSetup, Clip = delegate(string text) { try { Clipboard.SetText(text); } catch (ExternalException) { } }, Asks = delegate { string[] one = Folders("Choose where the server keeps your games", false); return one.Length == 0 ? null : one[0]; } };
+            if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Copies = CopyAfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Choose where the server keeps your games", false); return one.Length == 0 ? null : one[0]; } };
             timer.Tick += delegate { Refresh0(); }; timer.Start();
             if (find) new System.Threading.Thread(delegate() { GamesFolder found = GamesFolder.Find(); if (desk.Server == null && found != null) Serve(found); }) { IsBackground = true }.Start();
             Refresh0();
@@ -114,6 +114,7 @@ namespace PixelRelayHelper
         {
             // The server's folder may be found while the page is open already.
             foreach (Side0 side in new[] { from, to }) if (side.Kind == Kind0.Server && side.Folders.Count == 0 && desk.Server != null) side.Folders.Add(desk.Server.Root);
+            if (page == Page.Failed) return new Scene { Page = page, Guide = Broken() };
             // Over Wi-Fi all is as by cable, but for who does the copying. Once it is done it stays on the page when the handheld has gone.
             View view = desk.View;
             if (Air && (page == Page.Work || page == Page.Check))
@@ -128,7 +129,7 @@ namespace PixelRelayHelper
             if (page == Page.Which && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
             if (view.Stage != Stage.Copying) stopping = false;
             Picture one = helper.Look(); GamesFolder server = desk.Server;
-            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Setup ? setup.Show() : null, View = view, From = from, To = to, Wrong = page == Page.Ends ? Wrong() : null, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked, NoCableOnly = from.Kind == Kind0.Pc && choosing == to,
+            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Setup ? setup.Show() : page == Page.Failed ? Broken() : null, View = view, From = from, To = to, Wrong = page == Page.Ends ? Wrong() : null, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked, NoCableOnly = from.Kind == Kind0.Pc && choosing == to,
                 Server = server == null ? null : server.Library, Opens = opens, ServerFree = desk.ServerFree, Asks = asks, Stays = stays };
         }
         string opens; bool barShown;
@@ -156,7 +157,7 @@ namespace PixelRelayHelper
             string key = s.Page + "|" + s.View.Way + "|";
             switch (s.Page)
             {
-                case Page.Start: case Page.Setup: return key + s.Guide;
+                case Page.Start: case Page.Setup: case Page.Failed: return key + s.Guide;
                 case Page.Which: return key + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + "|" + s.Blocked + "|" + s.NoCableOnly;
                 case Page.Work: return key + s.View.Stage + "|" + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + (s.View.ToCheck > 0) + "|" + s.View.Have + "|" + s.Opens;
                 case Page.Check: return key + s.Asks.Count + "|" + s.Stays.Count;
@@ -194,7 +195,7 @@ namespace PixelRelayHelper
             bar.Visible = barShown = s.Page == Page.Work || s.Page == Page.Check;
             switch (s.Page)
             {
-                case Page.Start: case Page.Setup: MakeGuide(s.Guide); break;
+                case Page.Start: case Page.Setup: case Page.Failed: MakeGuide(s.Guide); break;
                 case Page.Ends: MakeEnds(); break;
                 case Page.Which: MakeWhich(s); break;
                 case Page.Check: MakeCheck(s); break;
@@ -210,10 +211,25 @@ namespace PixelRelayHelper
         /// <summary>Tells the page what was pressed: the first page leads on, any other is the setup's.</summary>
         void Pressed0(string what)
         {
+            if (page == Page.Failed) { if (what == "Close") { asked = true; Close(); } else if (what == "Details") details = true; else if (what == "Copy") Clip(failure); if (!IsDisposed) Refresh0(); return; }
             if (page == Page.Start) { if (what == "Copy games") Go(Page.Ends); else if (setup != null) { page = Page.Setup; setup.Begin(); } }
             else setup.Press(what);
             if (!IsDisposed) Refresh0();
         }
+        // ---- when the program itself fails ----
+
+        string failure; bool details; internal Action<string> Clip = delegate(string text) { try { Clipboard.SetText(text); } catch (ExternalException) { } };
+        /// <summary>Something went wrong that nobody thought of. The page says so, and the program can only be closed: what it would do next is not known.</summary>
+        internal void Fails(Exception error)
+        {
+            if (failure != null) return; failure = Setup.Clean(error.ToString()); if (desk != null) desk.Stop(); helper.Stop(); page = Page.Failed; Refresh0();
+        }
+        Guide Broken()
+        {
+            Guide g = new Guide { Title = "Something went wrong", Under = "The helper cannot go on. What was copied whole stays.", Says = "Hm. That is new to me." };
+            if (!details) return g.Foot("Close", true, "Details"); g.Bits.Add(new Bit { Kind = BitKind.Log, Text = string.Join("\n", failure.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Take(4).ToArray()) }); g.Bits.Add(new Bit { Kind = BitKind.Buttons, Buttons = new[] { "Copy" } }); return g.Foot("Close", true);
+        }
+
         T Named<T>(T one, string name) where T : Pressed { one.Name = name; one.Click += delegate { Pressed0(name); }; return one; }
 
         void MakeGuide(Guide g)
@@ -338,6 +354,8 @@ namespace PixelRelayHelper
 
         void Find()
         {
+            // A server that somebody else of this PC set up may not take anything from this person.
+            if (to.Kind == Kind0.Server && desk.Server != null && !desk.Server.MayWrite()) { to.Wrong = "You cannot write in this folder."; Refresh0(); return; }
             Way way = from.Kind == Kind0.Pc ? to.Kind == Kind0.Server ? Way.PcToServer : Way.PcToHandheld : from.Kind == Kind0.Handheld ? Way.HandheldToServer : Way.ServerToHandheld; opens = to.Kind == Kind0.Server && !from.Air && desk.Server != null ? desk.Server.Address() : null;
             if (Air) { desk.Begin(way, null); helper.Folder = desk.Server; helper.Take(from.Air); }
             else desk.Begin(way, from.On ?? to.On, from.Kind == Kind0.Server ? null : from.Folders, Desk.ToHandheld(way) ? to.Folders[0] : null);
@@ -513,11 +531,13 @@ namespace PixelRelayHelper
             if (m.Msg == 0x84 && m.Result == (IntPtr)1) { Point at = PointToClient(new Point(unchecked((int)(long)m.LParam))); if (at.Y < Style.S(40)) m.Result = (IntPtr)2; }
         }
 
+        internal bool AsksFirst(CloseReason why) { return !asked && page == Page.Setup && why == CloseReason.UserClosing && setup.AsksToClose(); }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             base.OnFormClosing(e); if (e.Cancel || desk == null) return;
             // While the server is being built the player is asked first; when Windows itself shuts down, nobody is.
-            if (!asked && page == Page.Setup && e.CloseReason == CloseReason.UserClosing && setup.AsksToClose()) { e.Cancel = true; Refresh0(); return; }
+            if (AsksFirst(e.CloseReason)) { e.Cancel = true; Refresh0(); return; }
             // What is on its way is dropped first, so that nothing half is left.
             timer.Stop(); Hide(); if (setup != null) setup.Dispose(); helper.Dispose(); desk.Dispose();
         }

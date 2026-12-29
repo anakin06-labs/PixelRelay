@@ -71,8 +71,11 @@ namespace PixelRelayHelper
         Firewall Firewall();
         string Guard();
         void Wait(int milliseconds);
+        /// <summary>The PC does not go to sleep while the thread that says so is at work.</summary>
+        void Awake(bool on);
 
         // ---- doing ----
+        /// <summary>With 0 minutes it is waited for without an end: an installation is never broken off.</summary>
         Ran Do(Tool tool, string program, string arguments, int minutes);
         Asked WithRights(string words);
         bool Show(string what);
@@ -243,11 +246,11 @@ namespace PixelRelayHelper
             string winget = m.OnPath("winget.exe");
             if (winget != null)
             {
-                Ran ran = m.Do(Tool.Winget, winget, "install --exact --id Docker.DockerDesktop --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --override \"" + Quietly + "\"", 60); write("winget ended with 0x" + ran.Code.ToString("X8"));
+                Ran ran = m.Do(Tool.Winget, winget, "install --exact --id Docker.DockerDesktop --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --override \"" + Quietly + "\"", 0); write("winget ended with 0x" + ran.Code.ToString("X8"));
                 Answer said = OfWinget(ran); if (said != Answer.Failed) return said; write("Fetching Docker from docker.com instead");
             }
             string file = Path.Combine(m.Own, "PixelRelay", "Docker Desktop Installer.exe"); Answer got = m.Fetch("https://desktop.docker.com/win/main/" + (m.Facts().IsArm ? "arm64" : "amd64") + "/Docker%20Desktop%20Installer.exe", file, "Docker Inc"); if (got != Answer.Ok) return got;
-            Ran end = m.Do(Tool.DockerInstaller, file, Quietly, 60); write("Docker's installer ended with " + end.Code); return end.Good ? Answer.Ok : end.Code == Rights.Restart ? Answer.RestartForDocker : Answer.Failed;
+            Ran end = m.Do(Tool.DockerInstaller, file, Quietly, 0); write("Docker's installer ended with " + end.Code); return end.Good ? Answer.Ok : end.Code == Rights.Restart ? Answer.RestartForDocker : Answer.Failed;
         }
 
         /// <summary>What winget's numbers mean. Those that are not here lead to Docker's own page.</summary>
@@ -315,6 +318,8 @@ namespace PixelRelayHelper
             else
             {
                 its = boxes.FirstOrDefault(b => b.File.Split(',').Any(f => f.Equals(server.Path, StringComparison.OrdinalIgnoreCase))); project = its != null && its.Project.Length > 0 ? its.Project : server.IsOurs ? server.Name : null;
+                // The folder was moved or given another name: a file of ours still says where it was.
+                string moved = server.IsOurs ? server.At(server.Folder) : null; if (moved != null) { m.Write(server.Path, moved); server = ServerFile.In(with.Folder); changed = true; write("The server's folder was moved"); }
                 // The one line of ours that says who can reach it, when the player changed that. A server of somebody else stays as it is.
                 if (server.IsOurs && server.Port > 0 && server.OnlyHere == with.Handhelds) { m.Write(server.Path, server.For(with.Handhelds)); server = ServerFile.In(with.Folder); changed = true; }
             }
@@ -392,6 +397,7 @@ namespace PixelRelayHelper
             Asked one = m.WithRights(Rights.Bios); if (one.Began != Answer.Ok) return one.Began; int? code = one.Ends(); return code != null && Rights.Read(code.Value) == Rights.Said.Good ? Answer.Ok : Answer.Failed;
         }
 
+        public void Awake(bool on) { m.Awake(on); }
         public void Log(string line) { m.Append(log, line); }
 
         public Kept Remembered

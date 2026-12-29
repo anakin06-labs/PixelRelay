@@ -83,7 +83,12 @@ class SaveSource(
         val games by lazy { engine.keysOf(this).keys }
         // A folder picked for one game holds that game's save under no name of its own: it is shown under the game's (PR-FIND-2).
         val picked = engine.gameHomes(emulator).map { (key, folder) -> folder to io.github.anakin06labs.pixelrelay.core.OneGameTree(key, place(engine, folder) ?: return null) }
-        return io.github.anakin06labs.pixelrelay.core.HomesTree(folders.map { it to (place(engine, it) ?: return null) } + picked, wholeKeyOf(engine), engine.homeBook(id)) { it in games }
+        val followed = engine.followedByAnother(emulator)
+        // Where its files go by names of the app's own, the one a name stands for is looked up in the folder.
+        val real = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
+        fun inFolder(home: String) = real.getOrPut(home) { runCatching { engine.treeAt(home)?.files()?.keys }.getOrNull().orEmpty().let { all -> val name = named(all); all.mapNotNull { file -> name(file)?.let { it to file } }.toMap() } }
+        val anothers = { home: String, path: String -> followed("$home/${inFolder(home)[path] ?: path}") }
+        return io.github.anakin06labs.pixelrelay.core.HomesTree(folders.map { it to (place(engine, it) ?: return null) } + picked, wholeKeyOf(engine), engine.homeBook(id), anothers) { it in games }
     }
 
     /**

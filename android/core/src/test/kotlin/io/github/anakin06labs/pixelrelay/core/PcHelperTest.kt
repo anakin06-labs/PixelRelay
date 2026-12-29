@@ -1,0 +1,74 @@
+package io.github.anakin06labs.pixelrelay.core
+
+import org.junit.jupiter.api.condition.EnabledOnOs
+import org.junit.jupiter.api.condition.OS
+import java.io.File
+import java.util.concurrent.TimeUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+/**
+ * PixelRelay Helper's own tests (PR-PROJECT-2), which are written in C# beside the program, in server/windows/tests. They run
+ * once for all of these, and each test here stands or falls with the cases named in it. It is a Windows program, so
+ * elsewhere there is nothing to run.
+ */
+@EnabledOnOs(OS.WINDOWS)
+class PcHelperTest {
+    @Test fun `PixelRelay Helper sorts a mixed pile by what is in the files`() = proved("A mixed pile is sorted by what is in the files")
+    @Test fun `PixelRelay Helper is not misled by a file's name`() = proved("A file's name does not mislead")
+    @Test fun `PixelRelay Helper keeps the files of one game together`() = proved("The files of one game stay together")
+    @Test fun `PixelRelay Helper asks what it cannot tell, and passes over what is there`() = proved("What cannot be told is asked, and what is there is passed over", "An answer can be changed and taken back")
+    @Test fun `PixelRelay Helper knows a game that is there by its files, never by its name`() = proved("A game that is there is known by its files, never by its name")
+    @Test fun `PixelRelay Helper tells what it found by console, however many games there are`() = proved("Thousands of files are told apart quickly", "From a folder on the PC to the server")
+    @Test fun `PixelRelay Helper says what is wrong with a file, and the file stays`() = proved("What is wrong with a file is said, and it stays")
+    @Test fun `PixelRelay Helper keeps a 3DS game's updates and DLC with it`() = proved("A 3DS game has its updates and DLC with it")
+    @Test fun `PixelRelay Helper copies nothing before Copy games, and leaves the player's files as they were`() = proved("From a folder on the PC to the server")
+    @Test fun `PixelRelay Helper goes on after a copy that was cut off`() = proved("What an earlier run left half is begun again", "Stop leaves whole games and nothing half, and the rest goes on")
+    @Test fun `PixelRelay Helper looks through every folder that was chosen`() = proved("Every folder that was chosen is looked through, and once")
+    @Test fun `PixelRelay Helper knows a game that RomM has with its update, and one it has only some of`() = proved("A game the server has with its update, and one it has only some of")
+    @Test fun `PixelRelay Helper is used with the keyboard alone`() = proved("The keyboard does all of it")
+    @Test fun `PixelRelay Helper copies whole consoles to a handheld without PixelRelay, and none is ticked to start with`() = proved("To a handheld: whole consoles, none ticked to start with")
+    @Test fun `PixelRelay Helper uses the folder a console has under any of its names, and gives a new one the right name`() = proved("Every console of the app's own table has one folder, whatever it is called")
+    @Test fun `PixelRelay Helper goes on when a game cannot be copied, and says why`() = proved("A game that came up meanwhile is not replaced, and a failure is its own", "Looking is said with its count, and one game that cannot be read is no reason for the others to stay")
+    @Test fun `PixelRelay Helper never cuts a handheld's name`() = proved("A handheld's name is never cut")
+
+    /** The cases that no test above names: the talk over Wi-Fi, the cable, and the rest. */
+    @Test fun `every other case of PixelRelay Helper holds as well`() {
+        assertEquals(emptyList(), run.cases.flatMap { (case, checks) -> checks.filterNot { it.first }.map { "$case: ${it.second}" } }, run.said)
+        assertEquals(0, run.code, run.said)
+    }
+
+    private fun proved(vararg cases: String) {
+        for (case in cases) {
+            val checks = run.cases[case] ?: fail("no case \"$case\" was run:\n${run.said}")
+            assertTrue(checks.isNotEmpty(), "\"$case\" checked nothing")
+            assertEquals(emptyList(), checks.filterNot { it.first }.map { it.second }, case)
+        }
+    }
+
+    /** What the tests said: for each case its checks, and whether each held. */
+    private class Run(val code: Int, val said: String) {
+        val cases: Map<String, List<Pair<Boolean, String>>> = buildMap {
+            var now: MutableList<Pair<Boolean, String>>? = null
+            for (line in said.lines()) when {
+                line.startsWith("  ok    ") || line.startsWith("  FAIL  ") -> now?.add(line.startsWith("  ok") to line.substring(8))
+                line.isNotBlank() && !line.startsWith(" ") -> now = mutableListOf<Pair<Boolean, String>>().also { put(line.trim(), it) }
+            }
+        }
+    }
+
+    private companion object {
+        val run: Run by lazy {
+            val script = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "docs/REQUIREMENTS.md").exists() }.resolve("server/windows/tests/Run-Helper-Tests.ps1")
+            val process = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script.path).directory(script.parentFile).redirectErrorStream(true).start()
+            process.outputStream.close()
+            // What it says is read beside the waiting, so that one that hangs is ended all the same.
+            var said = ""; val reader = kotlin.concurrent.thread { said = process.inputStream.bufferedReader().readText() }
+            if (!process.waitFor(10, TimeUnit.MINUTES)) process.destroyForcibly().waitFor()
+            reader.join(10_000)
+            Run(process.exitValue(), said)
+        }
+    }
+}

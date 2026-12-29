@@ -349,9 +349,10 @@ static class SortingTests
 
         Case("Thousands of files are told apart quickly", delegate
         {
-            for (int n = 1; n <= 150; n++) { Put("Game Boy/Plain game " + n + ".gb", gb.Plus(n)); Put("ARCADE/board" + n + ".zip", Zip("a.c1", Bytes(90 + n))); Put("folder " + n + "/thing.bin", Bytes(3000 + n)); Put("notes/note " + n + ".txt", Text("a note")); }
+            for (int n = 1; n <= 150; n++) { Put("Game Boy/Plain game " + n + ".gb", gb.Plus(n)); Put("ARCADE/board" + n + ".zip", Zip("a.c1", Bytes(90 + n))); Put("folder " + n + "/thing.bin", Bytes(3000 + n)); Put("notes/note " + n + ".txt", Text("a note")); if (n % 5 == 0) Put("mixed/Drive " + n + ".md", genesis.Plus(n)); }
             Put("GBA/There.gba", gba); There(roms, "gba/There.gba", gba); Put("Game Boy/again/Plain game 7.gb", gb.Plus(7)); Sorting it = Look(); Plan plan = it.Plan(Shelf.OfServer(Server));
-            Check("every file is accounted for", it.Files == 602 && plan.Go.Count == 150 && plan.Have == 1 && plan.Twice == 1 && plan.NeedLook == 300 && plan.Asks.Count == 151);
+            Check("every file is accounted for", it.Files == 632 && plan.Go.Count == 180 && plan.Have == 1 && plan.Twice == 1 && plan.NeedLook == 300 && plan.Asks.Count == 151);
+            Same("and by console", new[] { "gb 150", "genesis 30" }, plan.Go.GroupBy(m => m.Console).Select(g => g.Key + " " + g.Count()));
         });
 
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed");

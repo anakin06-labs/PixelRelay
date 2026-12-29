@@ -1,7 +1,7 @@
 # Tests for PixelRelay Helper. Run:  powershell -NoProfile -ExecutionPolicy Bypass -File Run-Helper-Tests.ps1
 # Builds the program's parts with their tests in a temporary folder and runs them there: SortingTests.cs on made-up
 # libraries, HelperTests.cs over this PC's own loopback, and WindowTests.cs on the window itself, which is on no display while
-# it is tried. Nothing outside that folder is read or written, and no handheld is touched.
+# it is tried, but for one of its lists that opens for a moment. Nothing outside that folder is read or written, and no handheld is touched.
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path; $helper = Join-Path (Split-Path -Parent $here) 'helper'
 $discs = Join-Path $here '..\..\..\android\core\src\test\resources\discs'

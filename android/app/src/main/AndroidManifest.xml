@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Installs a newer version of this app, and nothing else, when the user presses Update. Android asks the user where it wants to. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Emulators keep saves in a folder of the user's choosing, often on an SD card.
          All-files access lets the app read that folder, and write a newer save into it. -->
@@ -112,6 +115,9 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Hears from Android how the installation of a newer version of this app went. -->
+        <receiver android:name=".UpdateReceiver" android:exported="false" />
 
         <!-- Lends the zip of logs to the app the user shares it with, and nothing else. -->
         <provider

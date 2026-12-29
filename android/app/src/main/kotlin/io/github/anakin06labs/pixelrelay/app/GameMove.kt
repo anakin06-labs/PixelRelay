@@ -153,7 +153,7 @@ class HelperFetcher(
     fun fetchNow(): HelperFetch.State {
         val file = File(folder, GamePackage.HELPER)
         val link = try {
-            (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 20_000; instanceFollowRedirects = true; setRequestProperty("Accept-Encoding", "identity") }
+            (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 20_000; instanceFollowRedirects = true; setRequestProperty("Accept-Encoding", "identity"); setRequestProperty("User-Agent", "PixelRelay") }
                 .also { connection -> connection.connect(); val answer = connection.responseCode; if (answer != 200) { connection.disconnect(); return HelperFetch.State.Failed(refused(answer)) } }
         } catch (error: Exception) { return HelperFetch.State.NoInternet }
         try {

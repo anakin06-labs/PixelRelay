@@ -157,6 +157,8 @@ object Emulators {
     private fun newestList(): String? {
         val link = java.net.URL(LIST).openConnection() as java.net.HttpURLConnection
         link.connectTimeout = 10_000; link.readTimeout = 10_000; link.instanceFollowRedirects = false
+        // Android's own word for the caller names the device.
+        link.setRequestProperty("User-Agent", "PixelRelay")
         try {
             return if (link.responseCode == 200) link.inputStream.use { it.readNBytes(200_001) }.decodeToString() else null
         } finally { link.disconnect() }

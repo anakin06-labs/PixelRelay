@@ -4821,6 +4821,13 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-026 | manual | PR-PROJECT-3.2 | A new version of RomM is tried with the server setup before users meet it |
 | TC-PROJECT-029 | person | PR-PROJECT-3.4 | the three gates passed in their order on the build that is released: the automated tests, the look at every page and every move between pages on a handheld, the final test |
 | TC-PROJECT-1304 | app | PR-PROJECT-1 | in the app users get nothing but a page to open is taken from what another app hands it, and a development build takes its switches |
+| TC-PROJECT-1305 | app | PR-PROJECT-1 | a version is newer by its numbers, and one still being tried, without a checksum or from elsewhere is not offered |
+| TC-PROJECT-1306 | app | PR-PROJECT-1 | the page is asked once a day and as About is opened, never while an emulator is open, and says nothing of the device |
+| TC-PROJECT-1307 | app | PR-PROJECT-1 | nothing is fetched before Update is pressed, what is fetched is handed over whole once no save is on its way, and Cancel throws it away |
+| TC-PROJECT-1308 | app | PR-PROJECT-1 | a file that is not what the page names, not this app, not newer or signed by another is deleted, never installed, and not tried again |
+| TC-PROJECT-1309 | app | PR-PROJECT-1 | an update that failed says its one reason and is tried again, and a no to Android's question leaves it as before |
+| TC-PROJECT-1310 | app | PR-PROJECT-1 | the card of an update comes after every other, that of one that failed after a failed download, and each has its one button |
+| TC-PROJECT-1311 | app | PR-PROJECT-1 | a newer version is offered on Home once a day after everything that needs the player, goes when the player goes on, and About offers it too |
 
 **TC-PROJECT-025.** The README and the app promise only what was seen to work, by emulator and kind of game file.
 

@@ -207,8 +207,8 @@ object SettingsParts {
     // ---- About, and the tools behind it ----
 
     /** About: the app's name with its version, its license and the logs. The developer tools are in a development build alone (PR-PROJECT-1.4). */
-    fun about(version: String, development: Boolean = false, sharing: Boolean = false): List<Row> = listOfNotNull(
-        Row("PixelRelay", PxIcon.Info, "PixelRelay", Said("Version $version"), Control.None),
+    fun about(version: String, development: Boolean = false, sharing: Boolean = false, /** The newer version there is, and whether it is on its way. */ newer: String? = null, going: Boolean = false): List<Row> = listOfNotNull(
+        Row("PixelRelay", PxIcon.Info, "PixelRelay", Said("Version $version", if (newer == null) "" else " · $newer is ready"), if (newer == null) Control.None else if (going) Control.Busy else Control.Button("Update")),
         Row("License", PxIcon.State, "License", Said("GNU GPL version 3"), Control.None),
         Row("Logs", PxIcon.Upload, "Logs", null, if (sharing) Control.Busy else Control.Button("Share")),
         Row("Developer tools", PxIcon.Terminal, "Developer tools", null, Control.Button("Open")).takeIf { development },

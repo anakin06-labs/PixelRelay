@@ -210,6 +210,29 @@ class HomeScreenTest {
         stage.engine.wrote(io.github.anakin06labs.pixelrelay.app.Engine.RETROARCH); stage.settle(300); assertTrue("Synced" !in card(), "it still says so: ${card()}")
     }
 
+    @Test
+    fun `a newer version is offered on Home once a day after everything that needs the player, goes when the player goes on, and About offers it too`() {
+        val content = ByteArray(2_000) { 5 }; val started = java.util.concurrent.atomic.AtomicInteger(); val new = io.github.anakin06labs.pixelrelay.app.Release("0.9.2", 24L shl 20, "0", "http://127.0.0.1:1/x.apk")
+        val phone = object : io.github.anakin06labs.pixelrelay.app.Installer { override val running = io.github.anakin06labs.pixelrelay.app.Apk("a", 1, setOf("s")); override fun inspect(file: java.io.File) = null; override fun install(file: java.io.File, ended: (io.github.anakin06labs.pixelrelay.app.Installer.End) -> Unit) = Unit }
+        fun updater() = io.github.anakin06labs.pixelrelay.app.Updater(java.io.File(stage.saves, "update"), "0.2.0", phone, { listOf(new.version, new.size, new.sha256, new.url).joinToString("\n") }, {}, { System.currentTimeMillis() }, {}, { true }, { true }, start = { started.incrementAndGet() })
+        try {
+            stage.library(); io.github.anakin06labs.pixelrelay.app.Updates.forTest = updater(); val wrong = mutableListOf<String>(); assertTrue(content.isNotEmpty())
+            for (size in Size.entries) {
+                stage.engine.store.setText("update:shown", ""); stage.open("home", size); stage.settle(1_500); stage.picture("update-ready")
+                val card = assertNotNull(stage.card(), "$size: nothing is offered:\n" + stage.describe()); for (want in listOf("PixelRelay", "Version 0.9.2", "Update ready", "24 MB")) if (want !in card.name) wrong += "$size: the card says '${card.name}', not '$want'"
+                wrong += LayoutChecks.laidOut(stage, mayBeCut = { it.bounds.center.x !in stage.screen.width / 3..stage.screen.width * 2 / 3 && it.bounds.bottom < card.bounds.top }).map { "$size: $it" }
+                // On to another page and back: it was seen today.
+                stage.press(Key.RB); stage.settle(600); if (stage.card() != null) wrong += "$size: the card follows to Activity: " + stage.card()!!.name; stage.press(Key.LB); stage.settle(1_000); if (stage.card() != null) wrong += "$size: offered twice on one day"
+            }
+            stage.open("home"); stage.settle(1_000); if (stage.card() != null) wrong += "opened again the same day it is offered again"
+            // About has it at any time.
+            stage.open("about"); stage.settle(1_000); stage.picture("update-about"); val row = stage.things().first { "Version" in it.name && it.scroll != null }
+            if ("0.9.2 is ready" !in row.name || !row.pressable) wrong += "About says '${row.name}'"; if (!on().startsWith("PixelRelay")) wrong += "About opens on '${on()}'"
+            stage.press(Key.A); stage.settle(600); assertEquals(1, started.get(), "Update in About did nothing"); stage.picture("update-downloading"); if (stage.card()?.name?.contains("Downloading") != true) wrong += "the card says '${stage.card()?.name}' while it is fetched"
+            none(wrong)
+        } finally { io.github.anakin06labs.pixelrelay.app.Updates.forTest = null }
+    }
+
     // ---- PR-PROJECT-1.4: development switches do nothing in the app users get ----
 
     @Test

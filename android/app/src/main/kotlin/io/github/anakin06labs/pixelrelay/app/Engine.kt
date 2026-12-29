@@ -1304,6 +1304,8 @@ class Engine private constructor(private val context: Context) {
     @Volatile private var openedAt = 0L
     /** The emulator in front, and each one that was: what ran it, and the game it was playing (PR-DISKO-1). */
     @Volatile private var openIs: InstalledEmulator? = null
+    /** An emulator is open, on whichever screen. */
+    val emulatorOpen: Boolean get() = openIs != null
     /** The emulators whose opening this run of the app has seen. */
     private val openedHere: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val wasPlaying = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()

@@ -59,10 +59,10 @@ object BottomCards {
      * What a card can be about, most pressing first: the order they come up in, one at a time. A "Delete" that was refused and a
      * restore that failed are said first, for they go with the next press. "Game still open" comes before a download that failed.
      */
-    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, STOPPED, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER }
+    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, STOPPED, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER, UPDATE, UPDATE_FAILED, UPDATING }
 
     /** The picture on the left: the game's cover, the emulator's logo, or a plain sign for what has no picture of its own. */
-    enum class Picture { GAME, EMULATOR, EMULATORS, DEVICE, SERVER, GAMES, DOWNLOAD }
+    enum class Picture { GAME, EMULATOR, EMULATORS, DEVICE, SERVER, GAMES, DOWNLOAD, APP }
 
     /** One of two saves to pick from: its time first, then "from" and the device, then its size. */
     data class SaveTile(val time: String, val from: String, val size: String, val choice: Choice)
@@ -158,6 +158,8 @@ object BottomCards {
         val gameOpen: GameSave? = null,
         /** A restore that failed, until the next press. */
         val notRestored: GameSave? = null,
+        /** A newer version of the app, once it is due on the page shown, or on its way (PR-PROJECT-4). */
+        val update: UpdateState = UpdateState.None,
     ) {
         /** Whether an emulator's saves cannot be got at now, behind the lock or in a folder that is not there: how its games stood says nothing (PR-SYNC-5.2). */
         fun unread(emulatorId: String): Boolean = locked.any { it.id == emulatorId } || choose.any { it.id == emulatorId && !it.states && it.reason == Engine.OUT_OF_REACH }
@@ -242,6 +244,7 @@ object BottomCards {
         facts.gameOpen?.let { add(Card(Kind.GAME_OPEN, Picture.GAME, shortTitle(it.title), "", Sign.GAME_OPEN, "Game still open", "Close it to restore", status = it.status)) }
         // One that failed stays, says why, and is tried again when the player asks (PR-GAME-4).
         for (one in facts.failedDownloads) add(Card(Kind.DOWNLOAD_FAILED, Picture.GAME, shortTitle(one.title), consoleAndSize(one.system, one.bytes), Sign.NOT_DOWNLOADED, "Not downloaded", downloadReason(one.why), button = "Retry", game = one.key))
+        (facts.update as? UpdateState.Failed)?.let { add(Card(Kind.UPDATE_FAILED, Picture.APP, APP, "Version ${it.release.version}", Sign.NEEDS, "Not updated", it.why, button = "Retry".takeIf { _ -> it.again })) }
         if (facts.away) add(
             // On a game's page a stop shows the game on the left.
             if (game != null) Card(Kind.SERVER_AWAY, Picture.GAME, game.title, "", Sign.AWAY, "Server not reached", "Saves sync when it is back", game = game.key)
@@ -261,10 +264,19 @@ object BottomCards {
                 "Downloading ${it.place} of ${it.of}", bar = true, button = "Cancel", fraction = it.fraction.coerceIn(0f, 1f), game = it.game.key,
             ))
         }
+        when (val update = facts.update) {
+            is UpdateState.Downloading -> add(Card(Kind.UPDATING, Picture.APP, APP, "Version ${update.release.version}", Sign.DOWN, "Downloading", bar = true, button = "Cancel", fraction = update.fraction.coerceIn(0f, 1f)))
+            is UpdateState.Installing -> add(Card(Kind.UPDATING, Picture.APP, APP, "Version ${update.release.version}", Sign.DOWN, "Installing", bar = true))
+            else -> Unit
+        }
         facts.moving?.takeIf { mine(it.emulator) && (game == null || it.romId in game.romIds) }?.let { add(Card(Kind.MOVING, Picture.GAME, it.title, SaveWords.SAVE, if (it.up) Sign.UP else Sign.DOWN, if (it.up) "Uploading" else "Downloading", bar = true, emulator = it.emulator, romId = it.romId)) }
         // The emulator's sync is switched off: said on its own page, last, for as long as it is off (PR-FIND-6).
         if (emulator != null && game == null) facts.off.firstOrNull { it.id == emulator }?.let { add(Card(Kind.SYNC_OFF, Picture.EMULATOR, it.name, "Saves stay on this device", Sign.PAUSED, "Sync off", "Turn on to sync its saves", button = "Turn on", emulator = it.id)) }
+        // After everything else there is to say.
+        (facts.update as? UpdateState.Ready)?.let { add(Card(Kind.UPDATE, Picture.APP, APP, "Version ${it.release.version}", Sign.DOWN, "Update ready", size(it.release.size), button = "Update")) }
     }
+
+    const val APP = "PixelRelay"
 
     /** The one card that is up: the most pressing. None when there is nothing to show; it never comes up to say that all is synced. */
     fun first(facts: Facts, emulator: String? = null, game: OneGame? = null, /** What the page says itself, with the same button. */ without: Set<Kind> = emptySet()): Card? = all(facts, emulator, game).firstOrNull { it.kind !in without }
@@ -293,6 +305,9 @@ object BottomCards {
         object Saves : Act
         /** In the folder browser: takes the folder stood in. */
         object Select : Act
+        /** Fetches the newer version of the app and hands it to Android. */
+        object Update : Act
+        object CancelUpdate : Act
     }
 
     fun act(card: Card): Act? = when {
@@ -305,6 +320,8 @@ object BottomCards {
         card.kind == Kind.SYNC_OFF -> card.emulator?.let { Act.TurnOn(it, card.name) }
         card.kind == Kind.BACKGROUND -> Act.Allow
         card.kind == Kind.FOLDER -> Act.Select
+        card.kind == Kind.UPDATE || card.kind == Kind.UPDATE_FAILED -> Act.Update
+        card.kind == Kind.UPDATING -> Act.CancelUpdate
         else -> route(card)?.let { Act.Go(it) }
     }
 
@@ -499,6 +516,8 @@ private fun CardPicture(engine: Engine, card: BottomCards.Card) {
         val shown = picture
         if (card.picture == BottomCards.Picture.GAME) entry?.let { GamePicture(rememberPicture(engine, it, it.system), 34.dp, 45.dp) }
         else if (shown != null) EmulatorIcon(shown, 34.dp)
+        // The app itself, as its icon is.
+        else if (card.picture == BottomCards.Picture.APP) Box(Modifier.size(34.dp).pixelPanel(Px.PanelLow, shadow = false, corner = Look.Button), contentAlignment = Alignment.Center) { PixelLogo(24.dp) }
         else PixelIcon(
             when (card.picture) { BottomCards.Picture.GAME -> PxIcon.Cart; BottomCards.Picture.EMULATOR, BottomCards.Picture.EMULATORS -> PxIcon.Pad; BottomCards.Picture.DEVICE -> PxIcon.Handheld; BottomCards.Picture.SERVER -> PxIcon.Server; BottomCards.Picture.GAMES -> PxIcon.Folder; BottomCards.Picture.DOWNLOAD -> PxIcon.Download },
             22.5.dp, Px.Dim,

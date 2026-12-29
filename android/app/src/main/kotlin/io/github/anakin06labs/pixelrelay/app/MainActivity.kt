@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
         val given = switches(intent)
         // `--es helperFrom http://127.0.0.1:PORT/PixelRelay-Server-Setup.cmd` fetches it from there, `--es helperFrom ""` from the project's page again.
         given.getStringExtra("helperFrom")?.let { engine.store.setText(CableLink.TRIAL, it) }
+        // `--es updateFrom http://127.0.0.1:PORT/latest.json` asks there for a newer version of the app, `--es updateFrom ""` the project's page again.
+        given.getStringExtra("updateFrom")?.let { engine.store.setText(Updates.TRIAL, it) }
         CableLink.install(this, engine)
         // `am start ... --ei setupPage N` opens the setup at page N, and
         // `--es screen games` opens a screen, for checking layouts.
@@ -241,7 +243,17 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val onEmulator = BottomCards.emulatorOf(screen)
     // On a game's page they are that game's and its emulator's.
     val onGame = PageCards.game.takeIf { screen.startsWith("game|") }
-    val facts = FolderCards.without(screen, known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted, notRestored = PageCards.notRestored, gameOpen = PageCards.gameOpen))
+    // A newer version of the app (PR-PROJECT-4): asked about as the app is looked at, and offered on Home once a day, until the player goes on.
+    val app = androidx.compose.ui.platform.LocalContext.current
+    val updater = remember { Updates.of(engine, app) }
+    val update by updater.state.collectAsState()
+    var offered by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(refresh) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { updater.look() } } }
+    val newer = (update as? UpdateState.Ready)?.release?.version
+    androidx.compose.runtime.LaunchedEffect(screen == "home", newer) { if (screen != "home") offered = false else if (newer != null && !offered) offered = Updates.due(store, newer) }
+    val cameTo = remember { arrayOf(screen) }
+    androidx.compose.runtime.LaunchedEffect(screen) { if (cameTo[0] != screen) { cameTo[0] = screen; updater.passed() } }
+    val facts = FolderCards.without(screen, known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted, notRestored = PageCards.notRestored, gameOpen = PageCards.gameOpen, update = update.takeIf { it !is UpdateState.Ready || offered } ?: UpdateState.None))
     val up = BottomCards.first(facts, onEmulator, onGame, if (screen == "settings") SettingsParts.carries(SettingsParts.shown) else emptySet())
     // At the end of a move the card says "Synced" for a moment, and goes.
     var moved by remember { mutableStateOf<BottomCards.Card?>(null) }
@@ -269,12 +281,16 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             is BottomCards.Act.Cancel -> scope.background { engine.library.cancel(act.game) }
             is BottomCards.Act.Retry -> scope.background { engine.library.goNow(act.game) }
             is BottomCards.Act.Restart -> scope.background { engine.installedHere().firstOrNull { it.emulator.id == act.emulator }?.let { runCatching { engine.restartToLoad(it) } } }
+            BottomCards.Act.Update -> updater.update()
+            BottomCards.Act.CancelUpdate -> updater.cancel()
             is BottomCards.Act.TurnOn -> { engine.turnOn(act.emulator, act.name); refresh++ }
             null -> Unit
         }
         Unit
     }
     OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }
+    // It was seen: it is not offered again before tomorrow.
+    androidx.compose.runtime.LaunchedEffect(card?.kind == BottomCards.Kind.UPDATE, newer) { if (card?.kind == BottomCards.Kind.UPDATE && newer != null) Updates.shown(store, newer) }
 
     // Disko on the app's pages (PR-DISKO-3): his mood is how things stand, as the bottom card has it. He says nothing there.
     val mood = BottomCards.mood(card, snapshot.syncing, carrying)

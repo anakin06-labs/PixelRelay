@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -270,12 +271,21 @@ internal fun developmentBuild(context: Context): Boolean = !builtForUsers && con
 fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSetup: () -> Unit) {
     val context = LocalContext.current
     var sharing by remember { mutableStateOf(false) }
-    val rows = SettingsParts.about(remember { Engine.appVersion(context) }, developmentBuild(context), sharing)
+    // The project's page is asked as About is opened (PR-PROJECT-4.1). Without an answer the version stands alone.
+    val updater = remember { Updates.of(engine, context) }
+    val update by updater.state.collectAsState()
+    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { updater.look(opened = true) } } }
+    val going = update is UpdateState.Downloading || update is UpdateState.Installing
+    // A file that is not genuine is not tried again: nothing is offered until the page names another.
+    val newer = update.of?.takeIf { (update as? UpdateState.Failed)?.again != false }?.version
+    val rows = SettingsParts.about(remember { Engine.appVersion(context) }, developmentBuild(context), sharing, newer, going)
     Box(Modifier.fillMaxSize()) {
-        // The first two rows have nothing to press: the page opens with the highlight on the logs.
-        RowsUnderBar("About/Logs") {
+        // The page opens with the highlight on the first row that can be pressed.
+        RowsUnderBar(if (newer != null) "About/PixelRelay" else "About/Logs") {
             for (row in rows) SetRow("About/" + row.id, row, {
                 when (row.id) {
+                    // The same as "Update" on Home: the bottom card shows how far it is.
+                    "PixelRelay" -> updater.update()
                     // The logs are handed, as one file, to Android's own page for sharing. Gathering them asks the server a question
                     // and looks into folders, so it is done off the screen's own thread.
                     "Logs" -> { sharing = true; kotlin.concurrent.thread { runCatching { Diag.share(context, engine) }.onFailure { Diag.error("share logs", it) }; sharing = false } }

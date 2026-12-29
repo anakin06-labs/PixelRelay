@@ -79,8 +79,20 @@ class SyncService : Service() {
             val news = runCatching { WakeLook.untilAnswered({ WakeLook.afresh(engine::serverMoved) }, { engine.away }) { kotlinx.coroutines.delay(it) }.let { moved -> WakeLook.needed(engine.unsettled(), engine.wholeOwed()) { moved } } }.getOrDefault(true)
             Diag.detail("$why: " + if (news) "something changed, a look" else "nothing changed, no look")
             if (news) request(0)
+            // The look may find the network not ready yet, and the server may need a moment more: asked on, until everything had its answer.
+            if (news || !engine.reached) askOn()
         }
     }
+    /** Asks the server again and again for a while after it was silent, whether that is said already or not. One at a time, and not while the screen is off (PR-SYNC-4.1). */
+    private fun askOn() = synchronized(this) {
+        asking?.cancel()
+        asking = scope.launch(Dispatchers.IO) {
+            val power = getSystemService(android.os.PowerManager::class.java)
+            WakeLook.askOn({ engine.reached }, { power.isInteractive }, { engine.snapshot.value.running }, { WakeLook.afresh(engine::serverMoved) }, { request(0) }) { kotlinx.coroutines.delay(it) }
+        }
+    }
+    private var asking: kotlinx.coroutines.Job? = null
+
     /** An app was installed or taken off this device. One that is only updated is neither. */
     private val apps = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -159,9 +171,7 @@ class SyncService : Service() {
         }
         engine.awayNews = { OpenDisko.refresh(this, engine) }
         // A question had no answer: it is asked again soon, and nothing is said before the break has lasted (PR-SYNC-4.1).
-        engine.silentNews = { scope.launch(Dispatchers.IO) {
-            for (pause in io.github.anakin06labs.pixelrelay.core.Calm.AGAIN) { kotlinx.coroutines.delay(pause); if (!engine.inBreak) break; if (engine.serverMoved()) { request(0); break } }
-        } }
+        engine.silentNews = ::askOn
         // Told whose save went, the look is at that emulator alone, and at once (PR-SYNC-2).
         nudges = Nudge.listen(this, { engine.store.serverUrl }) { named -> if (named.isEmpty()) request(1_500) else request(HEARD_MILLIS, named) }
         // With usage access the app can see an emulator leave the screen: the save is then read and sent at once,
@@ -471,6 +481,17 @@ class KeepAliveWorker(context: Context, parameters: WorkerParameters) : Coroutin
 object WakeLook {
     /** The pauses between two questions while the server does not answer: Android names a network before anything can be reached through it. */
     val PAUSES = longArrayOf(700, 1_000, 1_500, 2_000, 3_000, 5_000)
+
+    /** How long after a question without an answer it is asked again, each counted from the one before. After the last the regular question goes on. */
+    val AGAIN = longArrayOf(2_000, 5_000, 10_000, 20_000)
+
+    /**
+     * Asks again until everything is [well]: the server answered, and the look that followed had all its answers too. A look that is [looking] is
+     * left to end. It ends with the last of [AGAIN], or when the screen is not [awake] any more.
+     */
+    suspend fun askOn(well: () -> Boolean, awake: () -> Boolean, looking: () -> Boolean, ask: () -> Boolean, look: () -> Unit, wait: suspend (Long) -> Unit) {
+        for (pause in AGAIN) { wait(pause); if (!awake() || well()) return; if (!looking() && ask()) look() }
+    }
 
     /** Asks the server itself: that it was away a moment ago says nothing once a network is back, or the handheld awake. */
     fun afresh(moved: () -> Boolean): Boolean { io.github.anakin06labs.pixelrelay.core.Reach.forget(); return moved() }

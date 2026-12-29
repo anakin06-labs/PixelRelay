@@ -195,6 +195,18 @@ object EmulatorPage {
         else -> Press.OPEN
     }
 
+    /**
+     * Where the highlight goes from [at] when the games right below or above it are [missing] on the server: the next game that can be stood
+     * on in its column of [across], else the nearest in the next row that has one. Null when there is none any more in that direction.
+     */
+    fun over(missing: List<Boolean>, at: Int, across: Int, down: Boolean): Int? {
+        val step = if (down) across else -across
+        generateSequence(at + step) { it + step }.takeWhile { it in missing.indices }.firstOrNull { !missing[it] }?.let { return it }
+        val rows = if (down) at / across + 1..missing.lastIndex / across else (0 until at / across).reversed()
+        for (row in rows) (row * across until minOf((row + 1) * across, missing.size)).filter { !missing[it] }.minByOrNull { kotlin.math.abs(it % across - at % across) }?.let { return it }
+        return null
+    }
+
     /** The games ticked that can still be downloaded: one that began to download meanwhile is no longer among them. */
     fun ticked(items: List<Item>, picked: Set<String>, moves: Map<String, Moving>): List<Item> = items.filter { it.onServer && it.key in picked && it.key !in moves }.distinctBy { it.key }
 
@@ -582,15 +594,17 @@ private fun GamesGrid(
                 GridCells.Fixed(across),
                 Modifier.fillMaxSize().onPreviewKeyEvent { event ->
                     if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
-                        // A game missing on the server stands right above or below: the highlight goes over it and stays in its column. The list
-                        // scrolls only so far that the card left and the card gone to are both on the screen.
-                        val step = if (event.key == Key.DirectionDown) across else -across
-                        val at = shown.indexOfFirst { "game:" + it.key == place?.last?.value }
-                        if (at < 0 || shown.getOrNull(at + step)?.missing != true) return@onPreviewKeyEvent false
-                        val over = generateSequence(at + step) { it + step }.map { it to shown.getOrNull(it) }.takeWhile { it.second != null }.firstOrNull { it.second?.missing == false } ?: return@onPreviewKeyEvent false
-                        if (event.type == KeyEventType.KeyDown) scope.launch {
-                            if (state.layoutInfo.visibleItemsInfo.none { it.index == over.first }) state.animateScrollToItem(minOf(at, over.first) / across * across, halfCard)
-                            place?.ask = "game:" + over.second!!.key
+                        // A game missing on the server stands right above or below: the highlight goes over it and all that follow, however many, and
+                        // stays in its column while that holds another game. After the last game that can be stood on it stays where it is.
+                        val down = event.key == Key.DirectionDown; val at = shown.indexOfFirst { "game:" + it.key == place?.last?.value }
+                        if (at < 0 || shown.getOrNull(if (down) at + across else at - across)?.missing != true) return@onPreviewKeyEvent false
+                        val over = EmulatorPage.over(shown.map { it.missing }, at, across, down)
+                        if (over != null && event.type == KeyEventType.KeyDown) scope.launch {
+                            // The list scrolls only so far that the card left and the card gone to are both on the screen, where they fit; else to that card.
+                            fun there() = state.layoutInfo.visibleItemsInfo.any { it.index == over }
+                            if (!there()) state.animateScrollToItem(minOf(at, over) / across * across, halfCard)
+                            if (!there()) state.animateScrollToItem(over / across * across)
+                            place?.ask = "game:" + shown[over].key
                         }
                         return@onPreviewKeyEvent true
                     }
@@ -676,6 +690,7 @@ private fun GamesList(
     select: (String) -> Unit, download: (List<EmulatorPage.Item>) -> Unit, open: (String) -> Unit,
 ) {
     val place = LocalPlace.current
+    val scope = rememberCoroutineScope()
     // Led to by "Also in" the list begins with that game in its middle: it is not seen going there.
     val begins = remember { arrival?.let { to -> shown.indexOfFirst { it.key == to.game } } ?: -1 }
     val state = if (begins < 0) rememberLazyListState() else rememberLazyListState(begins, with(androidx.compose.ui.platform.LocalDensity.current) { -((high - foot - ContentTop - Look.RowHeight) / 2).roundToPx() })
@@ -727,7 +742,18 @@ private fun GamesList(
             if (event.key != Key.DirectionRight) false else { if (event.type == KeyEventType.KeyDown) enter(); true }
         }) {
             UnderPieces(top = ContentTop, bottom = foot) { padding ->
-                LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
+                LazyColumn(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+                    // As in the grid: over the games missing on the server, however many, to the next one that can be stood on.
+                    if (event.key != Key.DirectionDown && event.key != Key.DirectionUp) return@onPreviewKeyEvent false
+                    val down = event.key == Key.DirectionDown; val at = shown.indexOfFirst { "game:" + it.key == place?.last?.value }
+                    if (at < 0 || shown.getOrNull(if (down) at + 1 else at - 1)?.missing != true) return@onPreviewKeyEvent false
+                    val over = EmulatorPage.over(shown.map { it.missing }, at, 1, down)
+                    if (over != null && event.type == KeyEventType.KeyDown) scope.launch {
+                        if (state.layoutInfo.visibleItemsInfo.none { it.index == over }) state.animateScrollToItem(over)
+                        place?.ask = "game:" + shown[over].key
+                    }
+                    true
+                }, state = state, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
                     items(shown, key = { it.key }) { item ->
                         val moving = moves[item.key]
                         ListRow(item, EmulatorPage.line(item, item.name in twins, moving, day), here = item.key == current?.key, arrival, onFocus = { select(item.key) }) {

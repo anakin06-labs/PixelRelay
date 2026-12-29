@@ -143,6 +143,14 @@ class Stage(private val rule: ComposeTestRule) {
     /** A handheld on which nothing was set up: no server, no games folder, no emulator, nothing allowed. */
     fun fresh() { begin(filesAllowed = false); allow(false, false, false, false, false) }
 
+    /** Android has ended the app, and it is started anew: what it kept on the handheld is all it knows. Nothing has been read yet. */
+    fun coldStart(/** The games are not read before this is let go: on a handheld that takes seconds. */ held: java.util.concurrent.CountDownLatch? = null) {
+        runCatching { controller?.pause()?.stop()?.destroy() }; controller = null
+        val unlocked = engine.unlockedForTest; forgetPages(); engine = Engine.forTest(app, calm()); engine.unlockedForTest = unlocked
+        val library = engine.library
+        if (held != null) (library.javaClass.getDeclaredField("worker").apply { isAccessible = true }.get(library) as java.util.concurrent.ExecutorService).submit { held.await(30, java.util.concurrent.TimeUnit.SECONDS) }
+    }
+
     /** Unlock is done: what the app looks at to know it is its key, and Android's leave to manage the connection. */
     fun unlockNow() {
         engine.unlockedForTest = true
@@ -266,7 +274,7 @@ class Stage(private val rule: ComposeTestRule) {
      * Opens the app on [page], as `am start --es screen` does in a test build, on a screen of [size], in the dark or the
      * [light] look. [more] gives the other extras a test build understands.
      */
-    fun open(page: String, size: Size = Size.NOVA, light: Boolean = false, touch: Boolean = false, more: Intent.() -> Unit = {}) {
+    fun open(page: String, size: Size = Size.NOVA, light: Boolean = false, touch: Boolean = false, /** False to see it from its first frame on: it is then not waited for. */ settled: Boolean = true, more: Intent.() -> Unit = {}) {
         this.page = page; this.size = size; this.light = light
         RuntimeEnvironment.setQualifiers(size.qualifiers)
         // A handheld is held by its controller: Android shows the highlight from the first moment. Opened by a finger, it shows none until a button is pressed.
@@ -280,7 +288,7 @@ class Stage(private val rule: ComposeTestRule) {
         runCatching { controller?.pause()?.stop()?.destroy() }
         controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup().also { runCatching { it.windowFocusChanged(true) } }
         activity = controller!!.get()
-        settle()
+        if (settled) settle()
     }
 
     /** Tells the stand-in for Android whether the screen was last touched by a finger. */

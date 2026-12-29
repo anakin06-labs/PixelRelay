@@ -57,11 +57,11 @@ object ActivityRows {
     data class Told(val at: Long, val kind: Kind, val name: String, val line: String = "", val state: String? = null, val about: About = About())
 
     /** A row: one thing, or the same thing several times on end, with the time of the last of them. */
-    data class Row(val told: Told, val times: Int) {
+    data class Row(val told: Told, val times: Int, /** When the first of them was, which stays as more are added. */ val since: Long = told.at, /** Which of several that are the same in everything, the oldest first. */ val nth: Int = 0) {
         /** What happened, with the number after the word when it stands for several: "Uploaded ×3". */
         val word: String get() = told.kind.word + if (times > 1) " ×$times" else ""
-        /** What tells this row from every other, for the list and for the highlight. */
-        val id: String get() = "act:" + told.at + ":" + told.kind.name + ":" + told.about.text() + ":" + told.name
+        /** What tells this row from every other, for the list and for the highlight: the same for as long as it stands there, whatever arrives. */
+        val id: String get() = "act:" + since + ":" + told.kind.name + ":" + told.about.text() + ":" + told.name + (if (nth > 0) ":$nth" else "")
     }
 
     const val SERVER = "Server"
@@ -141,9 +141,10 @@ object ActivityRows {
             val rows = mutableListOf<Row>()
             for (thing in things) {
                 val last = rows.lastOrNull()
-                if (last != null && last.told.copy(at = 0) == thing.copy(at = 0)) rows[rows.size - 1] = Row(last.told, last.times + 1) else rows += Row(thing, 1)
+                if (last != null && last.told.copy(at = 0) == thing.copy(at = 0)) rows[rows.size - 1] = Row(last.told, last.times + 1, thing.at) else rows += Row(thing, 1)
             }
-            day to rows.toList()
+            val same = HashMap<String, Int>()
+            day to rows.asReversed().map { row -> row.copy(nth = same.merge(row.id, 1, Int::plus)!! - 1) }.asReversed().toList()
         }
     }
 

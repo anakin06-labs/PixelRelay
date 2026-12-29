@@ -187,11 +187,11 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     val mark = remember(game) { game?.takeIf { it.played }?.let(engine::signOf) }
     // Where this emulator's saves of the game lie on this device: the folder of its save, else the emulator's own (PR-SCREEN-3).
     val savesFolder by produceState<String?>(null, mine, owner) {
-        value = withContext(Dispatchers.IO) { mine.firstNotNullOfOrNull { runCatching { engine.savePlace(it) }.getOrNull() } ?: runCatching { engine.given(owner) }.getOrNull() }
+        value = if (engine.unplaced(owner)) null else withContext(Dispatchers.IO) { mine.firstNotNullOfOrNull { runCatching { engine.savePlace(it) }.getOrNull() } ?: runCatching { engine.given(owner) }.getOrNull() }
     }
     // And where its save states lie, for a game that has some in this emulator.
     val statesFolder by produceState<String?>(null, states, owner) {
-        value = withContext(Dispatchers.IO) { states.filter { it.path != null && stateOwner(it) == owner }.maxByOrNull { it.atMillis }?.let { runCatching { engine.statePlace(it) }.getOrNull() } }
+        value = if (engine.unplaced(owner)) null else withContext(Dispatchers.IO) { states.filter { it.path != null && stateOwner(it) == owner }.maxByOrNull { it.atMillis }?.let { runCatching { engine.statePlace(it) }.getOrNull() } }
     }
     var asked by remember(key) { mutableStateOf(LookEnd.FINE) }
     var asking by remember(key) { mutableStateOf(true) }

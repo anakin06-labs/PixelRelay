@@ -79,6 +79,8 @@ data class GameStatus(
     val compared: Boolean = true,
     /** Of a second save file: the game has several, none of them is known to be the one in use, and it does not sync. */
     val untold: Boolean = false,
+    /** Its game has not been compared with the server's, or cannot be: nothing of it goes anywhere before that. */
+    val uncompared: Boolean = false,
     /** Of one that failed: the kind of what stood in the way, where it is one of these. */
     val stop: Stop? = null,
 ) {
@@ -264,7 +266,7 @@ class SyncRunner(
                     if (key == null) keepHere(save, whose.game, whose.unsure) else if (!planning) runCatching { ledger.capture(key, save.file, save.relativePath) }
                     if (whose.rom != null) seenRoms += whose.rom.id
                     statuses += GameStatus(key ?: looseKey(save), whose.rom?.nameNoExtension ?: save.stem, whose.rom?.platform ?: whose.game?.system, save.relativePath, GameState.WAITING_FOR_SERVER,
-                        "Recorded on this device. It will be uploaded when its game has been compared with the server's.", game = whose.game?.path)
+                        "Recorded on this device. It will be uploaded when its game has been compared with the server's.", game = whose.game?.path, uncompared = true)
                 }
                 is Whose.Game -> {
                     val rom = whose.rom

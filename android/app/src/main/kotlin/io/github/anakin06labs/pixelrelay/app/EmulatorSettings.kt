@@ -207,7 +207,7 @@ internal fun Engine.needOf(id: String): EmulatorSettings.Reason? {
         locked = needsUnlock(id),
         several = severalPlaces(id).size,
         // RetroArch's folder that is not there and RetroArch's settings that cannot be read are the same to the player.
-        unreachable = added && !waiting(id) && ((id == Engine.RETROARCH && retroArchHeld != null) || given(id)?.let { !reachable(it) } == true),
+        unreachable = added && !waiting(id) && !unplaced(id) && ((id == Engine.RETROARCH && retroArchHeld != null) || given(id)?.let { !reachable(it) } == true),
         // Opened again and again with no new save: its saves are somewhere else.
         noNewSaves = added && useOf(id).flagged,
         statesLost = statesLost(id),
@@ -222,10 +222,10 @@ internal fun Engine.settingsFacts(context: android.content.Context, snapshot: Sn
     val reason = needOf(id)
     return EmulatorSettings.Facts(
         name = found.label, retroArch = retroArch, on = on, states = hasStates(id),
-        folder = given(id), saves = if (on && chosen(id) && (reason == null || reason.states)) savesFound(this, snapshot, found) else 0,
-        waiting = waiting(id) || !chosen(id), reason = reason,
+        folder = given(id).takeUnless { unplaced(id) }, saves = if (on && chosen(id) && !unplaced(id) && (reason == null || reason.states)) savesFound(this, snapshot, found) else 0,
+        waiting = waiting(id) || !chosen(id) || unplaced(id), reason = reason,
         followed = retroArch && followed(states = false), wants = if (retroArch) retroArchWants else null,
-        statesFolder = statesFolderOf(id), statesFollowed = retroArch && followed(states = true),
+        statesFolder = statesFolderOf(id).takeUnless { unplaced(id) }, statesFollowed = retroArch && followed(states = true),
         // Inside RetroArch's saves folder, where the core itself put it: there is nothing to point at.
         cores = if (!retroArch || !on) emptyList() else SaveSources.under(Engine.RETROARCH).mapNotNull { core ->
             (treeOf(core) as? FileTree)?.path?.takeIf { File(it).isDirectory }?.let { path -> EmulatorSettings.Core(core.label ?: core.id, path, snapshot.statuses.count { it.source == core.id && it.path != null }) }

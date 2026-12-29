@@ -183,6 +183,28 @@ class SetupScreenTest {
     }
 
     @Test
+    fun `Set up game library says that the server is not reached for as long as that is so, never that it is reading, and goes on by itself once it answers`() {
+        stage.library(); step(4); assertTrue(stage.begins("Game Boy Advance") != null, stage.describe())
+        // It goes away after the games were compared, and the library is read again, as after a download that failed.
+        stage.server.down = true; stage.engine.library.refreshNow(); val wrong = mutableListOf<String>()
+        for (n in 0..12) { stage.step(5_000); stage.settle(); if (!heading("Server not reached") || button("Next")?.dimmed != false || stage.words().any { "Reading" in it.text }) wrong += "after ${n * 5} s: " + stage.words().map { it.text } }
+        assertEquals(emptyList(), wrong.take(2))
+        stage.server.down = false; var most = 12; while (stage.begins("Game Boy Advance") == null && most-- > 0) { stage.step(2_500); stage.settle() }
+        assertTrue(stage.begins("Game Boy Advance") != null && !heading("Server not reached"), "it did not go on by itself:\n" + stage.describe()); assertTrue(button("Next")?.dimmed == false)
+    }
+
+    @Test
+    fun `in the last step the strip, Disko and the cards say the same of the server, no card is without a word, and it ends by itself once a look got through`() {
+        val names = listOf("RetroArch", "PPSSPP", "NetherSX2"); stage.setUp(); stage.server.down = true; step(6); stage.tap(button("Sync")!!)
+        stage.until("the sync is over") { stage.step(1_000); button("Sync")?.dimmed == false }; stage.settle()
+        fun cards() = names.map { name -> stage.things().map { it.name }.firstOrNull { it == name || it.startsWith("$name: ") }.orEmpty() }
+        assertTrue(heading("Server not reached") && heading("I can't reach your server."), stage.describe()); assertTrue(cards().all { ": " in it && "Synced" !in it }, cards().toString())
+        // It is back, and a look in the background gets through.
+        stage.server.down = false; stage.engine.sync(); stage.until("the look is over") { !stage.engine.busy }; stage.step(2_000); stage.settle()
+        assertFalse(heading("Server not reached") || heading("I can't reach your server."), stage.describe()); assertTrue(cards().all { ": " in it }, cards().toString()); assertTrue(button("Done")?.dimmed == false, stage.describe())
+    }
+
+    @Test
     fun `the last step stays on the screen once the first sync is over, and Done lights up`() {
         stage.setUp(); step(6)
         assertTrue(heading("YOUR SAVES") && button("Sync")?.dimmed == false, stage.describe())

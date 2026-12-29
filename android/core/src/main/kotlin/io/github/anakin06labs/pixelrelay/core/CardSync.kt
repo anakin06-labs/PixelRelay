@@ -214,6 +214,9 @@ class CardSyncRunner(
     fun run(card: CardFile, paused: Boolean = false): List<GameStatus> = run(listOf(card), paused)
 
     /** One card as it was read for a pass. */
+    /** The card as the console will see it, see [Ps2Card.asSeen]: everything that is read of it, sent, or added to goes by that. */
+    private fun CardFile.seen(): ByteArray = Ps2Card.asSeen(read())
+
     private class Loaded(val card: CardFile, val before: Pair<Long, Long>, val bytes: ByteArray, val parsed: Ps2Card) {
         val pulls = mutableListOf<Pull>()
         val names: List<String> = parsed.names()
@@ -240,7 +243,7 @@ class CardSyncRunner(
         val loaded = present.map { (card, before) ->
             val bytes = card.read()
             if (card.stat() != before) return all(GameState.WRITING, writing)
-            runCatching { Loaded(card, before, bytes, Ps2Card(bytes)) }.getOrElse { throw SavesFolderUnavailable("the memory card is damaged and cannot be read: ${card.path}") }
+            runCatching { Ps2Card.asSeen(bytes).let { seen -> Loaded(card, before, seen, Ps2Card(seen)) } }.getOrElse { throw SavesFolderUnavailable("the memory card is damaged and cannot be read: ${card.path}") }
         }
         afterRead()
         // Whose each save on the cards is, before anything is compared: by the code its folders carry.
@@ -324,7 +327,7 @@ class CardSyncRunner(
         val game = byKey[key] ?: return cards.first()
         if (cards.size == 1) return cards.first()
         val recorded = ledger.record(key)?.sourcePath
-        val holders = cards.filter { card -> runCatching { Ps2Card(card.read()).names().any { it.startsWith(game.saveTarget) } }.getOrDefault(false) }
+        val holders = cards.filter { card -> runCatching { Ps2Card(card.seen()).names().any { it.startsWith(game.saveTarget) } }.getOrDefault(false) }
         return holders.firstOrNull { it.path == recorded } ?: holders.firstOrNull() ?: cards.firstOrNull { it.path == recorded } ?: cards.first()
     }
 
@@ -370,7 +373,7 @@ class CardSyncRunner(
                 .let { hash -> ledger.keepCard(key, hash) { one.parsed.only { it.length >= 2 + CODE && codeOf(it).equals(code, ignoreCase = true) } } }
             if (here?.signature != null && ledger.record(key)?.game == null) ledger.edit(key) { it.game = here.signature }
         }
-        return if (whose is Whose.Later) GameStatus(key, here?.stem ?: code, here?.system ?: "ps2", one.card.path, GameState.WAITING_FOR_SERVER, "Recorded on this device. It will be uploaded when its game has been compared with the server's.", game = here?.path)
+        return if (whose is Whose.Later) GameStatus(key, here?.stem ?: code, here?.system ?: "ps2", one.card.path, GameState.WAITING_FOR_SERVER, "Recorded on this device. It will be uploaded when its game has been compared with the server's.", game = here?.path, uncompared = true)
         else GameStatus(key, here?.stem ?: code, here?.system ?: "ps2", one.card.path, GameState.NO_GAME, if (here == null) "Its game was not found on this device." else "This game is not on the server.", game = here?.path)
     }
 
@@ -453,7 +456,7 @@ class CardSyncRunner(
         if (remote == null) return send(game, card, bytes, local, null, ::say)
         if (baseLocal == null || baseServer == null) {
             // First meeting: the two hashes are of different things, so compare the saves themselves.
-            val there = Ps2Card(server.unit(remote)).foldersOf(game.saveTarget)
+            val there = Ps2Card(Ps2Card.asSeen(server.unit(remote))).foldersOf(game.saveTarget)
             if (Ps2Card.fingerprint(there) == local) {
                 if (!planning) settle(key, local, remote)
                 return say(GameState.IN_SYNC, "Up to date.")
@@ -487,7 +490,7 @@ class CardSyncRunner(
             else -> {
                 // Both differ from what was last noted. If the card already holds the server's save (it was put
                 // there and the app was stopped before that was written down), the two are in step, not at odds.
-                val theirs = runCatching { Ps2Card.fingerprint(Ps2Card(server.unit(remote)).foldersOf(game.saveTarget)) }.getOrNull()
+                val theirs = runCatching { Ps2Card.fingerprint(Ps2Card(Ps2Card.asSeen(server.unit(remote))).foldersOf(game.saveTarget)) }.getOrNull()
                 if (theirs == local) {
                     if (!planning) settle(key, local, remote)
                     say(GameState.IN_SYNC, "Up to date.")
@@ -524,7 +527,7 @@ class CardSyncRunner(
             try {
                 // Onto a blank card nothing can be joined: the server's card for the first game becomes the card.
                 val fresh = !currentCard.formatted
-                val merged = if (fresh) server.unit(pull.save) else server.merge(pull.save, current)
+                val merged = Ps2Card.asSeen(if (fresh) server.unit(pull.save) else server.merge(pull.save, current))
                 val mergedCard = Ps2Card(merged)
                 val problem = when {
                     (card.made || done.isNotEmpty()) && merged.size != current.size || !mergedCard.formatted -> if (fresh) "the server's card is not the size of the card here" else "the card the server returned is not a valid card"
@@ -555,7 +558,8 @@ class CardSyncRunner(
             for (pull in done) results[keyFor(pull.game)] = status(pull.game, card, GameState.WAITING_FOR_EMULATOR, "A newer save is on the server. It will be put on the card once the card is left alone.")
             return results
         }
-        card.keepUndo(original)
+        // The card as it is, byte by byte, with a write that was left open on it.
+        card.keepUndo(card.read())
         // What each save replaces is kept in the history of the game it is of, before the card is touched (PR-SAFE-1).
         for (pull in done) parsed.foldersOf(pull.game.saveTarget).takeIf { it.isNotEmpty() }?.let { old ->
             val print = Ps2Card.fingerprint(old)!!
@@ -601,7 +605,7 @@ class CardSyncRunner(
 
     /** Sends a version from the card it was kept on. Null when the server's save has moved on. */
     private fun sendKept(game: CardGame, hash: String, expected: ChannelSave?): ChannelSave? {
-        val stored = server.push(game, ledger.cardWith(keyFor(game), hash) ?: error("the copy kept on this device could not be read"), expected) ?: return null
+        val stored = server.push(game, Ps2Card.asSeen(ledger.cardWith(keyFor(game), hash) ?: error("the copy kept on this device could not be read")), expected) ?: return null
         settle(keyFor(game), hash, stored)
         moved("${game.rom.nameNoExtension}: a save kept on this device was uploaded", game.rom.id)
         return stored
@@ -617,7 +621,7 @@ class CardSyncRunner(
         if (pausedNow() || !SyncRunner.owes(ledger, key, game.rom, device.here(game.rom)) || !stillHere(game)) return false
         val hash = ledger.unsent(key)?.takeIf { ledger.hasCard(key, it) } ?: return false
         val blob = ledger.readVersion(key, hash)
-        if (Ps2Card.hasNoData(Ps2Card(ledger.cardWith(key, hash) ?: return false).foldersOf(game.saveTarget))) return false
+        if (Ps2Card.hasNoData(Ps2Card(Ps2Card.asSeen(ledger.cardWith(key, hash) ?: return false)).foldersOf(game.saveTarget))) return false
         val theirs = server.current(game)
         if (theirs != null && theirs.md5 != record.syncedMd5) return false
         if (record.uploadedHash?.let { doubts(key, it, blob).isNotEmpty() } == true) return false
@@ -646,7 +650,7 @@ class CardSyncRunner(
 
     /** A held change is real progress after all, or in a conflict this device's save wins: send it as the current save. */
     fun sendMine(key: String, card: CardFile): GameStatus = decide(key, card) { game ->
-        val bytes = card.read()
+        val bytes = card.seen()
         val local = Ps2Card.fingerprint(Ps2Card(bytes).foldersOf(game.saveTarget))
         // The save chosen is not on the card any more: the copy of it that was kept is.
         if (local == null) return@decide ledger.record(key)?.conflict?.localHash?.takeIf { ledger.hasCard(key, it) }?.let { putKept(game, card, it, ledger.record(key)?.conflict?.serverMd5) }
@@ -677,14 +681,14 @@ class CardSyncRunner(
     fun takeServers(key: String, card: CardFile): GameStatus = decide(key, card) { game ->
         val asked = runCatching { server.current(game) }
         asked.exceptionOrNull()?.let { error ->
-            val open = ledger.record(key)?.conflict; val here = Ps2Card.fingerprint(Ps2Card(card.read()).foldersOf(game.saveTarget))
+            val open = ledger.record(key)?.conflict; val here = Ps2Card.fingerprint(Ps2Card(card.seen()).foldersOf(game.saveTarget))
             if (!silent(error) || open == null || here == null) throw error
             ledger.edit(key) { it.conflict = null; it.picked = Picked(here, open.serverMd5) }
             return@decide status(game, card, GameState.WAITING_FOR_SERVER, SyncRunner.PICK_KEPT).copy(stop = Stop.NO_ANSWER)
         }
         val remote = asked.getOrNull() ?: return@decide status(game, card, GameState.FAILED, "The server has no save for this game.")
         val before = card.stat() ?: return@decide status(game, card, GameState.FAILED, "The memory card cannot be found.").copy(stop = Stop.CARD)
-        val bytes = card.read()
+        val bytes = card.seen()
         val local = Ps2Card.fingerprint(Ps2Card(bytes).foldersOf(game.saveTarget))
         if (local != null) ledger.edit(key) { it.picked = Picked(local, remote.md5) }
         apply(listOf(Pull(game, remote)), card, bytes, Ps2Card(bytes), before, byUser = true).getValue(key)
@@ -700,7 +704,7 @@ class CardSyncRunner(
     fun takeVersion(key: String, card: CardFile, version: ChannelSave): GameStatus = decide(key, card) { game ->
         fun say(state: GameState, detail: String) = status(game, card, state, detail)
         val before = card.stat() ?: return@decide say(GameState.FAILED, "The memory card cannot be found.").copy(stop = Stop.CARD)
-        val bytes = card.read()
+        val was = card.read(); val bytes = Ps2Card.asSeen(was)
         val record = ledger.record(key)
         val wasHash = record?.uploadedHash
         val wasMd5 = record?.syncedMd5
@@ -710,7 +714,7 @@ class CardSyncRunner(
         if (taken.state != GameState.RECEIVED) return@decide taken
         moved("${game.rom.nameNoExtension}: an earlier save was restored to the card at your request", game.rom.id)
         val sending = runCatching {
-            val now = card.read()
+            val now = card.seen()
             send(game, card, now, Ps2Card.fingerprint(Ps2Card(now).foldersOf(game.saveTarget))!!, server.current(game), ::say)
         }
         val sent = sending.getOrNull()
@@ -721,7 +725,7 @@ class CardSyncRunner(
             return@decide sent
         }
         // Not made current on the server, so the next pass would only undo it: the card goes back as it was.
-        card.write(bytes)
+        card.write(was)
         if (wasHash != null) runCatching { ledger.markUploaded(key, wasHash) }
         ledger.edit(key) { it.syncedMd5 = wasMd5; it.pending = null }
         log("${game.rom.nameNoExtension}: the restored save could not be uploaded, so the card was put back as it was")
@@ -734,7 +738,7 @@ class CardSyncRunner(
      * server's, the save on the card must be on the server already, so that nothing unsent is replaced.
      */
     fun takeKept(key: String, card: CardFile, hash: String): GameStatus = decide(key, card) { game ->
-        val mine = Ps2Card.fingerprint(Ps2Card(card.read()).foldersOf(game.saveTarget))
+        val mine = Ps2Card.fingerprint(Ps2Card(card.seen()).foldersOf(game.saveTarget))
         if (mine != null && mine != ledger.record(key)?.uploadedHash) return@decide status(game, card, GameState.FAILED, "The save on this device has not been uploaded yet. Sync it first, so that it is kept.")
         putKept(game, card, hash, ledger.record(key)?.syncedMd5)
     }
@@ -747,7 +751,7 @@ class CardSyncRunner(
         if (card.emulatorRunning()) return say(GameState.FAILED, "Close the emulator first, then try again.").copy(stop = Stop.OPEN)
         if (!stillHere(game)) return say(GameState.FAILED, CHANGED_GAME)
         val before = card.stat() ?: return say(GameState.FAILED, "The memory card cannot be found.").copy(stop = Stop.CARD)
-        val bytes = card.read()
+        val bytes = card.seen()
         val remote = server.current(game)
         if (remote != null && shown != null && remote.md5 != shown) return conflict(key, hash, remote, "The save here and the one on your server both changed since they last matched.", ::say)
         val stored = sendKept(game, hash, remote) ?: return say(GameState.FAILED, MOVED_ON)

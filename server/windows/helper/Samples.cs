@@ -105,7 +105,9 @@ namespace PixelRelayHelper
         void Note(string what) { lock (Did) Did.Add(what); }
         public string All { get { lock (Did) return string.Join(" ", Did.ToArray()); } }
 
-        public Standing Look(string folder = null) { return There; }
+        /// <summary>How the PC is looked at. A test lets it take its time.</summary>
+        public Action Looks = delegate { };
+        public Standing Look(string folder = null) { Looks(); return There; }
         public Spot Spot(string folder) { return Its ?? new Spot { Folder = folder ?? @"C:\RomM", Free = 420L << 30, Is = There.Server != null && There.Server == (folder ?? @"C:\RomM") ? SpotIs.Server : SpotIs.New }; }
         public Answer Do(Work work, Kept with, Action<string> write) { Note(work.ToString()); if (Holds == work) Free.WaitOne(); if (Writes != null) write(Writes); Answer said; return Says.TryGetValue(work, out said) ? said : Answer.Ok; }
         public bool Wants { set { } }
@@ -123,7 +125,7 @@ namespace PixelRelayHelper
         /// <summary>A page as the setup itself makes it, after these buttons were pressed.</summary>
         internal static Guide Page(At until, Action<MadeUpPc> with, params string[] presses)
         {
-            MadeUpPc pc = new MadeUpPc(); if (with != null) with(pc); Setup setup = new Setup(pc) { Every = 20 }; Func<Func<bool>, bool> soon = so => { for (int i = 0; i < 500 && !so(); i++) Thread.Sleep(10); return so(); };
+            MadeUpPc pc = new MadeUpPc(); if (with != null) with(pc); Setup setup = new Setup(pc) { Every = 20, Lingers = 0 }; Func<Func<bool>, bool> soon = so => { for (int i = 0; i < 500 && !so(); i++) Thread.Sleep(10); return so(); };
             setup.Begin(); soon(() => setup.Here != At.Looking);
             foreach (string one in presses)
             {

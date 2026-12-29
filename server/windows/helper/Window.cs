@@ -159,7 +159,7 @@ namespace PixelRelayHelper
             string key = s.Page + "|" + s.View.Way + "|";
             switch (s.Page)
             {
-                case Page.Start: case Page.Setup: case Page.Failed: return key + s.Guide;
+                case Page.Start: case Page.Setup: case Page.Failed: return key + s.Guide.Parts;
                 case Page.Which: return key + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + "|" + s.Blocked + "|" + s.NoCableOnly;
                 case Page.Work: return key + s.View.Stage + "|" + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + (s.View.ToCheck > 0) + "|" + s.View.Have + "|" + s.Opens;
                 case Page.Check: return key + s.Asks.Count + "|" + s.Stays.Count;
@@ -179,7 +179,7 @@ namespace PixelRelayHelper
         internal void Refresh0()
         {
             Scene s = scene(); string kind = Kind(s);
-            if (kind != made) { made = kind; Make(s); }
+            if (kind != made) { made = kind; Make(s); } else if (s.Guide != null && s.Guide.Live != null) Renew(s.Guide);
             Say(s);
         }
 
@@ -191,7 +191,8 @@ namespace PixelRelayHelper
 
         void Make(Scene s)
         {
-            SuspendLayout(); string had = ActiveControl is Drawn ? ActiveControl.Name : "";
+            SuspendLayout(); string had = ActiveControl is Drawn ? ActiveControl.Name : "", old = guide; bool live = lives; guide = s.Guide == null ? null : s.Guide.Title; lives = s.Guide != null && s.Guide.Live != null;
+            HashSet<string> stood = new HashSet<string>(parts.Select(Same)); bars = parts.OfType<Progress>().GroupBy(p => p.Name).ToDictionary(p => p.Key, p => p.First().Far);
             foreach (Drawn one in parts) { Controls.Remove(one); one.Dispose(); } parts.Clear(); middle = null; main = back = null;
             // A window that is not shown yet calls every part of it not visible: what it shows is kept beside that.
             bar.Visible = barShown = s.Page == Page.Work || s.Page == Page.Check;
@@ -205,7 +206,19 @@ namespace PixelRelayHelper
             }
             // Tab goes on from where it was when that is still there, else from the page's first part.
             Drawn again = had.Length == 0 ? null : parts.Concat(middle == null ? new Drawn[0] : middle.All<Drawn>()).FirstOrDefault(p => p.Name == had && p.CanSelect); ActiveControl = again;
+            // Another page fades in where the old one was. What stands on both stays as it is, and so does Disko.
+            if (desk != null && old != null && guide != null && (old != guide || live || lives)) foreach (Drawn one in parts) if (!(one is Stagehand) && !stood.Contains(Same(one))) one.Seen = 0;
             ResumeLayout(); Invalidate(true);
+        }
+        string guide; bool lives; Dictionary<string, double> bars = new Dictionary<string, double>();
+        static string Same(Drawn one) { return one.GetType().Name + "|" + one.Name + "|" + (one is Progress ? "" : one.AccessibleName) + "|" + one.Bounds + "|" + one.Enabled; }
+
+        /// <summary>The page stands, and what it says is new.</summary>
+        void Renew(Guide g)
+        {
+            Stagehand disko = Part("disko") as Stagehand; if (disko != null) disko.Show(g.Says, g.Lights, g.Carries, g.Wired); Words0 under = Part("under") as Words0; if (under != null) under.Show(g.Under);
+            List<Step> rows = parts.OfType<Step>().ToList(); List<Progress> all = parts.OfType<Progress>().ToList(); int row = 0, bar = 0;
+            foreach (Bit bit in g.Bits) if (bit.Kind == BitKind.Row) rows[row++].Show(bit.Text, bit.Under, bit.Mark, bit.Number, bit.Faint); else if (bit.Kind == BitKind.Progress) all[bar++].Show(bit.Far);
         }
 
         // ---- the pages with Disko ----
@@ -266,7 +279,7 @@ namespace PixelRelayHelper
                     {
                         float wide = Style.Wide(bit.Text, 16, true) + 44; Put(Named(new Agree(bit.Text, bit.On == true), bit.Text), Beside - 4, y, wide, 32); Put(Named(new Link(button), button), Beside + wide, y + 4, Style.Wide(button, 16, true) + 9, 24); y += 35; break;
                     }
-                    case BitKind.Progress: Put(new Progress(bit.Far), Beside, y + 7, Words1, 10).Name = "progress"; y += 24; break;
+                    case BitKind.Progress: { double from; if (desk == null || !bars.TryGetValue("progress", out from)) from = desk == null ? bit.Far : 0; Put(new Progress(bit.Far, from), Beside, y + 7, Words1, 10).Name = "progress"; y += 24; break; }
                     case BitKind.Log: { Written log = new Written(bit.Text.Split('\n'), Words1); Put(log, Beside, y + 4, Words1, log.High).Name = "log"; y += log.High + 4; break; }
                     case BitKind.Buttons: { float x = Beside; foreach (string name in bit.Buttons) { float wide = Press.Wide(name, true); Put(Named(new Press(name, false, true), name), x, y + 10, wide, 36); x += wide + 10; } y += 46; break; }
                 }

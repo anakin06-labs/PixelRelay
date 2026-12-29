@@ -32,12 +32,24 @@ namespace PixelRelayHelper
         /// A moment has passed in the window that is open. The window says so to every part of its page, and no part has a clock of its own: one
         /// that is put into a window that is open already is told nothing of becoming visible, and would never start it.
         /// </summary>
-        internal virtual void Pass(double seconds) { }
+        internal virtual void Pass(double seconds) { if (Seen < 1) { Seen = (float)Math.Min(1, Seen + seconds / 0.2); Invalidate(); } }
+        /// <summary>How much of it is there while the page changes, from 0 to 1.</summary>
+        internal float Seen = 1;
 
         public abstract void Draw(Graphics g);
-        void Page(Graphics g) { if (On != null) { g.Clear(On.Value); return; } Point at = Location; for (Control up = Parent; up != null && !(up is Form); up = up.Parent) at.Offset(up.Location); Style.Behind(g, at.X, at.Y, Width, Height); }
+        void Page(Graphics g) { if (On != null) g.Clear(On.Value); else Behind(g); }
+        void Behind(Graphics g) { Point at = Location; for (Control up = Parent; up != null && !(up is Form); up = up.Parent) at.Offset(up.Location); Style.Behind(g, at.X, at.Y, Width, Height); }
         protected override void OnPaintBackground(PaintEventArgs e) { }
-        protected override void OnPaint(PaintEventArgs e) { Page(e.Graphics); Draw(e.Graphics); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Seen >= 1 || Width < 1 || Height < 1) { Page(e.Graphics); Draw(e.Graphics); return; }
+            Behind(e.Graphics); if (Seen <= 0) return;
+            using (Bitmap whole = new Bitmap(Width, Height)) using (System.Drawing.Imaging.ImageAttributes some = new System.Drawing.Imaging.ImageAttributes())
+            {
+                using (Graphics g = Graphics.FromImage(whole)) { Page(g); Draw(g); } some.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = Seen });
+                e.Graphics.DrawImage(whole, new Rectangle(0, 0, Width, Height), 0, 0, Width, Height, GraphicsUnit.Pixel, some);
+            }
+        }
 
         /// <summary>Draws it and what is in it, for a picture of a page that is not shown.</summary>
         public void Picture(Graphics g)
@@ -301,8 +313,9 @@ namespace PixelRelayHelper
     /// <summary>Some lines of text.</summary>
     sealed class Words0 : Drawn
     {
-        readonly List<string> lines; readonly float size, line; readonly bool bold; readonly Color ink;
-        public Words0(string text, float size, float line, bool bold, Color ink, float room) { this.size = size; this.line = line; this.bold = bold; this.ink = ink; lines = Style.Wrapped(text, size, bold, room); AccessibleName = text; }
+        List<string> lines; readonly float size, line, room; readonly bool bold; readonly Color ink;
+        public Words0(string text, float size, float line, bool bold, Color ink, float room) { this.size = size; this.line = line; this.bold = bold; this.ink = ink; this.room = room; Show(text); }
+        public void Show(string text) { if (AccessibleName == text) return; lines = Style.Wrapped(text, size, bold, room); AccessibleName = text; Invalidate(); }
         public float High { get { return line * lines.Count; } }
         public override void Draw(Graphics g) { for (int i = 0; i < lines.Count; i++) Style.Say(g, lines[i], size, bold, ink, 0, i * line, W, line, -1); }
     }
@@ -313,10 +326,16 @@ namespace PixelRelayHelper
     /// <summary>One row: what it is, and under it one line that says what it is for.</summary>
     sealed class Step : Drawn
     {
-        readonly string title, number; readonly List<string> under; readonly Mark mark; readonly float t, right; float turn;
+        string title, number, says; List<string> under; Mark mark; float t, turn; readonly float right, wide;
         public Step(string title, string says, Mark mark, string number, bool faint, float right, float wide)
         {
-            this.title = title; this.number = number; this.mark = mark; this.right = right; t = faint ? 0.5f : 1; under = Style.Wrapped(says, 15, false, wide - Lead - 16 - (right == 0 ? 0 : right + 28));
+            this.right = right; this.wide = wide; Show(title, says, mark, number, faint);
+        }
+        /// <summary>What it says now. While it is at work the ring goes on turning.</summary>
+        public void Show(string title, string says, Mark mark, string number, bool faint)
+        {
+            float light = faint ? 0.5f : 1; if (this.title == title && this.says == says && this.mark == mark && this.number == number && t == light) return;
+            this.title = title; this.says = says; this.number = number; this.mark = mark; t = light; Name = "row " + title; Invalidate(); under = Style.Wrapped(says, 15, false, wide - Lead - 16 - (right == 0 ? 0 : right + 28));
             AccessibleName = title + ". " + says + (mark == Mark.Done ? " Done." : mark == Mark.Works ? " At work." : "");
         }
         public float High { get { return Math.Max(57, 16 + 22 + 20 * under.Count); } }
@@ -371,7 +390,11 @@ namespace PixelRelayHelper
     /// <summary>How far all of it is.</summary>
     sealed class Progress : Drawn
     {
-        readonly double far; public Progress(double far) { this.far = far; AccessibleRole = AccessibleRole.ProgressBar; AccessibleName = (int)(far * 100) + " percent"; }
+        double to, far; public Progress(double to, double from) { far = from; AccessibleRole = AccessibleRole.ProgressBar; Show(to); }
+        public void Show(double to) { this.to = to; AccessibleName = (int)Math.Round(to * 100) + " percent"; }
+        /// <summary>What is seen of it now. It glides to where it belongs, and never jumps.</summary>
+        internal double Far { get { return far; } }
+        internal override void Pass(double seconds) { base.Pass(seconds); if (far == to) return; far = Math.Abs(to - far) < 0.002 ? to : far + (to - far) * Math.Min(1, seconds * 6); Invalidate(); }
         public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, H / 2, Style.Rim, Style.Rim, 0); if (far > 0) Style.Panel(g, 0, 0, (float)Math.Max(H, W * far), H, H / 2, Style.Accent, Style.Accent, 0); }
     }
 

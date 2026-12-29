@@ -40,7 +40,7 @@ static class WholeTests
     static void Window0()
     {
         last = null; way.Clear(); choose = null; desk = new Desk(null); helper = new Helper(); window = new PixelRelayHelper.Window(desk, helper, new PcSetup(m), false) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several) => choose == null ? new string[0] : new[] { choose }, Says = delegate { }, Opens = delegate { }, Listens = () => false };
-        window.Setting.Every = 20; window.Setting.Leaves0 = 100; window.Show();
+        window.Setting.Every = 20; window.Setting.Lingers = 0; window.Setting.Leaves0 = 100; window.Show();
     }
     static void Shut() { Yes.Set(); More.Set(); window.Setting.Dispose(); window.Dispose(); desk.Dispose(); helper.Dispose(); }
 

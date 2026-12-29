@@ -24,6 +24,14 @@ static class SetupTests
     static void Open() { Press("Set up server"); Soon(() => window.Setting.Here != At.Looking); }
     static void Install() { Open(); if (Text("title") == Folder) Press("Next"); if (Can(Terms)) Press(Terms); Press("Install"); }
 
+    /// <summary>The window goes on by its own clocks, and is looked at again and again.</summary>
+    static void Watch(int milliseconds, Action see) { DateTime until = DateTime.UtcNow.AddMilliseconds(milliseconds); while (DateTime.UtcNow < until) { Application.DoEvents(); if (window.IsDisposed) return; see(); Thread.Sleep(5); } }
+    /// <summary>What the part shows at this moment.</summary>
+    static string Ink(Drawn part) { using (Bitmap one = new Bitmap(part.Width, part.Height)) { part.DrawToBitmap(one, new Rectangle(Point.Empty, part.Size)); System.Text.StringBuilder all = new System.Text.StringBuilder(); for (int y = 0; y < one.Height; y += 3) for (int x = 14; x < 48; x += 3) all.Append(one.GetPixel(x, y).ToArgb().ToString("x")); return all.ToString(); } }
+    static List<Drawn> Bits() { return window.Every().Where(p => p is Step).ToList(); }
+    static string Rows0() { return string.Join(" / ", Bits().Select(r => r.AccessibleName).ToArray()); }
+    static Standing Stopped() { return new Standing { Server = "C:\\RomM", Virtualization = true, Docker = true, Runs = false, AsksForFeatures = false, AsksForNetwork = false, Address = "192.0.2.20:8080" }; }
+
     static void Case(string name, Action<MadeUpPc> with, Action body)
     {
         System.Console.WriteLine(); System.Console.WriteLine(name); pc = new MadeUpPc(); if (with != null) with(pc); choose = new string[0]; Window0();
@@ -32,7 +40,7 @@ static class SetupTests
     }
     static void Window0()
     {
-        desk = new Desk(null); helper = new Helper(); window = new PixelRelayHelper.Window(desk, helper, pc, false) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several) => choose, Says = delegate { }, Opens = delegate { }, Listens = () => false }; window.Setting.Every = 20; window.Show();
+        desk = new Desk(null); helper = new Helper(); window = new PixelRelayHelper.Window(desk, helper, pc, false) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several) => choose, Says = delegate { }, Opens = delegate { }, Listens = () => false }; window.Setting.Every = 20; window.Setting.Lingers = 0; window.Show();
     }
     static void Shut() { pc.Holds = null; pc.Free.Set(); window.Setting.Dispose(); window.Dispose(); desk.Dispose(); helper.Dispose(); }
 
@@ -108,6 +116,38 @@ static class SetupTests
             Install(); Title("Permission required"); Check("while Windows asks", turns("Waiting for permission", 3)); Press("Cancel"); Title(Next); Press("Install"); Title("Permission required"); Check("the same page once more", turns("Waiting for permission", 2)); pc.Holds = Work.Virtualization; pc.Free.Set(); Title(Building); pc.Holds = null;
             Shut(); pc = new MadeUpPc { Holds = Work.Virtualization }; Window0(); Install(); Title(Building); string row0 = window.Every().First(p => p.Name.StartsWith("row ") && p.AccessibleName.EndsWith("At work.")).Name.Substring(4); Check("while Windows works on virtualization", turns(row0, 3)); Press("Cancel"); Title("Stop installation?"); Press("Continue"); Title(Building); Check("and after the player looked at Stop", turns(row0, 2));
             Shut(); pc = new MadeUpPc(); Window0(); Install(); Title(Account); Check("while the account is waited for", turns("Waiting for account", 3)); int still = 0; window.Part("row Select consoles").Invalidated += delegate { still++; }; turns("Waiting for account", 1); Check("one that does not turn is not drawn for nothing", still == 0);
+        });
+
+        Case("A press on Set up server is answered at once, and a Docker that answers late is waited for in view", null, delegate
+        {
+            ManualResetEvent answers = new ManualResetEvent(false); int looks = 0; pc.Looks = delegate { Interlocked.Increment(ref looks); answers.WaitOne(); };
+            Press("Set up server"); Check("the page is there with the press itself", Text("title") == "Set up server" && Text("under") == "RomM server on this PC" && Row("Checking this PC") == "Checking this PC. Docker and existing server At work." && Text("disko") == "Disko: One moment."); Check("nothing is left to press a second time but Back", window.Every().OfType<Pressed>().Select(p => p.Name).SequenceEqual(new[] { "Back" }) && looks <= 1);
+            // As long as a slow Docker was seen to take, and longer, in short: the ring turns, and it is the same page all the time.
+            Drawn ring = window.Part("row Checking this PC"); HashSet<string> seen = new HashSet<string>(); Watch(1500, delegate { seen.Add(Ink(ring)); }); Check("the ring turns all the while: " + seen.Count, seen.Count > 20 && !ring.IsDisposed && ring == window.Part("row Checking this PC"));
+            Press("Back"); Check("Back leads away at once", Text("title") == First); answers.Set(); Watch(200, delegate { }); Check("what the look finds then changes nothing", Text("title") == First && pc.All == ""); Press("Set up server"); Check("pressed again it is looked at again", Title(Folder));
+            Shut(); pc = new MadeUpPc(); ManualResetEvent never = new ManualResetEvent(false); int asked = 0; pc.Looks = delegate { if (Interlocked.Increment(ref asked) == 1) never.WaitOne(); }; Window0(); Press("Set up server"); Watch(300, delegate { }); Check("a Docker that never answers", Text("title") == "Set up server"); Press("Back"); Press("Set up server"); Check("holds nobody up: the next look has its own answer", Title(Folder)); never.Set(); Watch(100, delegate { }); Check("and the old one changes nothing", Text("title") == Folder);
+        });
+
+        Case("A server that is stopped is started with each part said as it answers, and no jump", p => { p.There = Stopped(); p.Has = true; p.Holds = Work.Docker; }, delegate
+        {
+            window.Setting.Lingers = 500; Open(); Press("Start"); Title("Starting server"); Drawn docker = Bits()[0]; Check("first Docker", Text("under") == "Starting Docker" && Rows0() == "Docker. Runs the server At work. / RomM. Game and save server / Server address. For browser and handheld" && !window.Every().Any(p => (p.AccessibleName ?? "").Contains("Step ")));
+            List<string> way = new List<string>(); List<double> far = new List<double>(); bool same = true; ManualResetEvent looked = new ManualResetEvent(false); pc.Looks = delegate { looked.WaitOne(); }; string last = null; Action see = delegate
+            {
+                string now = Text("title") + " | " + Text("under") + " | " + Rows0(); if (now != last) way.Add(last = now); Progress bar = window.Part("progress") as Progress; if (bar != null) far.Add(bar.Far); if (Text("title") == "Starting server") same &= Bits()[0] == docker;
+            };
+            Watch(700, see); pc.Holds = null; pc.Free.Set(); Watch(900, see); Check("while the address is looked at, that is what turns", last == "Starting server | Checking server address | Docker. Running Done. / RomM. Running Done. / Server address. For browser and handheld At work."); looked.Set(); Watch(1500, see);
+            Check("the third tick is seen before the next page: " + string.Join(" -> ", way.Skip(way.Count - 2).ToArray()), way.Count > 2 && way[way.Count - 1].StartsWith("Server ready") && way[way.Count - 2] == "Starting server | Checking server address | Docker. Running Done. / RomM. Running Done. / Server address. Running Done.");
+            Check("it was one page all the time", same); double most = far.Zip(far.Skip(1), (a, b) => b - a).Max(); Check("the bar never went back, and glided: " + most.ToString("0.00"), far.Zip(far.Skip(1), (a, b) => b - a).All(d => d >= 0) && far.Last() > 0.9 && most < 0.2);
+            Check("the next page is all there in the end", window.Every().All(p => p.Seen == 1));
+            Shut(); pc = new MadeUpPc { There = Stopped(), Has = false }; Window0(); window.Setting.Lingers = 500; Open(); Press("Start"); way.Clear(); last = null; Watch(1600, delegate { string now = Text("title") + " | " + Rows0(); if (now != last) way.Add(last = now); }); Check("without an account that page comes, with nobody created yet", way.Last().StartsWith("Create account") && way.Last().EndsWith("At work.") && way[way.Count - 2].EndsWith("Server address. Running Done.") && !way.Any(w => w.Contains("Account. Created")));
+            way.Clear(); pc.Has = true; Watch(1200, delegate { string now = Text("title") + " | " + Rows0(); if (now != last) way.Add(last = now); }); Check("once it is created, that is seen before the server is ready", way.Count == 2 && way[0].StartsWith("Create account") && way[0].EndsWith("Account. Created Done.") && way[1].StartsWith("Server ready"));
+        });
+
+        Case("The last step is seen done before a restart is asked for", p => { p.Holds = Work.Virtualization; p.Says[Work.Virtualization] = Answer.Restart; }, delegate
+        {
+            window.Setting.Lingers = 500; Install(); Title(Building); Drawn ring = Bits().First(r => r.AccessibleName.EndsWith("At work.")); HashSet<string> seen = new HashSet<string>(); Watch(600, delegate { seen.Add(Ink(ring)); }); Check("while Windows works the ring turns, on one page", seen.Count > 8 && Bits().Contains(ring)); pc.Holds = null; pc.Free.Set();
+            string before = null; Watch(1500, delegate { if (Text("title") == Building) before = Rows0(); }); Check("its tick is seen: " + before, Text("title") == "Restart required" && before != null && before.StartsWith("Virtualization. Enabled Done."));
+            Shut(); pc = new MadeUpPc(); pc.Says[Work.Virtualization] = Answer.Restart; Window0(); window.Setting.Lingers = 2000; Install(); Soon(() => Rows0().Contains("Enabled Done.")); Press("Cancel"); Title("Stop installation?"); Press("Stop"); Check("Stop while the tick is seen stops", Title(Next) && Soon(() => pc.Wakes == 0) && Text("title") == Next);
         });
 
         Case("Windows' question (A36 A44 A45 A46 D6)", p => p.Holds = Work.Permission, delegate

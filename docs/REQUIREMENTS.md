@@ -287,12 +287,20 @@ emulator that uses it, so saves are found wherever they are kept and under any n
 - **PR-FIND-1.8** Inside the folder RetroArch saves in, only what a core of RetroArch's
   keeps under its own name, or where RetroArch's own record shows that core was played, is
   RetroArch's.
-- **PR-FIND-1.9** A folder that was moved or renamed is looked for again where it is now.
+- **PR-FIND-1.9** A folder that was moved or renamed is looked for again where it is now. One
+  that was picked inside the emulator is known by its saves being exactly as they were: a copy
+  with older saves is not taken for it.
+- **PR-FIND-1.12** Of an emulator whose folder the user picks, only a folder that Android names
+  as picked for it, or its own storage, is taken where Android can be asked (Unlock). One that
+  only looks like it, such as a copy the user keeps, is not taken, and nothing is written in
+  it. If Android names none, the emulator waits for its first save.
 
 **Exceptions.**
 - **PR-FIND-1.10** Saves kept anywhere else can be pointed at by hand.
 - **PR-FIND-1.11** The app then looks below the place given, and where that emulator makes its
   own folders in it: some make one of their own inside the folder that is picked.
+- **PR-FIND-1.13** An exact copy that is up to date cannot be told from a folder that was
+  renamed.
 
 #### PR-FIND-2 A game's save is followed to where its emulator writes it
 **Requirement.** The app takes as a game's save the file its emulator was last seen
@@ -306,6 +314,8 @@ game's save.
 - **PR-FIND-2.1** The save a game uses is the file its emulator was last seen to write, for
   that game alone.
 - **PR-FIND-2.2** If an emulator starts to save in another folder, the app follows by itself.
+  Where the emulator writes a file of its own in the folder it uses, as PPSSPP and Azahar do,
+  the app follows by that file, before anything is saved there, and back again the same way.
   Where the emulator's own folders lie around the saves, that is where it lives now: all its
   saves are looked after there, and its save states with them. A place without them is that
   one game's own (PR-FIND-2.6).
@@ -317,11 +327,14 @@ game's save.
   was installed again and given another folder too: its saves are put there before it is
   played, and the old folder is left as it is. Until it is known which folder that is, the
   emulator waits for its first save at every place, its settings name no folder, and nothing
-  of it is called synced. One save tells where all its saves are now.
+  of it is called synced. No other folder that lies on the storage is taken for it. The folder
+  that is picked, or one save, tells where all its saves are now.
 - **PR-FIND-2.6** A folder picked for one game inside the emulator, under whatever name and
   wherever it is, is that game's save: it is known by the game that was being played when
   the emulator wrote in it and by the file that emulator keeps beside every save folder,
-  never by its name or its place.
+  never by its name or its place. One that was picked before the app came is known by the
+  save in it, where the emulator keeps such a file: the save is a version of exactly one
+  game. If it differs from the server's newest, the user is asked.
 - **PR-FIND-2.7** What is saved there is the next version of the game's save, and a save
   from another device comes there.
 - **PR-FIND-2.8** On PS2 the memory cards that are followed are the ones the emulator's own
@@ -507,7 +520,8 @@ and of no others.
 device. A save whose game is not here is left where it is and is not deleted.
 
 **Details.**
-- **PR-MATCH-4.1** The game is what is on a device, and its save goes with it.
+- **PR-MATCH-4.1** The game is what is on a device, and its save goes with it. A save alone
+  does not make a game one of the device's.
 - **PR-MATCH-4.2** The app looks after the saves of the games that are here, and of no
   others.
 - **PR-MATCH-4.3** A save arrives only for a game whose file is here.
@@ -594,16 +608,17 @@ others.
 - **PR-SYNC-2.1** From leaving a game to its save being on the server, and Disko saying so:
   under five seconds. It is in place on another device that is awake on the same network a
   few seconds after that.
-- **PR-SYNC-2.2** Only the emulator that saved is looked at for this; the others are not
-  gone through.
+- **PR-SYNC-2.2** Only the emulator that saved is looked at for this, on the device it saved on
+  and on the others alike; the rest are not gone through, and the save waits for none of them.
+  Everything is looked at only where the server's list does not tell whose save it is.
 - **PR-SYNC-2.3** A save is also sent while the emulator stays open.
 - **PR-SYNC-2.4** Waking the device, its network coming back, or opening the app starts no
   look through every emulator: the server is asked whether a save changed, and a look
   follows only when one did.
 - **PR-SYNC-2.8** Every save goes a few seconds after it was written, however soon it
   follows the one before.
-- **PR-SYNC-2.9** A device that could not be told of a new save looks for one while its
-  screen is on.
+- **PR-SYNC-2.9** A device that could not be told of a new save asks the server for one every
+  half minute while its screen is on.
 
 **Exceptions.**
 - **PR-SYNC-2.5** a save that is still being written is left until it is finished.
@@ -671,6 +686,11 @@ forth while nothing has happened.
   away the moment the save changes on the device, and is never said early.
 - **PR-SYNC-5.6** A transfer that failed is tried again before it is said. Until then the save
   is on its way.
+- **PR-SYNC-5.7** While an emulator was not seen to write in the folder its saves are in, those
+  saves are "Not synced" at every place, in gray, and nothing is asked. The next save in the
+  game settles it. The same holds while a folder is there that was picked for one game and it
+  is not known which: for every game of that emulator that was not saved in the emulator's own
+  folder since. One save in the game it was picked for settles it for all of them.
 
 #### PR-SYNC-6 The app is light, and the user goes first
 **Requirement.** A look asks the server for each list once, is over in seconds when
@@ -684,6 +704,7 @@ user presses does not wait behind the app's own work.
   are.
 - **PR-SYNC-6.2** A look with nothing to do is over in seconds and is not shown as syncing.
 - **PR-SYNC-6.3** What the user presses does not wait for a look under way.
+- **PR-SYNC-6.4** A save the device sent itself is no news from the server and starts no look.
 
 #### PR-SYNC-7 It keeps running
 **Requirement.** Syncing goes on when the app is closed or has not been opened for
@@ -919,6 +940,8 @@ the app. A downloaded game goes where that system's games already are.
 - **PR-GAME-1.5** No front end is asked for or treated differently.
 - **PR-GAME-1.6** Nothing in a games folder the app found is moved or changed.
 - **PR-GAME-1.7** The same file in two folders is one game in the lists.
+- **PR-GAME-1.8** A console's games stand with an emulator that is synced. One that is "Soon"
+  (PR-FIND-4.2) owns no games and takes none away from another.
 
 #### PR-GAME-2 A game of several files is one game
 **Requirement.** A game of several files is listed, sent, fetched and removed as one
@@ -1012,7 +1035,9 @@ not have. Its save stays, and nothing on the server is touched.
   otherwise leaves the game and says why.
 - **PR-GAME-6.3** Its save stays.
 - **PR-GAME-6.4** Nothing on the server is touched.
-- **PR-GAME-6.5** Afterward the game can be downloaded again.
+- **PR-GAME-6.5** Afterward the game stands among the server's games alone, whatever save it
+  left: it is neither among the games on the device nor among those played. It can be
+  downloaded again, and its save is back with it.
 
 ### Disko
 
@@ -1048,7 +1073,9 @@ pressed.
   started: from the emulator's list, by any front end, or from a folder the app was not told
   of. That holds also when the emulator is handed the game on one screen and plays it on
   another, and after Android ended the app in the middle of the game and started it again:
-  then he is back by himself, with that game and with a newer save that waits for it. What
+  then he is back by himself, within seconds with that game and with a newer save that waits
+  for it, however long the games and the saves take to be read. Another game's newer save is
+  never said in its place. What
   names the game is what was seen of it, never a guess, and a game that was closed is not
   named any more, also in an emulator that shows its menu on the game's own screen where it
   notes that. He is never silent: when he cannot tell which game is played, he says that. The
@@ -1175,9 +1202,10 @@ game and on an emulator. A game's card also says where the game is.
   the storage, and every folder on the way. When one of them is moved, the open page says
   the place it moved to.
 - **PR-SCREEN-3.8** A save is said in one way everywhere: whether it is a save or a save state
-  and when it was made, then the device it came from, where that is known, and its size. The
-  time beside "Synced" is that of the save in use, also after an earlier one was put back. The
-  name of its file stands on a game's page alone.
+  and when it was made, then the device it came from, where that is known, and its size. Where
+  it is not known, nothing else stands in its place. The time beside "Synced" is that of the
+  save in use, also after an earlier one was put back. The name of its file stands on a game's
+  page alone.
 
 #### PR-SCREEN-4 Plain words, few of them
 **Requirement.** Text in the app is formal, short and clear, and each word means one
@@ -1257,7 +1285,8 @@ does the same thing on every page, and what the controller is on is always marke
   and what it is on is always marked. The highlight moves among the things of the page, and
   never into the bar or onto what belongs to it under the bar. On one page it glides from one
   thing to the next, and a press on the way sends it on from where it is. It passes over
-  things that cannot be stood on, however many there are, to the next that can. When another
+  things that cannot be stood on, however many there are, to the next that can. Up and down in
+  a grid keep to the column, however fast they are pressed. When another
   page, tab or section comes, it is on its thing from the start.
 - **PR-SCREEN-7.2** A button does the same thing on every page, and Y does what the page has
   for finding something in its list: Search where games are listed, Filter on Activity.
@@ -1296,6 +1325,7 @@ far each save came.
   developer tools are in a development build only.
 - **PR-PROJECT-1.5** The app always keeps the way of each save on the device: each step from
   noticed to confirmed by the server, from received to put in place, or the reason it stopped.
+  Each step is written down at the moment it happens.
   It goes back several days within a fixed size, and the oldest goes first. The last step of a
   save whose way is not over stays known all the same. There is nothing to switch on.
 - **PR-PROJECT-1.6** A report that is shared begins with a summary, and with the saves whose

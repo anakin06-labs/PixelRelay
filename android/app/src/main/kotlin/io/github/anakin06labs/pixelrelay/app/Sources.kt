@@ -375,6 +375,11 @@ class FirstRun(
     val inside: String = "",
     /** The memory card it makes as its first game starts, for one that keeps its saves on cards. */
     val card: String? = null,
+    /**
+     * The file it writes in the folder it uses and in no other, for one whose folder the user picks: of several that were picked, the one
+     * where this is the newest is in use (PR-FIND-2.2). Read in each emulator's source, and seen on a handheld.
+     */
+    val tells: String? = null,
 ) {
     fun savesIn(base: String) = if (saves.isEmpty()) base else "$base/$saves"
     /** Where it makes its folders when the user picks this one: right in it, or in one of its own called [inside], unless the picked one is called so. */
@@ -402,8 +407,12 @@ class FirstRun(
             "gopher64" to FirstRun("files/data", "saves", emptyList()),
             "pokedaisy" to FirstRun("files", "saves", listOf("saves")),
             "peanuts" to FirstRun("files", "saves", listOf("saves")),
-            "ppsspp" to FirstRun("files/PSP", "SAVEDATA", listOf("SAVEDATA", "SYSTEM"), anywhere = true, inside = "PSP"),
-            "azahar" to FirstRun("files", "sdmc", listOf("sdmc", "nand", "config"), anywhere = true),
+            "ppsspp" to FirstRun("files/PSP", "SAVEDATA", listOf("SAVEDATA", "SYSTEM"), anywhere = true, inside = "PSP",
+                // Its settings: written as the folder is changed, a game is ended, its settings are left. Not as it is opened.
+                tells = "SYSTEM/ppsspp.ini"),
+            "azahar" to FirstRun("files", "sdmc", listOf("sdmc", "nand", "config"), anywhere = true,
+                // Its log: made anew at every start in the folder it uses then. Its settings are not written before one is changed.
+                tells = "log/azahar_log.txt"),
         )
 
         /** Null for RetroArch, whose own settings say where it saves (PR-FIND-2), and for one that saves beside its games. */

@@ -89,7 +89,7 @@ internal fun serverTime(text: String): Long = runCatching { java.time.Instant.pa
     .getOrDefault(0)
 
 /** RetroArch's saves are on a line for each folder; before that, versions of this app filed them all on the server's usual one. */
-private fun ofRetroArch(slot: String?): Boolean = slot != null && (slot.startsWith(RetroArchSaves.SLOT) || slot == RommClient.SLOT)
+internal fun ofRetroArch(slot: String?): Boolean = slot != null && (slot.startsWith(RetroArchSaves.SLOT) || slot == RommClient.SLOT)
 
 /** What made a save, by the line it is on. */
 private fun madeBy(version: ServerVersion): String {

@@ -412,6 +412,36 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `saves in a folder its emulator was never seen to write in are said to be not synced in the same way on Home, on the game and at Disko, until one save in the game`() {
+        val file = save(saves, "mGBA/Game.srm", 3); roms("Game"); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync(); until("it is sent") { server.uploads == 1 && !engine.snapshot.value.running }
+        val app = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+        fun home() = HomePage.sign(engine.tiles().single { it.id == Engine.RETROARCH })
+        fun game() = engine.games(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), null).single { it.title == "Game" }.let(engine::signOf)
+        fun disko(): String { Foreground.frontForTest = { retroArchApp }; engine.atOpen(app); started("Game"); return DiskoBubbles.bubble(engine.diskoFacts(app, engine.light(app))).cards.single().lines.joinToString { it.text } }
+        assertEquals(io.github.anakin06labs.pixelrelay.core.Because.UNSEEN, engine.standOf(Engine.RETROARCH)?.because)
+        // Gray, with the words Disko has, and nothing is asked of the player: neither "No save yet", nor red.
+        for (sign in listOf(home(), game())) { assertEquals("Not synced", sign?.word); assertEquals(SignTone.QUIET, sign?.tone) }; assertEquals("Not synced · Save once in the game", disko())
+        file.writeBytes(ByteArray(400) { if (it == 3) 9 else 3 }); file.setLastModified(System.currentTimeMillis() - 120_000); Foreground.frontForTest = { "home" }; engine.sync()
+        until("all of it is synced") { engine.sync(); home() == Sign.SYNCED }; assertEquals(Sign.SYNCED, game()); assertTrue(disko().startsWith("Synced"), disko())
+    }
+
+    @Test
+    fun `a console's games stand with the emulator that works, and not with one that is only planned`() {
+        server.games += FakeServer.Game(71, "psx", "Disc game", "Disc game.chd"); server.games += FakeServer.Game(72, "switch", "Cart game", "Cart game.nsp"); engine.library.refreshNow()
+        val planned = Emulators.known.filter { "psx" in it.plays && !Emulators.synced(it.id) }; assertTrue(planned.any { it.id == "armsx1" } && planned.any { it.id == "duckstation" })
+        fun there(id: String) = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), id, off = false).items.filter { it.onServer }
+        for (one in planned) for (chosen in listOf(true, false)) {
+            Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch"), app(one.id, one.name)) }; engine = Engine.forTest(app); engine.unlockedForTest = true
+            if (chosen) engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.library.refreshNow(); until("the games are read") { engine.library.flow.value.games.any { it.title == "Disc game" } }
+            assertEquals(Engine.RETROARCH, engine.library.owner("psx"), "${one.id} beside it, chosen $chosen"); assertEquals(setOf(Engine.RETROARCH), engine.library.owners("psx"))
+            // On its page, in Search, and as the console of the library step: the same games at every place.
+            assertEquals(listOf("Disc game"), there(Engine.RETROARCH).filter { it.system == "psx" }.map { it.title }); assertEquals(listOf("Disc game"), EmulatorPage.found("disc", there(Engine.RETROARCH)).map { it.title }); assertEquals(emptyList(), there(one.id))
+        }
+        // Nothing here that works plays it: it is no emulator's, and is not offered as if one could.
+        Engine.installedForTest = { listOf(app(planned.first().id, "x")) }; engine = Engine.forTest(app); assertEquals(Library.OTHER, engine.library.owner("psx"))
+    }
+
+    @Test
     fun `a version the user decided against sending is not called synced`() {
         val status = io.github.anakin06labs.pixelrelay.core.GameStatus("5", "Game", "gba", "mGBA/Game.srm", GameState.IN_SYNC, io.github.anakin06labs.pixelrelay.core.SyncRunner.KEPT_HERE, seen = false)
         assertFalse(engine.calledSynced(status)); assertNull(engine.markOf(status))
@@ -946,6 +976,112 @@ class EngineRulesTest {
             assertEquals("SYNCED", pspSays(psp).getValue("tile"), soFar()); assertEquals(listOf(71, 72, 33, 34, 35, 36), sixIn(root, "new"), "the folder that was left was changed")
             // An earlier version of the app had noted the other folder for the one game alone.
             sixSave(root, "new", "ULUS10104", 74, ago = 500); engine.store.setText("homes:ppsspp", File(root, "new/PSP/SAVEDATA").invariantSeparatorsPath); engine.sync(); assertEquals("new", pspSays(psp).getValue("folder")); assertEquals(1, engine.homesOf("ppsspp").size)
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null; engine.changedForTest = null }
+    }
+
+    /** PPSSPP writes its settings in the folder it uses, [ago] milliseconds ago. */
+    private fun settingsIn(root: File, where: String, ago: Long) = File(root, "$where/PSP/SYSTEM/ppsspp.ini").apply { parentFile.mkdirs(); writeText("[General]"); setLastModified(System.currentTimeMillis() - ago) }
+
+    @Test
+    fun `a folder changed inside the emulator is followed before anything is saved there, by the settings it writes, and so is the change back`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        try {
+            val psp = sixHere(root); savedIn(root, "old", "ULUS10101", 71, psp); settingsIn(root, "old", 50_000); val uploads = server.uploads
+            // Another, empty folder is picked: PPSSPP makes its folders there and writes its settings. It is opened again, and nothing was saved.
+            shapes.getValue("ppsspp").first.forEach { File(root, "new/PSP/$it").mkdirs() }; settingsIn(root, "new", 5_000)
+            engine.changedForTest = { emptyMap() }; engine.grantsForTest = { listOf(File(root, "old").path, File(root, "new").path) }; engine.atOpen(psp)
+            assertEquals("new", pspSays(psp).getValue("folder"), soFar()); repeat(2) { engine.sync() }
+            assertEquals(listOf(71, 32, 33, 34, 35, 36), sixIn(root, "new"), "the server's saves are not there: " + soFar()); assertEquals("SYNCED", pspSays(psp).getValue("tile")); assertTrue(engine.snapshot.value.needUser.isEmpty()); assertEquals(uploads, server.uploads)
+            assertEquals(1, engine.homesOf("ppsspp").size); assertTrue(engine.activity.entries().take(6).none { "where it saved last" in it.second }, "said to have saved where it did not")
+            // Played on there, and changed back: the old folder has the older save. Known as the emulator is left, before a game is started.
+            savedIn(root, "new", "ULUS10102", 72, psp); assertEquals(listOf(71, 72, 33, 34, 35, 36), sixIn(root, "new")); assertEquals(listOf(71, 32, 33, 34, 35, 36), sixIn(root, "old")); Thread.sleep(2_200)
+            engine.changedForTest = { emptyMap() }; val opened = System.currentTimeMillis(); engine.atOpen(psp); settingsIn(root, "old", 0); engine.used("ppsspp", opened, last = false); engine.ask("ppsspp"); engine.syncAsked()
+            assertEquals("old", pspSays(psp).getValue("folder"), soFar()); repeat(2) { engine.sync() }
+            assertEquals(listOf(71, 72, 33, 34, 35, 36), sixIn(root, "old"), "the older save stayed: " + soFar()); assertTrue(engine.snapshot.value.needUser.isEmpty()); assertEquals("SYNCED", pspSays(psp).getValue("tile"))
+            // The watch of the folder that is not in use tells of a change there: that emulator alone is looked at, and Android is not asked.
+            assertEquals(listOf(File(root, "new/PSP/SYSTEM").path), engine.watchedPlaces("ppsspp").map { File(it).path }); engine.grantsForTest = { error("asked") }
+            Thread.sleep(2_200); settingsIn(root, "new", 0); engine.ask("ppsspp"); engine.syncAsked(); assertEquals("new", pspSays(psp).getValue("folder"), soFar())
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null; engine.changedForTest = null }
+    }
+
+    /** Every file of a folder, for seeing that nothing was written in it. */
+    private fun all(folder: File) = folder.walkTopDown().filter { it.isFile }.associate { it.relativeTo(folder).invariantSeparatorsPath to it.readBytes().toList() }
+    /** A copy of its folders the player keeps on the card, with one older save in it. */
+    private fun copyOf(root: File): File { shapes.getValue("ppsspp").first.forEach { File(root, "keep/PSP/$it").mkdirs() }; sixSave(root, "keep", "ULUS10101", 11, ago = 9_000_000); settingsIn(root, "keep", 1_000); return File(root, "keep") }
+
+    @Test
+    fun `an emulator taken off together with its folder takes no other that lies on the card, writes in none, and goes on in the one that is picked`() {
+        for (asked in listOf(true, false)) {
+            val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root); server.games.removeAll { it.id in six.values }; server.saves.clear()
+            try {
+                val psp = sixHere(root); savedIn(root, "old", "ULUS10101", if (asked) 71 else 81, psp); engine.changedForTest = { emptyMap() }; val copy = copyOf(root); val was = all(copy)
+                File(root, "old").deleteRecursively(); val now = System.currentTimeMillis() - 1_000; engine.installedAtForTest = { now }; engine.grantsForTest = if (asked) ({ emptyList() }) else null; engine.pairedForTest = null
+                for (n in 1..3) { engine.atOpen(psp); engine.sync(); assertTrue(engine.unplaced("ppsspp"), "asked $asked: the mark was used up by a guess: " + soFar()); assertEquals("none", pspSays(psp).getValue("folder")); assertEquals("WAITING", pspSays(psp).getValue("tile")) }
+                assertEquals(was, all(copy), "asked $asked: something was written into the player's copy")
+                // Picked, or seen to save.
+                shapes.getValue("ppsspp").first.forEach { File(root, "new/PSP/$it").mkdirs() }
+                if (asked) { engine.grantsForTest = { listOf(File(root, "new").path) }; engine.atOpen(psp); repeat(2) { engine.sync() } } else savedIn(root, "new", "ULUS10102", 92, psp)
+                assertFalse(engine.unplaced("ppsspp"), "asked $asked: " + soFar()); assertEquals("new", File(engine.given("ppsspp")!!).parentFile.parentFile.name); assertEquals(listOf(if (asked) 71 else 81, if (asked) 32 else 92, 33, 34, 35, 36), sixIn(root, "new"), soFar()); assertEquals(was, all(copy))
+            } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null; engine.changedForTest = null }
+        }
+    }
+
+    @Test
+    fun `a picked folder that was renamed is followed by the saves in it, and a copy with an older save is not taken for it`() {
+        for (renamed in listOf(true, false)) {
+            val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root); server.games.removeAll { it.id in six.values }; server.saves.clear()
+            try {
+                val psp = sixHere(root); savedIn(root, "old", "ULUS10101", if (renamed) 72 else 82, psp); engine.changedForTest = { emptyMap() }; val copy = copyOf(root); val was = all(copy)
+                if (renamed) assertTrue(File(root, "old").renameTo(File(root, "mine"))) else File(root, "old").deleteRecursively()
+                repeat(3) { engine.sync() }
+                if (renamed) { assertEquals("mine", pspSays(psp).getValue("folder"), soFar()); assertEquals("SYNCED", pspSays(psp).getValue("tile")) } else { assertFalse(engine.given("ppsspp")!!.contains("keep"), soFar()); assertFalse(pspSays(psp).getValue("tile") == "SYNCED") }
+                assertEquals(was, all(copy), "something was written into the player's copy")
+            } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null; engine.changedForTest = null }
+        }
+    }
+
+    @Test
+    fun `at a first setup a folder that Android does not name is not taken for an emulator's, whatever is in it`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        try {
+            val games = File(root, "ROMs"); for ((code, id) in six) { server.games += FakeServer.Game(id, "psp", "Six $code"); server.gameData["Six $code"] = pspDisc(code); File(games, "psp/Six $code.iso").apply { parentFile.mkdirs(); writeBytes(pspDisc(code)) } }
+            addGames(games.path); engine.library.refreshNow(); val psp = app("ppsspp", "PPSSPP"); Engine.installedForTest = { listOf(psp) }; engine.installedAtForTest = { 1_000 }
+            // Beside the games as well, where its saves are looked for.
+            shapes.getValue("ppsspp").first.forEach { File(games, "kept/PSP/$it").mkdirs() }; val beside = File(games, "kept/PSP/SAVEDATA/ULUS10101SAVE000/DATA.BIN").apply { parentFile.mkdirs(); writeBytes(ByteArray(300) { 9 }) }; val copy = copyOf(root); val was = all(copy)
+            engine.grantsForTest = { emptyList() }; repeat(3) { engine.atOpen(psp); engine.madeItsFolders("ppsspp"); engine.sync() }
+            assertFalse(engine.chosen("ppsspp"), soFar()); assertEquals(0, server.saves.count { it.romId in six.values }); assertEquals(was, all(copy)); assertTrue(beside.isFile)
+            shapes.getValue("ppsspp").first.forEach { File(root, "new/PSP/$it").mkdirs() }; engine.grantsForTest = { listOf(File(root, "new").path) }; engine.madeItsFolders("ppsspp"); repeat(2) { engine.sync() }
+            assertEquals("new", File(engine.given("ppsspp")!!).parentFile.parentFile.name, soFar()); assertEquals(was, all(copy))
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
+    }
+
+    @Test
+    fun `Azahar's folder is told by the log it makes at every start, not by its settings`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        fun wrote(where: String, file: String, ago: Long) = File(root, "$where/$file").apply { parentFile.mkdirs(); writeText("x"); setLastModified(System.currentTimeMillis() - ago) }
+        try {
+            for (one in listOf("a", "b")) for (dir in listOf("sdmc", "nand", "config")) File(root, "$one/$dir").mkdirs()
+            Engine.installedForTest = { listOf(app("azahar", "Azahar")) }; engine.installedAtForTest = { 1_000 }; engine.give("azahar", File(root, "a/sdmc").path, "Azahar", byHand = false); engine.grantsForTest = { listOf(File(root, "a").path, File(root, "b").path) }
+            fun uses() = File(engine.given("azahar")!!).parentFile.name
+            // Its settings are written when one is changed: they are no sign of where it is.
+            wrote("a", "log/azahar_log.txt", 60_000); wrote("a", "config/config.ini", 60_000); wrote("b", "config/config.ini", 1_000); engine.sync(); assertEquals("a", uses())
+            wrote("b", "log/azahar_log.txt", 20_000); engine.sync(); assertEquals("b", uses(), soFar())
+            wrote("a", "log/azahar_log.txt", 1_000); engine.sync(); assertEquals("a", uses(), soFar())
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
+    }
+
+    @Test
+    fun `which folder an emulator uses is not decided by a copy the player made, by dates that are alike or missing, by this app's own writing, or against a save made since`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        try {
+            val psp = sixHere(root); savedIn(root, "old", "ULUS10101", 71, psp); engine.changedForTest = { emptyMap() }; for (one in listOf("new", "copy")) shapes.getValue("ppsspp").first.forEach { File(root, "$one/PSP/$it").mkdirs() }
+            val both = listOf(File(root, "old").path, File(root, "new").path); fun stays(why: String) { engine.atOpen(psp); engine.sync(); assertEquals("old", pspSays(psp).getValue("folder"), "$why: " + soFar()) }
+            engine.grantsForTest = { both }; settingsIn(root, "old", 50_000); stays("the new one has no settings yet")
+            settingsIn(root, "copy", 0); settingsIn(root, "new", 60_000); stays("a copy nobody picked is newer")
+            val at = System.currentTimeMillis() / 2_000 * 2_000 - 40_000; settingsIn(root, "old", 0).setLastModified(at); settingsIn(root, "new", 0).setLastModified(at + 2_000); stays("dates that a card cannot tell apart")
+            settingsIn(root, "new", 3_000).let { io.github.anakin06labs.pixelrelay.core.OwnWrites.note(File(root, "new").path + "/PSP/SYSTEM/ppsspp.ini", it.lastModified()) }; stays("this app wrote it")
+            settingsIn(root, "new", 30_000); sixSave(root, "old", "ULUS10103", 73, ago = 10_000); stays("a save was made in the old one since")
+            engine.grantsForTest = null; engine.pairedForTest = null; settingsIn(root, "new", 0); stays("Android cannot be asked")
         } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null; engine.changedForTest = null }
     }
 
@@ -2189,6 +2325,73 @@ class EngineRulesTest {
         assertEquals("peanuts", engine.ownerOf(File(card, "saves/Peanuts/Mina").invariantSeparatorsPath))
     }
 
+    private val picks = listOf("Mina" to 0x0100ABCD12340000L, "Second" to 0x0100ABCD12350000L, "Third" to 0x0100ABCD12360000L)
+    private fun code(game: String) = "%016X".format(picks.toMap().getValue(game))
+    /** A save that holds something: every byte the same is taken for an empty one. */
+    private fun body(byte: Int) = ByteArray(400) { (byte + it % 5).toByte() }
+    private fun packed(game: String, byte: Int) = io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf(code(game) + "/save.dat" to body(byte)))
+    /**
+     * Peanuts Native with three games, saved in its app storage [ago] milliseconds ago each, and a folder that was picked for one of them before this
+     * app came: under a name that says nothing, with the emulator's mark beside it since 100 seconds and [there] in it. Null: it is picked later.
+     */
+    private fun pickedBefore(ago: Map<String, Long>, there: Int?, then: (InstalledEmulator, File, () -> Unit) -> Unit) {
+        for ((at, one) in picks.withIndex()) {
+            val file = java.nio.ByteBuffer.allocate(0x80 + 0x30 + 0x40 + 10).order(java.nio.ByteOrder.LITTLE_ENDIAN); file.putInt(0, 0x0150554E); file.putLong(8, 0x80); file.putInt(0x48, 1); file.putLong(0xB0, one.second)
+            File(games, "switch/${one.first}.nup").apply { parentFile.mkdirs(); writeBytes(file.array()) }; if (server.games.none { it.id == 31L + at }) server.games += FakeServer.Game(31L + at, "switch", one.first)
+        }
+        val root = Files.createTempDirectory("own").toFile(); val path = "/storage/emulated/0/Android/data/${packagesOf("peanuts").first()}/files/saves"; val card = Files.createTempDirectory("card").toFile()
+        engine.treeForTest = { if (it.startsWith(path)) io.github.anakin06labs.pixelrelay.core.FileTree(File(root.path + it.removePrefix(path)).apply { mkdirs() }) else null }; engine.pairedForTest = true
+        for ((game, before) in ago) { save(root, "${code(game)}/save.dat", 1).apply { writeBytes(body(10 + 10 * picks.indexOfFirst { it.first == game })); setLastModified(System.currentTimeMillis() - before) }; File(root, code(game) + ".lock").createNewFile() }
+        val folder = File(card, "my things/x"); fun pick() { File(folder, "save.dat").apply { parentFile.mkdirs(); writeBytes(body(there ?: 60)); setLastModified(System.currentTimeMillis() - 90_000) }; File(folder.path + ".lock").apply { createNewFile(); setLastModified(System.currentTimeMillis() - 100_000) } }
+        if (there != null) pick(); engine.grantsForTest = { packages -> if (folder.isDirectory && packages.any { it.startsWith("app.peanuts") }) listOf(folder.invariantSeparatorsPath) else emptyList() }
+        val app = app("peanuts", "Peanuts Native"); Engine.installedForTest = { listOf(app) }; addGames(games.path); engine.library.refreshNow(); engine.give("peanuts", path, "Peanuts Native", byHand = false); engine.store.setFlag("live:peanuts", true)
+        try { then(app, folder) { pick() } } finally { engine.treeForTest = null; engine.pairedForTest = null; engine.grantsForTest = null; engine.changedForTest = null }
+    }
+    private fun ofPeanuts() = engine.snapshot.value.statuses.filter { it.source == "peanuts" }.associate { it.title to engine.standOf(it) }
+    private fun peanutsSays() = engine.tiles().single { it.id == "peanuts" }.let { it.mark to it.say }
+
+    @Test
+    fun `a folder picked for one game before this app came is that game's by the save in it, and a different one is asked about`() {
+        // It holds an older save of Mina, known on the server; the emulator's own storage holds the newer one that came from there.
+        server.games += FakeServer.Game(31, "switch", "Mina"); for (byte in listOf(44, 10)) server.hold(31, "pixelrelay-peanuts", "Mina.prsave", packed("Mina", byte))
+        pickedBefore(mapOf("Mina" to 200_000L, "Second" to 200_000L, "Third" to 200_000L), there = 44) { _, folder, _ ->
+            engine.sync(); assertEquals(mapOf(code("Mina") to folder.invariantSeparatorsPath), engine.gameHomes("peanuts"), soFar())
+            val one = engine.snapshot.value.needUser.single(); assertEquals("Mina", one.title); assertEquals(Engine.Mark.NEEDS, peanutsSays().first); for (game in listOf("Second", "Third")) assertEquals(io.github.anakin06labs.pixelrelay.core.Stand.SYNCED, ofPeanuts()[game]?.stand, game)
+            assertTrue(File(folder, "save.dat").readBytes().contentEquals(body(44)), "it was written over unasked")
+            engine.choose(one, Choice.THEIRS); repeat(2) { engine.sync() }; assertTrue(File(folder, "save.dat").readBytes().contentEquals(body(10)), "what was picked did not come to the folder the game reads"); assertEquals(Engine.Mark.SYNCED, peanutsSays().first, soFar())
+        }
+    }
+
+    @Test
+    fun `while it is not known for which game a folder was picked only the games saved since are called synced, and one save in that game settles it for all`() {
+        pickedBefore(mapOf("Mina" to 200_000L, "Second" to 50_000L, "Third" to 200_000L), there = 60) { app, folder, _ ->
+            repeat(2) { engine.sync() }; assertTrue(engine.gameHomes("peanuts").isEmpty()); assertEquals(3, server.saves.count { it.romId in 31L..33L }, "a save did not go up"); assertTrue(engine.snapshot.value.needUser.isEmpty())
+            val unseen = io.github.anakin06labs.pixelrelay.core.Because.UNSEEN; val proven = io.github.anakin06labs.pixelrelay.core.Because.PROVEN
+            fun how() = picks.map { ofPeanuts()[it.first]?.because }
+            assertEquals(listOf(unseen, proven, unseen), how(), soFar()); assertFalse(peanutsSays().first == Engine.Mark.SYNCED); assertFalse(engine.allInSync("peanuts")); assertNull(engine.needOf("peanuts"))
+            assertTrue(File(folder, "save.dat").readBytes().contentEquals(body(60)))
+            // A new start of the app knows it still.
+            engine.sync(); assertEquals(listOf(unseen, proven, unseen), how())
+            // Mina is played: what it saves is written in the picked folder.
+            val opened = System.currentTimeMillis(); engine.atOpen(app, opened); started("Mina"); File(folder, "save.dat").writeBytes(body(61))
+            engine.changedForTest = { folder.walkTopDown().filter { it.isFile }.associate { it.invariantSeparatorsPath.let { p -> if (p.startsWith("/")) p else "/$p" } to it.lastModified() } }
+            engine.used("peanuts", opened); repeat(3) { engine.sync() }
+            assertEquals(mapOf(code("Mina") to folder.invariantSeparatorsPath), engine.gameHomes("peanuts"), soFar()); assertEquals(proven, ofPeanuts()["Second"]?.because); assertEquals(proven, ofPeanuts()["Third"]?.because, "one game's folder is known, and the others are still in doubt")
+        }
+    }
+
+    @Test
+    fun `a folder that is picked later is seen as the emulator is opened, and one that is no save's folder says nothing`() {
+        pickedBefore(picks.associate { it.first to 200_000L }, there = null) { app, folder, pick ->
+            repeat(2) { engine.sync() }; assertEquals(Engine.Mark.SYNCED, peanutsSays().first, soFar())
+            // Given to the emulator, with no mark of its own beside it: games, or anything.
+            folder.mkdirs(); File(folder, "readme.txt").writeText("x"); engine.atOpen(app); assertEquals(Engine.Mark.SYNCED, peanutsSays().first)
+            pick(); engine.atOpen(app); assertFalse(peanutsSays().first == Engine.Mark.SYNCED, "called synced from a folder the game may not read")
+            // The pick is taken back.
+            File(folder.path + ".lock").delete(); engine.sync(); assertEquals(Engine.Mark.SYNCED, peanutsSays().first, soFar())
+        }
+    }
+
     @Test
     fun `a folder that only looks like an emulator's saves is not taken for them`() {
         val number = "0100ABCD12340000"; val far = Files.createTempDirectory("peanuts").toFile()
@@ -3055,6 +3258,26 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game of several discs that was deleted stands on the server alone, and comes back whole with its save`() {
+        Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch")) }; rom("gba/Mine.gba"); addGames(roms.path); val discs = listOf("Long Way (Disc 1).chd" to ByteArray(30) { 1 }, "Long Way (Disc 2).chd" to ByteArray(400) { 2 })
+        server.games += FakeServer.Game(9, "psx", "Long Way").apply { for ((n, one) in discs.withIndex()) files += Triple(91L + n, one.first, one.second) }
+        engine.library.refreshNow(); engine.library.download(listOf(game("Long Way"))); until("it is here") { game("Long Way").here && engine.library.flow.value.active.isEmpty() }
+        val played = save(saves, "Beetle PSX/Long Way.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.store.setFlag("live:${Engine.RETROARCH}", true); until("its save is on the server") { engine.sync(); server.saves.any { it.romId == 9L } }; val bytes = played.readBytes(); val there = server.saves.size
+        fun items() = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = false).items
+        fun places() = EmulatorPage.Tab.entries.filter { tab -> EmulatorPage.listed(tab, items()).any { it.title.startsWith("Long Way") } }
+        assertEquals(listOf(EmulatorPage.Tab.PLAYED, EmulatorPage.Tab.DEVICE), places())
+        // As its page deletes it: every disc that is here.
+        val page = engine.pageGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH).single { it.title.startsWith("Long Way") }
+        var stayed: List<Pair<String, Kept>>? = null; engine.library.removeHere(page.entries.mapNotNull { it.game }.filter { it.here }.distinctBy { it.key }) { _, why -> stayed = why }; until("it was dealt with") { stayed != null }; assertEquals(emptyList(), stayed)
+        until("it is known to be gone") { engine.library.flow.value.games.none { it.title.startsWith("Long Way") && it.here } }; assertTrue(discs.none { (name, _) -> File(roms, "psx/Long Way/$name").exists() })
+        fun check(case: String) { assertEquals(listOf(EmulatorPage.Tab.SERVER), places(), case); assertEquals(1, items().count { it.title.startsWith("Long Way") }, case) }
+        check("after Delete"); engine.sync(); check("after a look"); assertTrue(played.readBytes().contentEquals(bytes), "its save is gone"); assertEquals(there, server.saves.size)
+        engine.library.download(listOf(game("Long Way"))); until("it is here again") { game("Long Way").here && engine.library.flow.value.active.isEmpty() }; engine.sync()
+        for ((name, data) in discs) assertTrue(File(roms, "psx/Long Way/$name").readBytes().contentEquals(data), name)
+        assertEquals(listOf(EmulatorPage.Tab.PLAYED, EmulatorPage.Tab.DEVICE), places()); assertEquals(Sign.SYNCED, items().single { it.title.startsWith("Long Way") }.sign); assertTrue(played.readBytes().contentEquals(bytes)); assertEquals(there, server.saves.size)
+    }
+
+    @Test
     fun `a game that could not be written here says so in plain words`() {
         rom("gba/Mine.gba"); addGames(roms.path); engine.library.refreshNow()
         val game = engine.library.flow.value.games.first { it.canFetch }
@@ -3568,7 +3791,7 @@ class EngineRulesTest {
         // The same mark as on Home, so Home shows nothing that this step did not (PR-SETUP-3.16).
         assertEquals(Sign.SYNCED, sign(Engine.Mark.SYNCED, "All synced"))
         // The gray mark where the emulator has no save yet, and the red lock where Android locks its saves: never "save once".
-        for (words in listOf("Save once to start", "No saves yet", Engine.LAST_SAVE)) assertEquals(Sign.WAITING, sign(null, words), words)
+        for (words in listOf("Save once to start", "No saves yet")) assertEquals(Sign.WAITING, sign(null, words), words); assertEquals(Sign.AWAY, sign(null, Engine.LAST_SAVE))
         assertEquals(Sign.LOCKED, sign(null, Engine.NEEDS_UNLOCK))
         // A save that needs a decision turns its emulator's card red, and is asked about on Home.
         assertEquals(Sign.NEEDS, sign(Engine.Mark.NEEDS, "1 game needs your decision"))
@@ -3977,7 +4200,7 @@ class EngineRulesTest {
         fun tile(mark: Engine.Mark?, words: String = "", id: String = "x") = tileOf(id, id, mark, words, mark == null)
         // Green for synced, gray for waiting or off, red for what needs the player; that a game is missing on the server is not said here.
         assertEquals(Sign.SYNCED, HomePage.sign(tile(Engine.Mark.SYNCED, "All synced")))
-        for (words in listOf("Save once to start", Engine.LAST_SAVE)) assertEquals(Sign.WAITING, HomePage.sign(tile(null, words)), words)
+        assertEquals(Sign.WAITING, HomePage.sign(tile(null, "Save once to start"))); assertEquals(Sign.AWAY, HomePage.sign(tile(null, Engine.LAST_SAVE)))
         assertEquals(Sign.WAITING, HomePage.sign(tile(Engine.Mark.SYNCED, "No saves yet")))
         assertEquals(Sign.PAUSED, HomePage.sign(tile(null, "Off"))); assertEquals(Sign.PAUSED, HomePage.sign(tile(null, "Paused")))
         assertEquals(Sign.LOCKED, HomePage.sign(tile(null, Engine.NEEDS_UNLOCK)))
@@ -4859,6 +5082,25 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `whose saves another device changed is told, so that no other emulator is gone through, and what is more than that is a look at everything`() {
+        three(); until("the server's list is known") { engine.serverMoved(); !engine.serverMoved() }
+        fun moved(what: () -> Unit): Set<String>? { what(); assertTrue(engine.serverMoved()); return engine.movedIn.also { assertFalse(engine.serverMoved()); assertNull(engine.movedIn) } }
+        val daisy = engine.slotOf(SaveSources.under("pokedaisy").first())
+        assertEquals(setOf(Engine.RETROARCH), moved { server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 7 }) }); assertEquals(setOf("pokedaisy"), moved { server.hold(6, daisy, "Other.sav", ByteArray(400) { 8 }) })
+        assertEquals(setOf(Engine.RETROARCH, "pokedaisy"), moved { server.hold(5, "pixelrelay@Snes9x", "Game.srm", ByteArray(400) { 9 }); server.hold(6, daisy, "Other.sav", ByteArray(400) { 10 }) })
+        // One that went away there; a game this device has not heard of; a line nothing here keeps; a save state.
+        assertEquals(setOf(Engine.RETROARCH), moved { server.saves.remove(server.saves.last { it.romId == 5L }) })
+        assertNull(moved { server.hold(999, "pixelrelay@mGBA", "New.srm", ByteArray(400) { 7 }) }); assertNull(moved { server.hold(5, "another app", "x.srm", ByteArray(400) { 7 }) })
+    }
+
+    @Test
+    fun `what this device sends itself is no news from the server, also when it is asked in the middle of the look that sends it`() {
+        val files = three(); until("the server's list is known") { engine.serverMoved(); !engine.serverMoved() }; val asked = mutableListOf<Boolean>(); var sent = 0
+        files.forEach(::play); server.trouble = { if (it.startsWith("POST /api/saves?") && ++sent == 2) asked += engine.serverMoved(); null }
+        engine.sync(); server.trouble = { null }; assertEquals(listOf(false), asked, "its own save is taken for another device's"); assertEquals(3, sent)
+    }
+
+    @Test
     fun `a save sent by another device is noticed without being told`() {
         save(saves, "mGBA/Game.srm", 3)
         engine.give(Engine.RETROARCH, saves.path, "RetroArch")
@@ -5222,6 +5464,67 @@ class EngineRulesTest {
         assertEquals(GameState.CONFLICT, engine.savesOf("nethersx2").single().state, "the older save was not asked about"); assertEquals(0, sent, "it was sent")
         assertTrue(own.readBytes().contentEquals(newer)); assertTrue(standard.readBytes().contentEquals(older))
         assertTrue(engine.ledger.look(key)!!.versions.any { it.hash == print }, "the version kept here is gone")
+    }
+
+    /** The server's lines of memory card saves, in front of the stand-in: it cuts one game's save out of a card and joins one to a card, as the real one does. */
+    private inner class CardLines(private val label: String, /** By the game's number. */ private val games: Map<Long, Triple<String, String, ByteArray>>) : io.github.anakin06labs.pixelrelay.core.HttpTransport by server {
+        private inner class Held(val snapshot: Long, val save: Long, val unit: ByteArray)
+        private val now = java.util.concurrent.ConcurrentHashMap<Long, Held>(); private val units = java.util.concurrent.ConcurrentHashMap<Long, ByteArray>(); private var next = 500L
+        val sent = java.util.concurrent.CopyOnWriteArrayList<Pair<Long, Int>>()
+        private fun only(card: ByteArray, target: String) = io.github.anakin06labs.pixelrelay.core.Ps2Card(card).foldersOf(target).associate { it.name to it.files.toMap() }
+        fun holds(rom: Long): Int? = now[rom]?.let { seedOn(it.unit, games.getValue(rom).second) }
+        @Synchronized fun put(rom: Long, card: ByteArray): Any = Held(next++, next++, io.github.anakin06labs.pixelrelay.core.CardBuilder.card(only(card, games.getValue(rom).second))).also { now[rom] = it; units[it.save] = it.unit }
+        private fun said(rom: Long, one: Held) = "{\"id\":${one.snapshot},\"channel_id\":\"c$rom\",\"save\":{\"id\":${one.save},\"content_hash\":\"${io.github.anakin06labs.pixelrelay.core.RommClient.md5(one.unit)}\",\"updated_at\":\"2026-01-01T00:00:00\"}}"
+        private fun part(body: ByteArray, name: String): ByteArray { val text = String(body, Charsets.ISO_8859_1); val from = text.indexOf("\r\n\r\n", text.indexOf("name=\"$name\"")) + 4; return body.copyOfRange(from, text.indexOf("\r\n--PixelRelay", from)) }
+        override fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpResponse {
+            val path = url.substringAfter("://").substringAfter('/', "").let { "/$it" }; fun ok(text: String) = HttpResponse(200, text.toByteArray())
+            return when {
+                "/api/roms?platform_ids" in path && "with_files=true" in path -> ok("{\"items\":[" + games.entries.joinToString(",") { (id, one) -> "{\"id\":$id,\"fs_name_no_ext\":\"${one.first}\",\"fs_name\":\"${one.first}.iso\",\"fs_size_bytes\":${one.third.size},\"save_target\":\"${one.second}\",\"files\":[{\"id\":${id * 10}}]}" } + "],\"total\":${games.size}}")
+                path.startsWith("/api/channels?") -> ok(now.entries.filter { (id, _) -> "rom_file_id=${id * 10}" in path.substringAfter('?').split('&') }.joinToString(",", "[", "]") { (id, one) -> "{\"id\":\"c$id\",\"rom_file_id\":${id * 10},\"label\":\"$label\",\"is_own\":true,\"current_snapshot_id\":${one.snapshot},\"current\":${said(id, one)}}" })
+                method == "POST" && path.startsWith("/api/snapshots") -> {
+                    val asked = String(part(body!!, "manifest")); val rom = Regex("\"rom_file_id\":(\\d+)").find(asked)!!.groupValues[1].toLong() / 10; val card = part(body, "save")
+                    if (Regex("\"expected_current_id\":(\\d+)").find(asked)?.groupValues?.get(1)?.toLong() != now[rom]?.snapshot) HttpResponse(409, ByteArray(0))
+                    else { sent += rom to seedOn(card, games.getValue(rom).second)!!; put(rom, card); ok(said(rom, now.getValue(rom))) }
+                }
+                Regex("/api/saves/\\d+/content.*").matches(path) -> { val unit = units.getValue(path.substringAfter("/saves/").substringBefore('/').toLong())
+                    if (method == "GET") HttpResponse(200, unit) else { val card = part(body!!, "container"); val target = games.values.map { it.second }.single { only(unit, it).isNotEmpty() }
+                        val all = io.github.anakin06labs.pixelrelay.core.Ps2Card(card).folders().associate { it.name to it.files.toMap() }.filterKeys { !it.startsWith(target) } + only(unit, target); HttpResponse(200, io.github.anakin06labs.pixelrelay.core.CardBuilder.card(all)) } }
+                else -> server.send(method, url, headers, body)
+            }
+        }
+    }
+    /** What a game's save on a card was made from. */
+    private fun seedOn(card: ByteArray, target: String): Int? = io.github.anakin06labs.pixelrelay.core.Ps2Card(card).foldersOf(target).singleOrNull()?.files?.toMap()?.getValue("data")?.first()?.toInt()
+
+    @Test
+    fun `the memory cards ARMSX2's own settings name in its two slots are followed through a change of cards and back, and every other card stays as it is`() {
+        val racer = "BASLUS-20001"; val chaser = "BASLUS-20002"; val discs = listOf(8L to "Racer", 9L to "Chaser").associate { (id, name) -> id to Triple(name, if (id == 8L) racer else chaser, ps2Disc("SLUS_200.0${id - 7}")) }
+        File(games, "ps2").mkdirs(); for ((id, one) in discs) { server.games += FakeServer.Game(id, "ps2", one.first); server.gameData[one.first] = one.third; File(games, "ps2/${one.first}.iso").writeBytes(one.third) }
+        val lines = CardLines("armsx2", discs); Engine.transport = lines; val files = File(games, "armsx2/files"); val cards = File(files, "memcards").apply { mkdirs() }; val ps2 = app("armsx2", "ARMSX2")
+        Engine.installedForTest = { listOf(ps2) }; Foreground.frontForTest = { "home" }
+        fun card(vararg saves: Pair<String, Int>) = io.github.anakin06labs.pixelrelay.core.CardBuilder.card(saves.associate { (target, seed) -> "$target-X" to mapOf("icon.sys" to ByteArray(600) { 1 }, "data" to ByteArray(3000) { if (it < 3) seed.toByte() else 5 }) })
+        fun put(name: String, what: ByteArray) = File(cards, name).apply { writeBytes(what); setLastModified(System.currentTimeMillis() - 600_000) }
+        fun slots(first: String, second: String) = File(files, "PCSX2-Android.ini").writeText("[UI]\nLanguage = en\n[MemoryCards]\nSlot1_Enable = true\nSlot1_Filename = $first\nSlot2_Enable = true\nSlot2_Filename = $second\n")
+        fun all() = cards.listFiles()!!.filter { it.name.endsWith(".ps2") }.associate { it.name to io.github.anakin06labs.pixelrelay.core.RommClient.md5(it.readBytes()) }
+        fun others(was: Map<String, String>, vararg used: String) = assertEquals(was - used.toSet(), all() - used.toSet(), "a card that is in no slot was changed")
+        fun seen() = engine.savesOf("armsx2").associate { it.title to (it.state to File(it.path!!).name) }
+        fun looks(what: String, so: () -> Boolean) = until(what + ": " + seen()) { engine.sync(); !engine.snapshot.value.running && so() }
+        val mine = put("My card.ps2", card(racer to 1)); val second = put("Second.ps2", card(chaser to 1)); put("Mcd001.ps2", card(racer to 71, chaser to 72)); put("Mcd002.ps2", card(chaser to 73)); put("Other.ps2", card(racer to 9)); slots("My card.ps2", "Second.ps2"); val start = all()
+        addGames(games.path); engine.library.refreshNow(); engine.give("armsx2", cards.invariantSeparatorsPath, "ARMSX2")
+        // One save goes up from each of the two.
+        looks("both are on the server") { lines.holds(8) == 1 && lines.holds(9) == 1 }; assertEquals(setOf(8L to 1, 9L to 1), lines.sent.toSet()); assertEquals(listOf("My card.ps2", "Second.ps2"), engine.cardPaths("armsx2").map { File(it).name }); others(start)
+        // What another device sends lands on the card that has the game.
+        lines.put(8, card(racer to 2)); lines.put(9, card(chaser to 2)); looks("both are here") { seedOn(mine.readBytes(), racer) == 2 && seedOn(second.readBytes(), chaser) == 2 }
+        assertNull(seedOn(mine.readBytes(), chaser)); assertNull(seedOn(second.readBytes(), racer)); others(start, "My card.ps2", "Second.ps2"); assertEquals(2, lines.sent.size)
+        // Another card in slot 1, with a save that never was on the server: it is asked about, and the card that was left stays as it is.
+        val left = all(); slots("Other.ps2", "Second.ps2"); looks("it is asked about") { seen()["Racer"] == (GameState.CONFLICT to "Other.ps2") }; repeat(2) { engine.sync() }
+        assertEquals(listOf("Other.ps2", "Second.ps2"), engine.cardPaths("armsx2").map { File(it).name }); assertEquals(left, all()); assertEquals(2, lines.sent.size); assertEquals(2, lines.holds(8))
+        // Back again: it is in step as it was, and nothing is asked or sent.
+        slots("My card.ps2", "Second.ps2"); looks("it is as it was") { seen()["Racer"] == (GameState.IN_SYNC to "My card.ps2") }; repeat(2) { engine.sync() }; assertEquals(left, all()); assertEquals(2, lines.sent.size); assertTrue(engine.snapshot.value.needUser.isEmpty())
+        // A card with a save the server has had from here is brought up to date without a question.
+        put("Older.ps2", card(racer to 1)); val older = all(); slots("Older.ps2", "Second.ps2"); looks("it is brought up to date") { seedOn(File(cards, "Older.ps2").readBytes(), racer) == 2 }; others(older, "Older.ps2"); assertEquals(2, lines.sent.size)
+        // The two change places: each save stays on its card.
+        val swapped = all(); slots("Second.ps2", "Older.ps2"); repeat(3) { engine.sync() }; assertEquals(swapped, all()); assertEquals(listOf("Second.ps2", "Older.ps2"), engine.cardPaths("armsx2").map { File(it).name }); assertEquals(2, lines.sent.size)
     }
 
     /** A GameCube disc of one code, told from another by [fill]. */
@@ -7045,7 +7348,7 @@ class EngineRulesTest {
         assertEquals("Save state · 25 Dec, 9:12 PM", GamePage.rowTime(rowOf("b", 4, state = true)) { "25 Dec, 9:12 PM" })
         assertEquals("Nova · 8 KB", GamePage.rowFrom(row)); assertEquals("This device · 8 KB", GamePage.rowFrom(rowOf("b", 4)))
         // Nothing says where it came from when nothing is known.
-        assertEquals("mGBA · 8 KB", GamePage.rowFrom(rowOf("c", 4, device = null)))
+        assertEquals("8 KB", GamePage.rowFrom(rowOf("c", 4, device = null)), "what made it stands where the device is said"); assertEquals("8 KB", GamePage.rowFrom(rowOf("c", 4, device = "")))
         assertEquals("Game.srm · mGBA", GamePage.rowFile(row)); assertEquals("Game.state · mGBA", GamePage.rowFile(rowOf("s", 9, state = true)))
         // The newest first: the save in use is told by its row, wherever it stands.
         retroArchOpen()

@@ -73,6 +73,20 @@ class EmulatorScreenTest {
     }
 
     @Test
+    fun `however fast down and up are pressed in the grid, the highlight stays in its column, and up leads back to the game it came from`() {
+        val wrong = mutableListOf<String>(); library()
+        for (every in listOf(16L, 32L, 48L, 96L)) for (column in 0..2) for (rows in listOf(4, 5)) {
+            stage.open("emu|retroarch"); if (tab() != "On device") stage.press(Key.RB); stage.press(Key.RIGHT, column)
+            val from = stage.highlighted()!!; val case = "column ${column + 1}, $rows rows, a press every $every ms"
+            stage.rapid(Key.DOWN, rows, every); val low = stage.highlighted() ?: from.also { wrong += "$case: no highlight" }
+            if (kotlin.math.abs(low.bounds.left - from.bounds.left) > 4) wrong += "$case: down leads from '${from.name}' to '${low.name}', in another column"
+            if (low.name == from.name) wrong += "$case: down leads nowhere"
+            stage.rapid(Key.UP, rows + 1, every); if (on() != from.name) wrong += "$case: up from '${low.name}' leads to '${on()}' and not back to '${from.name}'"
+        }
+        none(wrong)
+    }
+
+    @Test
     fun `down and up lead over a stretch of missing games longer than the screen, in the grid and in the list, and stop whole on the screen before one that ends the list`() {
         library(); val wrong = linkedSetOf<String>()
         for (n in 10..33) for (letter in listOf("Mm", "Zz")) File(stage.games, "gba/$letter $n.gba").writeBytes(ByteArray(64) { (letter.hashCode() + n * 7 + it).toByte() })

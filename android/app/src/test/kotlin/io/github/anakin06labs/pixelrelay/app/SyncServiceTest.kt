@@ -92,6 +92,39 @@ class SyncServiceTest {
         until("the newer save is found") { engine.snapshot.value.statuses.any { it.state == io.github.anakin06labs.pixelrelay.core.GameState.WAITING_FOR_EMULATOR } }
     }
 
+    /**
+     * How long a save from another device takes, with the app's own waits, on a device where going through every emulator is slow, as it is
+     * where their folders are behind the unlock: until it is in place, until it is said to be, and until the record says so.
+     */
+    private fun arrives(rom: Long, slot: String, name: String, seed: Int, file: File, ready: ByteArray): Triple<Long, Long, Long> {
+        val save = ByteArray(400) { (it * seed % 250 + 1).toByte() }; val key = { engine.snapshot.value.statuses.singleOrNull { engine.romIdOf(it) == rom } }
+        val lines = engine.record.lines().size; val was = file.lastModified(); val began = System.currentTimeMillis(); server.hold(rom, slot, name, if (ready.isEmpty()) save else ready); var placed = 0L
+        until("it is in place") { file.lastModified() != was && file.length() == 400L }; placed = System.currentTimeMillis() - began; Thread.sleep(20); assertTrue(file.readBytes().contentEquals(save))
+        until("it is said to be") { key()?.state == io.github.anakin06labs.pixelrelay.core.GameState.RECEIVED }; val said = System.currentTimeMillis() - began
+        until("the record says it") { engine.record.lines().drop(lines).any { it.step == io.github.anakin06labs.pixelrelay.core.Step.PLACED } }
+        val steps = engine.record.lines().drop(lines).filter { it.step == io.github.anakin06labs.pixelrelay.core.Step.RECEIVED || it.step == io.github.anakin06labs.pixelrelay.core.Step.PLACED }
+        assertEquals(listOf(io.github.anakin06labs.pixelrelay.core.Step.RECEIVED, io.github.anakin06labs.pixelrelay.core.Step.PLACED), steps.map { it.step }, "$steps")
+        return Triple(placed, said, steps[1].at - steps[0].at)
+    }
+
+    @Test
+    fun `a save from another device waits for no other emulator, is in place at once, and is said to be`() {
+        val slow = listOf("ppsspp", "azahar", "dolphin", "gopher64"); val poke = Files.createTempDirectory("poke").toFile(); var looked = 0
+        File(poke, "Other.sav").apply { writeBytes(ByteArray(400) { (it * 3 % 250 + 1).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
+        engine.pairedForTest = true; engine.treeForTest = { path -> if (slow.none { "/$it/" in path }) null else object : io.github.anakin06labs.pixelrelay.core.SaveTree by io.github.anakin06labs.pixelrelay.core.FileTree(Files.createTempDirectory("slow").toFile()) { override fun files(): Map<String, Long> { looked++; Thread.sleep(700); return emptyMap() } } }
+        for (id in slow) engine.give(id, "/storage/emulated/0/Android/data/$id/files", id)
+        engine.give("pokedaisy", poke.path, "PokeDaisy"); SyncService.listMillis = 300; played(3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); start(); until("both are sent", 60) { server.uploads == 2 && !engine.snapshot.value.running && !engine.wholeOwed() }
+        until("a whole look is over") { engine.sync(); true }; Thread.sleep(1_500); until("it is quiet") { !engine.snapshot.value.running && !engine.busy }; looked = 0
+        val out = StringBuilder(); val times = mutableListOf<Triple<Long, Long, Long>>()
+        times += arrives(5, "pixelrelay@mGBA", "Game.srm", 7, File(saves, "mGBA/Game.srm"), ByteArray(0)).also { out.append("RetroArch $it, looked $looked\n") }
+        Thread.sleep(1_500); until("it is quiet") { !engine.snapshot.value.running && !engine.busy }; looked = 0
+        val daisy = SaveSources.under("pokedaisy").first(); val packed = server.saves.first { it.romId == 6L }.let { if (it.data.size != 400) io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf(io.github.anakin06labs.pixelrelay.core.SaveBundle.unpack(it.data).keys.single() to ByteArray(400) { n -> (n * 9 % 250 + 1).toByte() })) else ByteArray(0) }
+        times += arrives(6, engine.slotOf(daisy), server.saves.first { it.romId == 6L }.fileName, 9, File(poke, "Other.sav"), packed).also { out.append("PokeDaisy $it, looked $looked\n") }
+        File("build/arrival.txt").writeText(out.toString())
+        for ((placed, said, record) in times) { assertTrue(placed < 2_500, "in place after $placed ms: $out"); assertTrue(said < 2_500, "said after $said ms: $out"); assertTrue(record < 1_000, "the record says it came to rest $record ms after it had come: $out") }
+        assertEquals(0, looked, "another emulator was gone through")
+    }
+
     // ---- PR-SYNC-7: it runs, and looks as it starts ----
 
     @Test
@@ -114,6 +147,42 @@ class SyncServiceTest {
         start()
         until("Disko stands over the emulator") { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)); OpenDisko.emulator == Engine.RETROARCH && OpenDisko.said != null }
         OpenDisko.reset()
+    }
+
+    @Test
+    fun `ended by Android in the middle of a game he is back with that game and what waits for it at once, whatever is read late, and though the first look never ends`() {
+        settled(); quiet(); OpenDisko.reset(); org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true); Feedback.appOnScreen = false; val name = "com.retroarch.aarch64"; val shown = java.util.Collections.synchronizedList(mutableListOf<String>())
+        shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = name; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = name; this.name = "RetroArch"; flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED } }); Emulators.forgetForTest(app)
+        fun shows() = OpenDisko.shows
+        fun pass(what: String, seconds: Int = 30, so: () -> Boolean): Long { val began = System.currentTimeMillis(); until("$what: ${OpenDisko.said} ${shows()?.game} ${engine.toldFrom(Engine.RETROARCH)}, shown $shown", seconds) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)); shows()?.let { "${it.kind} ${it.title} ${it.say}" }?.let { if (shown.lastOrNull() != it) shown += it }; so() }; return System.currentTimeMillis() - began }
+        fun begins(): Engine { running?.let { old -> running = null; runCatching { old.destroy() } }; OpenDisko.reset(); shown.clear(); return Engine.forTest(app).also { it.unlockedForTest = true; engine = it } }
+        val game = engine.library.flow.value.games.first { it.title == "Game" }; val over = java.util.concurrent.CountDownLatch(1)
+        // Another game of the emulator has a newer save on the server too, and so has the one that is played.
+        server.hold(6, "pixelrelay@mGBA", "Other.srm", ByteArray(400) { (it * 3 % 250 + 1).toByte() }); File(saves, "mGBA/Other.srm").let { file -> until("the other game's save is here") { engine.sync(); file.isFile } }
+        val gate = java.util.concurrent.atomic.AtomicReference<String?>("run 0"); Foreground.stayedForTest = { _, _ -> true }
+        try {
+            Diag.keepIn(app, engine.store); begins().runOfForTest = { gate.get() }; engine.library.refreshNow(); Foreground.frontForTest = { name }; start(); pass("he stands over the emulator") { OpenDisko.emulator == Engine.RETROARCH && OpenDisko.said != null }; engine.play.opened(game.key, System.currentTimeMillis())
+            server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { (it * 7 % 250 + 1).toByte() }); server.hold(6, "pixelrelay@mGBA", "Other.srm", ByteArray(400) { (it * 9 % 250 + 1).toByte() }); running!!.get().onStartCommand(Intent(app, SyncService::class.java).setAction(SyncService.ACTION_SYNC), 0, 7)
+            pass("he names the game, and the newer save that waits") { shows()?.game == game.key && shows()?.say == Engine.Light.Say.NEWER }; pass("it is noted") { "run 0\n${game.key}\n" in engine.store.text("playing:${Engine.RETROARCH}").orEmpty() }
+            // Other emulators whose folders are behind the unlock, and none of them ever answers: the first look has no end.
+            for (id in listOf("azahar", "dolphin", "gopher64", "pokedaisy")) engine.give(id, "/storage/emulated/0/Android/data/$id/files", id)
+            fun ended(runAfter: Long, readAfter: Long, run: String) {
+                begins(); val began = System.currentTimeMillis(); engine.runOfForTest = { run.takeIf { System.currentTimeMillis() - began >= runAfter } }; engine.library.readForTest = { Thread.sleep(readAfter) }; engine.pairedForTest = true
+                engine.treeForTest = { object : io.github.anakin06labs.pixelrelay.core.SaveTree by io.github.anakin06labs.pixelrelay.core.FileTree(saves) { override fun files(): Map<String, Long> { over.await(); return emptyMap() } } }; start()
+                val took = pass("$run, asked for after $runAfter ms, games read after $readAfter ms: he is back with the game and the newer save", 8) { shows()?.game == game.key && shows()?.title == "Game" && shows()?.say == Engine.Light.Say.NEWER && OpenDisko.look == DiskoBubbles.Look.NEEDS }
+                assertTrue(shown.none { "NEEDS" in it && " Game " !in it }, "another game's save, or one of no game, was put over it: $shown"); assertTrue(took < 8_000)
+            }
+            ended(0, 6_000, "run 0"); ended(0, 0, "run 0")
+            // RetroArch is opened anew and the game started once more. This app ends seconds after that, while the run is still being asked for.
+            for ((round, seconds) in listOf(0L, 5L, 12L).withIndex()) {
+                val run = "run ${round + 1}"; val slow = java.util.concurrent.atomic.AtomicBoolean(); begins().runOfForTest = { if (slow.get()) Thread.sleep(20_000); null }; Foreground.frontForTest = { "home" }; engine.library.refreshNow(); start(); Thread.sleep(1_500)
+                // Android says of a time before this opening that something else was in front since.
+                val opening = System.currentTimeMillis(); Foreground.stayedForTest = { _, since -> since >= opening }; Foreground.frontForTest = { name }; screen(Intent.ACTION_SCREEN_ON); pass("he stands over the emulator") { OpenDisko.emulator == Engine.RETROARCH && OpenDisko.said != null }
+                slow.set(true); engine.play.opened(game.key, System.currentTimeMillis()); pass("$run: he names it") { shows()?.game == game.key }; pass("$run: it is noted at once", 5) { engine.store.text("playing:${Engine.RETROARCH}").orEmpty().split('\n').let { it.getOrNull(1) == game.key && (it.getOrNull(2)?.toLongOrNull() ?: 0) >= opening } }
+                pass("$run: what he shows is in the file") { File(app.filesDir, "diag/routine.log").let { it.isFile && it.lastModified() >= opening && "game being played: ${game.key}" in it.readText().substringAfterLast("retroarch: what was noted") } }
+                Thread.sleep(seconds * 1_000); ended(1_000, 4_000, run)
+            }
+        } finally { over.countDown(); Foreground.stayedForTest = null; OpenDisko.reset(); ProtectedAccess.keep(app, false) }
     }
 
     @Test

@@ -57,6 +57,7 @@ CHAPTERS = [
   ('UX-GAME-42', 'The right side of a save\'s row holds one of four things and nothing else: "In use", the button "Restore", a bar while it is being restored, or "Restored".', 'PR-SAFE-5', ''),
   ('UX-GAME-43', 'A save state\'s row holds nothing on its right side.', 'PR-STATE-1', ''),
   ('UX-GAME-44', '"Restored" stays on the row until the page is left. When the page is opened again, that row shows "In use". The highlight stays on that save, also when the save has another place in the list then, and the row is whole on the screen. A on it does nothing. A player who has moved the highlight meanwhile is left where they are.', 'PR-SAFE-5.4', ''),
+  ('UX-GAME-65', 'A game whose emulator was not yet seen to write where its save is carries the gray crossed-out cloud with "Not synced" until the next save in the game. So does every game that may be the one a folder was picked for inside the emulator, until it is known which it is. Nothing is asked.', 'PR-SYNC-5.7', ''),
   ('UX-GAME-56', 'A game with no save yet carries the gray mark with "No save yet" (UX-ALL-32). A game in several discs that are not all here carries the tick while its save is synced and nothing downloads.', 'PR-SCREEN-3', ''),
   ('UX-GAME-57', 'While the emulator\'s sync is switched off the game carries no mark, and the time of the save in use stands alone (UX-EMU-65).', 'PR-FIND-6', ''),
  ]),

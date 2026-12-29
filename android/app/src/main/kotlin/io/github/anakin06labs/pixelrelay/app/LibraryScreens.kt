@@ -161,8 +161,8 @@ internal fun Engine.standOf(game: Game): Verdict? {
     val all = game.saves.mapNotNull { (entry, _) -> entry.status?.let { standOf(it) } }
     // A save that says nothing yet says so: that its save states are in step is not said of it.
     if (all.isEmpty() && game.saves.any { (entry, _) -> entry.status?.state.let { it != null && it != GameState.EMPTY } }) return null
-    // Played on save states alone: it stands as the newest of them does.
-    return if (all.isEmpty()) game.state?.let(::standOf) else io.github.anakin06labs.pixelrelay.core.Standing.together(all)
+    // Its save states count like its saves, as they do for its emulator.
+    return io.github.anakin06labs.pixelrelay.core.Standing.together(all + game.states.ifEmpty { listOfNotNull(game.state) }.mapNotNull(::standOf))
 }
 internal fun Engine.markOf(game: Game): Engine.Mark? = standOf(game)?.let(::markOf)
 
@@ -171,7 +171,15 @@ internal fun Engine.markOf(state: io.github.anakin06labs.pixelrelay.core.StateSt
 
 /** The sign of a game: a newer save that waits for its emulator to be closed says so, as Disko and the bottom card do (PR-FIND-7.2). */
 internal fun Engine.signOf(game: Game): Sign? = standOf(game)?.let { so ->
-    when (so.because) { Because.NEWER -> Sign.NEWER; Because.NO_ANSWER -> Sign.AWAY; else -> markOf(so)?.let(Sign::of) }
+    when (so.because) {
+        Because.PROVEN -> Sign.SYNCED
+        Because.WRITTEN, Because.UPLOADING, Because.DOWNLOADING -> Sign.CHECKING
+        Because.NEWER -> Sign.NEWER
+        Because.TWO, Because.HELD -> Sign.NEEDS
+        // Not synced, and nothing the player could do about it here: gray (PR-SCREEN-3.4).
+        Because.NO_ANSWER, Because.FAILED, Because.UNTOLD, Because.TOO_LARGE, Because.HERE_ONLY, Because.UNREAD -> Sign.AWAY
+        Because.PAUSED, Because.UNSEEN -> null
+    }
 }
 
 /** When this game was last played here, as far as the app saw: the newest save it has ever seen for it. Zero when not known. */
@@ -212,6 +220,8 @@ class Game(
     val stateOwners: Set<String> = emptySet(),
     /** The newest of its save states. */
     val state: io.github.anakin06labs.pixelrelay.core.StateStatus? = null,
+    /** All of them. */
+    val states: List<io.github.anakin06labs.pixelrelay.core.StateStatus> = emptyList(),
     /** Its saves in the emulator asked about cannot be synced, and it has none that is (PR-FIND-8). */
     val unsupported: Boolean = false,
 ) {
@@ -275,7 +285,7 @@ internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Bool
             Game(
                 list.first().system, if (several) list.first().gameName else list.first().title, list.firstNotNullOfOrNull { it.game }, saves, list,
                 stateAt = theirStates.maxOfOrNull { it.atMillis } ?: 0, stateCount = theirStates.size, stateOwners = theirStates.map(::stateOwner).toSet(),
-                state = theirStates.maxByOrNull { it.atMillis },
+                state = theirStates.maxByOrNull { it.atMillis }, states = theirStates,
                 // What is there comes first: a game with a save of its own, or a save state, is a game like any other.
                 unsupported = limits && owner != null && !missing && saves.isEmpty() && theirStates.isEmpty() && list.firstNotNullOfOrNull { it.game }?.let { it.here && limited(it) } == true,
             )

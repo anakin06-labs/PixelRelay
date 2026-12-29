@@ -96,7 +96,7 @@ class Stage(private val rule: ComposeTestRule) {
     private var controller: ActivityController<MainActivity>? = null
     private val app get() = RuntimeEnvironment.getApplication()
     /** How calmly things are shown: at once, unless a test gives the real numbers and a clock of its own. */
-    var calm: () -> io.github.anakin06labs.pixelrelay.core.Calm = { io.github.anakin06labs.pixelrelay.core.Calm(0, 0, 0) }
+    var calm: () -> io.github.anakin06labs.pixelrelay.core.Calm = { io.github.anakin06labs.pixelrelay.core.Calm(0, 0, 0) { System.nanoTime() / 1_000_000 } }
     private var page = "page"
     private var size = Size.NOVA
     private var light = false

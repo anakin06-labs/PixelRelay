@@ -305,13 +305,13 @@ object DiskoBubbles {
         Engine.Light.Kind.NEEDS -> when {
             state == GameState.CONFLICT || (state == GameState.WRITING && conflict) -> Stand.TWO to ""
             state == GameState.HELD || state == GameState.WRITING -> Stand.HELD to ""
-            light.say == Engine.Light.Say.FAILED -> Stand.FAILED to ""
             light.say == Engine.Light.Say.NEWER || light.press == Engine.Light.Press.LOAD -> Stand.NEWER to ""
             else -> Stand.NO_SAVE to ""
         }
         Engine.Light.Kind.WAITING -> when {
             light.say == Engine.Light.Say.FOUND -> Stand.FOUND to ""
             light.say == Engine.Light.Say.CHECKING -> Stand.CHECKING to ""
+            light.say == Engine.Light.Say.FAILED -> Stand.FAILED to ""
             standing == LookEnd.NO_ANSWER || standing == LookEnd.SERVER_ERROR -> Stand.AWAY to standing.words
             standing == LookEnd.FAILED -> Stand.FAILED to ""
             standing == LookEnd.NO_FILES -> Stand.NOT_SYNCED to standing.words

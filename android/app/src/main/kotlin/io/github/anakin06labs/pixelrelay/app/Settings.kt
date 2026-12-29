@@ -331,17 +331,17 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     var from by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(wanted, shownNow) { if (wanted != null && shownNow) { part = wanted; from = true; openPart.value = null } }
     // Every device that has sent a save, by what the server says of the saves it holds. Asked once the part is opened.
-    var devicesAway by remember { mutableStateOf(false) }
+    var devicesSaid by remember { mutableStateOf(LookEnd.FINE) }
     // Help begins as it is each time it is opened.
     var noBrowser by remember(part) { mutableStateOf(false) }
     var logs by remember(part) { mutableStateOf<SettingsParts.Logs>(SettingsParts.Logs.Ready) }
     val devices by produceState<List<SettingsParts.Device>?>(null, part == SettingsParts.SERVER, store.paired) {
-        value = if (part != SettingsParts.SERVER || !store.paired) null else withContext(Dispatchers.IO) {
-            runCatching { engine.devicesSending().map { SettingsParts.Device(it.name ?: "Another device", savedLong(it.lastSave), it.id == store.deviceId) } }.getOrNull()
+        val answer = if (part != SettingsParts.SERVER || !store.paired) null else withContext(Dispatchers.IO) {
+            runCatching { engine.devicesSending().map { SettingsParts.Device(it.name ?: "Another device", savedLong(it.lastSave), it.id == store.deviceId) } }
         }
-        devicesAway = value == null && part == SettingsParts.SERVER && store.paired
+        value = answer?.getOrNull(); devicesSaid = answer?.exceptionOrNull()?.let(LookEnd::of) ?: LookEnd.FINE
     }
-    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, lockedCount, appStorage, devices, devicesAway, noBrowser, logs, Px.dark, Px.Accent) {
+    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, lockedCount, appStorage, devices, devicesSaid, noBrowser, logs, Px.dark, Px.Accent) {
         val roots = engine.library.shownRoots
         SettingsParts.Facts(
             paired = store.paired, address = store.serverUrl, found = installed.size, appStorage = appStorage, unlocked = unlocked, lockedCount = lockedCount,
@@ -349,7 +349,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             dark = Px.dark, color = Px.Accents.indexOf(Px.picked), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
             diskoLeft = store.flag(OpenDisko.LEFT), diskoEdge = store.flag(OpenDisko.STARTS_AT_EDGE), diskoSize = OpenDisko.choice(store, OpenDisko.SIZE), diskoClear = OpenDisko.choice(store, OpenDisko.CLEARNESS),
-            devices = devices, devicesAway = devicesAway, noBrowser = noBrowser, logs = logs, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,
+            devices = devices, devicesSaid = devicesSaid, noBrowser = noBrowser, logs = logs, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,
         )
     }
     val place = LocalPlace.current

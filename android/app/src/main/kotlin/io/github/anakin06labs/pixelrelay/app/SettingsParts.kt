@@ -102,7 +102,7 @@ object SettingsParts {
         /** The devices of the server; null while they are not known. */
         val devices: List<Device>? = null,
         /** The server was asked for them and did not answer. */
-        val devicesAway: Boolean = false,
+        val devicesSaid: LookEnd = LookEnd.FINE,
         /** No app on the handheld opened the page of questions. */
         val noBrowser: Boolean = false,
         val logs: Logs = Logs.Ready,
@@ -181,7 +181,7 @@ object SettingsParts {
             Row("Address", PxIcon.Server, "Address", Said(address(facts.address)), Control.Button("Change")),
             Row("Server website", PxIcon.Web, "Server website", null, Control.Button("Open")),
             // Each device by its name: another one with its last save, this one as itself. While they are asked for, the row says so.
-            Row("Devices", PxIcon.Handheld, "Devices", if (facts.devicesAway) listOf(Said("", LookEnd.NO_ANSWER.words)) else facts.devices?.map { Said(it.name, end = if (it.own) "this device" else if (it.lastSave.isEmpty()) "" else "last save " + it.lastSave) } ?: listOf(Said("", "Reading")), Control.None),
+            Row("Devices", PxIcon.Handheld, "Devices", if (facts.devicesSaid != LookEnd.FINE) listOf(Said("", facts.devicesSaid.words)) else facts.devices?.map { Said(it.name, end = if (it.own) "this device" else if (it.lastSave.isEmpty()) "" else "last save " + it.lastSave) } ?: listOf(Said("", "Reading")), Control.None),
         )
 
     private fun emulators(facts: Facts): List<Row> = listOfNotNull(

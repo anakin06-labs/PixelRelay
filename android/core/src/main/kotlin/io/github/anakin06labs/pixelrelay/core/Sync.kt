@@ -74,7 +74,7 @@ data class GameStatus(
     val also: List<String> = emptyList(),
     /**
      * False when this look could not hold the save against the server's: it is as it was when the two last agreed, and that is all that is
-     * known. Never called synced (PR-SYNC-5).
+     * known. It is shown as it was until the break is said, and is not called synced from then on (PR-SYNC-4.1, PR-SYNC-5).
      */
     val compared: Boolean = true,
     /** Of a second save file: the game has several, none of them is known to be the one in use, and it does not sync. */

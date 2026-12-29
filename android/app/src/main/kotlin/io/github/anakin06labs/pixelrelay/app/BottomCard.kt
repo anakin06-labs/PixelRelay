@@ -242,7 +242,7 @@ object BottomCards {
             else if (facts.standing == LookEnd.FAILED) add(Card(Kind.SERVER_AWAY, Picture.DEVICE, "This device", "", Sign.AWAY, facts.standing.words, then))
             else add(Card(Kind.SERVER_AWAY, Picture.SERVER, "Server", "", Sign.AWAY, facts.standing.words, then))
         }
-        for (one in facts.failedSyncs.filter { mine(it.emulator) && ofGame(it.status) }) add(Card(Kind.SYNC_FAILED, Picture.GAME, shortTitle(one.status.title), "", Sign.NEEDS, "Sync failed", "Trying again by itself", emulator = one.emulator, status = one.status))
+        for (one in facts.failedSyncs.filter { mine(it.emulator) && ofGame(it.status) }) add(Card(Kind.SYNC_FAILED, Picture.GAME, shortTitle(one.status.title), "", Sign.AWAY, "Sync failed", "Trying again by itself", emulator = one.emulator, status = one.status))
         // The game that is downloading, how far the queue is, and the bar. Its one button cancels that game (PR-GAME-4).
         facts.download?.let {
             // A disc of the game whose page this is: the game, the disc and its size, "Downloading" with the bar, and Cancel.

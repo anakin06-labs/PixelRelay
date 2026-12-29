@@ -232,7 +232,7 @@ class DiskoBubblesTest {
         assertEquals(Stand.NEWER, stand(light(Engine.Light.Kind.NEEDS, "Newer save on the server", Engine.Light.Press.LOAD), GameState.WAITING_FOR_EMULATOR))
         assertEquals(Stand.NEWER, stand(light(Engine.Light.Kind.NEEDS, "Newer save state on the server. Close RetroArch to load"), GameState.IN_SYNC))
         // A sync that failed is not asked of the player: it is tried again by itself.
-        assertEquals(Stand.FAILED, stand(light(Engine.Light.Kind.NEEDS, "Sync failed", Engine.Light.Press.REVIEW), GameState.FAILED))
+        assertEquals(Stand.FAILED, stand(light(Engine.Light.Kind.WAITING, "Sync failed", Engine.Light.Press.OPEN), GameState.FAILED))
         assertEquals(Stand.FOUND, stand(light(Engine.Light.Kind.WAITING, Engine.Light.FOUND), GameState.WRITING)); assertEquals(Stand.CHECKING, stand(light(Engine.Light.Kind.WAITING, "Checking"))); assertEquals(Stand.CHECKING, stand(light(Engine.Light.Kind.WAITING, "Checking the server")))
         assertEquals(Stand.AWAY, stand(light(Engine.Light.Kind.WAITING, "Server cannot be reached"), GameState.WAITING_FOR_SERVER, away = true))
         assertEquals(Stand.NOT_SYNCED to "Paused", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, "Sync is paused", Engine.Light.Press.RESUME), null, false, LookEnd.FINE))

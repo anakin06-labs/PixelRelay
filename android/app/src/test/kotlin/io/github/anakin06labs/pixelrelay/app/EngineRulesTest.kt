@@ -3201,7 +3201,7 @@ class EngineRulesTest {
     @Test
     fun `the service hears the screen go off, and what is written after it`() {
         val service = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/SyncService.kt").readText()
-        assertTrue("addAction(Intent.ACTION_SCREEN_OFF)" in service && "Intent.ACTION_SCREEN_OFF) { slept = true; return sleep.off() }" in service && "sleep.wrote(); request(" in service)
+        assertTrue("addAction(Intent.ACTION_SCREEN_OFF)" in service && "Intent.ACTION_SCREEN_OFF) { slept = true; engine.screen(on = false); return sleep.off() }" in service && "woke = true; engine.screen(on = true)" in service && "sleep.wrote(); request(" in service)
         assertTrue("android.permission.WAKE_LOCK" in File("src/main/AndroidManifest.xml").readText())
     }
 
@@ -3568,8 +3568,8 @@ class EngineRulesTest {
         fun folder(games: Int, known: Boolean) = SettingsParts.Facts(folders = listOf(SettingsParts.Folder("ROMs", true, games)), gamesKnown = known).let { facts -> (SettingsParts.first(facts) + SettingsParts.part(SettingsParts.GAMES, facts)).toString() }
         assertFalse("0 games" in folder(0, false)); assertTrue("reading" in folder(0, false)); assertTrue("0 games" in folder(0, true)); assertTrue("12 games" in folder(12, false))
         // Its devices: read, not reached, or there.
-        fun devices(known: List<SettingsParts.Device>?, away: Boolean) = SettingsParts.part(SettingsParts.SERVER, SettingsParts.Facts(paired = true, address = "http://192.0.2.10:8080", devices = known, devicesAway = away)).toString()
-        assertTrue("Reading" in devices(null, false)); assertTrue("Server not reached" in devices(null, true)); assertTrue("Nova" in devices(listOf(SettingsParts.Device("Nova", "", true)), false))
+        fun devices(known: List<SettingsParts.Device>?, away: Boolean) = SettingsParts.part(SettingsParts.SERVER, SettingsParts.Facts(paired = true, address = "http://192.0.2.10:8080", devices = known, devicesSaid = awayIf(away))).toString()
+        assertTrue("Reading" in devices(null, false)); assertTrue("Server not reached" in devices(null, true)); for (one in LookEnd.entries.filter { it != LookEnd.FINE }) assertTrue(one.words in SettingsParts.part(SettingsParts.SERVER, SettingsParts.Facts(paired = true, address = "http://192.0.2.10:8080", devicesSaid = one)).toString(), one.name); assertTrue("Nova" in devices(listOf(SettingsParts.Device("Nova", "", true)), false))
         assertFalse(LibraryState().known); assertFalse(LibraryState(read = true, folderNew = true).known); assertTrue(LibraryState(read = true).known)
         // Nothing is said before the games have been read.
         assertNull(EmulatorPage.empty(EmulatorPage.Tab.PLAYED, searching = false, typed = false, read = false, LookEnd.FINE))
@@ -6227,7 +6227,7 @@ class EngineRulesTest {
 
     @Test
     fun `an emulator whose look goes wrong in any way stops no other, and the server is not called away`() {
-        engine = Engine.forTest(RuntimeEnvironment.getApplication(), io.github.anakin06labs.pixelrelay.core.Calm()); val files = three()
+        engine = Engine.forTest(RuntimeEnvironment.getApplication(), io.github.anakin06labs.pixelrelay.core.Calm { System.nanoTime() / 1_000_000 }); val files = three()
         val wrong = listOf(HttpResponse(500, "{}".toByteArray()), HttpResponse(200, "<html>Sign in</html>".toByteArray()), HttpResponse(200, "{}".toByteArray()))
         for (answer in wrong) for (turn in 1..3) {
             // Only the one question goes wrong: the first emulator's, then the second's, then the third's.

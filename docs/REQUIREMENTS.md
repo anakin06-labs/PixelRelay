@@ -354,8 +354,13 @@ game's save.
   never by its name or its place. One that was picked before the app came is known by the
   save in it, where the emulator keeps such a file: the save is a version of exactly one
   game. If it differs from the server's newest, the user is asked.
-- **PR-FIND-2.7** What is saved there is the next version of the game's save, and a save
-  from another device comes there.
+- **PR-FIND-2.7** What an emulator saves in another folder than the one followed until then,
+  picked for one game or for all, goes on from what lay in that folder before. Where that was
+  the save in step with the server, as when the saves were copied there, it is the next version
+  and goes up without a question. Where it was another one, or none, or was not seen, the user
+  is asked, and until then nothing is sent and nothing written. So a folder that is picked
+  inside an emulator and played from before the app has filled it brings one question. From
+  then on the save is followed there, and one from another device comes there.
 - **PR-FIND-2.8** On PS2 the memory cards that are followed are the ones the emulator's own
   settings name for its two slots, and the standard ones where its settings do not say or
   cannot be read. Any other card in the folder is left alone (section 4).
@@ -371,7 +376,10 @@ renaming anything.
 
 **Details.**
 - **PR-FIND-3.1** A save that arrives is put in the folder, and under the name, that the
-  emulator on this device uses for that game.
+  emulator on this device uses for that game. When the game's file is renamed, its save goes
+  along to the new name before the game is opened: also one that was not sent yet or waits for
+  a choice, and also without a connection. The file under the old name stays and is not used
+  any more.
 - **PR-FIND-3.2** For RetroArch that is the folder of the core the game is played with here.
 
 #### PR-FIND-4 An emulator works fully, or it is "Soon"
@@ -483,6 +491,8 @@ which game a file is.
   concluded from it, and it is not sent.
 - **PR-MATCH-1.7** When a file is replaced, here or on the server, it is another game from
   then on, whatever its name or its number there.
+- **PR-MATCH-1.9** A game whose file was renamed is the same game, with one save and one
+  history, whatever happens in between: also while a games folder cannot be read.
 - **PR-MATCH-1.8** A name may be used to put a game on a page, or to look at the likely one
   first. It never decides.
 
@@ -765,7 +775,8 @@ Both saves stay in the history.
 
 **Details.**
 - **PR-SAFE-2.1** When two saves of one game both changed, or have nothing in common,
-  nothing is overwritten.
+  nothing is overwritten. What an emulator saves goes on from the save that lay in that very
+  folder before, and from no other (PR-FIND-2.7).
 - **PR-SAFE-2.2** The user chooses which to continue with, and both stay in the history. A
   choice made while the server cannot be reached is kept and carried out when it is back. It is
   about the very save that was shown, known by its contents: that one goes up, and it is put

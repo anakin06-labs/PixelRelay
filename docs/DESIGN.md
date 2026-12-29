@@ -542,8 +542,10 @@ that holds nothing is no save, and is never set against one that does. A save th
 up in another folder is a save of its own, whatever its time says: never the next
 version of the one known. With the same content there is nothing to ask; with other
 content it is a conflict (PR-SAFE-2), and the earlier file is left as it is. Where the two
-were one and the same as the emulator was opened, as when saves were copied to a new
-folder, the one it writes goes on from the other, and nothing is asked. A game's save is
+were seen to be one and the same as the emulator was opened, as when saves were copied to a new
+folder, the one it writes goes on from the other, and nothing is asked (`Engine.wereSame`). That
+holds for every folder alike, one that was picked for a single game too: what lay there was seen,
+or it is asked. A game's save is
 kept the same in every folder its emulator was seen to save in, so that whichever it
 opens is the right one. Only a copy the app knows is ever replaced by this, and never
 while the emulator is open. An emulator that lets no new file be made in its folder has
@@ -716,6 +718,11 @@ part by part. For a `.chd` it is of the file itself.
 game is deleted. There is no pass over the whole library. A game that was downloaded by
 the app is tied by that transfer, and nothing is compared. What was found is
 kept with the file's size and time, and found again when either has changed.
+
+**A renamed file** is known by its contents, so its record goes on. The save in use is copied to the
+new name, whatever its state, and the old file is no longer looked at. While one of the games
+folders cannot be read, a game that is seen under its new name counts as here. Which of two saves
+is the later one is told by the order in which the server had them (`BackupLedger.wasSince`).
 
 **What a page shows before that.** A list of games with nothing compared yet pairs files
 with the server's by size and name, and marks nothing on the strength of it: no save is

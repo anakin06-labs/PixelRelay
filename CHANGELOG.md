@@ -120,6 +120,8 @@ All notable changes to this project are documented here. The format follows
 - **What you choose is what you get:** the save you were shown is the one that is kept, also after the
   game's file was renamed. One made since is never written over; you are asked again.
 - **An earlier save is restored into the file the emulator reads,** also after a rename.
+- **A renamed game opens with its save the first time,** also when it was renamed without a connection.
+- **A save made in a folder where another one lay** no longer goes over the newer one: you are asked.
 - **By touch only "Restore" restores.** The rest of the row scrolls.
 - **Switching quickly between two emulators** no longer gives one the other's saves, and a folder that
   went to the wrong one goes back by itself.

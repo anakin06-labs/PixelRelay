@@ -7112,7 +7112,7 @@ class EngineRulesTest {
         assertEquals("Save state · 25 Dec, 9:12 PM", GamePage.rowTime(rowOf("b", 4, state = true)) { "25 Dec, 9:12 PM" })
         assertEquals("Nova · 8 KB", GamePage.rowFrom(row)); assertEquals("This device · 8 KB", GamePage.rowFrom(rowOf("b", 4)))
         // Nothing says where it came from when nothing is known.
-        assertEquals("mGBA · 8 KB", GamePage.rowFrom(rowOf("c", 4, device = null)))
+        assertEquals("8 KB", GamePage.rowFrom(rowOf("c", 4, device = null)), "what made it stands where the device is said"); assertEquals("8 KB", GamePage.rowFrom(rowOf("c", 4, device = "")))
         assertEquals("Game.srm · mGBA", GamePage.rowFile(row)); assertEquals("Game.state · mGBA", GamePage.rowFile(rowOf("s", 9, state = true)))
         // The newest first: the save in use is told by its row, wherever it stands.
         retroArchOpen()

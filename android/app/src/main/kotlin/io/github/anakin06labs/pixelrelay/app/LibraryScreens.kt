@@ -259,7 +259,7 @@ class Game(
 
 /**
  * The games on this device, each with its ROM and all of its saves gathered under it. A game is here
- * when its file is here or a save for it is. With [playedOnly], only games that have a save.
+ * when its file is. With [playedOnly], only games that have a save.
  * [owner] keeps one emulator's games: a played game belongs to the emulator its saves are in, an
  * unplayed one to the emulator that runs its system.
  */
@@ -292,7 +292,9 @@ internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Bool
             )
         }
         .filter { game ->
-            (!playedOnly || game.played) && (owner == null || game.saves.isNotEmpty() || game.stateCount > 0 || owner in library.owners(game.system))
+            // The game is what is on this device, and its saves go with it: one whose file is gone is on the server alone, whatever it left here
+            // (PR-MATCH-4). Before the games were read nothing is known of any.
+            (!library.flow.value.read || game.entries.any { it.here }) && (!playedOnly || game.played) && (owner == null || game.saves.isNotEmpty() || game.stateCount > 0 || owner in library.owners(game.system))
         }
 }
 

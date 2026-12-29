@@ -105,6 +105,9 @@ class Entry(
     /** What all lines of one game share (PR-GAME-2): the files a playlist names, and every save of them. Never worked out from a name. */
     val belongs: String get() = (game ?: of)?.let { one -> system + "/" + (one.local?.takeIf { it.playlist != null }?.let { File(it.path).parent + "/" + it.playlist } ?: one.key) } ?: key
 
+    /** The file of the game this line belongs to is on this device. */
+    val here: Boolean get() = (game ?: of)?.here == true
+
     /** A save whose game is nowhere to be found, on the device or the server. */
     val looseSave: Boolean get() = game == null && status?.state == GameState.NO_GAME
     // A save here does not make the game here: a game whose file is gone from this device can be fetched again.

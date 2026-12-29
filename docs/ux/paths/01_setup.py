@@ -86,7 +86,7 @@ SET = ('Setup', [
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
   ('Game Boy Advance', 1, 'Presses A on a console under Missing on server', 'That console\'s games that the server lacks, by name. Nothing is ticked there', 's4.12'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
-  ('?', 'Highlight on Use helper?', [('yes', 'Disko says "My helper copies games over Wi-Fi." Nothing else on the page changes', 's4.13'), ('no', 'Disko says "Pick what you want here."', None)]),
+  ('?', 'Highlight on Use helper?', [('yes', 'Disko says "My helper copies your games." Nothing else on the page changes', 's4.13'), ('no', 'Disko says "Pick what you want here."', None)]),
   ('Next', 0, 'Presses Next', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.6', 'Set up game library: consoles ticked', 'setup', '4.6', [
@@ -212,7 +212,7 @@ SET = ('Setup', [
   ('Continue', 0, 'Presses Continue', 'Back at the page, which now has its tiles', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
  ('hw1', 'PixelRelay Helper: start', 'helper', '1', [
-  ('This PC', 0, 'Clicks the card This PC', 'Windows\' own window for choosing a folder opens. The folder is then sorted', 'hw2'),
+  ('This PC', 0, 'Clicks the card This PC', 'Windows\' own window for choosing a folder opens. The folder is then looked through', 'hw16'),
   ('Handheld', 0, 'Clicks the card Handheld, with none connected', 'The page says how to connect one', 'hw8'),
   ('Server', 0, 'Clicks the card Server, with none connected', 'The same page, with the handheld on the right of the bar', 'hw8'),
   ('Change', 0, 'Clicks Change', 'Windows\' own window for choosing the server\'s folder opens', None),
@@ -222,6 +222,13 @@ SET = ('Setup', [
  ('hw15', 'PixelRelay Helper: server folder not found', 'helper', '15', [
   ('Choose folder', 0, 'Clicks Choose folder, or presses Enter', 'Windows\' own window for choosing a folder opens', None),
   ('?', 'Is the server\'s folder chosen?', [('yes', 'The first page', 'hw1'), ('no', 'The page stays', None)])]),
+ ('hw16', 'PixelRelay Helper: looking', 'helper', '16', [
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The first page. The looking ends', 'hw1'),
+  ('?', 'What is there to copy?', [('games', 'They stand there by console', 'hw2'), ('every game is there already', 'One line says so', 'hw17'), ('no games', 'The line says "No games in it"', None)])]),
+ ('hw17', 'PixelRelay Helper: nothing to copy', 'helper', '17', [
+  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well', 'hw16'),
+  ('Show', 0, 'Clicks Show', 'The files to check', 'hw7'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The first page', 'hw1')]),
  ('hw2', 'PixelRelay Helper: a folder on the PC, sorted', 'helper', '2', [
   ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', None),
   ('Show', 0, 'Clicks Show', 'The files to check', 'hw7'),
@@ -236,7 +243,7 @@ SET = ('Setup', [
  ('hw7', 'PixelRelay Helper: the files to check', 'helper', '7', [
   ('Console', 0, 'Clicks the choice of a folder', 'A list of consoles opens. One answer is for the whole folder', None),
   ('Damaged', 0, 'Reads the reason of a file', 'Nothing to press. The file stays where it is', None),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The page with the games by console', 'hw2')]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw2')]),
  ('hw8', 'PixelRelay Helper: no handheld connected', 'helper', '8', [
   ('Choose File transfer on it', 0, 'Connects a cable and chooses File transfer on the handheld', 'Windows shows its storage, and the page goes on by itself', 'hw4'),
   ('Open Use helper in PixelRelay', 0, 'Presses Use helper in the app', 'The two find each other over Wi-Fi, and the page of that handheld opens by itself', 'hw3'),
@@ -253,7 +260,7 @@ SET = ('Setup', [
  ('hw4', 'PixelRelay Helper: without PixelRelay', 'helper', '4', [
   ('Choose folder', 0, 'Clicks Choose folder', 'The folders of the handheld are shown, and the player picks the one with its games', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The first page. Nothing was copied', 'hw1'),
-  ('?', 'Is a folder chosen?', [('yes', 'Its games are read and stand there by console', 'hw14'), ('no', 'Copy games is dim. The helper does not guess the folder', None)])]),
+  ('?', 'Is a folder chosen?', [('yes', 'It is looked through, and its games stand there by console', 'hw14'), ('no', 'Copy games is dim. The helper does not guess the folder', None)])]),
  ('hw14', 'PixelRelay Helper: a handheld\'s games', 'helper', '14', [
   ('Change folder', 0, 'Clicks Change folder', 'The folders of the handheld are shown, and the player picks another', None),
   ('Show', 0, 'Clicks Show', 'The files to check', 'hw7'),
@@ -266,16 +273,24 @@ SET = ('Setup', [
  ('hw9', 'PixelRelay Helper: from the server, consoles', 'helper', '9', [
   ('Game Boy Advance', 0, 'Clicks a console', 'Its tick is set, or taken off. The count and the size change with it', None),
   ('Change folder', 0, 'Clicks Change folder', 'The folders of the handheld are shown, and the player picks another', None),
-  ('Copy games', 0, 'Clicks Copy games, or presses Enter', 'The games of the ticked consoles are copied, each into the folder the handheld has for its console', 'hw5'),
+  ('Copy games', 0, 'Clicks Copy games, or presses Enter', 'The games of the ticked consoles are copied, each into its console\'s folder on the handheld', 'hw5'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The first page. Nothing was copied', 'hw1'),
   ('?', 'Is a console ticked, and does it fit?', [('yes', 'Copy games is lit', None), ('none is ticked', 'Copy games is dim', None), ('it does not fit', 'The handheld\'s part says "Too full" with its free room, and Copy games is dim until a tick is taken off', None)])]),
  ('hw5', 'PixelRelay Helper: copying', 'helper', '5', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still, and the count says how many were copied. What arrived whole stays', 'hw10'),
   (None, 0, 'Presses Esc', 'Nothing. Only Stop ends the copying', None),
-  ('?', 'Is every game copied?', [('yes', 'Disko has arrived at the end of the line', 'hw6'), ('not yet', 'He goes on along the line with the count, and each console gets its color with its first game', None)])]),
+  ('?', 'Was the cable pulled out?', [('yes', 'The copying stops. What arrived whole stays', 'hw19'), ('no', 'It goes on', None)]),
+  ('?', 'Is every game copied?', [('yes', 'Disko has arrived at the end of the line', 'hw6'), ('all but some', 'The run went on without them. Each has its reason behind Show', 'hw18'), ('not yet', 'He goes on along the line with the count, and each console gets its color with its first game', None)])]),
  ('hw10', 'PixelRelay Helper: stopped', 'helper', '10', [
   ('Copy games', 0, 'Clicks Copy games, or presses Enter', 'It goes on with what is left', 'hw5'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The first page. The games that were copied stay', 'hw1')]),
+ ('hw19', 'PixelRelay Helper: cable pulled out', 'helper', '19', [
+  ('Not connected', 0, 'Connects the cable again', 'Copy games is lit, and goes on with what is left', 'hw10'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The first page. The games that were copied stay', 'hw1')]),
+ ('hw18', 'PixelRelay Helper: done, some not copied', 'helper', '18', [
+  ('Show', 0, 'Clicks Show', 'The files to check. Each game that was not copied is there with its reason', 'hw7'),
+  ('Copy more', 0, 'Clicks Copy more', 'The first page', 'hw1'),
+  ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. Nothing is remembered', None)]),
  ('hw6', 'PixelRelay Helper: done', 'helper', '6', [
   ('Copy more', 0, 'Clicks Copy more', 'The first page', 'hw1'),
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. Nothing is remembered', None)]),

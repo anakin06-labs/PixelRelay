@@ -430,7 +430,7 @@ for its console. You open it, use it and close it.
 | --- | --- | --- |
 | **This PC**: any folders of yours, sorted or not | Your server | Nothing else |
 | **Handheld**: the games your server lacks | Your server | PixelRelay on it, or a cable |
-| **Server** | Your handheld, into the console folders it has | PixelRelay on it, or a cable |
+| **Server** | Your handheld, each game into its console's folder | PixelRelay on it, or a cable |
 
 1. On the PC that holds your server's games, download
    [`PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe)
@@ -445,7 +445,8 @@ for its console. You open it, use it and close it.
 4. Press **Copy games**.
 
 **With PixelRelay on your handheld** everything is filled in. Press **Use helper** in
-[Set up game library](#the-game-library), and the helper shows what goes each way.
+[Set up game library](#the-game-library), and the helper shows what goes each way,
+over Wi-Fi or by cable.
 Over Wi-Fi, choose **Allow** when Windows asks about the network.
 
 **Without PixelRelay** the helper works too, by cable: choose **File transfer** on the
@@ -458,7 +459,8 @@ What it does:
 - It keeps discs with their playlist, and updates and DLC with their game.
 - It always copies. Your own files stay where they are, and nothing on your server
   or your handheld is replaced or deleted. It never touches a save.
-- A game that is there already is passed over.
+- A game that is there already is passed over. One that cannot be copied does not
+  end the run, and **Show** says why.
 - After **Stop**, or a cable pulled out, the games that arrived whole stay, and
   the next run copies the rest.
 - It remembers nothing, and never changes RomM's settings or its database.
@@ -551,7 +553,7 @@ behind one silent notification.
 meanwhile. Untick a console to stop it.
 
 **Use helper** has [PixelRelay Helper](#pixelrelay-helper) on the server's PC copy
-games over Wi-Fi, both ways in one run: the ticked consoles to the handheld,
+games over Wi-Fi or by cable, both ways in one run: the ticked consoles to the handheld,
 and all the missing games to the server. While your server has no games at all,
 the same button is the way to bring them from folders on your PC.
 

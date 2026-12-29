@@ -955,8 +955,8 @@ fetched as that folder, its files under their own names.
 that sends a game, and when it pairs it does not ask the server for the right to add or
 change one. It asks to read games, to read and write saves and save states, to manage
 this device, and to have the server scan its games folder. The one way a game goes from
-a handheld to the server is over Wi-Fi to PixelRelay Helper, which writes it into the
-server's games folder after "Copy games" was pressed on the PC (PR-SETUP-3).
+a handheld to the server is PixelRelay Helper, over Wi-Fi or by cable. It writes the game into
+the server's games folder after "Copy games" was pressed on the PC (PR-SETUP-3).
 
 **A game already on the device is not downloaded again.** A game is known by what is in
 its file (PR-MATCH-1). Once the server has the same file, under any name, the game here
@@ -1561,18 +1561,29 @@ there is nothing to undo. Nothing on the server or on a handheld is replaced or 
 that is there already is known by its files, is passed over, and is not among the files to
 check. A file on its way has a name of its own until it is whole.
 
+**One game's failure is its own.** A game that cannot be read or written is left out with its
+reason, and the run goes on. Only Stop, a handheld that is gone and a full target end it, and the
+next run copies what is left.
+
 **Where a game goes.** On the server into the folder of its console, in either of RomM's two
 layouts, `roms/<console>` and `<console>/roms`. The helper finds the games folder where it can,
 and asks for it on opening where it cannot. The player can choose another. On a handheld into
-the folder that is there for the console, whatever it is called.
+the folder that is there for the console. A folder is known by any of the console's names in the
+app's own table. A new one on the server has the server's name for the console
+(`neo-geo-pocket`), and one on a handheld the short name of that table (`ngp`). It is
+made when the console's first game is copied, and not before, with PixelRelay on the handheld
+or without.
 
 **Two ways to a handheld.** Over Wi-Fi the app calls the helper (PR-SETUP-3). By cable the helper
 reads and writes the handheld through Windows' own way to a device in Android's "File transfer"
 mode, with no developer setting. The storage of the device and its SD card are both there. While
 the handheld's USB is set to charging only, Windows lists no storage, and the window says what to
 choose. With several connected, the player picks one. With PixelRelay on the handheld the
-consoles and folders come from the app either way. Without it the player chooses the games
-folder and, for games from the server, the consoles.
+consoles and folders come from the app either way. By cable it leaves them in a file on
+internal storage, `PixelRelay/helper.json`: what it says over Wi-Fi at the start, the folder of
+each console, and the free room. The file is there only while "Use helper" is open. Without
+PixelRelay, or with that page closed, the player chooses the games folder and, for games from
+the server, the consoles.
 
 **What came from outside is checked before it is used.** A console is one plain folder name, and no
 name leads out of the games folder. Room is checked where the games go before the first copy;

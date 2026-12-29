@@ -73,16 +73,16 @@ CHAPTERS = [
   ('UX-SLIB-90', 'Nothing on that list can be ticked. When the list is longer than the page, its last line says how many more there are, as in "116 more". At the foot stand Back, which goes back to the page, and "Use helper", which does the same as on the page.', '', ''),
   ('UX-SLIB-27', 'When nothing is missing on the server, the label "Missing on server" carries a green mark and "None". It has no tile under it.', 'PR-SETUP-3.3', ''),
  ], [('setup', '4.12', 'The games of one console that the server lacks')]),
- ('Use helper: both directions over Wi-Fi (drawing 4.13)', [
+ ('Use helper: both directions in one run (drawing 4.13)', [
   ('UX-SLIB-88', '"Use helper" stands at the foot of the page, between Back and the main button. It is for the whole page: neither group of tiles has a button of its own for the helper.', 'PR-SETUP-3.4', ''),
-  ('UX-SLIB-91', 'In one run, over Wi-Fi, the helper brings the ticked consoles to this handheld and copies the games under "Missing on server" to the server. The games missing on the server go for every console there, and none is chosen. A game that is several files on this handheld is not taken: the player copies it to the server.', 'PR-SETUP-3.4, PR-SETUP-3.8', ''),
+  ('UX-SLIB-91', 'In one run, over Wi-Fi or by cable, the helper brings the ticked consoles to this handheld and copies the games under "Missing on server" to the server. The games missing on the server go for every console there, and none is chosen. A game that is several files on this handheld is not taken: the player copies it to the server.', 'PR-SETUP-3.4, PR-SETUP-3.8', ''),
   ('UX-SLIB-94', 'A ticked console can come either way: "Download" fetches it in the app, and "Use helper" has the helper on the PC move it, together with the games that go the other way.', 'PR-SETUP-3.4, PR-GAME-5.3', ''),
-  ('UX-SLIB-95', 'When the highlight is on "Use helper", Disko says "My helper copies games over Wi-Fi." Nothing else on the page changes.', 'PR-DISKO-3', ''),
+  ('UX-SLIB-95', 'When the highlight is on "Use helper", Disko says "My helper copies your games." Nothing else on the page changes.', 'PR-DISKO-3', ''),
   ('UX-SLIB-96', '"Use helper" is always lit. A console that is already downloading is not copied by the helper as well.', 'PR-SCREEN-2', ''),
  ], [('setup', '4.13', 'The highlight on Use helper')]),
  ('The helper\'s page (drawing 4.14)', [
   ('UX-SLIB-42', 'A on "Use helper" copies nothing yet: it opens the helper\'s page. That page has a schematic, two numbered steps, one waiting strip, and "Continue".', 'PR-SETUP-3.8, PR-PROJECT-2.10', ''),
-  ('UX-SLIB-43', 'The heading is "PIXELRELAY HELPER" and the line under it is "Copies games over Wi-Fi". In setup the counter still says "4 of 6". Disko says "One trip to your PC."', 'PR-SETUP-3', ''),
+  ('UX-SLIB-43', 'The heading is "PIXELRELAY HELPER" and the line under it is "Copies games over Wi-Fi or by cable". In setup the counter still says "4 of 6". Disko says "One trip to your PC."', 'PR-SETUP-3', ''),
   ('UX-SLIB-101', 'Step 1 is "On your server\'s PC, download the helper", with the address of the project\'s page under it. Step 2 is "Open PixelRelay Helper and press Copy games".', 'PR-SETUP-3, PR-PROJECT-2.10', ''),
   ('UX-SLIB-116', 'Where the server does not run on a Windows PC the helper cannot be used. The player copies the games to the server themselves.', 'PR-GAME-3.6', ''),
   ('UX-SLIB-102', 'The page asks for no cable, no USB debugging and no address of the PC. The app looks for the helper on the server\'s PC by itself for as long as the page is open.', 'PR-SETUP-3.8, PR-SETUP-3.21', ''),

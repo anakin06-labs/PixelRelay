@@ -181,6 +181,26 @@ class HighlightPathTest {
     }
 
     @Test
+    fun `with down and up held in any column, at any speed, the outline has the sides of that column in every frame`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) for (list in listOf(false, true)) {
+            manyGames(size); if (list) { stage.engine.store.setFlag("emu:list", true); stage.open("emu|retroarch", size); stage.settle(600); for (n in 1..4) if (stage.highlighted()?.scroll == null) stage.press(Key.DOWN) }
+            val columns = if (list) 1 else if (size == Size.NOVA) 3 else 4
+            for (column in 0 until columns) {
+                for (apart in listOf(1, 2, 3, 6)) for (key in listOf(Key.DOWN, Key.UP)) {
+                    val stood = assertNotNull(stage.highlighted()).bounds; val frames = move(List(8) { key }, apart); val seen = frames.whole(); val from = seen.first()
+                    val off = frames.withIndex().filter { (at, _) -> abs(seen[at].left - from.left) > 3f || abs(seen[at].right - from.right) > 14f }
+                    val told = frames.withIndex().filter { (_, one) -> one.thing != null && abs(one.thing.left - stood.left) > 3f }
+                    if (off.isNotEmpty()) wrong += "$size list $list column ${column + 1}, $key every ${apart * 16} ms: the outline begins at ${from.left} and stands at " + off.map { (at, _) -> "$at:" + seen[at].left.toInt() } + "; its game is told to lie at " + told.map { (at, one) -> "$at:" + one.thing!!.box() }.take(6)
+                }
+                if (column < columns - 1) stage.press(Key.RIGHT)
+            }
+            stage.engine.store.setFlag("emu:list", false); stage.close()
+        }
+        assertTrue(wrong.isEmpty(), "${wrong.size} ways:\n" + wrong.joinToString("\n"))
+    }
+
+    @Test
     fun `when a list scrolls to bring a game into view, the highlight and the list arrive together, and the highlight never leaves its game behind`() {
         manyGames(Size.DUO)
         // To the lowest row that is whole on the page, then one more: the next row is partly covered or off the page.

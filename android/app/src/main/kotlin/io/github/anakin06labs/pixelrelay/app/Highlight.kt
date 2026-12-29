@@ -95,6 +95,8 @@ class Highlight {
     fun shade(): Float = ((since - WAITS_SECONDS) / FADES_SECONDS).coerceIn(0f, 1f)
     /** How far the list the thing is in still has to scroll to show it whole. */
     private var toScroll: (Rect) -> Float = NOTHING
+    /** Between which sides the last thing lay that this list had laid out. */
+    private var sides: Rect? = null
     /** Its four edges and its rounding, as drawn, and the speed of each per second. */
     private val place = FloatArray(PARTS)
     private val speed = FloatArray(PARTS)
@@ -105,9 +107,13 @@ class Highlight {
 
     /**
      * [who] has the controller, and is at [where] on the page [on]. Said again whenever it moves, as a list scrolls under it. [toScroll]
-     * tells how far the list has still to go for a thing that lies there.
+     * tells how far the list has still to go for a thing that lies there. A thing beyond what the list lays out ([laid] false) is kept by it
+     * at the left edge, whatever its column: until it comes into the list the highlight stays between the sides it had.
      */
-    fun on(who: Any, where: Rect, corner: Float, onAccent: Boolean, toScroll: (Rect) -> Float = NOTHING, on: Any? = null) {
+    fun on(who: Any, where: Rect, corner: Float, onAccent: Boolean, toScroll: (Rect) -> Float = NOTHING, on: Any? = null, laid: Boolean = true) {
+        if (toScroll !== this.toScroll || page != on) sides = null
+        if (laid) sides = where
+        @Suppress("NAME_SHADOWING") val where = sides?.takeIf { !laid }?.let { where.copy(left = it.left, right = it.right) } ?: where
         if (owner !== who) {
             keep()
             // A thing of another page is not glided to: what lies between the two is nothing the player went through.
@@ -215,26 +221,31 @@ val LocalHighlightPage = androidx.compose.runtime.compositionLocalOf<Any?> { nul
 /** Inside a list that scrolls by itself: how far it has still to go to show a thing that lies there, in the app's own frame. */
 val LocalToScroll = staticCompositionLocalOf<((Rect) -> Float)?> { null }
 
+/** Inside the same list: whether a thing that lies there is among what the list lays out now, seen or just beyond its edge. */
+val LocalLaid = staticCompositionLocalOf<((Rect) -> Boolean)?> { null }
+
 /** One place the highlight can be on: remembers where it lies. */
 private class Spot { var rect: Rect? = null }
+private val NoList: (Rect) -> Float = { 0f }
 
 /** Marks this as what the controller is on while [focused]. [corner] is the thing's own; [onAccent] for something filled with the accent. */
 @Composable
 fun Modifier.highlight(focused: Boolean, corner: Dp = CardCorner, onAccent: Boolean = false): Modifier {
     val highlight = LocalHighlight.current ?: return this
-    val list = LocalToScroll.current ?: { 0f }
+    val list = LocalToScroll.current ?: NoList
+    val laid = LocalLaid.current
     val page = LocalHighlightPage.current
     val spot = remember { Spot() }
     val round = with(LocalDensity.current) { corner.toPx() }
     DisposableEffect(focused) {
-        if (focused) spot.rect?.let { highlight.on(spot, it, round, onAccent, list, page) } else highlight.off(spot)
+        if (focused) spot.rect?.let { highlight.on(spot, it, round, onAccent, list, page, laid?.invoke(it) != false) } else highlight.off(spot)
         onDispose { highlight.off(spot) }
     }
     return onGloballyPositioned { where ->
         // As it is drawn: something drawn smaller has a smaller outline.
         val rect = where.findRootCoordinates().localBoundingBoxOf(where, clipBounds = false)
         spot.rect = rect
-        if (focused) highlight.on(spot, rect, round, onAccent, list, page)
+        if (focused) highlight.on(spot, rect, round, onAccent, list, page, laid?.invoke(rect) != false)
     }
 }
 

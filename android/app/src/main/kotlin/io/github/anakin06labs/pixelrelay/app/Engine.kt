@@ -3164,11 +3164,12 @@ class Engine private constructor(private val context: Context) {
     private fun cardsOf(emulator: InstalledEmulator): List<CardFile>? {
         val id = emulator.emulator.id
         val folder = given(id) ?: return null
-        val (all, settings) = if (locked(folder)) ProtectedCard.inFolder(context, emulator.packageName, folder) ?: return null
+        var there = true
+        val (all, settings) = if (locked(folder)) (ProtectedCard.inFolder(context, emulator.packageName, folder) ?: return null).let { there = it.there; it.cards to it.settings }
         else (File(folder).takeIf { it.isDirectory }?.listFiles() ?: return null).filter { it.isFile && it.name.endsWith(".ps2", ignoreCase = true) }.sortedBy { it.path }
             .map { PlainCard(it, File(context.filesDir, "undo/${emulator.packageName}-${it.name}")) { cardHeld(emulator.packageName) } } to
             File(folder).parentFile?.listFiles { file -> file.name.startsWith("PCSX2") && file.name.endsWith(".ini") }?.firstOrNull()?.let { runCatching { it.readText() }.getOrNull() }
-        cardNamed[id] = io.github.anakin06labs.pixelrelay.core.CardsInUse.names(settings).first()
+        slotsSeen[id] = Slots(io.github.anakin06labs.pixelrelay.core.CardsInUse.names(settings), settings != null, there)
         val named = all.associateBy { it.path.substringAfterLast('/').substringAfterLast('\\') }
         val used = io.github.anakin06labs.pixelrelay.core.CardsInUse.of(named.keys.toList(), settings).map(named::getValue)
         // A save followed on a card that is not in use any more: that card is left as it is, and what is on the one in use is
@@ -3179,17 +3180,28 @@ class Engine private constructor(private val context: Context) {
     }
     private val cardsRead = java.util.concurrent.ConcurrentHashMap<String, io.github.anakin06labs.pixelrelay.core.CardOnce.Kept>()
 
-    /** The name of the card in each emulator's first slot, as last read: the one it makes when it has none. */
-    private val cardNamed = java.util.concurrent.ConcurrentHashMap<String, String>()
+    /** The slots of an emulator that are on, as last read: the name of the card in each, whether its settings said so, and whether the place of the cards was read. */
+    private class Slots(val names: List<String>, val told: Boolean, val there: Boolean)
+    private val slotsSeen = java.util.concurrent.ConcurrentHashMap<String, Slots>()
 
-    /** The card an emulator will make, before it has: a save of the server's can be put on it (PR-FIND-1). Null for one that had a card here, or whose card cannot be told. */
-    private fun firstCard(emulator: InstalledEmulator): CardFile? {
+    /**
+     * The cards of an emulator's slots, the first slot first: each that is there, and in the place of one that is missing the one the emulator
+     * would make itself, whatever the other slot holds (PR-CARD-1.5). So a save goes back to the card it was on, and one that was on none to the
+     * first slot. A card is missing only where its place was read, and the emulator's settings or a save that was on it say its name:
+     * what is out of reach is not (PR-MATCH-5.9). For an emulator that never had a save here, the folder need not be there yet (PR-FIND-1).
+     */
+    private fun inSlots(emulator: InstalledEmulator, cards: List<CardFile>): List<CardFile> {
         val id = emulator.emulator.id
-        val name = FirstRun.of(id)?.card?.let { standard -> cardNamed[id]?.takeIf { !it.equals(standard, ignoreCase = true) } ?: standard } ?: return null
-        val folder = given(id) ?: return null
-        if (ledger.records().any { (key, record) -> key.endsWith("@$id") && record.uploadedHash != null }) return null
-        return io.github.anakin06labs.pixelrelay.core.FirstCard(if (locked(folder)) ProtectedCard(context, emulator.packageName, "$folder/$name")
-            else PlainCard(File(folder, name), File(context.filesDir, "undo/${emulator.packageName}-$name")) { cardHeld(emulator.packageName) })
+        val standard = FirstRun.of(id)?.card ?: return cards; val folder = given(id) ?: return cards; val slots = slotsSeen[id] ?: return cards
+        if (gone(id)) return cards
+        val records = ledger.records().filterKeys { it.endsWith("@$id") }.values; val had = records.any { it.uploadedHash != null }
+        return slots.names.mapNotNull { slot ->
+            cards.firstOrNull { File(it.path).name.equals(slot, ignoreCase = true) }?.let { return@mapNotNull it }
+            // The standard ones as this emulator writes them.
+            val name = listOf(standard, standard.replace("001", "002")).firstOrNull { it.equals(slot, ignoreCase = true) } ?: slot
+            val card = if (locked(folder)) ProtectedCard(context, emulator.packageName, "$folder/$name") else PlainCard(File(folder, name), File(context.filesDir, "undo/${emulator.packageName}-$name")) { cardHeld(emulator.packageName) }
+            if (had && !(slots.there && (slots.told || records.any { it.sourcePath == card.path }))) null else io.github.anakin06labs.pixelrelay.core.FirstCard(card, alone = cards.isEmpty())
+        }
     }
 
     /** The memory cards last seen in this emulator's folder. */
@@ -3247,7 +3259,7 @@ class Engine private constructor(private val context: Context) {
             store.setText("cards:$id", cards.joinToString("\n") { it.path })
             Diag.times("cards of $id: games asked for in ${listed - began}ms, cards found in ${System.currentTimeMillis() - listed}ms")
             // No memory card in the folder yet: the emulator makes one as its first game starts, which is too late for that game's save.
-            val used = cards.ifEmpty { if (gone(id)) emptyList() else listOfNotNull(firstCard(emulator)) }.ifEmpty { return@flatMap emptyList() }
+            val used = inSlots(emulator, cards).ifEmpty { return@flatMap emptyList() }
             try {
                 cardRunner(games, id).run(used, store.pausedAll).map(::shared).let { ofGame(it, before) }.let { now ->
                     trouble.remove(id)
@@ -3277,7 +3289,7 @@ class Engine private constructor(private val context: Context) {
     fun decideCard(key: String, action: (CardSyncRunner, CardFile) -> GameStatus?) = atOnce {
         // Carried out by the emulator whose save it is, on the card that game's saves are on.
         val emulator = cardEmulatorOf(key) ?: return@atOnce
-        val cards = cardsOf(emulator)?.takeIf { it.isNotEmpty() } ?: return@atOnce
+        val cards = cardsOf(emulator)?.let { inSlots(emulator, it) }?.takeIf { it.isNotEmpty() } ?: return@atOnce
         state.value = state.value.copy(running = true)
         val runner = runCatching { library.readyFor(knownGames()); cardRunner(cardGames(), emulator.emulator.id) }.getOrNull() ?: run { state.value = state.value.copy(running = false); return@atOnce }
         val result = runCatching { action(runner, runner.cardOf(key, cards)) }.getOrNull()?.let(::ofItsGame)

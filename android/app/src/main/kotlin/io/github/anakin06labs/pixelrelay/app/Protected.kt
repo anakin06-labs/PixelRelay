@@ -346,6 +346,9 @@ class ProtectedCard(
 
     private fun locate(adb: Kadb): String? = path
 
+    /** What a folder of cards holds: the cards, what the emulator's settings say of its slots, and whether the storage it is on was read: a folder that is not there then is known not to be. */
+    class InFolder(val cards: List<ProtectedCard>, val settings: String?, val there: Boolean)
+
     companion object {
         /** Where a packed card lies for the moment it is on its way: a place of the unlock's own, where no emulator looks. */
         private const val ON_THE_WAY = "/data/local/tmp/pixelrelay-card"
@@ -355,11 +358,12 @@ class ProtectedCard(
          * the emulator's own settings beside that folder say of its slots, asked for in one go. No card when the folder holds
          * none yet; null when it cannot be reached right now.
          */
-        fun inFolder(context: Context, packageName: String, folder: String): Pair<List<ProtectedCard>, String?>? = ProtectedAccess.withDevice(context) { adb ->
-            val (slots, cards) = adb.shell("find ${ProtectedAccess.quoted(folder)} -maxdepth 1 -type f -iname '*.ps2' 2>/dev/null | sort; grep -h '^ *Slot[12]_' ${ProtectedAccess.quoted(folder.trimEnd('/').substringBeforeLast('/'))}/PCSX2*.ini 2>/dev/null").output
+        fun inFolder(context: Context, packageName: String, folder: String): InFolder? = ProtectedAccess.withDevice(context) { adb ->
+            val (said, cards) = adb.shell("[ -d ${ProtectedAccess.quoted(folder.substringBefore("/Android/data/") + "/Android/data")} ] && echo $THERE; find ${ProtectedAccess.quoted(folder)} -maxdepth 1 -type f -iname '*.ps2' 2>/dev/null | sort; grep -h '^ *Slot[12]_' ${ProtectedAccess.quoted(folder.trimEnd('/').substringBeforeLast('/'))}/PCSX2*.ini 2>/dev/null").output
                 .lines().filter { it.isNotBlank() }.distinct().partition { !it.startsWith("/") }
-            cards.map { ProtectedCard(context, packageName, it) } to slots.joinToString("\n").ifEmpty { null }
+            InFolder(cards.map { ProtectedCard(context, packageName, it) }, (said - THERE).joinToString("\n").ifEmpty { null }, THERE in said)
         }
+        private const val THERE = "there"
     }
 
     override fun stat(): Pair<Long, Long>? = ProtectedAccess.withDevice(context) { adb ->

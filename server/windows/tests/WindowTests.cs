@@ -38,6 +38,8 @@ static class WindowTests
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool EnumThreadWindows(uint thread, Each each, IntPtr l);
     [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     static List<ListBox> Lists() { List<ListBox> all = new List<ListBox>(); EnumThreadWindows(GetCurrentThreadId(), delegate(IntPtr one, IntPtr l) { ToolStripDropDown open = Control.FromHandle(one) as ToolStripDropDown; if (open != null && open.Visible) all.AddRange(open.Controls.OfType<Control>().SelectMany(c => c.Controls.OfType<ListBox>())); return true; }, IntPtr.Zero); return all; }
+    /// <summary>A folder is moved away, as soon as the copying lets go of it for a moment.</summary>
+    static void Moved(string from, string to) { for (int i = 0; i < 4000; i++) { try { Directory.Move(from, to); return; } catch (IOException) { Thread.Sleep(1); } catch (UnauthorizedAccessException) { Thread.Sleep(1); } } throw new IOException("held all the time: " + from); }
     static int Fetching() { return Directory.GetDirectories(Path.GetTempPath(), "PixelRelay-Helper-????????").Length; }
     static bool Can(string name) { return Part(name) != null && Part(name).Enabled; }
 
@@ -98,6 +100,21 @@ static class WindowTests
                 string[] all = Style.Lines(name, 124, sizes, out size, out line); Check(string.Join(" / ", all) + " in " + size, string.Concat(all).Replace(" ", "") == name.Replace(" ", "") && all.All(l => Style.Wide(l, size, true) <= 124));
             }
             Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line); Check("a word is made smaller before it is broken", Style.Lines("SM-G998B/DS", 124, sizes, out size, out line).Length == 1 && size == 16); Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line); Check("two lines in full size for a common one", size == 20 && Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line).Length == 2);
+        });
+
+        Case("The side that is gone is the one that says so", delegate
+        {
+            string away = Path.Combine(home, "away"), library = Path.Combine(home, "RomM", "library"); Action<bool, string> gone = delegate(bool to, string word) { Func<int, string> side = n => window.Told.Split(new[] { ". To " }, StringSplitOptions.None)[n]; bool right = Soon(() => side(to ? 1 : 0).Contains(word)) && !side(to ? 0 : 1).Contains("Not "); Check(side(to ? 1 : 0).Split(',')[0] + ", and it alone, says " + word, right && !Can("Copy games")); };
+            for (int n = 0; n < 40; n++) Put(pile, "Game " + n + ".gba", Game(2000000, n)); Press("This PC"); Soon(() => window.Told.Contains("40 games")); Press("Copy games"); Soon(() => desk.View.Arrived >= 2); Moved(library, away);
+            gone(true, "Not there"); Check("no game failed by that", desk.View.Failed == 0); Moved(away, library); Check("back again it can go on", Soon(() => Can("Copy games")));
+            int had = desk.View.Arrived; Press("Copy games"); Soon(() => desk.View.Arrived > had); Moved(pile, away); gone(false, "Not there"); Moved(away, pile); Check("and so it can then", Soon(() => Can("Copy games"))); Press("Back");
+            // In the middle of a look: the folder of the server is taken away before it begins.
+            Moved(library, away); Press("This PC"); gone(true, "Not there"); Moved(away, library); Check("and it looks again by itself", Soon(() => Can("Copy games"))); Press("Back");
+
+            StandIn pocket = new StandIn("Pocket Duo", Path.Combine(home, "pocket")); cable.All.Add(pocket); cable.There.Add(pocket); string sd = Path.Combine(home, "pocket", "SD card", "ROMs"); for (int n = 0; n < 40; n++) Put(sd, "GBA/Own " + n + ".gba", Game(2000000, 100 + n)); cable.Chosen = pocket.Root + "\\SD card\\ROMs";
+            Press("Handheld"); Soon(() => window.Here == Page.Folder); Press("Choose folder"); Soon(() => Can("Copy games")); Press("Copy games"); Soon(() => desk.View.Arrived >= 2); Moved(library, away); gone(true, "Not there"); Moved(away, library); Check("back again it can go on", Soon(() => Can("Copy games")));
+            had = desk.View.Arrived; Press("Copy games"); Soon(() => desk.View.Arrived > had); cable.There.Clear(); pocket.Gone = true; gone(false, "Not connected"); pocket.Gone = false; cable.There.Add(pocket); Soon(() => Can("Copy games")); Press("Back");
+            Press("Server"); Soon(() => window.Here == Page.Folder); Press("Choose folder"); Soon(() => window.Part("console gba") != null); Press("console gba"); had = desk.View.Arrived; Press("Copy games"); Soon(() => desk.View.Arrived >= 1); Moved(library, away); gone(false, "Not there"); Moved(away, library); Check("back again it can go on", Soon(() => Can("Copy games")));
         });
 
         Case("The keyboard does all of it", delegate
@@ -170,6 +187,7 @@ static class WindowTests
             Tell(own, said); cable.There.Add(nova); Check("its page opens by itself, from the first page", Soon(() => window.Here == Page.Wifi)); Check("with its name, its room and both ways together", window.Told == "From Handheld, Nova of mine, 203 GB free. To Server, " + roms + ", " + Words.Free(desk.ServerFree) + ". 7 games");
             Check("each way says its games", window.Part("up").AccessibleName == "Nova of mine to server, 2 games \u00B7 12 KB" && window.Part("down").AccessibleName == "Server to Nova of mine, 5 games \u00B7 1 MB"); Check("nothing was copied by that", Same(before, Sums(Path.Combine(home, "nova")), "PixelRelay/helper.json") && Same(library, Sums(roms), null));
             File.Delete(Path.Combine(own, "PixelRelay", "helper.json")); Check("the page closes when PixelRelay has left its own", Soon(() => window.Here == Page.Folder)); Tell(own, said); Check("and comes again", Soon(() => window.Here == Page.Wifi));
+            string aside = Path.Combine(home, "aside"); Directory.Move(Path.Combine(home, "RomM", "library"), aside); Check("without the server's folder it is that side that says so", Soon(() => System.Text.RegularExpressions.Regex.IsMatch(window.Told, "To Server, .*, Not there")) && window.Told.Contains("203 GB free") && !Can("Copy games")); Directory.Move(aside, Path.Combine(home, "RomM", "library")); Soon(() => Can("Copy games"));
             nova.GoneAfter = 1900000; Check("one press copies both", Press("Copy games")); Check("the cable is pulled", Soon(() => window.Told.Contains("Not connected") && window.Told.Contains("Stopped")) && !Can("Copy games")); int had = desk.Wired.Look(false).AgainArrived; cable.There.Clear(); nova.Gone = false; nova.GoneAfter = long.MaxValue;
             Check("no half file has a game's name", Tree(Path.Combine(home, "nova")).Where(p => p.EndsWith(".gba")).All(p => new[] { 500L, 6000, 400000, 400001, 400002 }.Contains(new FileInfo(Path.Combine(home, "nova", p.Replace('/', '\\'))).Length))); cable.There.Add(nova);
             Check("back again it goes on", Soon(() => Can("Copy games")) && window.Told.Contains("Stopped \u00B7 ") && Press("Copy games") && Soon(() => window.Told.Contains("7 copied")));

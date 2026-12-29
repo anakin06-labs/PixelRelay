@@ -22,6 +22,16 @@ namespace PixelRelayHelper
         /// <summary>Games for one side, or, where each says its own, for both.</summary>
         public Copying(List<Move> moves, Shelf to) { this.moves = moves; if (to != null) foreach (Move one in moves) one.On = to; }
 
+        /// <summary>The folders of this PC the games come from. When one of them is gone the run ends: its games did not fail one by one.</summary>
+        public List<string> From = new List<string>();
+
+        /// <summary>Whether a folder of this PC cannot be reached any more.</summary>
+        public static bool IsGone(string folder)
+        {
+            if (Places.IsHandheld(folder)) return false;
+            try { ThisPc.Itself.List(folder); return false; } catch (IOException) { return true; } catch (UnauthorizedAccessException) { return false; }
+        }
+
         /// <summary>The game that is being copied, and how much of it has been, from 0 to 1.</summary>
         public Move Now { get { return now; } }
         public double Part { get { Move at = now; long size = at == null ? 0 : at.Size; return size == 0 ? 0 : Math.Min(1, System.Threading.Interlocked.Read(ref part) / (double)size); } }
@@ -63,9 +73,8 @@ namespace PixelRelayHelper
         // One file that fails is that file's own; a drive or a handheld that is not there any more ends the run.
         bool IsGone(Move one)
         {
-            try { one.On.Place.List(one.On.Root); string from = Path.GetPathRoot(one.Pieces[0].From); if (!Places.IsHandheld(one.Pieces[0].From)) return !Directory.Exists(from); return false; }
-            catch (IOException) { return true; }
-            catch (UnauthorizedAccessException) { return false; }
+            try { one.On.Place.List(one.On.Root); } catch (IOException) { return true; } catch (UnauthorizedAccessException) { }
+            return From.Any(IsGone);
         }
 
         void One(Move game)
@@ -73,8 +82,8 @@ namespace PixelRelayHelper
             IPlace place = game.On.Place;
             if (place.There(game.To)) { game.Failed = "Another game has its name"; throw new IOException("there"); }
             if (!Fits(game.On, game.Size)) throw new RoomException();
-            string folder = Path.GetDirectoryName(game.To), partial = game.To + Names.Partial;
-            if (!place.There(folder)) place.MakeFolder(folder);
+            string folder = Path.GetDirectoryName(game.To), partial = game.To + Names.Partial, down = game.On.Root;
+            if (!place.There(folder)) foreach (string name in folder.Substring(down.Length).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries)) { down = down.TrimEnd('\\') + "\\" + name; if (!place.There(down)) place.MakeFolder(down); }
             place.DropPartial(partial);
             try
             {

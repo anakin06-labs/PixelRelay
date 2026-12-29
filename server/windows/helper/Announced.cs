@@ -124,7 +124,7 @@ namespace PixelRelayHelper
                 p.Again = stoppedOf == said.Root; p.AgainArrived = stoppedArrived; p.AgainTotal = stoppedTotal; if (p.Down && !room) p.NoRoom = p.Handheld;
             }
             if (at != null && p.Up && Files.Free(at.Root) - (1L << 30) < p.UpBytes) p.NoRoom = "this PC";
-            p.CanStart = at != null && p.Total > 0 && p.NoRoom == null; return p;
+            p.ServerGone = at != null && Copying.IsGone(at.Root); p.CanStart = at != null && !p.ServerGone && p.Total > 0 && p.NoRoom == null; return p;
         }
 
         public void Tick(bool upward, bool ticked) { lock (gate) if (stand == Stand.Ready) { if (upward) wantUp = ticked; else wantDown = ticked; } }
@@ -153,17 +153,17 @@ namespace PixelRelayHelper
                 if (up) for (int i = 0; i < this0.Up.Count; i++) { Game game = this0.Up[i]; Move one = Going(game, this0.From[i], at, here); all[one] = game; }
                 // Console by console, the one with the most games first, as they stand on the page.
                 List<Move> order = all.GroupBy(m => Consoles.OfFolder(m.Value.Console ?? "")).OrderByDescending(g => g.Count()).SelectMany(g => g.Select(m => m.Key)).ToList();
-                Copying mine = new Copying(order, null); lock (gate) { games = all; run = mine; if (stopping) mine.Stop(); }
+                Copying mine = new Copying(order, null) { From = new List<string> { at.Root } }; lock (gate) { games = all; run = mine; if (stopping) mine.Stop(); }
                 end = mine.Run();
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             catch (NotSupportedException) { }
             catch (System.Runtime.InteropServices.COMException) { }
-            Picture last = Look(false);
+            Picture last = Look(false); bool its = Copying.IsGone(at.Root);
             lock (gate)
             {
-                bool whole = end == End.Done && last.Arrived >= last.Total; run = null; stand = whole ? Stand.Done : Stand.Stopped; if (end == End.Gone) connected = false;
+                bool whole = end == End.Done && last.Arrived >= last.Total; run = null; stand = whole ? Stand.Done : Stand.Stopped; if (end == End.Gone && !its) connected = false;
                 stoppedOf = whole ? null : this0.Root; stoppedArrived = last.Arrived; stoppedTotal = last.Total;
             }
         }

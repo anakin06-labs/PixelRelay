@@ -65,6 +65,7 @@ namespace PixelRelayHelper
             all["d-many"] = Work(Way.PcToServer, Of(Stage.Ready, Tiles(0, "ngpc", 2100, "fds", 1040, "wonderswan-color", 912, "gba", 800, "tg16", 700, "atari7800", 90, "sms", 88, "gbc", 80, "segacd", 70, "sega32", 60, "psvita", 51, "ps3", 50, "neogeocd", 40, "virtualboy", 30, "3ds", 29, "wii", 20, "switch", 19, "arcade", 18, "xbox", 17, "3do", 16, "lynx", 9, "jaguar", 8, "dc", 7, "saturn", 1), 1200, games, @"E:\More", @"F:\Old"));
             all["e-no-room"] = Work(Way.PcToServer, With(Of(Stage.Ready, Ten(0), 0, games), v => { v.NoRoom = true; v.CanCopy = false; v.Free = 26 * GB; }));
             all["f-stopped"] = Work(Way.PcToServer, Of(Stage.Stopped, Ten(88), 11, games)); all["f-pulled"] = Work(Way.HandheldToServer, With(Of(Stage.Stopped, Ten(88), 0), v => { v.FreeFrom = 203 * GB; v.Gone = true; v.CanCopy = false; }));
+            all["f-server-gone"] = Work(Way.PcToServer, With(Of(Stage.Stopped, Ten(88), 0, games), v => { v.Gone = v.ServerGone = true; v.CanCopy = false; v.Free = long.MaxValue; }));
             all["g-some-failed"] = Work(Way.PcToServer, With(Of(Stage.Done, Ten(409), 3, games), v => { v.Failed = 3; }));
             Scene two = At(Page.Connect, Way.HandheldToServer, new View()); two.Cable = new List<Device> { new Device { Name = "Nova", Root = "n" }, duo }; all["h-two"] = two;
             all["h-to-folder"] = At(Page.Folder, Way.ServerToHandheld, new View { OnServer = 412 }); all["h-found"] = Work(Way.HandheldToServer, With(Of(Stage.Ready, Ten(0), 11), v => { v.FreeFrom = 203 * GB; }));

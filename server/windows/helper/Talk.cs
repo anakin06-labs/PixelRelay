@@ -57,6 +57,8 @@ namespace PixelRelayHelper
         public long Free = -1;
         /// <summary>How it is connected, as the window says it.</summary>
         public string By = "Wi-Fi";
+        /// <summary>The server's folder is not there any more.</summary>
+        public bool ServerGone;
         public bool Connected;
         public int UpGames, DownGames, Arrived, Total;
         public long UpBytes, DownBytes;

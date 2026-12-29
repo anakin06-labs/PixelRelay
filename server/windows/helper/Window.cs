@@ -298,6 +298,7 @@ namespace PixelRelayHelper
                 case Page.Wifi:
                     pocket.Name = pocket.Whole = w.Handheld; bool here = w.Connected || w.Stand == Stand.Done; pocket.Under = !here ? "Not connected" : w.Free >= 0 ? Words.Free(w.Free) : w.By; pocket.UnderAsks = !here;
                     if (w.NoRoom != null) { if (w.NoRoom == w.Handheld) { pocket.Name = "Too full"; if (w.Free < 0) pocket.Under = w.Handheld; pocket.Asks = true; } else { server.Name = "Too full"; server.Asks = true; } }
+                    if (w.ServerGone) { server.Under = "Not there"; server.UnderAsks = true; }
                     from = pocket; to = server;
                     if (w.Stand == Stand.Moving) { far = w.Total == 0 ? 0 : Math.Min(1, (w.Arrived + w.Part) / w.Total); parcel = true; count = Words.Number(w.Arrived) + " of " + Words.Number(w.Total); }
                     else if (w.Stand == Stand.Done) { far = 1; count = Words.Copied(w.Arrived, w.Total); }
@@ -314,17 +315,18 @@ namespace PixelRelayHelper
                     {
                         string one = v.Sources.Count == 0 ? "" : v.Sources[0]; bool long0 = Style.Wide(one, 20, true) > 124; string leaf = Path.GetFileName(one.TrimEnd('\\'));
                         from = new Cell { Kind = "This PC", Icon = "Pc", Name = v.Sources.Count > 1 ? v.Sources.Count + " folders" : long0 && leaf.Length > 0 ? leaf : one, Under = v.Size > 0 ? Words.Size(v.Size) : "", Whole = string.Join("\n", v.Sources.ToArray()) };
-                        if (v.Gone) { from.Under = "Not there"; from.UnderAsks = true; }
+                        if (v.Gone && !v.ServerGone) { from.Under = "Not there"; from.UnderAsks = true; }
                         to = server;
                     }
                     else
                     {
-                        if (v.Gone) { pocket.Under = "Not connected"; pocket.UnderAsks = true; }
+                        if (v.Gone && !v.ServerGone) { pocket.Under = "Not connected"; pocket.UnderAsks = true; }
                         else pocket.Under = s.Way == Way.HandheldToServer ? Words.Free(v.FreeFrom) : Words.Free(v.Free);
                         Ends(s.Way, pocket, server, out from, out to);
                     }
                     if (s.Way != Way.ServerToHandheld && v.Stage != Stage.Looking) to.Under = Words.Free(v.Free);
                     if (v.NoRoom) { to.Name = "Too full"; to.Asks = true; }
+                    if (v.ServerGone) { Cell lost = s.Way == Way.ServerToHandheld ? from : to; lost.Under = "Not there"; lost.UnderAsks = true; if (s.Way == Way.ServerToHandheld) from = lost; else to = lost; }
                     if (s.Page == Page.Check) { int n = s.Asks.Sum(a => a.Files.Count) + s.Stays.Sum(x => Math.Max(1, x.Files.Count)); count = Words.Number(n) + " to check"; break; }
                     far = v.Stage == Stage.Done ? 1 : v.Stage == Stage.Copying || v.Stage == Stage.Stopped ? v.Far : 0; parcel = v.Stage == Stage.Copying;
                     count = v.Stage == Stage.Looking ? "Looking" + (v.Files > 0 ? " \u00B7 " + Words.Files(v.Files) : "") : v.Stage == Stage.Copying ? Words.Number(v.Arrived) + " of " + Words.Number(v.Games) : v.Stage == Stage.Stopped ? (v.All == 0 ? "" : Words.Stopped(v.Arrived, v.Games)) : v.Stage == Stage.Done ? Words.Copied(v.Arrived, v.Games)
@@ -334,7 +336,7 @@ namespace PixelRelayHelper
                     foreach (Press one in parts.OfType<Press>()) if (one.Name == "Add folder" || one.Name == "Change folder") one.Enabled = v.Stage != Stage.Looking && !(v.Gone && s.Way != Way.PcToServer);
                     break;
             }
-            if (s.Way == Way.ServerToHandheld && from.Kind == "Server" && s.Page != Page.Start) from.Under = v.OnServer < 0 ? "" : Words.Games(v.OnServer);
+            if (s.Way == Way.ServerToHandheld && from.Kind == "Server" && s.Page != Page.Start && !(s.Page == Page.Work && v.ServerGone)) from.Under = v.OnServer < 0 ? "" : Words.Games(v.OnServer);
             foreach (Press one in parts.OfType<Press>()) if (one.Name == "Stop") one.Enabled = !stopping;
             bar.Show(from, to, far, count, parcel, both, quiet);
         }

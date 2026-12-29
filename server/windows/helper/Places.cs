@@ -33,6 +33,7 @@ namespace PixelRelayHelper
         /// <summary>Writes a file of another place here, under a name for what is not finished. The step is told the bytes so far, and throws to stop it.
         /// Returns the SHA-256 of what was read, or null where that is not known.</summary>
         byte[] Take(IPlace from, string file, string partial, Action<long> step);
+        /// <summary>Makes one folder in one that is there. Where that is gone it fails: nothing is built up anew in the place of what went away.</summary>
         void MakeFolder(string path);
         /// <summary>Gives what is whole its name. Fails when something of that name is there.</summary>
         void Name(string partial, string path);
@@ -108,7 +109,11 @@ namespace PixelRelayHelper
             return code == 112 || code == 39 ? new RoomException() : error;
         }
 
-        public virtual void MakeFolder(string path) { try { Files.MakeFolder(path); } catch (IOException error) { throw Refused(error); } }
+        public virtual void MakeFolder(string path)
+        {
+            if (!Files.IsFolder(Path.GetDirectoryName(path))) throw new DirectoryNotFoundException(Path.GetDirectoryName(path));
+            try { Files.MakeFolder(path); } catch (IOException error) { throw Refused(error); }
+        }
         public virtual void Name(string partial, string path) { Files.Name(partial, path); }
         public virtual void DropPartial(string partial) { Files.DropPartial(partial); }
         public virtual long Free(string folder) { return Files.Free(folder); }

@@ -315,7 +315,7 @@ namespace PixelRelayHelper
         /// <summary>
         /// The folder that holds the console folders: the one that was chosen, or the one above it when a console's own folder was.
         /// </summary>
-        public static string Main(string chosen)
+        public static string GamesFolderOf(string chosen)
         {
             string leaf = chosen.Substring(chosen.LastIndexOf('\\') + 1), above = chosen.Substring(0, chosen.LastIndexOf('\\'));
             // Above a storage there is no folder.

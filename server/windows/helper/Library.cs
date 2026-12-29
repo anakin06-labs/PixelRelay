@@ -157,7 +157,7 @@ namespace PixelRelayHelper
             return at;
         }
 
-        string MadeFor(string console) { string at = New(console); if (at != null) Files.MakeFolder(at); return at; }
+        string MadeFor(string console) { string at = Files.IsFolder(Root) ? New(console) : null; if (at != null) Files.MakeFolder(at); return at; }
 
         /// <summary>Where the folder of a console goes that the library has none for, or null for a name that is no console's.</summary>
         public string New(string console)

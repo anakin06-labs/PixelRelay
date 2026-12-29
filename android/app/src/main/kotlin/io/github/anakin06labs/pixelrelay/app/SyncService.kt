@@ -245,9 +245,9 @@ class SyncService : Service() {
                 // For the notes: this look every second was held up, or no game is told while an emulator is open.
                 if (ranAt > 0 && now - ranAt > 4_000) Diag.detail("the watch on the open app was held up for ${now - ranAt} ms")
                 ranAt = now
-                if (opened != null && playing == null && now - openedAt > 12_000 && now - notedAt > 20_000) { notedAt = now; Diag.detail("no game told: $opened, Disko over ${OpenDisko.emulator}; " + OpenDisko.emulator?.let(engine::toldFrom)) }
+                // RetroArch closes its game without leaving the screen it was played on, and notes that.
                 // A game of a folder Android tells nothing of: how the emulator was opened, or RetroArch's own list, names it.
-                if (opened != null && (playing == null || engine.supposed) && !askingList && now - openedAt > 1_500) { askingList = true; scope.launch(Dispatchers.IO) { runCatching { engine.askWhatRuns() }.onFailure { Diag.error("what runs", it) }; askingList = false } }
+                if (opened != null && (playing == null || engine.supposed || OpenDisko.emulator == Engine.RETROARCH) && !askingList && now - openedAt > 1_500) { askingList = true; scope.launch(Dispatchers.IO) { runCatching { engine.askWhatRuns() }.onFailure { Diag.error("what runs", it) }; askingList = false } }
                 // The emulator went to its game screen or back to its menu, and no game is told: what he says is another then (PR-DISKO-1.7).
                 if (opened != null && playing == null && now - openedAt > 4_500) {
                     val on = OpenDisko.emulator?.let(engine::onGameScreen) == true

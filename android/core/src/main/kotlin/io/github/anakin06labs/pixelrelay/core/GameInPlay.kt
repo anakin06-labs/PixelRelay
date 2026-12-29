@@ -29,6 +29,10 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
     @Synchronized
     fun openedSince(key: String, since: Long): Boolean = uses.any { it.key == key && !it.saved && it.openedAt >= since && it.openedAt > 0 }
 
+    /** Whether any game is known to have been played after a moment: a file opened since, or a save written well after it. What is written as a game is closed says nothing. */
+    @Synchronized
+    fun playedAfter(moment: Long): Boolean = uses.any { if (it.saved) it.from >= moment + CLOSING else it.openedAt > moment }
+
     /** A game's save was written: that is the game, whatever was read. */
     @Synchronized
     fun saved(key: String, at: Long) = keep(Use(key, at, at, 0, beganClosing = false, closed = false, saved = true))
@@ -118,7 +122,7 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
     @Synchronized
     fun clear() { uses.clear(); held.clear() }
 
-    private companion object { const val MOST = 4_000 }
+    private companion object { const val MOST = 4_000; const val CLOSING = 10_000L }
 }
 
 /**

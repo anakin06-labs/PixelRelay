@@ -1010,6 +1010,33 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `in RetroArch's own menu the game that was closed is not named any more, and a game that runs is`() {
+        synced(onTop = true); val apart = Files.createTempDirectory("ra").toFile(); val list = File(apart, "content_history.lpl"); RetroArchRecord.listForTest = list
+        val open = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null); val game = engine.library.flow.value.games.first { it.title == "Game" }
+        fun starts(at: Long) { list.writeText("{\"items\":[{\"path\":\"${game.local!!.path.replace('\\', '/')}\",\"core_name\":\"mGBA\"}]}"); list.setLastModified(at) }
+        fun closes(name: String, at: Long) = File(apart, "logs/mGBA/$name.lrtl").apply { parentFile.mkdirs(); writeText("{}"); setLastModified(at) }
+        fun named() = engine.diskoFacts(open, engine.light(open)).let { it.game?.name to it.synced.map { one -> one.name } }
+        val again = Engine.CLOSED_AGAIN
+        try {
+            Engine.CLOSED_AGAIN = -1; engine.runOfForTest = { "1" }; val now = System.currentTimeMillis()
+            // Another game was closed an hour ago: that says nothing of the one started now.
+            closes("Third", now - 3_600_000); engine.atOpen(open, now - 60_000); starts(now - 50_000); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH)); engine.noteRunning()
+            closes("Game", now - 50_500); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH), "the game before it was closed as this one was started")
+            // "Close Content": it saves as it closes. The last saves of the emulator stand there, as at any other emulator's menu.
+            closes("Game", now - 30_000); engine.play.saved(game.key, now - 29_500); engine.askWhatRuns(); assertNull(engine.playing(Engine.RETROARCH)); assertTrue(engine.atItsMenu(Engine.RETROARCH)); named().let { (one, saves) -> assertNull(one); assertTrue("Game" in saves, saves.toString()) }
+            // The same game again: RetroArch leaves its list as it is, and opens the game's file.
+            engine.play.opened(game.key, now - 20_000); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH)); engine.noteRunning()
+            // This app was stopped and started again in the middle of it.
+            engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }; engine.runOfForTest = { "1" }; engine.atOpen(open); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH), "it runs on, and was closed before that")
+            // RetroArch was closed, and opened again from the home screen; then by a front end with that game.
+            closes("Game", System.currentTimeMillis() + 5_000); engine.runOfForTest = { "2" }; engine.howForTest = { Opened.How(false, null) }; engine.atOpen(open, System.currentTimeMillis() + 10_000); engine.askWhatRuns(); assertNull(engine.playing(Engine.RETROARCH)); assertTrue(engine.atItsMenu(Engine.RETROARCH))
+            closes("Game", System.currentTimeMillis() - 60_000); engine.runOfForTest = { "3" }; engine.howForTest = { Opened.How(true, null) }; engine.atOpen(open, System.currentTimeMillis() - 20_000); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH)); assertTrue(engine.onGameScreen(Engine.RETROARCH))
+            // Closed there too: it is at its menu, though a front end opened it.
+            closes("Game", System.currentTimeMillis() + 5_000); engine.askWhatRuns(); assertNull(engine.playing(Engine.RETROARCH)); assertFalse(engine.onGameScreen(Engine.RETROARCH)); assertTrue(engine.atItsMenu(Engine.RETROARCH))
+        } finally { Engine.CLOSED_AGAIN = again; engine.runOfForTest = null; engine.howForTest = null }
+    }
+
+    @Test
     fun `a game started while the emulator still looks through its list is named, and one that nothing names is looked for again`() {
         synced(onTop = true); val top = Files.createTempDirectory("discs").toFile(); for (n in 0..4) File(top, "ps2/Disc $n.iso").apply { parentFile.mkdirs(); writeBytes(contents("Disc $n")) }
         addGames(top.path); engine.library.refreshNow(); val open = InstalledEmulator(Emulators.known.first { it.id == "nethersx2" }, "app.nethersx2", "NetherSX2", null)

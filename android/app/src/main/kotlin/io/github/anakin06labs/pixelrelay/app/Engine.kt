@@ -1555,7 +1555,7 @@ class Engine private constructor(private val context: Context) {
     private fun onMenuScreen(emulatorId: String): Boolean = openIs?.takeIf { it.emulator.id == emulatorId }?.let { Foreground.plays(context, it.packageName) } == false
 
     /** Whether the open emulator shows the screen it plays games on: a game runs, also while it is not known which (PR-DISKO-1.7). */
-    internal fun onGameScreen(emulatorId: String): Boolean = openIs?.takeIf { it.emulator.id == emulatorId }?.let { Foreground.plays(context, it.packageName) ?: (openedByAnother == emulatorId) } == true
+    internal fun onGameScreen(emulatorId: String): Boolean = openIs?.takeIf { it.emulator.id == emulatorId }?.let { Foreground.plays(context, it.packageName) ?: (openedByAnother == emulatorId && !(emulatorId == RETROARCH && retroClosed > openedAt && retroArchIdle())) } == true
 
     /** The game RetroArch started last is in no linked folder: it may be the one that runs now, and Android tells the app nothing of it. */
     @Volatile private var listElsewhere = false
@@ -1572,6 +1572,7 @@ class Engine private constructor(private val context: Context) {
      */
     fun askWhatRuns() {
         val open = openIs ?: return; val id = open.emulator.id
+        if (id == RETROARCH && System.currentTimeMillis() - closedRead > CLOSED_AGAIN) readClosed()
         noted?.let { if (System.currentTimeMillis() >= it.askAt) { recall(open); if (noted == null) maybeUnseen(open) } }
         if (started(id) != null && !supposed) return
         if (howAskedFor != openedAt) {
@@ -1596,6 +1597,16 @@ class Engine private constructor(private val context: Context) {
         if (now >= unknownNext) { unknownNext = now + (unknownPause shl minOf(unknownTries++, 5)); lookedForFoldersAt = 0; findGamesFolders() }
     }
 
+    /** When RetroArch last closed a game, by its own notes, when that was last read, and when it is known to have started one. */
+    @Volatile private var retroClosed = 0L
+    @Volatile private var closedRead = 0L
+    @Volatile private var retroStarted = 0L
+
+    private fun readClosed() { closedRead = System.currentTimeMillis(); retroClosed = runCatching { RetroArchRecord.lastClosed() }.getOrNull() ?: 0 }
+
+    /** The game last played in RetroArch was closed, and none was started since: it is at its menu, which is the same screen as its game (PR-DISKO-1.7). */
+    private fun retroArchIdle(): Boolean = retroClosed.let { it > 0 && it > retroStarted + 1_000 && !play.playedAfter(it) }
+
     /** RetroArch's own list: it writes the file of the game at its top as the game starts. */
     internal fun askRetroArch() {
         if (openIs?.emulator?.id != RETROARCH || started(RETROARCH) != null && !supposed) return
@@ -1604,11 +1615,11 @@ class Engine private constructor(private val context: Context) {
         if (at < openedAt - 3_000) {
             // Written before RetroArch was opened. It is not written again for the game that is at its top already: opened by another app
             // with a game, and that long ago that any other game would stand there by now, it is that one. Said so until it is written.
-            if (openedByAnother == RETROARCH && !supposed && System.currentTimeMillis() - openedAt > LIST_WRITTEN && RetroArchRecord.keepsList(context)) { supposed = true; itRuns(RETROARCH, path, openedAt) }
+            if (openedByAnother == RETROARCH && !supposed && System.currentTimeMillis() - openedAt > LIST_WRITTEN && RetroArchRecord.keepsList(context)) { supposed = true; retroStarted = maxOf(retroStarted, openedAt); itRuns(RETROARCH, path, openedAt) }
             return
         }
         if (at == listRead) return
-        listRead = at; supposed = false
+        listRead = at; supposed = false; retroStarted = at
         itRuns(RETROARCH, path, at)
     }
 
@@ -1702,7 +1713,7 @@ class Engine private constructor(private val context: Context) {
             else if (run != null || runOfForTest == null && !ProtectedAccess.paired(context)) false else null
         if (same == null) { one.askAt = System.currentTimeMillis() + minOf(2_000L shl minOf(one.tries++, 5), 60_000L); return }
         if (noted !== one) return
-        if (same) wasPlaying[one.id] = (run ?: one.run) to one.game
+        if (same) { wasPlaying[one.id] = (run ?: one.run) to one.game; if (one.id == RETROARCH) retroStarted = maxOf(retroStarted, one.at) }
         noted = null
         Diag.detail("${one.id}: what was noted of it " + if (same) "holds, it runs on" else "is over")
     }
@@ -1730,6 +1741,7 @@ class Engine private constructor(private val context: Context) {
         openIs = found; openedAt = at; openedByAnother = null; unknownSince = 0; frontGame = null; frontGamePlayed = false; supposed = false
         // This app was started anew while it ran: what was noted of it before is read again, and holds for the same run alone.
         // The same run of it as before: what it was playing it is playing still. Started anew, it is not.
+        if (id == RETROARCH) readClosed()
         noted = null; val before = wasPlaying[id]
         if (before != null) { val run = runOf(found.packageName); if (run != before.first) { wasPlaying.remove(id); if (run == null) noted = Noted(id, before.first, before.second, 0) } }
         else if (id !in openedHere) noted = store.text("playing:$id")?.split('\n')?.takeIf { it.size > 1 }?.let { Noted(id, it[0], it[1], it.getOrNull(2)?.toLongOrNull() ?: 0) }
@@ -1762,7 +1774,7 @@ class Engine private constructor(private val context: Context) {
             true -> frontGame?.takeIf { it.first == emulatorId }?.let { frontGamePlayed = true; return it.second }
             null -> {}
         }
-        return started(emulatorId, LOOKED_THROUGH[emulatorId].orEmpty()) ?: wasPlaying[emulatorId]?.second
+        return started(emulatorId, LOOKED_THROUGH[emulatorId].orEmpty()) ?: wasPlaying[emulatorId]?.second?.takeIf { emulatorId != RETROARCH || !retroArchIdle() }
     }
 
     /** The game a front end opened the emulator with, by its file, until the emulator shows its menu after it: emulator and game. */
@@ -1771,6 +1783,7 @@ class Engine private constructor(private val context: Context) {
 
     /** The game whose file says that it was started. Files of the systems [without] are passed by as if they had not been touched. */
     private fun started(emulatorId: String, without: Set<String> = emptySet()): String? {
+        if (emulatorId == RETROARCH && retroArchIdle()) return null
         return play.current(System.currentTimeMillis(), openedAt - 3_000) { key -> canPlay(emulatorId, key, without) }
     }
 
@@ -4509,6 +4522,8 @@ class Engine private constructor(private val context: Context) {
         private const val LOOK_FOR_FOLDERS = 6 * 3_600_000L
         /** By then RetroArch has written the game it was opened with at the top of its list. */
         private const val LIST_WRITTEN = 8_000L
+        /** How often it is asked whether RetroArch closed its game. */
+        internal var CLOSED_AGAIN = 4_000L
 
         /** The largest game file read whole for its checksum: larger than any game of the systems that need it. */
         /** An archive of more files than this is a collection, and is not played as a game. */

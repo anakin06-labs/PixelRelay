@@ -189,6 +189,22 @@ namespace PixelRelayHelper
             return match.Success ? match.Groups[1].Value.Replace('/', '\\') : null;
         }
 
+        /// <summary>The library as people name it: the folder RomM is given, with the consoles' folders in it or in its folder roms.</summary>
+        public string Library { get { return Inside ? Root : Path.GetDirectoryName(Root) ?? Root; } }
+
+        /// <summary>Where RomM is opened in the browser on this PC, by the settings file beside the library, or null where that does not say it. The file is only read.</summary>
+        public string Address()
+        {
+            for (string at = Library; at != null; at = Path.GetDirectoryName(at))
+            {
+                string settings = Path.Combine(at, "docker-compose.yml");
+                try { if (File.Exists(settings)) { string all = File.ReadAllText(settings); Match port = Regex.Match(all, @"^\s*-\s*[""']?(?:[0-9.]+:)?(\d{1,5}):8080[""']?\s*$", RegexOptions.Multiline); return all.Contains("rommapp/romm") && port.Success ? "http://localhost:" + port.Groups[1].Value : null; } }
+                catch (IOException) { return null; }
+                catch (UnauthorizedAccessException) { return null; }
+            }
+            return null;
+        }
+
         /// <summary>The games folder of a server whose settings file is in this folder, or null.</summary>
         public static GamesFolder Served(string folder)
         {

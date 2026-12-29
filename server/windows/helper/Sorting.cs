@@ -44,7 +44,7 @@ namespace PixelRelayHelper
         sealed class Known { public string Name; public List<Entry> Files; public bool New, Whole = true; }
         public sealed class Match { public string Name; public bool New, Whole; }
 
-        public readonly string Root; readonly bool inside, handheld;
+        public readonly string Root; readonly bool inside, handheld; public bool OnHandheld { get { return handheld; } }
         readonly List<Entry> folders;
         readonly Dictionary<string, string> folderOf = new Dictionary<string, string>(), keys = new Dictionary<string, string>();
         readonly Dictionary<string, HashSet<string>> taken = new Dictionary<string, HashSet<string>>();
@@ -242,7 +242,7 @@ namespace PixelRelayHelper
                 if (g.Why == null && g.Console != null) Place(g, shelf, plan);
                 if (g.Why == null) continue;
                 Found worst = g.Why.Contains("another ending") ? g.Files.FirstOrDefault(f => f.Fit != null && (f.What == 'g' || f.Pack != null)) ?? g.First : g.First;
-                plan.Stays.Add(new Stay { Name = worst.Name, Reason = Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList() });
+                plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("your server", "your handheld") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList() });
             }
             return plan;
         }
@@ -289,10 +289,16 @@ namespace PixelRelayHelper
         {
             why = null; string one = added;
             if (!Places.IsHandheld(added)) { one = Path.GetFullPath(added); if (one.Length > 3) one = one.TrimEnd('\\'); }
-            if (server != null && Below(one, server)) { why = "These games are on your server already."; return had; }
-            if (one.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase)) { why = "Choose a folder, not the whole Windows drive."; return had; }
+            why = Not(one, server); if (why != null) return had;
             if (had.Any(h => Below(one, h))) return had;
             return had.Where(h => !Below(h, one)).Concat(new[] { one }).ToList();
+        }
+
+        /// <summary>Why a folder is not looked through for the server, or null. Without the server's own folder only the folder itself counts.</summary>
+        public static string Not(string folder, string server)
+        {
+            if (server != null && Below(folder, server)) return "These games are on your server already.";
+            return folder.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase) ? "Choose a folder, not the whole drive." : null;
         }
         static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
     }

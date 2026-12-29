@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using At0 = PixelRelayHelper.At;
 
 namespace PixelRelayHelper
 {
@@ -15,6 +17,7 @@ namespace PixelRelayHelper
             foreach (KeyValuePair<string, Scene> one in All()) using (Window window = new Window(one.Value)) using (Bitmap picture = window.Picture()) picture.Save(Path.Combine(folder, one.Key + ".png"));
         }
 
+        const string Install = "Install";
         const long GB = 1L << 30;
         static readonly Device duo = new Device { Name = "Pocket Duo", Root = Places.Handheld + "Pocket Duo" };
 
@@ -30,7 +33,11 @@ namespace PixelRelayHelper
             int all = tiles.Sum(t => t.Count);
             return new View { Stage = stage, Sources = sources.ToList(), Tiles = tiles, All = all, Games = all, Arrived = tiles.Sum(t => t.Done), Size = 38 * GB, ToCheck = toCheck, Free = 420 * GB, CanCopy = all > 0, Files = 1250 };
         }
-        static Scene At(Page page, Way way, View view) { return new Scene { Page = page, Way = way, View = view, Handheld = duo, Server = @"C:\RomM\library\roms", ServerFree = 420 * GB }; }
+        static Side0 Side(Kind0 kind, params string[] folders) { return new Side0 { Kind = kind, Folders = folders.ToList(), On = kind == Kind0.Handheld ? duo : null }; }
+        static Scene At(Page page, Way way, View view) { view.Way = way; if (way != Way.PcToServer) view.Handheld = view.Handheld ?? duo; return new Scene { Page = page, View = view, Server = Library, ServerFree = 420 * GB, Opens = "http://localhost:8080" }; }
+        const string Library = @"C:\RomM\library";
+        static Scene Ends(Side0 from, Side0 to, string wrong = null) { Scene s = At(Page.Ends, Way.PcToServer, new View()); s.From = from; s.To = to; s.Wrong = wrong; return s; }
+        static Scene Which(params Device[] cable) { Scene s = At(Page.Which, Way.PcToServer, new View()); s.Cable = cable.ToList(); return s; }
         static Scene Work(Way way, View view) { return At(Page.Work, way, view); }
         static View With(View view, Action<View> change) { change(view); return view; }
         static View Ticks(int few)
@@ -44,19 +51,29 @@ namespace PixelRelayHelper
         static Dictionary<string, Scene> All()
         {
             const string games = @"D:\Games"; string deep = @"D:\Backup of the old computer\Everything from the attic\Consoles and handhelds\Collections\Sorted by hand in winter\My games";
-            Dictionary<string, Scene> all = new Dictionary<string, Scene>();
-            all["1-start"] = At(Page.Start, Way.PcToServer, new View());
-            all["2-sorted"] = Work(Way.PcToServer, Of(Stage.Ready, Ten(0), 11, games));
-            all["4-folder"] = At(Page.Folder, Way.HandheldToServer, new View());
-            all["5-copying"] = Work(Way.PcToServer, With(Of(Stage.Copying, Ten(173), 11, games), v => { v.Now = "Golden Sun"; }));
-            all["6-done"] = Work(Way.PcToServer, Of(Stage.Done, Ten(412), 0, games));
+            Dictionary<string, Scene> all = new Dictionary<string, Scene>(); Action<string, Guide> guide = (name, g) => all[name] = new Scene { Page = Page.Setup, Guide = g }; Func<string, Side0> pc = folder => Side(Kind0.Pc, folder); Side0 server = Side(Kind0.Server, Library + @"\roms"), handheld = Side(Kind0.Handheld, duo.Root + @"\SD card\ROMs");
+            // ---- setting up ----
+            guide("1-1-start", Setup.First()); guide("1-2-folder", MadeUpPc.Page(At0.Folder, null)); guide("1-3-next", MadeUpPc.Page(At0.Next, null, "Next")); guide("1-4-options", MadeUpPc.Page(At0.Options, null, "Next", "Options"));
+            guide("1-5-building", MadeUpPc.Page(At0.Building, p => p.Holds = PixelRelayHelper.Work.Docker, Install)); guide("1-6-restart", MadeUpPc.Page(At0.Restart, p => p.Says[PixelRelayHelper.Work.Virtualization] = Answer.Restart, Install)); guide("1-7-account", MadeUpPc.Page(At0.Account, null, Install)); guide("1-8-ready", MadeUpPc.Page(At0.Ready, p => p.Has = true, Install));
+            guide("2-1-full", MadeUpPc.Page(At0.Folder, p => p.Its = new Spot { Folder = @"E:\Games", Free = 2 * GB })); guide("2-2-already", MadeUpPc.Page(At0.Already, p => { p.There.Server = @"C:\RomM"; p.Remembered = new Kept { Folder = @"D:\RomM" }; }, "Next")); guide("2-3-permission", MadeUpPc.Page(At0.Permission, p => p.Holds = PixelRelayHelper.Work.Permission, Install)); guide("2-4-bios", MadeUpPc.Page(At0.Bios, p => p.Says[PixelRelayHelper.Work.Virtualization] = Answer.Bios, Install));
+            guide("2-5-docker-asks", MadeUpPc.Page(At0.Building, p => { p.Holds = PixelRelayHelper.Work.Docker; p.DockerAsks = Asking.Answer; }, Install)); guide("2-6-not-reached", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.PublicNetwork = "Home Wi-Fi"; }, Install)); guide("2-7-no-internet", MadeUpPc.Page(At0.Problem, p => p.Says[PixelRelayHelper.Work.Docker] = Answer.NoInternet, Install));
+            guide("2-8-wrong", MadeUpPc.Page(At0.Problem, p => { p.Writes = "The port is used by another program"; p.Says[PixelRelayHelper.Work.RomM] = Answer.Failed; }, Install)); guide("2-9-stop", MadeUpPc.Page(At0.Stop, p => p.Holds = PixelRelayHelper.Work.Docker, Install, "Cancel"));
+            guide("4-1-server-there", MadeUpPc.Page(At0.Next, p => { p.There = new Standing { Server = @"C:\RomM", Virtualization = true, Docker = true, Runs = true, Account = true, Asks = false, Address = "192.0.2.20:8080" }; })); guide("4-2-server-stopped", MadeUpPc.Page(At0.Next, p => { p.There = new Standing { Server = @"C:\RomM", Virtualization = true, Docker = true, Asks = false }; }));
+            guide("4-3-drive", MadeUpPc.Page(At0.Folder, p => { p.Its = new Spot { Folder = @"D:\A folder with a long name of its own\In another one\RomM", Free = 90 * GB, Is = SpotIs.OneDrive }; p.There.LittleMemory = 6 * GB; })); guide("4-4-still-off", MadeUpPc.Page(At0.Bios, p => { p.Goes = false; p.There.OpensBios = false; p.Says[PixelRelayHelper.Work.Virtualization] = Answer.Bios; }, Install, "Restart")); guide("4-5-no-restart", MadeUpPc.Page(At0.Restart, p => { p.Goes = false; p.Says[PixelRelayHelper.Work.Docker] = Answer.RestartForDocker; }, Install, "Restart now"));
+            guide("4-a-little-room", MadeUpPc.Page(At0.Folder, p => p.Its = new Spot { Folder = @"D:\Games\RomM", Free = 12 * GB, DockerFree = 143 * GB })); guide("4-b-docker-room", MadeUpPc.Page(At0.Folder, p => p.Its = new Spot { Folder = @"D:\Games\RomM", Free = 420 * GB, DockerFree = 3 * GB })); guide("4-c-other-docker", MadeUpPc.Page(At0.Already, p => p.There.OtherDocker = true, "Next")); guide("4-d-old-data", MadeUpPc.Page(At0.Already, p => p.There.OldData = true, "Next"));
+            guide("4-e-paused", MadeUpPc.Page(At0.Building, p => { p.Holds = PixelRelayHelper.Work.Docker; p.DockerAsks = Asking.Start; }, Install)); guide("4-f-guard", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.Guard = "Norton 360"; }, Install));
+            guide("4-6-only-here", MadeUpPc.Page(At0.Ready, p => { p.Has = true; }, "Next", "Options", "Let my handhelds connect", "Start with Windows", "Back", "I agree to Docker\u2019s terms", "Install")); guide("4-7-no-network", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.Address = null; }, Install)); guide("4-8-no-browser", MadeUpPc.Page(At0.Account, p => p.Goes = false, Install)); guide("4-9-administrator", MadeUpPc.Page(At0.Next, p => { p.There.AsksForAdministrator = true; p.There.Docker = true; p.There.Virtualization = true; }, "Next"));
+            foreach (Answer one in new[] { Answer.CannotRun, Answer.WindowsTooOld, Answer.Forbidden, Answer.Refused, Answer.NoVirtualization, Answer.OtherInstallation, Answer.Full, Answer.DockerForWindows, Answer.DockerTooOld, Answer.DockerNoEntry, Answer.DockerClosed, Answer.DockerSilent, Answer.DownloadBusy, Answer.RommSilent }) { Answer said = one; guide("5-" + one, said == Answer.CannotRun ? MadeUpPc.Page(At0.Problem, p => { p.There.Fit = said; p.There.Why = "It has 32-bit Windows. Docker needs 64-bit."; }, "Next") : MadeUpPc.Page(At0.Problem, p => p.Says[PixelRelayHelper.Work.Docker] = said, Install)); }
+
+            // ---- copying ----
+            all["3-1-ends"] = Ends(pc(games), server); all["3-2-none"] = Ends(new Side0(), new Side0()); all["3-3-from-server"] = Ends(server, handheld); all["3-4-not-there"] = Ends(pc(@"E:\Old games"), server, @"E:\Old games is not there. Is its drive connected?");
+            Scene two = Which(duo); two.Air = "Nova"; all["3-5-which"] = two; all["3-6-none-yet"] = Which(); all["3-7-found"] = Work(Way.PcToServer, Of(Stage.Ready, Ten(0), 11, games)); all["3-8-ticks"] = Work(Way.ServerToHandheld, Ticks(3));
+            all["3-9-copying"] = Work(Way.PcToServer, With(Of(Stage.Copying, Ten(173), 11, games), v => { v.Now = "Golden Sun"; })); all["3-a-done"] = Work(Way.PcToServer, Of(Stage.Done, Ten(412), 0, games));
             Scene check = At(Page.Check, Way.PcToServer, Of(Stage.Ready, Ten(0), 11, games)); check.Asks = new List<Ask> { Asked("misc", "psx", "Track01.bin", "Game.bin", "a", "b", "c", "d"), Asked("new", null, "backup.iso", "untitled.iso", "c") }; check.Asks[0].Files = new List<string> { "Track01.bin", "Game.bin", "Disc.bin", "Data.bin", "Track02.bin", "Rom.bin" };
             check.Stays = new List<Stay> { Stays("Sonic Adventure.chd", "Damaged"), Stays("Mario Pack.zip", "Several games in one file") }; all["7-check"] = check;
-            all["8-connect"] = At(Page.Connect, Way.HandheldToServer, new View());
-            all["9-ticks"] = Work(Way.ServerToHandheld, Ticks(3));
-
-            Scene none = At(Page.Start, Way.PcToServer, new View()); none.Server = null; all["a-no-server"] = none;
-            Scene far = At(Page.Start, Way.PcToServer, new View()); far.Server = deep + @"\library\roms"; all["a-long-server"] = far;
+            all["6-1-chosen"] = Ends(Side(Kind0.Handheld), Side(Kind0.Server)); all["6-2-long"] = Ends(pc(deep), new Side0 { Kind = Kind0.Handheld, On = new Device { Name = "Retroid Pocket Flip 2", Root = duo.Root }, Folders = { duo.Root + @"\SD card\ROMs" } }); all["6-3-air"] = Ends(new Side0 { Kind = Kind0.Handheld, Air = true, On = new Device { Name = "Nova" } }, server, "Nova is not connected. On it, open Use helper in PixelRelay.");
+            Scene only = Which(new Device { Name = "Retroid Pocket Flip 2 of somebody in the house", Root = "n" }, duo); only.NoCableOnly = true; all["6-4-by-cable"] = only; Scene taken = Which(); taken.NoAir = true; all["6-5-no-port"] = taken;
+            all["6-6-pc-to-handheld"] = Work(Way.PcToHandheld, With(Ticks(2), v => { v.Sources = new List<string> { games }; v.ToCheck = 11; })); all["6-7-done-to-handheld"] = Work(Way.ServerToHandheld, With(Of(Stage.Done, Ten(412), 0), v => { v.OnServer = 412; v.Free = 160 * GB; foreach (Tile t in v.Tiles) t.Ticked = true; }));
             all["b-looking"] = Work(Way.PcToServer, With(new View(), v => { v.Stage = Stage.Looking; v.Sources = new List<string> { games }; v.Files = 1250; }));
             all["c-nothing"] = Work(Way.PcToServer, Of(Stage.Ready, Tiles(0), 0, games)); all["c-all-there"] = Work(Way.PcToServer, With(Of(Stage.Ready, Tiles(0), 3, games), v => { v.Have = 412; v.Size = 0; }));
             all["c-one"] = Work(Way.PcToServer, With(Of(Stage.Ready, Tiles(0, "gba", 1), 1, deep), v => { v.Size = 5 << 20; }));
@@ -65,14 +82,49 @@ namespace PixelRelayHelper
             all["f-stopped"] = Work(Way.PcToServer, Of(Stage.Stopped, Ten(88), 11, games)); all["f-pulled"] = Work(Way.HandheldToServer, With(Of(Stage.Stopped, Ten(88), 0), v => { v.FreeFrom = 203 * GB; v.Gone = true; v.CanCopy = false; }));
             all["f-server-gone"] = Work(Way.PcToServer, With(Of(Stage.Stopped, Ten(88), 0, games), v => { v.Gone = v.ServerGone = true; v.CanCopy = false; v.Free = long.MaxValue; }));
             all["g-some-failed"] = Work(Way.PcToServer, With(Of(Stage.Done, Ten(409), 3, games), v => { v.Failed = 3; }));
-            Scene two = At(Page.Connect, Way.HandheldToServer, new View()); two.Cable = new List<Device> { new Device { Name = "Nova", Root = "n" }, duo }; all["h-two"] = two;
-            all["h-to-folder"] = At(Page.Folder, Way.ServerToHandheld, new View { OnServer = 412 }); all["h-found"] = Work(Way.HandheldToServer, With(Of(Stage.Ready, Ten(0), 11), v => { v.FreeFrom = 203 * GB; }));
+            all["h-found"] = Work(Way.HandheldToServer, With(Of(Stage.Ready, Ten(0), 11), v => { v.FreeFrom = 203 * GB; }));
             all["i-too-full"] = Work(Way.ServerToHandheld, With(Ticks(3), v => { v.NoRoom = true; v.CanCopy = false; v.Free = 3 * GB; }));
             all["i-no-tick"] = Work(Way.ServerToHandheld, Ticks(0));
-            Device flip = new Device { Name = "Retroid Pocket Duo", Root = duo.Root }; Scene ask = At(Page.Folder, Way.ServerToHandheld, new View { OnServer = 412 }); ask.Handheld = flip; all["h-long-name"] = ask;
             all["k-other-letters"] = Work(Way.PcToServer, With(Of(Stage.Copying, Ten(20), 0, @"D:\\u30b2\u30fc\u30e0"), v => { v.Sources = new List<string> { "D:\\\u30b2\u30fc\u30e0" }; v.Now = "\u30bc\u30eb\u30c0\u306e\u4f1d\u8aac \u795e\u3005\u306e\u30c8\u30e9\u30a4\u30d5\u30a9\u30fc\u30b9 (Japan)"; }));
             Scene much = At(Page.Check, Way.PcToServer, Of(Stage.Ready, Ten(0), 300, games)); for (int i = 1; i <= 30; i++) much.Asks.Add(Asked("A folder with quite a long name of its own, number " + i, i == 2 ? "ngpc" : null, "The first of its files with a long name (USA) (Rev 1).bin", "The second of its files.bin", "third.bin")); for (int i = 0; i < 700; i++) much.Stays.Add(Stays("Game " + i + ".cue", "Files of different consoles", "Game.cue", "Game.bin")); all["l-much-to-check"] = much;
             return all;
+        }
+    }
+
+    /// <summary>
+    /// A PC that is made up, in the place of the real one: it says what it is told to say, writes down what would have been done, and
+    /// does nothing. The pictures of the setup's pages and its tests are made with it.
+    /// </summary>
+    public sealed class MadeUpPc : ISetupPc
+    {
+        public Standing There = new Standing { Address = "192.0.2.20:8080" }; public Spot Its; public readonly Dictionary<Work, Answer> Says = new Dictionary<Work, Answer>(); public readonly List<string> Did = new List<string>(); public string Writes;
+        /// <summary>The part that does not come to its end until it is let go.</summary>
+        public Work? Holds; public readonly ManualResetEvent Free = new ManualResetEvent(false); public bool? Has = false; public bool Goes = true, Remembers = true;
+        void Note(string what) { lock (Did) Did.Add(what); }
+        public string All { get { lock (Did) return string.Join(" ", Did.ToArray()); } }
+
+        public Standing Look() { return There; }
+        public Spot Spot(string folder) { return Its ?? new Spot { Folder = folder ?? @"C:\RomM", Free = 420L << 30, Is = There.Server != null && There.Server == (folder ?? @"C:\RomM") ? SpotIs.Server : SpotIs.New }; }
+        public Answer Do(Work work, Kept with, Action<string> write) { Note(work.ToString()); if (Holds == work) Free.WaitOne(); if (Writes != null) write(Writes); Answer said; return Says.TryGetValue(work, out said) ? said : Answer.Ok; }
+        public Asking DockerAsks { get; set; }
+        public bool? HasAccount() { return Has; }
+        public Answer Allow(Kept with) { Note("Allow"); There.PublicNetwork = null; return Answer.Ok; }
+        public Answer SwitchDocker() { Note("Switch"); Says.Remove(Work.Docker); return Answer.Ok; }
+        public bool Open(Thing what) { Note("Open:" + what); return Goes; }
+        public bool Restart(bool intoBios) { Note(intoBios ? "RestartIntoBios" : "Restart"); return Goes; }
+        Kept kept; public Kept Remembered { get { return kept; } set { if (Remembers) kept = value; } }
+
+        /// <summary>A page as the setup itself makes it, after these buttons were pressed.</summary>
+        internal static Guide Page(At until, Action<MadeUpPc> with, params string[] presses)
+        {
+            MadeUpPc pc = new MadeUpPc(); if (with != null) with(pc); Setup setup = new Setup(pc) { Every = 20 }; Func<Func<bool>, bool> soon = so => { for (int i = 0; i < 500 && !so(); i++) Thread.Sleep(10); return so(); };
+            setup.Begin(); soon(() => setup.Here != At.Looking);
+            foreach (string one in presses)
+            {
+                if (one == "Install" && setup.Here == At.Folder) { setup.Press("Next"); if (setup.Show().Can == false) setup.Press("I agree to Docker\u2019s terms"); }
+                setup.Press(one); if (one == "Install") soon(() => setup.Here == until || (pc.Holds != null && pc.All.EndsWith(pc.Holds.ToString()) && setup.Here != At.Next));
+            }
+            soon(() => setup.Here == until); if (setup.Here != until) throw new InvalidOperationException(until + " did not come: " + setup.Here); Guide shown = setup.Show(); setup.Dispose(); pc.Free.Set(); return shown;
         }
     }
 }

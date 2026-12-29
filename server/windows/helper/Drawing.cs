@@ -14,7 +14,7 @@ namespace PixelRelayHelper
     static class Style
     {
         public static readonly Color Page = Hex(0x12110F), Glow = Hex(0x40281A), Bar = Hex(0x1E1B18), Card = Hex(0x24211E), CardUp = Hex(0x302C28), Rim = Hex(0x35312D), RimUp = Hex(0x57514B), Border = Hex(0x57514B), BorderUp = Hex(0x7A7269),
-            Ink = Hex(0xF4F1EC), Soft = Hex(0xB5ACA2), Label = Hex(0x8F887F), Faint = Hex(0x6D6760), Title = Hex(0xC9C2BA), Accent = Hex(0xFF7A0A), AccentUp = Hex(0xFF9238), Ask = Hex(0xFF9A45), Ahead = Hex(0x4A443E), Off = Hex(0x262320), OffIcon = Hex(0x5D5750), Empty = Hex(0x1B1917);
+            Ink = Hex(0xF4F1EC), Soft = Hex(0xB5ACA2), Label = Hex(0x8F887F), Faint = Hex(0x6D6760), Title = Hex(0xC9C2BA), Accent = Hex(0xFF7A0A), AccentUp = Hex(0xFF9238), Ask = Hex(0xFF9A45), Ahead = Hex(0x4A443E), Off = Hex(0x262320), OffIcon = Hex(0x5D5750), Empty = Hex(0x1B1917), Well = Hex(0x0F0E0C), Chosen = Hex(0x3A291D), Number = Hex(0x3A3530), Good = Hex(0x4F9A2F), Edge = Hex(0x2B2723), Paper = Hex(0xF0EEEA), OnPaper = Hex(0x17130F);
 
         /// <summary>How much larger than drawn everything is. Set once, before anything is made.</summary>
         public static float Scale = 1;
@@ -90,17 +90,20 @@ namespace PixelRelayHelper
             string rest = string.Join(" ", some.GetRange(most - 1, some.Count - most + 1).ToArray()); some.RemoveRange(most - 1, some.Count - most + 1); some.Add(Fit(rest, size, true, room)); return some.ToArray();
         }
 
-        static List<string> Broken(string text, float size, float room)
+        /// <summary>A text on as many lines as it needs.</summary>
+        public static List<string> Wrapped(string text, float size, bool bold, float room) { return Broken(text, size, room, bold); }
+
+        static List<string> Broken(string text, float size, float room, bool bold = true)
         {
             List<string> all = new List<string>(); string now = "";
             foreach (string word in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string with = now.Length == 0 ? word : now + " " + word;
-                if (Wide(with, size, true) <= room) { now = with; continue; }
+                if (Wide(with, size, bold) <= room) { now = with; continue; }
                 if (now.Length > 0) all.Add(now); now = word;
-                while (Wide(now, size, true) > room)
+                while (Wide(now, size, bold) > room)
                 {
-                    int[] at = StringInfo.ParseCombiningCharacters(now); int n = at.Length - 1; while (n > 1 && Wide(now.Substring(0, at[n]), size, true) > room) n--;
+                    int[] at = StringInfo.ParseCombiningCharacters(now); int n = at.Length - 1; while (n > 1 && Wide(now.Substring(0, at[n]), size, bold) > room) n--;
                     if (n < 1) break; all.Add(now.Substring(0, at[n])); now = now.Substring(at[n]);
                 }
             }
@@ -287,6 +290,19 @@ namespace PixelRelayHelper
     {
         static readonly string[] disko = { "KKKKKKKKK.", "KASSSSSAKK", "KASSSKSAAK", "KASSSSSAAK", "KAAAAAAAAK", "KAWWWWWWAK", "KAWDWWWDAK", "KAWDWWWDAK", "KAWWDDDWAK", "KKKKKKKKKK", "..FF..FF.." };
         static readonly string[] carrying = { "...PQP....", "...PPQ....", "KKKKKKKKK.", "KASSSSSAKK", "KASSSKSAAK", "KASSSSSAAK", "KAAAAAAAAK", "KAWWWWWWAK", "KAWDWWWDAK", "KAWWWWWWAK", "KAWWWDDWAK", "KKKFFFFKKK" };
+        // The name as the app writes it, with the orange block that stands for where one writes.
+        static readonly string[] name = {
+            "XXXX...XX..XX..XX..XXXX..XX....XXXX...XXXX..XX.....XXX...XX..XX", "XX.XX..XX...XXXX...XX....XX....XX.XX..XX....XX....XX.XX...XXXX.",
+            "XXXX...XX....XX....XXXX..XX....XXXX...XXXX..XX....XXXXX....XX..", "XX.....XX...XXXX...XX....XX....XXXX...XX....XX....XX.XX....XX..", "XX.....XX..XX..XX..XXXX..XXXX..XX.XX..XXXX..XXXX..XX.XX....XX.." };
+        /// <summary>The program's name, in a height of 20 with the block.</summary>
+        public static void Name(Graphics g, float x, float y)
+        {
+            const float cell = 2.41f; g.SmoothingMode = SmoothingMode.None;
+            using (Brush ink = new SolidBrush(Style.Ink)) for (int r = 0; r < name.Length; r++) for (int c = 0; c < name[r].Length; c++)
+                if (name[r][c] == 'X') g.FillRectangle(ink, Rectangle.FromLTRB(Style.S(x + (c + 0.7f) * cell), Style.S(y + (r + 2.2f) * cell), Style.S(x + (c + 1.7f) * cell), Style.S(y + (r + 3.2f) * cell)));
+            Style.Fill(g, Style.Accent, x + 160.7f, y + 1.9f, 7.7f, 16.1f);
+        }
+
         static readonly string[] floppy = { "XXXXXXXXXXXX..", "XAAWWWWWWXAAX.", "XAAWWWWXWXAAAX", "XAAWWWWXWXAAAX", "XAAWWWWWWXAAAX", "XAAAAAAAAAAAAX", "XAAAAAAAAAAAAX", "XAWWWWWWWWWWAX", "XAWWWWWWWWWWAX", "XAWWWWWWWWWWAX", "XAWWWWWWWWWWAX", "XXXXXXXXXXXXXX" };
 
         static Color Of(char c)
@@ -305,7 +321,7 @@ namespace PixelRelayHelper
         /// <summary>How wide Disko is.</summary>
         public const float DiskoWide = 53;
         /// <summary>Disko with his feet at this height, with or without a parcel on his head.</summary>
-        public static void Disko(Graphics g, float x, float foot, bool carries) { const float cell = DiskoWide / 10; if (carries) Draw(g, carrying, x, foot - 11.7f * cell, cell, 0.7f); else Draw(g, disko, x, foot - 10.6f * cell, cell, 0.6f); }
+        public static void Disko(Graphics g, float x, float foot, bool carries, float cell = DiskoWide / 10) { if (carries) Draw(g, carrying, x, foot - 11.7f * cell, cell, 0.7f); else Draw(g, disko, x, foot - 10.6f * cell, cell, 0.6f); }
         public static void Floppy(Graphics g, float x, float y, float high) { Draw(g, floppy, x, y, high / 12, 1); }
     }
 }

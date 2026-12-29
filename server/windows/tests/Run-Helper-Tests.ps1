@@ -1,6 +1,7 @@
 # Tests for PixelRelay Helper. Run:  powershell -NoProfile -ExecutionPolicy Bypass -File Run-Helper-Tests.ps1
 # Builds the program's parts with their tests in a temporary folder and runs them there: SortingTests.cs on made-up
-# libraries, HelperTests.cs over this PC's own loopback, and WindowTests.cs on the window itself, which is on no display while
+# libraries, HelperTests.cs over this PC's own loopback, WindowTests.cs on the window itself, and
+# SetupTests.cs on setting up the server, with a made-up PC in the place of this one. The window is on no display while
 # it is tried, but for one of its lists that opens for a moment. Nothing outside that folder is read or written, and no handheld is touched.
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path; $helper = Join-Path (Split-Path -Parent $here) 'helper'
@@ -21,5 +22,6 @@ try {
     Test-Part 'SortingTests' @('SortingTests.cs', 'StandIn.cs') @((Join-Path $work 'sort'), $discs, $consoles)
     Test-Part 'HelperTests' @('HelperTests.cs') @(Join-Path $work 'pc')
     Test-Part 'WindowTests' @('WindowTests.cs', 'HelperTests.cs', 'StandIn.cs') @(Join-Path $work 'window')
+    Test-Part 'SetupTests' @('SetupTests.cs') @()
 } finally { cmd /c rd /s /q "\\?\$work" }
 exit $code

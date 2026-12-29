@@ -12,8 +12,9 @@ using System;
 using System.Drawing;
 using System.Globalization;
 using System.Net;
-using System.Net.Sockets;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("PixelRelay Helper")]
@@ -40,19 +41,19 @@ namespace PixelRelayHelper
             Application.SetCompatibleTextRenderingDefault(false);
             Style.Scale = scale > 0 ? scale : pages != null ? 1 : Fitting();
             if (pages != null) { Samples.Save(pages); return; }
+            // Opened a second time, the window that is there comes to the front.
+            bool first; Mutex only = new Mutex(true, "Local\\PixelRelay Helper", out first); if (!first) { IntPtr open = FindWindow(null, Words.Title); if (open != IntPtr.Zero) { ShowWindow(open, 9); SetForegroundWindow(open); } return; }
             Helper helper = new Helper();
-            try { helper.Listen(here ? IPAddress.Loopback : IPAddress.Any, port); }
-            catch (SocketException)
-            {
-                // Open already, or another program has the port.
-                MessageBox.Show("PixelRelay Helper is open already, or another program uses port " + port + ".", Words.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
             Desk desk = new Desk(new Cable());
             if (library != null) desk.Server = helper.Folder = GamesFolder.Of(library);
             Application.AddMessageFilter(new Clicks());
-            Application.Run(new Window(desk, helper, library == null));
+            Window window = new Window(desk, helper, null, library == null) { Listens = () => helper.TryListen(here ? IPAddress.Loopback : IPAddress.Any, port) };
+            Application.Run(window); GC.KeepAlive(only);
         }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string kind, string title);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int how);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
 
         /// <summary>The display's own scale, or a smaller one where the window would not fit on the display.</summary>
         static float Fitting()

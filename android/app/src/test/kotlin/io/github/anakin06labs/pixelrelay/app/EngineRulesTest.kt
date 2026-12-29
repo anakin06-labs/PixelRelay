@@ -412,6 +412,36 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `saves in a folder its emulator was never seen to write in are said to be not synced in the same way on Home, on the game and at Disko, until one save in the game`() {
+        val file = save(saves, "mGBA/Game.srm", 3); roms("Game"); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync(); until("it is sent") { server.uploads == 1 && !engine.snapshot.value.running }
+        val app = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+        fun home() = HomePage.sign(engine.tiles().single { it.id == Engine.RETROARCH })
+        fun game() = engine.games(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), null).single { it.title == "Game" }.let(engine::signOf)
+        fun disko(): String { Foreground.frontForTest = { retroArchApp }; engine.atOpen(app); started("Game"); return DiskoBubbles.bubble(engine.diskoFacts(app, engine.light(app))).cards.single().lines.joinToString { it.text } }
+        assertEquals(io.github.anakin06labs.pixelrelay.core.Because.UNSEEN, engine.standOf(Engine.RETROARCH)?.because)
+        // Gray, with the words Disko has, and nothing is asked of the player: neither "No save yet", nor red.
+        for (sign in listOf(home(), game())) { assertEquals("Not synced", sign?.word); assertEquals(SignTone.QUIET, sign?.tone) }; assertEquals("Not synced · Save once in the game", disko())
+        file.writeBytes(ByteArray(400) { if (it == 3) 9 else 3 }); file.setLastModified(System.currentTimeMillis() - 120_000); Foreground.frontForTest = { "home" }; engine.sync()
+        until("all of it is synced") { engine.sync(); home() == Sign.SYNCED }; assertEquals(Sign.SYNCED, game()); assertTrue(disko().startsWith("Synced"), disko())
+    }
+
+    @Test
+    fun `a console's games stand with the emulator that works, and not with one that is only planned`() {
+        server.games += FakeServer.Game(71, "psx", "Disc game", "Disc game.chd"); server.games += FakeServer.Game(72, "switch", "Cart game", "Cart game.nsp"); engine.library.refreshNow()
+        val planned = Emulators.known.filter { "psx" in it.plays && !Emulators.synced(it.id) }; assertTrue(planned.any { it.id == "armsx1" } && planned.any { it.id == "duckstation" })
+        fun there(id: String) = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), id, off = false).items.filter { it.onServer }
+        for (one in planned) for (chosen in listOf(true, false)) {
+            Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch"), app(one.id, one.name)) }; engine = Engine.forTest(app); engine.unlockedForTest = true
+            if (chosen) engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.library.refreshNow(); until("the games are read") { engine.library.flow.value.games.any { it.title == "Disc game" } }
+            assertEquals(Engine.RETROARCH, engine.library.owner("psx"), "${one.id} beside it, chosen $chosen"); assertEquals(setOf(Engine.RETROARCH), engine.library.owners("psx"))
+            // On its page, in Search, and as the console of the library step: the same games at every place.
+            assertEquals(listOf("Disc game"), there(Engine.RETROARCH).filter { it.system == "psx" }.map { it.title }); assertEquals(listOf("Disc game"), EmulatorPage.found("disc", there(Engine.RETROARCH)).map { it.title }); assertEquals(emptyList(), there(one.id))
+        }
+        // Nothing here that works plays it: it is no emulator's, and is not offered as if one could.
+        Engine.installedForTest = { listOf(app(planned.first().id, "x")) }; engine = Engine.forTest(app); assertEquals(Library.OTHER, engine.library.owner("psx"))
+    }
+
+    @Test
     fun `a version the user decided against sending is not called synced`() {
         val status = io.github.anakin06labs.pixelrelay.core.GameStatus("5", "Game", "gba", "mGBA/Game.srm", GameState.IN_SYNC, io.github.anakin06labs.pixelrelay.core.SyncRunner.KEPT_HERE, seen = false)
         assertFalse(engine.calledSynced(status)); assertNull(engine.markOf(status))
@@ -3568,7 +3598,7 @@ class EngineRulesTest {
         // The same mark as on Home, so Home shows nothing that this step did not (PR-SETUP-3.16).
         assertEquals(Sign.SYNCED, sign(Engine.Mark.SYNCED, "All synced"))
         // The gray mark where the emulator has no save yet, and the red lock where Android locks its saves: never "save once".
-        for (words in listOf("Save once to start", "No saves yet", Engine.LAST_SAVE)) assertEquals(Sign.WAITING, sign(null, words), words)
+        for (words in listOf("Save once to start", "No saves yet")) assertEquals(Sign.WAITING, sign(null, words), words); assertEquals(Sign.AWAY, sign(null, Engine.LAST_SAVE))
         assertEquals(Sign.LOCKED, sign(null, Engine.NEEDS_UNLOCK))
         // A save that needs a decision turns its emulator's card red, and is asked about on Home.
         assertEquals(Sign.NEEDS, sign(Engine.Mark.NEEDS, "1 game needs your decision"))
@@ -3977,7 +4007,7 @@ class EngineRulesTest {
         fun tile(mark: Engine.Mark?, words: String = "", id: String = "x") = tileOf(id, id, mark, words, mark == null)
         // Green for synced, gray for waiting or off, red for what needs the player; that a game is missing on the server is not said here.
         assertEquals(Sign.SYNCED, HomePage.sign(tile(Engine.Mark.SYNCED, "All synced")))
-        for (words in listOf("Save once to start", Engine.LAST_SAVE)) assertEquals(Sign.WAITING, HomePage.sign(tile(null, words)), words)
+        assertEquals(Sign.WAITING, HomePage.sign(tile(null, "Save once to start"))); assertEquals(Sign.AWAY, HomePage.sign(tile(null, Engine.LAST_SAVE)))
         assertEquals(Sign.WAITING, HomePage.sign(tile(Engine.Mark.SYNCED, "No saves yet")))
         assertEquals(Sign.PAUSED, HomePage.sign(tile(null, "Off"))); assertEquals(Sign.PAUSED, HomePage.sign(tile(null, "Paused")))
         assertEquals(Sign.LOCKED, HomePage.sign(tile(null, Engine.NEEDS_UNLOCK)))

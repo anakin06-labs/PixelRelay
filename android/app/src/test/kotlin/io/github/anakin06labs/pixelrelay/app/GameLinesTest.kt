@@ -97,6 +97,20 @@ class GameLinesTest {
     }
 
     @Test
+    fun `a game that was deleted stands on the server alone, whatever save it left, and with it its save comes back`() {
+        Engine.installedForTest = { listOf(InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, "com.retroarch.aarch64", "RetroArch", null)) }; engine.library.refreshNow()
+        val gone = deleted(); assertFalse(gone.file.exists()); until("it is known to be gone") { !game("Game").here }
+        fun items() = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = false).items
+        fun places() = EmulatorPage.Tab.entries.filter { tab -> EmulatorPage.listed(tab, items()).any { it.title == "Game" } }
+        fun played() = engine.homeGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses)).map { it.title }
+        fun check(case: String) { assertEquals(listOf(EmulatorPage.Tab.SERVER), places(), case); assertEquals(1, items().count { it.title == "Game" }, case); assertEquals(emptyList(), played(), case); assertTrue(EmulatorPage.found("game", items()).single().onServer, case) }
+        check("after Delete"); engine.sync(); check("after a look")
+        engine = Engine.forTest(RuntimeEnvironment.getApplication()); engine.unlockedForTest = true; engine.library.refreshNow(); engine.sync(); check("after the app was started again")
+        engine.library.download(listOf(game("Game"))); until("it is here again") { game("Game").here && engine.library.flow.value.active.isEmpty() }; engine.sync()
+        assertEquals(listOf(EmulatorPage.Tab.PLAYED, EmulatorPage.Tab.DEVICE), places()); assertEquals(listOf("Game"), played()); assertContentEquals(gone.save, File(saves, "mGBA/Game.srm").readBytes()); assertEquals(1, server.uploads)
+    }
+
+    @Test
     fun `deleting a game only asks the server what it holds, and changes nothing there`() {
         val gone = deleted()
         assertFalse(gone.file.exists())

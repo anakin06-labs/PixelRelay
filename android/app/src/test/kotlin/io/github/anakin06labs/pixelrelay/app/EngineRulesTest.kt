@@ -2973,6 +2973,26 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game of several discs that was deleted stands on the server alone, and comes back whole with its save`() {
+        Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch")) }; rom("gba/Mine.gba"); addGames(roms.path); val discs = listOf("Long Way (Disc 1).chd" to ByteArray(30) { 1 }, "Long Way (Disc 2).chd" to ByteArray(400) { 2 })
+        server.games += FakeServer.Game(9, "psx", "Long Way").apply { for ((n, one) in discs.withIndex()) files += Triple(91L + n, one.first, one.second) }
+        engine.library.refreshNow(); engine.library.download(listOf(game("Long Way"))); until("it is here") { game("Long Way").here && engine.library.flow.value.active.isEmpty() }
+        val played = save(saves, "Beetle PSX/Long Way.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.store.setFlag("live:${Engine.RETROARCH}", true); until("its save is on the server") { engine.sync(); server.saves.any { it.romId == 9L } }; val bytes = played.readBytes(); val there = server.saves.size
+        fun items() = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = false).items
+        fun places() = EmulatorPage.Tab.entries.filter { tab -> EmulatorPage.listed(tab, items()).any { it.title.startsWith("Long Way") } }
+        assertEquals(listOf(EmulatorPage.Tab.PLAYED, EmulatorPage.Tab.DEVICE), places())
+        // As its page deletes it: every disc that is here.
+        val page = engine.pageGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH).single { it.title.startsWith("Long Way") }
+        var stayed: List<Pair<String, Kept>>? = null; engine.library.removeHere(page.entries.mapNotNull { it.game }.filter { it.here }.distinctBy { it.key }) { _, why -> stayed = why }; until("it was dealt with") { stayed != null }; assertEquals(emptyList(), stayed)
+        until("it is known to be gone") { engine.library.flow.value.games.none { it.title.startsWith("Long Way") && it.here } }; assertTrue(discs.none { (name, _) -> File(roms, "psx/Long Way/$name").exists() })
+        fun check(case: String) { assertEquals(listOf(EmulatorPage.Tab.SERVER), places(), case); assertEquals(1, items().count { it.title.startsWith("Long Way") }, case) }
+        check("after Delete"); engine.sync(); check("after a look"); assertTrue(played.readBytes().contentEquals(bytes), "its save is gone"); assertEquals(there, server.saves.size)
+        engine.library.download(listOf(game("Long Way"))); until("it is here again") { game("Long Way").here && engine.library.flow.value.active.isEmpty() }; engine.sync()
+        for ((name, data) in discs) assertTrue(File(roms, "psx/Long Way/$name").readBytes().contentEquals(data), name)
+        assertEquals(listOf(EmulatorPage.Tab.PLAYED, EmulatorPage.Tab.DEVICE), places()); assertEquals(Sign.SYNCED, items().single { it.title.startsWith("Long Way") }.sign); assertTrue(played.readBytes().contentEquals(bytes)); assertEquals(there, server.saves.size)
+    }
+
+    @Test
     fun `a game that could not be written here says so in plain words`() {
         rom("gba/Mine.gba"); addGames(roms.path); engine.library.refreshNow()
         val game = engine.library.flow.value.games.first { it.canFetch }

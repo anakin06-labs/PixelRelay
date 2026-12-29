@@ -40,6 +40,16 @@ All notable changes to this project are documented here. The format follows
   is deleted, here or on the server, and nothing else in the app leads to it.
 - **Installed again, it is back by itself** with its history, and the saves it is missing come
   from the server, also when it was given another folder.
+- **Its last save is not lost with it.** Where Android deletes the emulator's own storage, a save
+  that had not reached the server goes up from the version the app kept.
+
+### Changed: one status, and a calm one
+
+- **One place decides how a save stands,** and every page, the bottom card, Disko and the
+  notification show the same. "Synced" is said only when the server has that very save.
+- **The status changes only when something has changed.** A look in the background and a short
+  break of the connection are not shown.
+- **A choice between two saves made without the server is kept** and carried out when it is back.
 
 ### Added: updates
 

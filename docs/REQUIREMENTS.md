@@ -523,7 +523,7 @@ none of its saves is lost. Installed again, it goes on where it was.
 - **PR-MATCH-5.1** The app looks after the saves of the emulators that are here, and of no
   others.
 - **PR-MATCH-5.2** When an emulator is uninstalled, what was saved in it last still reaches
-  the server.
+  the server, by itself (PR-MATCH-5.10).
 - **PR-MATCH-5.3** Its card stays in its place, gray, and says that it is not installed. It
   is never shown as synced. It stays until the user hides it.
 - **PR-MATCH-5.4** Uninstalling an emulator and hiding its card delete nothing, on the
@@ -540,12 +540,15 @@ none of its saves is lost. Installed again, it goes on where it was.
 - **PR-MATCH-5.9** What is not known is never taken for gone: a memory card that is out, a
   lock of Android's or an update of the emulator does not make it uninstalled.
 - **PR-MATCH-5.10** Where Android deletes an emulator's own storage with it, a save that had
-  not reached the server yet goes with it.
+  not reached the server yet goes up from the version the app itself kept, once the server
+  answers. A kept version that the server cannot take, because another device saved meanwhile,
+  stays on this device in the app. Lost is only a save that the app never got to read before,
+  and one whose kept version is removed by Reset app before the server is back.
 - **PR-MATCH-5.11** Where the emulator's sync was off, nothing goes up: its saves stay on
   the device, the app says so, and the card can be hidden like any other.
-- **PR-MATCH-5.12** A last save that waits for a choice, that cannot be read or that fails
-  is never said to be on the server. The app says that some saves may not be there, and the
-  card can be hidden all the same.
+- **PR-MATCH-5.12** A last save that waits for a choice, that cannot be read, that fails or
+  that the server cannot take is never said to be on the server. The app says that some saves
+  may not be there, and the card can be hidden all the same.
 
 ### Syncing saves
 
@@ -607,15 +610,18 @@ it.
 
 #### PR-SYNC-4 Away from the server, nothing is lost and it is said
 **Requirement.** The app finds out in seconds that the server cannot be reached, says
-so once, and sends the recorded saves when it is back.
+so once when it lasts, and sends the recorded saves when it is back.
 
 **Description.** Playing away from the server loses nothing, and the user knows that
 saves are waiting. An answer that cannot be understood is not mistaken for an empty
 server.
 
 **Details.**
-- **PR-SYNC-4.1** The app finds out in seconds that the server cannot be reached, and says
-  so once.
+- **PR-SYNC-4.1** The app finds out in seconds that the server cannot be reached, and asks
+  again. A short break of the connection is not shown: a save made in it stays on its way until
+  it is through or the break has lasted. A break that lasts is said once, everywhere together,
+  and so is its end. While the server is known to be away, a new save says so from the
+  beginning. A press on Sync has its answer as soon as its own tries are over.
 - **PR-SYNC-4.2** Saves are recorded and go when it is back.
 - **PR-SYNC-4.3** An answer that cannot be understood is never taken for an empty server.
 
@@ -624,15 +630,25 @@ server.
 exact game, is the newest on the server and is the file the emulator uses.
 
 **Description.** The user can rely on the word in every place that says it. When the
-app cannot look, it says that instead.
+app cannot look, it says that instead. The status is calm: it does not change back and
+forth while nothing has happened.
 
 **Details.**
-- **PR-SYNC-5.1** A save is called synced only when that exact save, for that exact game, is
-  on the server and is the newest one there, and the app knows that it is the file the
-  emulator uses. This holds for every place that says it: a game, an emulator's card, an
-  emulator's page, Disko, and the notification.
+- **PR-SYNC-5.1** A save is called synced only with proof: the server confirmed that exact
+  save, for that exact game, or was asked and has the same one as its newest, and the app
+  knows that it is the file the emulator uses. Without proof it is not called synced.
 - **PR-SYNC-5.2** When the folder, the server or the save cannot be looked at, that is said
-  instead.
+  instead; of the server only when the break lasts (PR-SYNC-4.1).
+- **PR-SYNC-5.3** One place in the app decides how a save, a save on a memory card and a save
+  state stand. Every other place shows that decision and makes none of its own: a game, an
+  emulator's card, an emulator's page, the bottom card, Disko, the notification and Activity.
+- **PR-SYNC-5.4** What is seen changes only when the result has changed. A look in the
+  background is not seen: that saves are being checked is shown only after the user's own
+  press, or where nothing is known yet.
+- **PR-SYNC-5.5** Patience is for the connection alone, never for the save: "Synced" is taken
+  away the moment the save changes on the device, and is never said early.
+- **PR-SYNC-5.6** A transfer that failed is tried again before it is said. Until then the save
+  is on its way.
 
 #### PR-SYNC-6 The app is light, and the user goes first
 **Requirement.** A look asks the server for each list once, is over in seconds when
@@ -688,7 +704,9 @@ Both saves stay in the history.
 **Details.**
 - **PR-SAFE-2.1** When two saves of one game both changed, or have nothing in common,
   nothing is overwritten.
-- **PR-SAFE-2.2** The user chooses which to continue with, and both stay in the history.
+- **PR-SAFE-2.2** The user chooses which to continue with, and both stay in the history. A
+  choice made while the server cannot be reached is kept and carried out when it is back. If
+  one of the two saves has changed since, the user is asked again.
 - **PR-SAFE-2.3** When an emulator goes back to a folder it used before, an older save in it
   that the server already has from this device is not a conflict: it is brought up to date.
 
@@ -1059,7 +1077,7 @@ Nothing is shown that does nothing or offers one answer only.
 says only what is known now.
 
 **Description.** The user never finds two pages that disagree, or a page that changes
-without showing that work is going on. How things stand is always one of four things.
+although nothing has happened. How things stand is always one of four things.
 
 **Details.**
 - **PR-SCREEN-2.1** All pages work from the same facts at the same moment.
@@ -1067,16 +1085,17 @@ without showing that work is going on. How things stand is always one of four th
 - **PR-SCREEN-2.3** A save or a state that arrived is as old as when it was made.
 - **PR-SCREEN-2.4** A game's page finds what changed on the device and the server as it
   opens.
-- **PR-SCREEN-2.5** A page never changes what it shows without showing that work is going
-  on.
+- **PR-SCREEN-2.5** Work that the user started, and work on a page that has nothing to show
+  yet, is shown while it goes on. A look in the background changes only what has another
+  result (PR-SYNC-5.4).
 - **PR-SCREEN-2.6** A page does not move on, swap or jump by itself: when what the player
   waited for has happened, one line changes and a button lights up, and the player presses
   it.
 - **PR-SCREEN-2.7** No page shows a time the app cannot know.
 - **PR-SCREEN-2.8** How things stand is one of four things and no other: saves are being
-  checked; a save is moving, by game; synced; or the one reason the app cannot go on, with
-  one button when there is something to press. A part of Settings that has that button on a
-  row of its own does not say it a second time.
+  checked (PR-SYNC-5.4); a save is moving, by game; synced; or the one reason the app cannot
+  go on, with one button when there is something to press. A part of Settings that has that
+  button on a row of its own does not say it a second time.
 - **PR-SCREEN-2.9** What is true of a game only, such as that the server does not have it,
   is said of that game alone: on the game, and by Disko while it is played (PR-DISKO-1.4).
 - **PR-SCREEN-2.10** Every page loads in one way: what is known is shown at once, what is
@@ -1110,9 +1129,9 @@ game and on an emulator. A game's card also says where the game is.
 - **PR-SCREEN-3.7** A game's details say where the game, its saves and its save states are:
   the storage, and every folder on the way. When one of them is moved, the open page says
   the place it moved to.
-- **PR-SCREEN-3.8** A save is said in one way everywhere: whether it is a save or a save
-  state and when it was made, then the device it came from and its size. The name of its file
-  stands on a game's page alone.
+- **PR-SCREEN-3.8** A save is said in one way everywhere: whether it is a save or a save state
+  and when it was made, then the device it came from, where that is known, and its size. The
+  name of its file stands on a game's page alone.
 
 #### PR-SCREEN-4 Plain words, few of them
 **Requirement.** Text in the app is formal, short and clear, and each word means one

@@ -21,7 +21,7 @@ CHAPTERS = [
   ('UX-CARD-13', 'A save that is held back: made by a write, or by leaving the emulator. Met first at Disko.', 'PR-SAFE-3.1', ''),
   ('UX-CARD-14', '"Downloading": made when the player starts a download. Met first on the app\'s pages.', 'PR-GAME-4', ''),
   ('UX-CARD-15', 'The game is still open: made when the player pressed Restore. Met first on the app\'s pages.', 'PR-SAFE-5', ''),
-  ('UX-CARD-16', 'The server is not reached, or a sync failed: made by any check. Met wherever the player looks.', 'PR-SYNC-4.1', ''),
+  ('UX-CARD-16', 'The server is not reached for longer than a short break, or a sync failed also when it was tried again: made by any check. Met wherever the player looks.', 'PR-SYNC-4.1', ''),
   ('UX-CARD-22', '"Update ready": made when the project\'s page names a newer version. It is asked once a day at most, when the app is looked at, and never while a game runs. Met first on Home.', 'PR-PROJECT-4.1', ''),
  ]),
  ('What follows for every page', [

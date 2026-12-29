@@ -2493,7 +2493,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SYNC-4.1 Automated tests
 
-**Objective.** Prove by automated tests that: The app finds out in seconds that the server cannot be reached, says so once, and sends the recorded saves when it is back.
+**Objective.** Prove by automated tests that: The app finds out in seconds that the server cannot be reached, says so once when it lasts, and sends the recorded saves when it is back.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -2528,7 +2528,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SYNC-4.2 On a handheld
 
-**Objective.** Prove on a real handheld that: The app finds out in seconds that the server cannot be reached, says so once, and sends the recorded saves when it is back.
+**Objective.** Prove on a real handheld that: The app finds out in seconds that the server cannot be reached, says so once when it lasts, and sends the recorded saves when it is back.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
@@ -4134,10 +4134,10 @@ for the build at hand. Results are not kept in this document.
 1. On the first handheld, open the emulator with that game and do not touch Disko.
 2. Wait one minute and watch Disko.
 3. Tap Disko.
-4. Close the bubble, go to the launcher and wait ten seconds.
+4. Close the bubble, go to Android's home app and wait ten seconds.
 5. Open another app that is not an emulator, such as the browser.
 
-**Expected result.** Over the emulator Disko stays closed and carries a small red badge until he is tapped; only the tap opens his bubble. On the launcher he goes after five seconds and says nothing else in between. Over the other app he is not shown.
+**Expected result.** Over the emulator Disko stays closed and carries a small red badge until he is tapped; only the tap opens his bubble. On the home app he goes after five seconds and says nothing else in between. Over the other app he is not shown.
 
 **TC-DISKO-029.** In the emulator's menu Disko speaks of the emulator, and in a game of that game, however it was started.
 
@@ -4184,7 +4184,7 @@ for the build at hand. Results are not kept in this document.
 
 1. Start the game, make no save, and press Home.
 2. Start it again, save in it, and press Home at once.
-3. Do the same once more, and open another app in place of the launcher.
+3. Do the same once more, and open another app in place of the home app.
 
 **Expected result.** With nothing saved he goes after five seconds. With a save he stays until the tick was shown, and then goes. After the emulator was left he speaks of no other game and never lists the emulator's saves.
 
@@ -5654,7 +5654,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ALL-02 | manual | UX-ALL-06 to UX-ALL-11 | Scrolling |
 | TC-UX-ALL-03 | manual | UX-ALL-12, UX-ALL-63, UX-ALL-69, UX-ALL-13 to UX-ALL-25 | The highlight and the controller |
 | TC-UX-ALL-04 | manual | UX-ALL-64 to UX-ALL-65, UX-ALL-59 to UX-ALL-61, UX-ALL-26 to UX-ALL-29, UX-ALL-66 to UX-ALL-67 | Movement |
-| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
+| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-72 to UX-ALL-75, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
 | TC-UX-ALL-06 | manual | UX-ALL-34 to UX-ALL-37 | The bottom card |
 | TC-UX-ALL-07 | manual | UX-ALL-38 to UX-ALL-40 | Warnings and pop-ups |
 | TC-UX-ALL-08 | manual | UX-ALL-41 to UX-ALL-46 | Words |
@@ -7468,8 +7468,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 15. When "What does the bottom card show?" is answered "no games folder": "Games not found", with Choose. Choose opens the folder browser for the games folder. The screen is then "The folder browser: places to start from".
 16. When "What does the bottom card show?" is answered "background not allowed": "Sync stops in games", with Allow. Allow opens Android's own screen.
 17. When "What does the bottom card show?" is answered "app stopped when closed": "Sync stops when closed", with Unlock. Unlock opens the Unlock page.
-18. When "What does the bottom card show?" is answered "server not reached": "Server not reached", "Saves sync when it is back". Nothing to press.
-19. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes.
+18. When "What does the bottom card show?" is answered "server not reached": After a short break nothing is said. When it lasts: "Server not reached", "Saves sync when it is back". Nothing to press.
+19. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. Once the server has confirmed the save the card says "Synced" for a moment and goes.
 20. When "What does the bottom card show?" is answered "a newer version": "PixelRelay" with its version, "Update ready" and the size, with Update. The screen is then "Home: a newer version of the app".
 21. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
 22. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
@@ -8698,7 +8698,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Taps the minus on its corner: The same question. The screen is then "Home: hide the card?".
 3. Presses left, or taps the card at the side: That emulator comes to the middle. The minus is gone from the other card. The screen is then "Home: carousel view, an emulator in the middle".
 4. Presses Select, View, top right: The cards as a grid. The screen is then "Home: not installed, grid view".
-5. When "What becomes of its saves?" is answered "saved in it last": That save still reaches the server. One that Android deleted with the emulator before it was sent is gone.
+5. When "What becomes of its saves?" is answered "saved in it last": That save still reaches the server. One that Android deleted with the emulator goes up from the version the app kept. Only one the app never got to read, or one whose kept version Reset app removed first, is gone.
 6. When "What becomes of its saves?" is answered "all of them": Nothing is deleted, on this device or on the server. No save arrives for it.
 7. When "Is it installed again?" is answered "yes": Its card is as before, by itself, with its history. The saves it is missing come from the server. The screen is then "Home: carousel view, as Home opens".
 8. When "Is it installed again?" is answered "no": The card stays until it is hidden.

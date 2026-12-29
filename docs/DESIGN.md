@@ -685,6 +685,13 @@ sent. After that nothing is written for it. Its record and its earlier saves sta
 on where it was once it is installed again. Hiding its card is about the card and nothing
 else, and installing it again ends that.
 
+**What Android deleted with it goes up from the kept version.** The app keeps a version of every
+save it reads. Where an emulator's own storage goes with it, a last save that had not reached
+the server is sent from that version, once the server answers. If another device saved meanwhile,
+the server cannot take it, and the version stays on this device. Lost is
+only a save the app never got to read, and one whose version Reset app removes before the server
+is back.
+
 **Every list asks the same question.** The way to another emulator, Search, the counts, the
 marks, the cards and the notifications go through the emulators that are installed.
 
@@ -762,9 +769,34 @@ Save states go the same way. Without the server or a network the save goes on wa
 
 **Away from the server, the app says so in seconds.** A server that cannot be reached is
 found out in seconds, once, and the look ends there: it does not wait on each thing it
-would have asked. The pages say "Server not reached".
+would have asked.
+
+**A short break is not shown.** A question without an answer is asked again after about 5 and
+about 15 seconds. Only after 30 seconds without any answer do the pages say "Server not
+reached": once, everywhere together. The same 30 seconds hold when Android says that there is
+no network at all. The way back is one change as well, when the look is over. A save made in
+those 30 seconds stays on its way until it is through or they are over. While the server is
+known to be away, a new save is "Not synced" from the beginning, which is no change of the
+status. A press on Sync does not wait for the 30 seconds: it is answered once its own tries are
+over.
 
 ## PR-SYNC-5 "Synced" is only said when it is true
+
+**One place decides.** How a save, a memory card's save and a save state stand is decided once,
+from the save here, the save on the server and whether the server answered. There are four
+answers: synced, on its way, not synced, and needs the user. The pages, the bottom card, Disko,
+the notification and Activity show that answer. "Synced" needs proof: the server confirmed this
+very save, or was asked and has the same one. An error, no answer and anything unknown are "Not
+synced".
+
+**The status is calm.** A look in the background is not seen, and changes only what has another
+result. "Checking" is for the user's own press, and for where nothing is known yet. A save the
+user makes changes the status at once: on its way, then synced. Several saves in a row stay on
+their way until it is quiet. A transfer is tried three times within about 30 seconds before it
+is said to have failed. What is shown stands for at least 2 seconds,
+and work that is over within 1 second is not shown. None of this holds back the other side:
+"Synced" goes the moment the save changes on the device. A change of the status makes no
+notification; only what needs the user does.
 
 **A check mark is earned: by finding the saves, or by seeing one written.** An
 emulator's folder is trusted when the app found that emulator's saves in that one folder
@@ -809,8 +841,8 @@ opens (PR-DISKO-1).
 
 **Closing the app does not stop it.** Taking PixelRelay off the recent apps screen
 clears its card and nothing else: saves go on syncing and Disko goes on answering. Some
-makers' launchers force-stop an app that is closed there, and Android then lets nothing
-of it run until it is opened by hand. Such a launcher keeps the maker's own list of apps
+makers' home apps force-stop an app that is closed there, and Android then lets nothing
+of it run until it is opened by hand. Such a home app keeps the maker's own list of apps
 it leaves alone, and an unlocked device has PixelRelay put on it. Whatever else is on
 that list stays. Giving up the unlock takes PixelRelay off it again. "Force stop" in
 Android's own settings is the user's word and is obeyed.
@@ -1311,7 +1343,7 @@ shape and by its color, and a screen reader says it in words. It has four tones:
 (green), moving (the accent), quiet (gray) and needs the player (red).
 
 **On Home** (`HomePage.sign`): a check when every save is synced; the turning arrows while
-it is checked or a save moves; the hourglass for an emulator that waits for its first
+it is checked after a press, or a save moves; the hourglass for an emulator that waits for its first
 save; the pause sign when its sync is off; the gray cloud when the server is not reached
 or a sync is tried again by itself; the lock when its saves are locked by Android; the red
 exclamation when something needs the player; a gray struck-through mark when the emulator

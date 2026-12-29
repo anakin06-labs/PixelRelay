@@ -298,7 +298,7 @@ namespace PixelRelayHelper
         public static string Not(string folder, string server)
         {
             if (server != null && Below(folder, server)) return "Source is the server library";
-            return folder.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase) ? "Windows drive not supported \u00B7 Select a folder" : null;
+            return folder.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase) ? "Entire drive not supported" : null;
         }
         static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
     }

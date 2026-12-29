@@ -144,7 +144,7 @@ namespace PixelRelayHelper
                 if (one.Wrong != null) return one.Wrong; if (!one.Set) continue;
                 if (one.Air) { Picture there = helper.Look(); if (!there.Connected || there.Handheld != one.On.Name) return one.On.Name + " not connected \u00B7 Open Use helper in PixelRelay"; continue; }
                 string gone = one.Folders.FirstOrDefault(desk.IsMissing); if (gone == null) continue;
-                return one.Kind == Kind0.Handheld ? (desk.Connected.Any(d => d.Root == one.On.Root) ? "Folder not found \u00B7 Select another folder" : one.On.Name + " not connected") : "Folder not found \u00B7 " + (one.Kind == Kind0.Server ? desk.Server.Library : gone);
+                return one.Kind == Kind0.Handheld ? (desk.Connected.Any(d => d.Root == one.On.Root) ? "Folder not found" : one.On.Name + " not connected") : "Folder not found \u00B7 " + (one.Kind == Kind0.Server ? desk.Server.Library : gone);
             }
             return from.Kind != Kind0.Pc || !from.Set ? null : from.Folders.Select(f => Sorting.Not(f, to.Kind == Kind0.Server && desk.Server != null ? desk.Server.Root : null)).FirstOrDefault(w => w != null);
         }
@@ -329,7 +329,7 @@ namespace PixelRelayHelper
             string[] chosen = Folders(side.Kind == Kind0.Server ? "Select RomM library" : "Select game folders", side.Kind == Kind0.Pc); if (chosen.Length == 0) return;
             side.Wrong = null;
             if (side.Kind == Kind0.Pc) { side.Folders = new List<string>(); foreach (string one in chosen) { string not; side.Folders = Sorting.With(side.Folders, one, null, out not); if (not != null) { side.Folders.Add(one); break; } } }
-            else { GamesFolder found = GamesFolder.Of(chosen[0]); if (found == null) { side.Folders = new List<string> { chosen[0] }; side.Wrong = "No RomM library in this folder"; } else { Serve(found); side.Folders = new List<string> { found.Root }; } }
+            else { GamesFolder found = GamesFolder.Of(chosen[0]); if (found == null) { side.Folders = new List<string> { chosen[0] }; side.Wrong = "Not a RomM library"; } else { Serve(found); side.Folders = new List<string> { found.Root }; } }
             Refresh0();
         }
         // The talk over Wi-Fi knows the server's games alone: from the PC a handheld is reached by cable.
@@ -341,7 +341,7 @@ namespace PixelRelayHelper
             foreach (Device one in s.Cable) { Device device = one; Wide row = Middle(new Wide(one.Name, "Cable", false), 0, y, Inner, 72); row.Name = one.Root; row.Click += delegate { ByCable(device); }; y += 82; }
             if (s.Air != null && !s.NoCableOnly) { string name = s.Air; Wide row = Middle(new Wide(name, "Wi-Fi", false), 0, y, Inner, 72); row.Name = "air"; row.Click += delegate { choosing.On = new Device { Name = name }; choosing.Air = true; choosing.Wrong = null; choosing.Folders = new List<string>(); Go(Page.Ends); }; y += 82; }
             if (y == 0) { Middle(new Wide("No handheld found", "Searching", true), 0, 0, Inner, 72).Name = "none"; y = 82; }
-            y += 4; How("Cable:", "USB mode File transfer", ref y); if (s.NoCableOnly) How("Wi-Fi:", "Not available for games from this PC", ref y); else if (s.NoAir) How("Wi-Fi:", "Port in use by another program", ref y); else if (s.Blocked) How("Wi-Fi:", "Blocked by Windows Firewall \u00B7 Allow PixelRelay Helper", ref y); else How("Wi-Fi:", "Use helper in PixelRelay", ref y);
+            y += 4; How("Cable:", "USB mode File transfer", ref y); if (s.NoCableOnly) How("Wi-Fi:", "Not available from PC", ref y); else if (s.NoAir) How("Wi-Fi:", "Port in use by another program", ref y); else if (s.Blocked) How("Wi-Fi:", "Blocked by Windows firewall", ref y); else How("Wi-Fi:", "Use helper in PixelRelay", ref y);
             middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Ends); });
         }
         void How(string what, string says, ref float y) { float wide = Style.Wide(what, 16, true); Middle(new Line(16, true, -1), 0, y, wide + 2, 26).Show(what, Color.White, false); Middle(new Line(16, false, -1), wide + 5, y, Inner - wide - 5, 26).Show(says, Style.Soft, false); y += 26; }
@@ -355,7 +355,7 @@ namespace PixelRelayHelper
         void Find()
         {
             // A server that somebody else of this PC set up may not take anything from this person.
-            if (to.Kind == Kind0.Server && desk.Server != null && !desk.Server.MayWrite()) { to.Wrong = "No write permission \u00B7 Select another folder"; Refresh0(); return; }
+            if (to.Kind == Kind0.Server && desk.Server != null && !desk.Server.MayWrite()) { to.Wrong = "No write access"; Refresh0(); return; }
             Way way = from.Kind == Kind0.Pc ? to.Kind == Kind0.Server ? Way.PcToServer : Way.PcToHandheld : from.Kind == Kind0.Handheld ? Way.HandheldToServer : Way.ServerToHandheld; opens = to.Kind == Kind0.Server && !from.Air && desk.Server != null ? desk.Server.Address() : null;
             if (Air) { desk.Begin(way, null); helper.Folder = desk.Server; helper.Take(from.Air); }
             else desk.Begin(way, from.On ?? to.On, from.Kind == Kind0.Server ? null : from.Folders, Desk.ToHandheld(way) ? to.Folders[0] : null);
@@ -419,7 +419,7 @@ namespace PixelRelayHelper
         static string Nothing(Scene s)
         {
 if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Games(s.View.Have) + (s.View.ToHandheld ? " already on handheld" : " already on server");
-            return "No games found";
+            return "No games in folder";
         }
 
         /// <summary>The most rows the page "to check" has: more are only counted.</summary>
@@ -449,7 +449,7 @@ if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Games(s.View.Have
             string one0 = v.Sources.Count == 0 ? "" : v.Sources[0]; bool long0 = Style.Wide(one0, 20, true) > 124; string leaf = Path.GetFileName(one0.TrimEnd('\\'));
             pc.Name = v.Sources.Count > 1 ? v.Sources.Count + " folders" : long0 && leaf.Length > 0 ? leaf : one0; pc.Under = v.Size > 0 ? Words.Size(v.Size) : ""; pc.Whole = string.Join("\n", v.Sources.ToArray());
             pocket.Under = v.ToHandheld ? Words.Free(v.Free) : Words.Free(v.FreeFrom); server.Under = v.ToHandheld ? v.OnServer < 0 ? "" : Words.Games(v.OnServer) : Words.Free(v.Stage == Stage.Looking ? s.ServerFree : v.Free);
-            if (Scans(s) && v.ToCheck > 0) server.Under = "Next: Scan";
+            if (Scans(s) && v.ToCheck > 0) server.Under = "Scan required";
             if (v.ToHandheld && v.NoRoom) { pocket.Name = "Too full"; pocket.Asks = true; } else if (v.NoRoom) { server.Name = "Too full"; server.Asks = true; }
             // The side that is gone is the one that says so. From a PC to a handheld it is the PC when the handheld is there.
             if (v.Gone && v.ServerGone) { server.Under = "Not found"; server.UnderAsks = true; }

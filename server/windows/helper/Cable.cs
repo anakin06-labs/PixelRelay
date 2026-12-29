@@ -200,7 +200,7 @@ namespace PixelRelayHelper
             }
             return Not(on, out why);
         }
-        static string Not(Device on, out string why) { why = "Folder not on " + on.Name; return null; }
+        static string Not(Device on, out string why) { why = "Folder on another device"; return null; }
 
         // ---- the files of one handheld ----
 

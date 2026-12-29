@@ -300,7 +300,7 @@ namespace PixelRelayHelper
                     case At.Account: if (what == "Close") after = Closes; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = found.Here; after = delegate { Clip(text); }; } else after = delegate { bool there = pc.Open(Thing.Account); lock (gate) opened = there; }; break;
                     case At.Ready:
                         if (what == "Close") after = Closes; else if (what == "Copy games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
-                        else if (what == "Public network" || what == "Windows Firewall") after = delegate { lock (gate) refusedAllow = false; Beside(delegate { Answer said = pc.Allow(kept); Standing all = pc.Look(); lock (gate) { found = all; refusedAllow = said != Answer.Ok; } }); };
+                        else if (what == "Public network" || what == "Windows firewall") after = delegate { lock (gate) refusedAllow = false; Beside(delegate { Answer said = pc.Allow(kept); Standing all = pc.Look(); lock (gate) { found = all; refusedAllow = said != Answer.Ok; } }); };
                         break;
                     case At.Problem: after = Solve(what); break;
                 }
@@ -367,9 +367,9 @@ namespace PixelRelayHelper
                     case At.Options: { Guide g = new Guide { Title = "Options", Under = Its && !found.Ours ? "Recommended: on" : "Recommended: both on", Says = "Good as they are." }.Switch("Start with Windows", "On: server starts at sign-in\nOff: manual start in Set up server", kept.StartWithWindows); if (!Its || found.Ours) g.Switch(Access, "On: devices on the home network\nOff: this PC only", kept.Handhelds); return g.Foot(null, false, "Back"); }
                     case At.Permission: return new Guide { Title = "Permission required", Under = "Windows security prompt", Says = "Say yes, and I begin." }.Row(Mark.Works, "Waiting for permission", "Prompt may be behind another window").Foot("Cancel", false);
                     case At.Building: return Building();
-                    case At.Restart: { Guide g = new Guide { Title = "Restart required", Under = problem == Answer.Restart ? "Completes virtualization setup" : "Required by Docker", Says = "I\u2019ll keep my place.", Lights = 1 }.Row("1", "Save open work", "Restart closes all programs").Row("2", "Select Restart", "Shut down is not sufficient").Row("3", "Reopen PixelRelay Helper", "Set up server resumes with Docker"); if (refusedRestart) g.Warn("Restart failed \u00B7 Restart from the Start menu"); return g.Foot("Restart now", true, "Later"); }
-                    case At.Bios: { Guide g = new Guide { Title = kept.SawBios ? "Virtualization still disabled" : "Virtualization disabled", Under = "Change required in BIOS settings", Says = "I\u2019ll wait here." }.Row("1", "Take a photo of this page", "Not available during restart").Row("2", "Select Restart", found.OpensBios ? "Opens BIOS settings" : "Common keys at startup: F2, F10, Del").Row("3", "Enable virtualization", "Possible names: Intel VT-x, AMD SVM").Row("4", "Save and exit", "Then reopen PixelRelay Helper"); if (refusedRestart) g.Warn("Restart failed \u00B7 Restart from the Start menu"); else g.Hint("Encrypted PC: recovery key may be required"); return g.Foot("Restart", true, "Back"); }
-                    case At.Account: { Guide g = new Guide { Title = "Create account", Under = opened ? "Opens in the browser" : "Browser start failed \u00B7 Address for manual entry", Says = "Take your time.", Lights = 4, Wired = true }; if (!opened) g.Field(found.Here, WasCopied ? "Copied" : "Copy"); g.Row("1", "Select consoles", "Consoles in your library").Row("2", "Set username and password", "Not visible to PixelRelay").Row(Mark.Works, "Waiting for account", "Browser closed: select Open again"); return g.Foot("Open again", true, "Close"); }
+                    case At.Restart: { Guide g = new Guide { Title = "Restart required", Under = problem == Answer.Restart ? "Completes virtualization setup" : "Required by Docker", Says = "I\u2019ll keep my place.", Lights = 1 }.Row("1", "Save open work", "Restart closes all programs").Row("2", "Select Restart", "Shut down is not sufficient").Row("3", "Reopen PixelRelay Helper", "Set up server resumes with Docker"); if (refusedRestart) g.Warn("Restart failed \u00B7 Use the Start menu"); return g.Foot("Restart now", true, "Later"); }
+                    case At.Bios: { Guide g = new Guide { Title = kept.SawBios ? "Virtualization still disabled" : "Virtualization disabled", Under = "Change required in BIOS settings", Says = "I\u2019ll wait here." }.Row("1", "Take a photo of this page", "Not available during restart").Row("2", "Select Restart", found.OpensBios ? "Opens BIOS settings" : "Press the key shown at startup \u00B7 Often F2, F10 or Del").Row("3", "Enable virtualization", "Possible names: Intel VT-x, AMD SVM").Row("4", "Save and exit", "Then reopen PixelRelay Helper"); if (refusedRestart) g.Warn("Restart failed \u00B7 Use the Start menu"); else g.Hint("Encrypted PC: recovery key may be required"); return g.Foot("Restart", true, "Back"); }
+                    case At.Account: { Guide g = new Guide { Title = "Create account", Under = opened ? "Opens in the browser" : "Browser not opened \u00B7 Open this address", Says = "Take your time.", Lights = 4, Wired = true }; if (!opened) g.Field(found.Here, WasCopied ? "Copied" : "Copy"); g.Row("1", "Select consoles", "Consoles with games").Row("2", "Set username and password", "Not visible to PixelRelay").Row(Mark.Works, "Waiting for account", "Browser closed: select Open again"); return g.Foot("Open again", true, "Close"); }
                     case At.Ready: return Ready();
                     default: return Problem();
                 }
@@ -382,8 +382,8 @@ namespace PixelRelayHelper
         Guide Already()
         {
             string what = Question(); Guide g = new Guide { Title = what, Under = what == Another ? "Select Docker" : what == Old ? "Folder and password missing" : "Select server", Says = "Look what I found." }.Foot(null, false, "Back");
-            if (what == Another) return g.Choice("Use existing Docker", "No installation", "Select").Choice("Install Docker Desktop", "Separate installation", "Select");
-            if (what == Old) return g.Choice(Fresh, "Previous data remains in Docker", "Select");
+            if (what == Another) return g.Choice("Use existing Docker", "No installation", "Select").Choice("Install Docker Desktop", "Separate", "Select");
+            if (what == Old) return g.Choice(Fresh, "Previous data kept", "Select");
             return g.Choice("Use existing server", found.Server + " \u00B7 No changes", "Select").Choice(Fresh, "Separate folder", "Select");
         }
 
@@ -395,10 +395,10 @@ namespace PixelRelayHelper
             Guide g = new Guide { Title = "Server location", Under = "Storage for games and saves", Says = "I\u2019ll build it for you." }.Label("Folder").Field(spot.Folder, "Change").Foot("Next", true, "Back"); string room = spot.Free == long.MaxValue ? null : Words.Size(spot.Free) + " free", warns = null, first = null; bool ends = true, tight = spot.Free < Little;
             switch (spot.Is)
             {
-                case SpotIs.New: first = "New folder"; break; case SpotIs.Server: first = "Existing server"; break;
-                case SpotIs.OtherProgram: warns = "Folder in use by another program \u00B7 Select another folder"; break; case SpotIs.Network: warns = "Network drive not supported \u00B7 Select a drive of this PC"; break; case SpotIs.Removable: warns = "Removable drive not supported \u00B7 Select an internal drive"; break;
-                case SpotIs.NoRight: warns = "No write permission \u00B7 Select another folder"; break; case SpotIs.NotThere: warns = "Folder not found \u00B7 Select another folder"; break;
-                case SpotIs.OnlySmallFiles: warns = "File size limit of this drive: 4 GB"; ends = false; break; case SpotIs.OneDrive: warns = "OneDrive folder \u00B7 Games would be uploaded"; ends = false; break;
+                case SpotIs.New: first = "New folder"; break; case SpotIs.Server: first = "Existing server \u00B7 Settings kept"; room = null; break;
+                case SpotIs.OtherProgram: warns = "Folder in use by another server"; break; case SpotIs.Network: warns = "Network folder not supported"; break; case SpotIs.Removable: warns = "Removable drive not supported"; break;
+                case SpotIs.NoRight: warns = "No write access"; break; case SpotIs.NotThere: warns = "Folder not found"; break;
+                case SpotIs.OnlySmallFiles: warns = "File size limit: 4 GB"; ends = false; break; case SpotIs.OneDrive: warns = "OneDrive folder \u00B7 Games would be uploaded"; ends = false; break;
             }
             // A server that is there needs no more room than it has.
             bool docker = !found.Docker && spot.Is != SpotIs.Server, elsewhere = !(spot.Folder ?? "").StartsWith(spot.DockerDrive, StringComparison.OrdinalIgnoreCase); string dockers = "Low disk space on " + spot.DockerDrive + " \u00B7 " + Words.Size(spot.DockerFree) + " free \u00B7 Docker location";
@@ -416,10 +416,10 @@ namespace PixelRelayHelper
 
         Guide Next0()
         {
-            Guide g = new Guide { Title = "Installation steps", Says = "I do the heavy lifting.", Lights = Its && found.Runs ? 4 : 0, Wired = Its && found.Runs, Under = Its && found.Runs ? "Server running" : Its ? "Server installed \u00B7 Not running" : Permits && found.AsksForAdministrator ? "Administrator password required" : Permits ? "Administrator permission required" : "Automatic installation" };
+            Guide g = new Guide { Title = "Installation steps", Says = "I do the heavy lifting.", Lights = Its && found.Runs ? 4 : 0, Wired = Its && found.Runs, Under = Its && found.Runs ? "Server running" : Its ? "Server stopped" : Permits && found.AsksForAdministrator ? "Administrator password required" : Permits ? "Administrator permission required" : "Ready to install" };
             bool docker = found.Docker || done.Contains(Work.Docker);
             bool[] has = { done.Contains(Work.Virtualization), docker, Its || done.Contains(Work.RomM), Its && found.Account };
-            for (int i = 0; i < 4; i++) if (stopping && worker != null && i == (int)now - 1) g.Row(Mark.Works, Rows[i][0], "Still in progress"); else if (has[i]) g.Row(Mark.Done, Rows[i][0], i == 0 ? "Already enabled" : i == 3 ? "Already created" : "Already installed"); else g.Row((i + 1).ToString(), Rows[i][0], Rows[i][1]);
+            for (int i = 0; i < 4; i++) if (stopping && worker != null && i == (int)now - 1) g.Row(Mark.Works, Rows[i][0], i == 2 ? "Finishing in Docker" : "Finishing in Windows"); else if (has[i]) g.Row(Mark.Done, Rows[i][0], i == 0 ? "Enabled" : i == 3 ? "Created" : "Installed"); else g.Row((i + 1).ToString(), Rows[i][0], Rows[i][1]);
             if (!docker) { g.Bits.Add(new Bit { Kind = BitKind.Agree, Text = Terms, On = kept.Agreed, Buttons = new[] { "View" } }); g.Can = kept.Agreed; }
             return Its && found.Runs ? g.Foot(Main, true, "Back") : g.Foot(Main, true, "Back", "Options");
         }
@@ -438,7 +438,7 @@ namespace PixelRelayHelper
         {
             Guide g = new Guide { Title = "Stop installation?", Under = "Resume at any time", Says = "Shall I stop?", Lights = Lights };
             if (done.Contains(Work.Virtualization)) g.Row(Mark.Done, "Virtualization", "Remains enabled"); if (done.Contains(Work.Docker)) g.Row(Mark.Done, "Docker", "Remains installed"); if (done.Contains(Work.RomM)) g.Row(Mark.Done, "RomM", "Remains installed");
-            if (worker != null && !done.Contains(now)) switch (now) { case Work.Virtualization: g.Row(Mark.Works, "Virtualization", "Setup completes in Windows"); break; case Work.Docker: if (found.Docker) g.Row(Mark.Works, "Docker", "Start continues"); else g.Row(Mark.Works, "Docker", "Installation completes in Windows"); break; case Work.RomM: g.Row(Mark.Works, "RomM", "Downloaded files remain"); break; }
+            if (worker != null && !done.Contains(now)) switch (now) { case Work.Virtualization: g.Row(Mark.Works, "Virtualization", "Finishing in Windows"); break; case Work.Docker: if (found.Docker) g.Row(Mark.Works, "Docker", "Start continues"); else g.Row(Mark.Works, "Docker", "Installation completes in Windows"); break; case Work.RomM: g.Row(Mark.Works, "RomM", "Downloaded files remain"); break; }
             return g.Foot("Continue", true, "Stop");
         }
 
@@ -446,12 +446,12 @@ namespace PixelRelayHelper
         {
             Guide g = new Guide { Title = "Server ready", Says = "Now, your games.", Lights = 4, Wired = true }.Foot("Copy games", true, "Close"); string copy = WasCopied ? "Copied" : "Copy";
             if (kept.Handhelds && found.PublicNetwork != null) { g.Under = "Handheld access blocked"; g.Says = "One more door to open."; g.Choice("Public network", "\u201C" + found.PublicNetwork + "\u201D \u00B7 Allow only on own network", "Allow"); return refusedAllow ? g.Warn("Change failed") : g.Hint("Access on this PC: available"); }
-            if (kept.Handhelds && found.KeptOut) { g.Under = "Handheld access blocked"; g.Says = "One more door to open."; g.Choice("Windows Firewall", "Blocks handheld access", "Allow"); return refusedAllow ? g.Warn("Change failed") : g.Hint("Access on this PC: available"); }
+            if (kept.Handhelds && found.KeptOut) { g.Under = "Handheld access blocked"; g.Says = "One more door to open."; g.Choice("Windows firewall", "Handhelds blocked", "Allow"); return refusedAllow ? g.Warn("Change failed") : g.Hint("Access on this PC: available"); }
             if (!kept.Handhelds) { g.Under = "Access: this PC only"; g.Label("Server address on this PC").Field(found.Here, copy); }
-            else if (found.Address == null) { g.Under = "No network connection \u00B7 Access: this PC only"; g.Label("Server address on this PC").Field(found.Here, copy); }
+            else if (found.Address == null) { g.Under = "No network connection"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else { g.Under = "Next: open PixelRelay on handheld"; g.Label("Server address").Field(found.Address, copy).Hint("Manual entry if not detected \u00B7 May change"); }
-            if (kept.Handhelds && found.Address != null && found.Guard != null) g.Hint("If not detected: allow port " + found.Address.Substring(found.Address.LastIndexOf(':') + 1) + " in " + found.Guard);
-            return kept.StartWithWindows ? g : g.Hint("After restart: start in Set up server");
+            if (kept.Handhelds && found.Address != null && found.Guard != null) g.Hint("Not detected: allow port " + found.Address.Substring(found.Address.LastIndexOf(':') + 1) + " in " + found.Guard);
+            return kept.StartWithWindows ? g : g.Hint("After a restart: start in Set up server");
         }
 
         Guide Problem()

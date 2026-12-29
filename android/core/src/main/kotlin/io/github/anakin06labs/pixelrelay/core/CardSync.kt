@@ -655,6 +655,17 @@ class CardSyncRunner(
         // The save chosen is not on the card any more: the copy of it that was kept is.
         if (local == null) return@decide ledger.record(key)?.conflict?.localHash?.takeIf { ledger.hasCard(key, it) }?.let { putKept(game, card, it, ledger.record(key)?.conflict?.serverMd5) }
             ?: status(game, card, GameState.FAILED, "This game's save is no longer on the memory card.")
+        // The choice is about the save that was shown, by its contents (PR-SAFE-2). An older one is on the card again: the one that was shown
+        // goes back on it. One made since is not sent in its place and not written over: it is asked about.
+        val chosen = ledger.record(key)?.let { it.conflict?.localHash ?: it.held?.hash }
+        if (chosen != null && chosen != local) {
+            val open = ledger.record(key)!!
+            if (open.versions.any { it.hash == local } && ledger.hasCard(key, chosen)) return@decide putKept(game, card, chosen, open.conflict?.serverMd5 ?: open.syncedMd5)
+            ledger.addVersion(key, Ps2Card.blobOf(Ps2Card(bytes).foldersOf(game.saveTarget))); keepCard(game, local, Ps2Card(bytes))
+            val theirs = if (open.conflict == null) null else server.current(game)
+            return@decide if (theirs == null) status(game, card, GameState.FAILED, "The save changed while this was waiting. Look again.")
+            else conflict(key, local, theirs, "The save here and the one on your server both changed since they last matched.") { state, detail -> status(game, card, state, detail) }
+        }
         ledger.addVersion(key, Ps2Card.blobOf(Ps2Card(bytes).foldersOf(game.saveTarget)))
         val record = ledger.record(key)
         // What was held is progress after all: that stands from here on, also when the server cannot be reached now. In a

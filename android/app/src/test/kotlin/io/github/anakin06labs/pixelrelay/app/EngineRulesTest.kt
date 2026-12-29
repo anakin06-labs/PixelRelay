@@ -552,6 +552,21 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `after its game's file was renamed, a restored save and a picked one are in the file the emulator reads, for a save that is sent as a package too`() {
+        val file = save(games, "nds/Fourth.sav", 9); melonDsHere(); engine.sync(); until("the first save is sent") { sentFourth() && !engine.snapshot.value.running }; val first = file.readBytes()
+        settled(save(games, "nds/Fourth.sav", 21).parentFile); engine.sync(); until("the second is sent") { server.saves.count { it.romId == 8L } == 2 && !engine.snapshot.value.running }; val second = file.readBytes()
+        assertTrue(File(games, "nds/Fourth.nds").renameTo(File(games, "nds/Renamed.nds"))); engine.library.refreshNow(); fun status() = engine.snapshot.value.statuses.single { it.source == "melonds" }
+        fun rows() = historyFor(engine, "melonds", listOf(status()), emptyList(), engine.serverHistory(listOf(8L), listOf(status()))!!).rows
+        val new = File(games, "nds/Renamed.sav"); val end = engine.restoreEnd(rows().first { !it.current && it.localHash != null }); assertTrue(end is RestoreEnd.Done, end.toString())
+        assertContentEquals(first, new.takeIf { it.isFile }?.readBytes(), "it says Restored, and the emulator reads another save"); assertContentEquals(second, file.readBytes(), "the file from before was written")
+        settled(new.parentFile); engine.sync(); assertContentEquals(first, new.readBytes()); assertEquals(GameState.IN_SYNC, status().state)
+        // Both sides change: the pick is about the save of the new name.
+        val slot = server.saves.last { it.romId == 8L }; val theirs = io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(io.github.anakin06labs.pixelrelay.core.SaveBundle.unpack(slot.data).mapValues { (_, data) -> data.copyOf().also { it[9] = 99 } })
+        server.hold(8, slot.slot, slot.fileName, theirs); val mine = settled(save(games, "nds/Renamed.sav", 33).parentFile).let { new.readBytes() }; engine.sync(); assertEquals(GameState.CONFLICT, status().state)
+        engine.choose(status(), Choice.MINE); assertContentEquals(mine, new.readBytes()); assertContentEquals(second, file.readBytes()); assertContentEquals(mine, io.github.anakin06labs.pixelrelay.core.SaveBundle.unpack(server.saves.last { it.romId == 8L }.data).values.single())
+    }
+
+    @Test
     fun `where an emulator saves is not known yet, Disko says that the server has a save for the game`() {
         server.hold(8, "pixelrelay-melonds", "Fourth.prsave", io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf("roms/Fourth.sav" to ByteArray(400) { 5 })))
         melonDsHere(apart = true); engine.sync()

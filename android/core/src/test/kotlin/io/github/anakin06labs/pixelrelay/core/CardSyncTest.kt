@@ -234,6 +234,20 @@ class CardSyncTest {
     }
 
     @Test
+    fun `the save of a card that was shown is the one sent, whatever the card holds by then`() {
+        val first = saveOf(burnout, 1); a.save(first); a.sync(); b.sync()
+        a.save(played(first, 1)); a.sync(); val shown = played(first, 2); b.save(shown); assertEquals(GameState.CONFLICT, b.sync()["Burnout"])
+        fun data(of: Map<String, Map<String, ByteArray>>) = of.values.single().getValue("data")
+        // An older one is on the card again.
+        b.save(first); assertEquals(GameState.SENT, b.runner.sendMine("rom:1", b).state)
+        assertContentEquals(data(shown), b.on(burnout)!!.getValue("data")); assertEquals(GameState.IN_SYNC, b.sync()["Burnout"]); assertEquals(GameState.RECEIVED, a.sync()["Burnout"]); assertContentEquals(data(shown), a.on(burnout)!!.getValue("data"))
+        // One made since the question: it is asked about, and neither sent for the other nor written over.
+        a.save(played(shown, 3)); a.sync(); b.save(played(shown, 4)); assertEquals(GameState.CONFLICT, b.sync()["Burnout"]); val since = played(shown, 5); b.save(since)
+        assertEquals(GameState.CONFLICT, b.runner.sendMine("rom:1", b).state); assertContentEquals(data(since), b.on(burnout)!!.getValue("data")); assertEquals(GameState.IN_SYNC, a.sync()["Burnout"])
+        assertEquals(GameState.SENT, b.runner.sendMine("rom:1", b).state); assertEquals(GameState.RECEIVED, a.sync()["Burnout"]); assertContentEquals(data(since), a.on(burnout)!!.getValue("data"))
+    }
+
+    @Test
     fun `a new game started over a save is held, and the server's save can be put back`() {
         a.save(saveOf(burnout, 1)); a.sync()
         a.save(saveOf(burnout, 77))

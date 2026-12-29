@@ -89,9 +89,9 @@ private class Handheld(val server: ServerWithGames, var now: () -> Long) {
     }
     fun sync(): List<GameStatus> {
         saves.walkTopDown().filter { it.isFile && it.lastModified() > now() }.forEach { it.setLastModified(now() - 120_000) }
-        val games = here()
-        return SyncRunner(ledger, server.roms, server, games, emptyLayout = SaveLayout.FLAT).run(saves)
+        return runner().run(saves)
     }
+    fun runner() = SyncRunner(ledger, server.roms, server, here(), emptyLayout = SaveLayout.FLAT)
     fun state(rom: RemoteRom): GameState? = sync().firstOrNull { it.key == "rom:${rom.id}" }?.state
 }
 
@@ -231,9 +231,11 @@ class GameByContentsTest {
 /** PR-MATCH-2 and PR-MATCH-4: a save goes with the contents of its game, between devices that call it what they like. */
 class SaveByContentsTest {
     private var now = 2_000_000_000L
-    private val server = ServerWithGames()
-    private val a = Handheld(server) { now }
-    private val b = Handheld(server) { now }
+    private var server = ServerWithGames()
+    private var a = Handheld(server) { now }
+    private var b = Handheld(server) { now }
+    /** Two handhelds and a server that know nothing yet. */
+    private fun fresh() { server = ServerWithGames(); a = Handheld(server) { now }; b = Handheld(server) { now } }
     private val zelda = contents(1); private val metroid = contents(2)
     private fun v(seed: Int, size: Int = 4096) = ByteArray(size) { ((seed * 31 + it * 7) % 251 + 1).toByte() }
     private fun further(save: ByteArray, by: Int = 1) = save.copyOf().also { for (i in 0 until 60) it[i] = (it[i] + by).toByte() }
@@ -269,6 +271,59 @@ class SaveByContentsTest {
         now += 600_000; a.save("Zelda, my copy.srm", further(v(1))); assertEquals(GameState.SENT, a.state(rom))
         assertContentEquals(further(v(1)), server.save(rom)); assertContentEquals(v(1), a.saved("Zelda.srm"), "the file from before stays as it was")
         assertEquals(GameState.IN_SYNC, a.state(rom)); assertTrue(a.ledger.record("rom:${rom.id}")!!.versions.size >= 2)
+    }
+
+    /** A game's file was renamed and played on under its new name; a newer save came from elsewhere, and the player is asked. The record names the file from before. */
+    private fun askedAfterRename(readable: Boolean, then: (RemoteRom, String, ByteArray, ByteArray) -> Unit) {
+        val rom = server.put("gba", "Zelda.gba", zelda); server.put("gba", "Metroid.gba", metroid); val key = "rom:${rom.id}"
+        val file = a.game("gba/Zelda.gba", zelda); a.save("Zelda.srm", v(1)); assertEquals(GameState.SENT, a.state(rom)); now += 600_000; a.sync()
+        file.renameTo(File(a.games, "gba/Zelda3.gba")); a.gamesReadable = readable; now += 600_000; a.sync()
+        val mine = further(v(1)); val theirs = further(further(v(7))); now += 600_000; a.save("Zelda3.srm", mine); server.upload(rom, "z.srm", theirs, null, true)
+        var asked = a.sync(); for (n in 1..3) if (asked.none { it.state == GameState.CONFLICT }) asked = a.sync()
+        assertTrue(asked.any { it.key == key && it.state == GameState.CONFLICT }, asked.toString()); assertEquals(BackupLedger.sha256(mine), a.ledger.record(key)!!.conflict!!.localHash)
+        // As a look leaves it that has seen both files of the game.
+        a.ledger.edit(key) { it.sourcePath = "Zelda.srm" }; then(rom, key, mine, theirs)
+    }
+
+    @Test fun `after a rename the save that was shown is the one sent, the emulator's file holds it, and the file from before is left`() {
+        for (readable in listOf(true, false)) { fresh(); askedAfterRename(readable) { rom, key, mine, theirs ->
+            assertEquals(GameState.SENT, a.runner().keepMine(key, a.saves).state); assertContentEquals(mine, server.save(rom), "another save was sent than the one shown")
+            assertContentEquals(mine, a.saved("Zelda3.srm")); assertContentEquals(v(1), a.saved("Zelda.srm")); a.sync(); assertContentEquals(mine, a.saved("Zelda3.srm")); assertContentEquals(mine, server.save(rom))
+            assertTrue(theirs.isNotEmpty())
+        } }
+    }
+
+    @Test fun `after a rename the server's save is put where the emulator reads it, and what it replaces is kept`() {
+        for (readable in listOf(true, false)) { fresh(); askedAfterRename(readable) { rom, key, mine, theirs ->
+            assertEquals(GameState.RECEIVED, a.runner().takeTheirs(key, a.saves).state); assertContentEquals(theirs, a.saved("Zelda3.srm")); assertContentEquals(v(1), a.saved("Zelda.srm"))
+            assertTrue(a.ledger.knows(key, mine)); assertContentEquals(theirs, server.save(rom))
+        } }
+    }
+
+    @Test fun `after a rename a restored save is in the file the emulator reads, before the game was opened under its new name and after`() {
+        for (readable in listOf(true, false)) for (opened in listOf(false, true)) {
+            fresh(); val rom = server.put("gba", "Zelda.gba", zelda); val key = "rom:${rom.id}"; val file = a.game("gba/Zelda.gba", zelda); a.save("Zelda.srm", v(1)); a.sync(); val first = BackupLedger.sha256(v(1))
+            now += 600_000; val last = further(v(1)); a.save("Zelda.srm", last); assertEquals(GameState.SENT, a.state(rom))
+            file.renameTo(File(a.games, "gba/Zelda3.gba")); a.gamesReadable = readable; now += 600_000
+            if (opened) { a.save("Zelda3.srm", last); a.sync() }; a.ledger.edit(key) { it.sourcePath = "Zelda.srm" }
+            val case = "readable $readable, opened $opened"; assertEquals(GameState.SENT, a.runner().restoreVersion(key, first, a.saves).state, case)
+            assertContentEquals(v(1), a.saved("Zelda3.srm"), "$case: it is not where the emulator reads it"); assertContentEquals(last, a.saved("Zelda.srm"), "$case: the file from before was written"); assertContentEquals(v(1), server.save(rom), case)
+            now += 600_000; a.sync(); assertContentEquals(v(1), a.saved("Zelda3.srm"), case); assertContentEquals(v(1), server.save(rom), case)
+        }
+    }
+
+    @Test fun `a save made since the question is neither sent for the one that was shown nor written over, and it is asked again with it`() {
+        askedAfterRename(true) { rom, key, _, theirs ->
+            now += 600_000; val since = further(further(v(3))); a.save("Zelda3.srm", since); File(a.saves, "Zelda3.srm").setLastModified(now - 120_000)
+            assertEquals(GameState.CONFLICT, a.runner().keepMine(key, a.saves).state); assertContentEquals(theirs, server.save(rom)); assertContentEquals(since, a.saved("Zelda3.srm"))
+            assertEquals(BackupLedger.sha256(since), a.ledger.record(key)!!.conflict!!.localHash); assertEquals(GameState.SENT, a.runner().keepMine(key, a.saves).state); assertContentEquals(since, server.save(rom))
+        }
+    }
+
+    @Test fun `the save that was shown is put back from what is kept when the file holds an older one again`() {
+        askedAfterRename(true) { rom, key, mine, _ ->
+            now += 600_000; a.save("Zelda3.srm", v(1)); assertEquals(GameState.SENT, a.runner().keepMine(key, a.saves).state); assertContentEquals(mine, server.save(rom)); assertContentEquals(mine, a.saved("Zelda3.srm"))
+        }
     }
 
     @Test fun `another game's file put under the same name does not get the old game's save sent as its own`() {

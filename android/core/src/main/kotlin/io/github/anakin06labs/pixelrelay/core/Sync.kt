@@ -959,24 +959,69 @@ class SyncRunner(
 
     // ---- the user's decisions ----
 
+    /**
+     * The file this game's emulator reads now, which every decision and every restore is about: what is recorded may still be the one
+     * from before the game's file was renamed, or from another folder (PR-MATCH-1, PR-SAFE-2). It need not be there yet. Null when nothing says where.
+     */
+    private fun readNow(rom: RemoteRom, record: SaveRecord, savesRoot: File): LocalSave? {
+        root = savesRoot
+        val scan = if (playsFrom?.withGames == true) SaveScanner.scan(savesRoot, BesideTree.DEPTH, anothers) else SaveScanner.scan(savesRoot, anothers = anothers)
+        val copies = scan.saves.filter { (whose(it) as? Whose.Game)?.rom?.id == rom.id }
+        val one = (if (copies.isEmpty()) null else followedCopy(rom, copies, null)) ?: record.sourcePath?.let { localAt(File(savesRoot, it), savesRoot) } ?: return null
+        val stem = stemHere(rom) ?: return one
+        val own = one.folders.joinToString("/"); val folder = opensFrom(rom) ?: own
+        val named = games.opens(rom, one) && !(games.byInside(one) && ledger.record(keyOf(rom))?.byFile == true)
+        if (named && folder.equals(own, ignoreCase = true)) return one
+        val name = (if (named) one.stem else stem) + "." + one.file.name.substringAfterLast('.')
+        return localAt(File(if (folder.isEmpty()) savesRoot else File(savesRoot, folder), name), savesRoot).takeIf { safeFileName(name) && games.opens(rom, it) } ?: one
+    }
+
+    /** Puts [data] where the emulator reads it. What is there is kept first. The record goes by this file from then on. */
+    private fun putNow(key: String, save: LocalSave, data: ByteArray) {
+        if (save.file.isFile) save.file.readBytes().let { there -> if (!Suspicion.hasNoData(there)) ledger.addVersion(key, there) }
+        ledger.addVersion(key, data)
+        writeSafely(save.file, data)
+        check(save.file.readBytes().contentEquals(data)) { "the save could not be put in place" }
+        ledger.edit(key) { it.sourcePath = save.relativePath }
+    }
+
+    /**
+     * Carries out a decision for this device's save. It is about the very save the player was shown, [shown], by its contents and never by
+     * the name of a file (PR-SAFE-2): that one is sent, and the emulator's file holds it. A save made since is not sent in its place and not
+     * written over: [since] says what becomes of it.
+     */
+    private fun withShown(rom: RemoteRom, key: String, record: SaveRecord, shown: String?, savesRoot: File, since: (LocalSave, Captured) -> GameStatus, act: (LocalSave, Captured) -> GameStatus): GameStatus {
+        val save = readNow(rom, record, savesRoot) ?: return gone(rom, key)
+        val here = save.file.takeIf { it.isFile }?.readBytes()
+        if (here == null && shown == null) return gone(rom, key)
+        val other = here != null && shown != null && BackupLedger.sha256(here) != shown
+        if (here != null && !other || other && !Suspicion.hasNoData(here!!) && !ledger.knows(key, here)) {
+            val captured = ledger.capture(key, save.file, save.relativePath) ?: return writing(rom, key, record)
+            return if (shown == null || captured.hash == shown) act(save, captured) else since(save, captured)
+        }
+        val data = runCatching { ledger.readVersion(key, shown!!) }.getOrNull() ?: return if (here == null) gone(rom, key) else changed(rom, key, record)
+        if (!mayWrite(save.file)) return statusOf(rom, key, record, GameState.WAITING_FOR_EMULATOR, "Close the emulator first, then try again.")
+        putNow(key, save, data)
+        return act(save, Captured(shown!!, data, isNew = false))
+    }
+
     /** A held change is real progress after all: send it. */
     fun sendHeld(key: String, savesRoot: File): GameStatus = decide(key) { rom, record ->
-        val file = fileOf(savesRoot, record) ?: return@decide gone(rom, key)
-        val captured = ledger.capture(key, file, record.sourcePath) ?: return@decide writing(rom, key, record)
-        if (record.held?.hash != captured.hash) return@decide changed(rom, key, record)
-        // It is progress from here on, also while the server does not answer.
-        ledger.edit(key) { it.held = null; it.pending = captured.hash }
-        try { send(rom, local(savesRoot, record, file), key, captured, overwrite = false) { state, detail -> statusOf(rom, key, record, state, detail) } }
-        catch (error: Exception) { if (silent(error)) statusOf(rom, key, record, GameState.WAITING_FOR_SERVER, PICK_KEPT).copy(stop = Stop.NO_ANSWER) else throw error }
+        val held = record.held?.hash ?: return@decide changed(rom, key, record)
+        withShown(rom, key, record, held, savesRoot, since = { _, _ -> changed(rom, key, record) }) { save, captured ->
+            // It is progress from here on, also while the server does not answer.
+            ledger.edit(key) { it.held = null; it.pending = captured.hash }
+            try { send(rom, save, key, captured, overwrite = false) { state, detail -> statusOf(rom, key, record, state, detail).copy(path = save.relativePath) } }
+            catch (error: Exception) { if (silent(error)) statusOf(rom, key, record, GameState.WAITING_FOR_SERVER, PICK_KEPT).copy(stop = Stop.NO_ANSWER) else throw error }
+        }
     }
 
     /** A held change is a mistake: put the last synced save back on the device. The held version stays in history. */
     fun restoreEarlier(key: String, savesRoot: File): GameStatus = decide(key) { rom, record ->
         val earlier = record.uploadedHash ?: return@decide statusOf(rom, key, record, GameState.FAILED, "There is no earlier save to restore.")
-        val file = fileOf(savesRoot, record) ?: File(savesRoot, record.sourcePath!!)
-        if (!mayWrite(file)) return@decide statusOf(rom, key, record, GameState.WAITING_FOR_EMULATOR, "Close the emulator first, then try again.")
-        if (file.isFile) ledger.addVersion(key, file.readBytes())
-        writeSafely(file, ledger.readVersion(key, earlier))
+        val save = readNow(rom, record, savesRoot) ?: return@decide gone(rom, key)
+        if (!mayWrite(save.file)) return@decide statusOf(rom, key, record, GameState.WAITING_FOR_EMULATOR, "Close the emulator first, then try again.")
+        putNow(key, save, ledger.readVersion(key, earlier))
         ledger.edit(key) { it.held = null }
         moved("${rom.nameNoExtension}: earlier save restored", rom.id)
         statusOf(rom, key, record, GameState.IN_SYNC, "The earlier save was restored.")
@@ -984,28 +1029,31 @@ class SyncRunner(
 
     /** In a conflict, this device's save wins. The server keeps its own as an earlier version. */
     fun keepMine(key: String, savesRoot: File): GameStatus = decide(key) { rom, record ->
-        val file = fileOf(savesRoot, record) ?: return@decide gone(rom, key)
-        val captured = ledger.capture(key, file, record.sourcePath) ?: return@decide writing(rom, key, record)
-        // The user chose between the saves they were shown. Another device has sent one since: it is shown first (PR-SAFE-2).
-        val shown = record.conflict?.serverMd5
-        val theirs = (now() ?: return@decide kept(rom, key, record, shown?.let { Picked(captured.hash, it, mine = true) }))[rom.id]
-        if (shown != null && theirs != null && theirs.md5 != shown && theirs.md5 != RommClient.md5(captured.data))
-            return@decide conflict(key, captured.hash, theirs, "The save here and the one on your server both changed since they last matched. " + sides(captured.data, theirs)) { state, detail -> statusOf(rom, key, record, state, detail) }
-        val pick = theirs?.let { Picked(captured.hash, it.md5, mine = true) }
-        ledger.edit(key) { it.conflict = null; it.picked = pick }
-        try { send(rom, local(savesRoot, record, file), key, captured, overwrite = true) { state, detail -> statusOf(rom, key, record, state, detail) } }
-        catch (error: Exception) { if (silent(error)) kept(rom, key, record, pick) else throw error }
+        val open = record.conflict
+        fun changedBoth(captured: Captured, theirs: RemoteSave) = conflict(key, captured.hash, theirs, "The save here and the one on your server both changed since they last matched. " + sides(captured.data, theirs)) { state, detail -> statusOf(rom, key, record, state, detail) }
+        withShown(rom, key, record, open?.localHash ?: record.held?.hash, savesRoot, since = { _, captured -> now()?.get(rom.id)?.let { changedBoth(captured, it) } ?: changed(rom, key, record) }) { save, captured ->
+            // The user chose between the saves they were shown. Another device has sent one since: it is shown first (PR-SAFE-2).
+            val shown = open?.serverMd5
+            val theirs = (now() ?: return@withShown kept(rom, key, record, shown?.let { Picked(captured.hash, it, mine = true) }))[rom.id]
+            if (shown != null && theirs != null && theirs.md5 != shown && theirs.md5 != RommClient.md5(captured.data)) return@withShown changedBoth(captured, theirs)
+            val pick = theirs?.let { Picked(captured.hash, it.md5, mine = true) }
+            ledger.edit(key) { it.conflict = null; it.picked = pick }
+            try { send(rom, save, key, captured, overwrite = true) { state, detail -> statusOf(rom, key, record, state, detail).copy(path = save.relativePath) } }
+            catch (error: Exception) { if (silent(error)) kept(rom, key, record, pick) else throw error }
+        }
     }
 
     /** In a conflict, the server's save wins. This device's version is kept in history first. */
     fun takeTheirs(key: String, savesRoot: File): GameStatus = decide(key) { rom, record ->
-        val here = (fileOf(savesRoot, record) ?: File(savesRoot, record.sourcePath!!)).takeIf { it.isFile }?.let { BackupLedger.sha256(it.readBytes()) }
+        val save = readNow(rom, record, savesRoot) ?: return@decide gone(rom, key)
+        val here = save.file.takeIf { it.isFile }?.let { BackupLedger.sha256(it.readBytes()) }
         val server = (now() ?: return@decide kept(rom, key, record, record.conflict?.let { open -> here?.let { Picked(it, open.serverMd5) } }))[rom.id] ?: return@decide statusOf(rom, key, record, GameState.FAILED, "The server no longer has a save for this game.")
-        val file = fileOf(savesRoot, record) ?: File(savesRoot, record.sourcePath!!)
         val pick = here?.let { hash -> Picked(hash, server.md5) }
         ledger.edit(key) { it.conflict = null; it.picked = pick }
-        try { fetch(rom, file, key, server, byUser = true) { state, detail -> statusOf(rom, key, record, state, detail) } }
-        catch (error: Exception) { if (silent(error)) kept(rom, key, record, pick) else throw error }
+        try {
+            fetch(rom, save.file, key, server, byUser = true) { state, detail -> statusOf(rom, key, record, state, detail).copy(path = save.relativePath) }
+                .also { if (it.state == GameState.RECEIVED) ledger.edit(key) { one -> one.sourcePath = save.relativePath } }
+        } catch (error: Exception) { if (silent(error)) kept(rom, key, record, pick) else throw error }
     }
 
     private fun silent(error: Exception): Boolean = answerOf(error).let { it == Answer.NONE || it == Answer.ERROR }
@@ -1023,8 +1071,8 @@ class SyncRunner(
      * version it replaces is kept in history first.
      */
     fun restoreVersion(key: String, hash: String, savesRoot: File): GameStatus = decide(key) { rom, record ->
-        val file = File(savesRoot, record.sourcePath ?: return@decide statusOf(rom, key, record, GameState.FAILED, "It is not known where this game's save goes on this device."))
-        if (!mayWrite(file)) return@decide statusOf(rom, key, record, GameState.WAITING_FOR_EMULATOR, "Close the emulator first, then try again.")
+        val save = readNow(rom, record, savesRoot) ?: return@decide statusOf(rom, key, record, GameState.FAILED, "It is not known where this game's save goes on this device.")
+        if (!mayWrite(save.file)) return@decide statusOf(rom, key, record, GameState.WAITING_FOR_EMULATOR, "Close the emulator first, then try again.")
         val data = ledger.readVersion(key, hash)
         // Marked as waiting to be sent before anything else is kept, so that keeping the current save
         // cannot push this version out of a full history.
@@ -1041,13 +1089,12 @@ class SyncRunner(
                 }
             }
         }
-        if (file.isFile) ledger.addVersion(key, file.readBytes())
-        writeSafely(file, data)
+        putNow(key, save, data)
         ledger.edit(key) { it.held = null; it.conflict = null; it.declined.remove(hash) }
         moved("${rom.nameNoExtension}: an earlier save was restored at your request", rom.id)
         // The user chose this version, so it is sent as the current save without being judged.
         val captured = Captured(hash, data, isNew = false)
-        val result = runCatching { send(rom, local(savesRoot, record, file), key, captured, overwrite = true) { state, detail -> statusOf(rom, key, record, state, detail) } }
+        val result = runCatching { send(rom, save, key, captured, overwrite = true) { state, detail -> statusOf(rom, key, record, state, detail).copy(path = save.relativePath) } }
             .getOrElse { statusOf(rom, key, record, GameState.WAITING_FOR_SERVER, "Restored on this device. It will be uploaded when the server can be reached.") }
         result
     }

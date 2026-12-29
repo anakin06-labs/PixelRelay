@@ -587,8 +587,9 @@ object SavesStep {
         else -> Strip(saves(synced), sign = Sign.SYNCED)
     }
 
-    fun main(phase: Phase, emulators: Int): Main = when {
-        emulators == 0 -> Main("Done", true)
+    /** [synced]: the first sync went through before. A server that is away then holds nobody in setup. */
+    fun main(phase: Phase, emulators: Int, synced: Boolean = false): Main = when {
+        emulators == 0 || phase == Phase.NOT_REACHED && synced -> Main("Done", true)
         phase == Phase.OPEN || phase == Phase.NOT_REACHED -> Main("Sync", true)
         phase == Phase.SYNCING -> Main("Syncing", false)
         else -> Main("Done", true)

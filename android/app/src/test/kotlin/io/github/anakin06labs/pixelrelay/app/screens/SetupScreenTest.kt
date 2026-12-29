@@ -205,6 +205,19 @@ class SetupScreenTest {
     }
 
     @Test
+    fun `the last step opened again while the server is away says so in its line, by Disko and on the cards alike, and can still be left with Done`() {
+        stage.setUp(); step(6); stage.tap(button("Sync")!!); stage.until("the sync is over") { stage.step(1_000); button("Done")?.dimmed == false }; stage.settle()
+        fun away() = listOf(heading("Server not reached"), heading("I can't reach your server."), stage.words().none { "saves synced" in it.text || "save synced" in it.text || it.text.startsWith("All set.") })
+        fun cards() = stage.things().map { it.name }.filter { name -> listOf("RetroArch: ", "PPSSPP: ", "NetherSX2: ").any(name::startsWith) }
+        assertEquals(listOf(false, false, false), away(), stage.describe())
+        // Left, the server goes, and the step is opened again: nothing was pressed in it.
+        stage.open("home"); stage.server.down = true; stage.engine.pressed = true; stage.engine.sync(); stage.until("it is said") { !stage.engine.busy && stage.engine.standing != io.github.anakin06labs.pixelrelay.app.LookEnd.FINE }
+        step(6); stage.step(3_000); stage.settle(); assertEquals(listOf(true, true, true), away(), stage.describe()); assertTrue(cards().size == 3 && cards().none { "Synced" in it }, cards().toString())
+        assertTrue(button("Done")?.dimmed == false && button("Sync") == null, "a step that was done holds the player: " + stage.describe())
+        stage.server.down = false; stage.engine.sync(); stage.until("the look is over") { !stage.engine.busy }; stage.step(3_000); stage.settle(); assertEquals(listOf(false, false, false), away(), stage.describe())
+    }
+
+    @Test
     fun `the last step stays on the screen once the first sync is over, and Done lights up`() {
         stage.setUp(); step(6)
         assertTrue(heading("YOUR SAVES") && button("Sync")?.dimmed == false, stage.describe())

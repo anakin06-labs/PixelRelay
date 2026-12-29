@@ -35,7 +35,7 @@ class StandingTest {
         assertEquals(Verdict(Stand.NOT_SYNCED, Because.NO_ANSWER), of(GameState.WAITING_FOR_SERVER, Known(away = true))); assertEquals(Verdict(Stand.NOT_SYNCED, Because.UNTOLD), of(GameState.OTHER_COPY, untold = true))
         assertNull(of(GameState.OTHER_COPY)); assertNull(of(GameState.EMPTY)); assertNull(of(GameState.NO_GAME)); assertEquals(Verdict(Stand.MOVING, Because.WRITTEN), of(GameState.IN_SYNC, Known(written = true)))
         assertEquals(Verdict(Stand.NOT_SYNCED, Because.TOO_LARGE), Standing.of(state(StateOutcome.WAITING, StateWait.TOO_LARGE), Known())); assertEquals(Verdict(Stand.NEEDS, Because.NEWER), Standing.of(state(StateOutcome.WAITING, StateWait.EMULATOR), Known()))
-        assertNull(Standing.of(state(StateOutcome.IN_SYNC).copy(path = null), Known()))
+        assertNull(Standing.of(state(StateOutcome.IN_SYNC).copy(path = null), Known())); assertNull(Standing.of(state(StateOutcome.LOCAL_ONLY).copy(older = true), Known())); assertEquals(Because.HERE_ONLY, Standing.of(state(StateOutcome.LOCAL_ONLY), Known())!!.because)
         val synced = Verdict(Stand.SYNCED, Because.PROVEN); val moving = Verdict(Stand.MOVING, Because.UPLOADING); val two = Verdict(Stand.NEEDS, Because.TWO); val untold = Verdict(Stand.NOT_SYNCED, Because.UNTOLD)
         assertEquals(two, Standing.together(listOf(synced, moving, untold, two))); assertEquals(moving, Standing.together(listOf(synced, moving, untold))); assertEquals(untold, Standing.together(listOf(synced, untold))); assertEquals(moving, Standing.together(listOf(synced, moving))); assertNull(Standing.together(emptyList()))
     }

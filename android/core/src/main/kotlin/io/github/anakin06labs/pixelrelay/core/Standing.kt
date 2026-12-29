@@ -57,9 +57,9 @@ object Standing {
         }
     }
 
-    /** The same for a save state. Null for one that is only on the server. */
+    /** The same for a save state. Null for one that is only on the server, and for an older file beside the one that is the slot's. */
     fun of(state: StateStatus, known: Known): Verdict? {
-        if (state.path == null) return null
+        if (state.path == null || state.older) return null
         if (!known.readable) return Verdict(Stand.NOT_SYNCED, Because.UNREAD)
         if (state.waits == StateWait.TOO_LARGE) return Verdict(Stand.NOT_SYNCED, Because.TOO_LARGE)
         if (known.away) return Verdict(Stand.NOT_SYNCED, Because.NO_ANSWER)

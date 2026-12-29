@@ -1893,7 +1893,7 @@ class Engine private constructor(private val context: Context) {
         val at = status?.let { one -> runCatching { ledger.look(one.key)?.takeIf { it.uploadedHash != null }?.syncedAtMillis }.getOrNull() }
         fun of(kind: Light.Kind, line: String, say: Light.Say, press: Light.Press? = null) = Light(kind, title, line, say, at, press, gamePage(game.key, id), game.key)
         val states = states.value.filter { it.path != null && stateOwner(it) == id && it.of(game) }
-        val badState = states.any { standOf(it)?.stand != Stand.SYNCED }
+        val badState = states.any { one -> standOf(one).let { it != null && it.stand != Stand.SYNCED } }
         val so = status?.let(::standOf)
         val saved = status != null && status.state != GameState.EMPTY
         val coming = this.states.value.any { stateOwner(it) == id && it.of(game) && it.waitsForEmulator }

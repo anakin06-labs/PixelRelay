@@ -216,6 +216,9 @@ class CalmStatusTest {
         repeat(3) { look(); draw(); now += 40_000 }; assertEquals("away", draw()); assertEquals(Because.FAILED, engine.standOf(Engine.RETROARCH)!!.because)
         // A save that is synced beside it does not hide it.
         server.trouble = { null }; look(); now += 40_000; assertEquals("synced", draw())
+        // An older file of the same slot is left where it is, and nothing is wrong with the game for that.
+        val older = File(stage.saves, "states/Other core/Other.state").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(900) { 3 }); setLastModified(System.currentTimeMillis() - 900_000) }
+        look(); look(); now += 40_000; assertTrue("it was not seen", engine.states.value.any { it.older }); assertEquals("synced", draw()); assertTrue(older.isFile)
     }
 
     // ---- a choice between two saves ----

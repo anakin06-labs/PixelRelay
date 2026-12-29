@@ -843,6 +843,8 @@ made.
   from when each was made, never from where a file lies: an older state found in a folder
   the emulator was pointed back to, or put back by hand, never goes over the newer one.
 - **PR-STATE-1.6** The newer one comes to it instead, and the older is kept once.
+- **PR-STATE-1.7** An older file of a slot beside the newer one is left as it is, and is no
+  reason to call its game or its emulator not synced.
 
 #### PR-STATE-2 Every emulator's save states are synced
 **Requirement.** Where a supported emulator has save states, the app finds and syncs

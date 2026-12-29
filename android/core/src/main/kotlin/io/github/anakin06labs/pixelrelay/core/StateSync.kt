@@ -176,6 +176,8 @@ data class StateStatus(
     val game: String? = null,
     /** What it waits for, where the app goes by that. Null for any other reason, which [detail] has in words. */
     val waits: StateWait? = null,
+    /** An older file of a slot of which a newer one is here: the newer one is the slot's, and this one says nothing. */
+    val older: Boolean = false,
 )
 
 /** What a save state that is not in step waits for. */
@@ -354,7 +356,7 @@ class StateSyncRunner(
             val key = key(rom.id, state.slot)
             seen += key
             signatures[rom.id]?.let { ledger.of(key, it) }
-            if (newest.getValue(key) !== found) { statuses += status(StateOutcome.LOCAL_ONLY, "An older state of this slot. Left as it is.", false); continue }
+            if (newest.getValue(key) !== found) { statuses += status(StateOutcome.LOCAL_ONLY, "An older state of this slot. Left as it is.", false).copy(older = true); continue }
             if (pausedNow()) { statuses += status(StateOutcome.WAITING, "Paused.", remote.any { it.romId == rom.id && parse(it.fileName)?.second == state.slot }); continue }
             // Only the core that made a state can open it: each core's is a state of its own, on the server too (PR-STATE-1).
             val (own, others) = remote.filter { it.romId == rom.id && parse(it.fileName)?.second == state.slot }.partition { it.folder == null || state.folder == null || it.folder.equals(state.folder, ignoreCase = true) }

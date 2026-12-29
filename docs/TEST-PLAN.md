@@ -2537,6 +2537,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2014 | app | PR-SYNC-4.1 | an answer that is an error counts as none, for the save files as for the list of games |
 | TC-SYNC-2015 | app | PR-SYNC-4.1 | the player's own Sync is answered as soon as its tries are over |
 | TC-SYNC-2016 | app | PR-SYNC-4.1 | an app started anew while the server is away goes on saying so, and one that knew it reached does not start with a warning |
+| TC-SYNC-2018 | app | PR-SYNC-4.1 | the app counts by a clock that no change of the time of day moves |
 
 #### TS-SYNC-4.2 On a handheld
 
@@ -2612,6 +2613,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2011 | app | PR-SYNC-5.3 | one save makes two changes at every place, and is not called synced before the server has it |
 | TC-SYNC-2013 | app | PR-SYNC-5.6 | a transfer that breaks off is tried again before anything is said, and said after three tries |
 | TC-SYNC-2017 | app | PR-SYNC-5.1 | a memory card's save the server gives no answer for is not called synced once the break has lasted |
+| TC-SYNC-2019 | pc | PR-SYNC-5.4 | the clock it was given is the only one it goes by, and what is gone is forgotten |
+| TC-SYNC-2020 | app | PR-SYNC-5.3 | a game with several saves of which none is known to be in use is not synced, the same at every place |
+| TC-SYNC-2021 | app | PR-SYNC-5.3 | a save state that cannot go is not synced, the same at every place, and never a game with no save yet |
+| TC-SYNC-2022 | app | PR-SYNC-5.6 | a save that was gone and comes back starts anew, and its old failures do not speak for it |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 

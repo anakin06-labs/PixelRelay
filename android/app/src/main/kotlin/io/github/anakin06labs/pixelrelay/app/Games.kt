@@ -231,7 +231,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     val unsupported = limited && game?.played != true && history?.rows.isNullOrEmpty()
     return GameView(
         key, owner, entry, shortTitle(title), title, entry.system,
-        if (unsupported && !downloading) Sign.UNSUPPORTED else GamePage.sign(off, game?.played == true, mark, downloading, LocalCardFacts.current.unread(owner), unsaid = asking || asked != LookEnd.FINE || !history?.rows.isNullOrEmpty()), game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
+        if (unsupported && !downloading) Sign.UNSUPPORTED else GamePage.sign(off, game?.played == true, mark, downloading, LocalCardFacts.current.unread(owner), unsaid = asking || asked != LookEnd.FINE || !history?.rows.isNullOrEmpty()), game?.takeIf { it.played }?.let { savedLong(GamePage.timeOf(history?.rows.orEmpty(), entry.status?.let(engine::usedAt), it.at)) }.orEmpty(),
         GamePage.about(entry.system, (here.ifEmpty { discs }).sumOf { it.sizeBytes }, here.size, discs.size),
         GamePage.ways((here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, savesFolder.takeIf { !unsupported }, statesFolder.takeIf { !unsupported }),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),

@@ -383,6 +383,35 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game and the newer save that waits for it are known again though nothing can be asked in the first seconds after this app was stopped`() {
+        val open = retroArchOpen(); roms("Game"); var run: String? = "100"; engine.runOfForTest = { run }
+        Foreground.frontForTest = { retroArchApp }; engine.atOpen(open, System.currentTimeMillis() - 60_000); started("Game")
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { (it * 5 % 250 + 1).toByte() }); engine.sync()
+        val game = engine.playing(Engine.RETROARCH); assertTrue(game != null); engine.noteRunning(); assertEquals(Engine.Light.Kind.NEEDS, engine.light(open)!!.kind)
+        fun anew() { engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }; engine.runOfForTest = { run }; engine.ranFromForTest = { 1_000 }; engine.gamesWatchedFrom = System.currentTimeMillis(); engine.atOpen(open); engine.sync() }
+        fun look() = DiskoBubbles.look(engine.diskoFacts(open, engine.light(open)))
+        // The way to ask is not there yet: nothing is supposed, and no other game is spoken of as over a menu.
+        run = null; anew(); assertNull(engine.playing(Engine.RETROARCH), "a game was supposed"); assertFalse(engine.atItsMenu(Engine.RETROARCH)); engine.noteRunning()
+        // It is there now, and it is the same run.
+        run = "100"; until("it is asked again") { engine.askWhatRuns(); engine.playing(Engine.RETROARCH) != null }
+        assertEquals(game, engine.playing(Engine.RETROARCH)); assertEquals(Engine.Light.Kind.NEEDS to Engine.Light.Say.NEWER, engine.light(open)!!.let { it.kind to it.say }); assertEquals(DiskoBubbles.Look.NEEDS, look()); assertEquals("Game", engine.light(open)!!.title)
+        // Another run: that game is over, also when that is known only later.
+        engine.noteRunning(); run = null; anew(); run = "200"; until("it is asked again") { engine.askWhatRuns(); !engine.toldFrom(Engine.RETROARCH).contains("noted") }; assertNull(engine.playing(Engine.RETROARCH))
+    }
+
+    @Test
+    fun `without a way to ask for its run a game is known again only while nothing came to the front since`() {
+        val open = retroArchOpen(); roms("Game"); Foreground.frontForTest = { retroArchApp }; engine.atOpen(open, System.currentTimeMillis() - 60_000); started("Game")
+        val game = engine.playing(Engine.RETROARCH); assertTrue(game != null); val from = System.currentTimeMillis(); engine.noteRunning(); var stayed = true
+        fun anew() { engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }; engine.atOpen(open) }
+        try {
+            Foreground.stayedForTest = { name, since -> assertEquals(retroArchApp, name); assertTrue(since in from..System.currentTimeMillis()); stayed }
+            anew(); assertEquals(game, engine.playing(Engine.RETROARCH)); engine.noteRunning()
+            stayed = false; anew(); assertNull(engine.playing(Engine.RETROARCH), "another app was in front meanwhile")
+        } finally { Foreground.stayedForTest = null }
+    }
+
+    @Test
     fun `a version the user decided against sending is not called synced`() {
         val status = io.github.anakin06labs.pixelrelay.core.GameStatus("5", "Game", "gba", "mGBA/Game.srm", GameState.IN_SYNC, io.github.anakin06labs.pixelrelay.core.SyncRunner.KEPT_HERE, seen = false)
         assertFalse(engine.calledSynced(status)); assertNull(engine.markOf(status))
@@ -1016,6 +1045,55 @@ class EngineRulesTest {
                 engine.runOfForTest = { "another run of $id" }; engine.atOpen(open, System.currentTimeMillis()); assertTrue(engine.atItsMenu(id), id)
             }
         } finally { Foreground.screenForTest = null; engine.runOfForTest = null }
+    }
+
+    @Test
+    fun `in RetroArch's own menu the game that was closed is not named any more, and a game that runs is`() {
+        synced(onTop = true); val apart = Files.createTempDirectory("ra").toFile(); val list = File(apart, "content_history.lpl"); RetroArchRecord.listForTest = list
+        val open = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null); val game = engine.library.flow.value.games.first { it.title == "Game" }
+        fun starts(at: Long) { list.writeText("{\"items\":[{\"path\":\"${game.local!!.path.replace('\\', '/')}\",\"core_name\":\"mGBA\"}]}"); list.setLastModified(at) }
+        fun closes(name: String, at: Long) = File(apart, "logs/mGBA/$name.lrtl").apply { parentFile.mkdirs(); writeText("{}"); setLastModified(at) }
+        fun named() = engine.diskoFacts(open, engine.light(open)).let { it.game?.name to it.synced.map { one -> one.name } }
+        val again = Engine.CLOSED_AGAIN
+        try {
+            Engine.CLOSED_AGAIN = -1; engine.runOfForTest = { "1" }; val now = System.currentTimeMillis()
+            // Another game was closed an hour ago: that says nothing of the one started now.
+            closes("Third", now - 3_600_000); engine.atOpen(open, now - 60_000); starts(now - 50_000); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH)); engine.noteRunning()
+            closes("Game", now - 50_500); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH), "the game before it was closed as this one was started")
+            // "Close Content": it saves as it closes. The last saves of the emulator stand there, as at any other emulator's menu.
+            closes("Game", now - 30_000); engine.play.saved(game.key, now - 29_500); engine.askWhatRuns(); assertNull(engine.playing(Engine.RETROARCH)); assertTrue(engine.atItsMenu(Engine.RETROARCH)); named().let { (one, saves) -> assertNull(one); assertTrue("Game" in saves, saves.toString()) }
+            // The same game again: RetroArch leaves its list as it is, and opens the game's file.
+            engine.play.opened(game.key, now - 20_000); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH)); engine.noteRunning()
+            // This app was stopped and started again in the middle of it.
+            engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }; engine.runOfForTest = { "1" }; engine.atOpen(open); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH), "it runs on, and was closed before that")
+            // RetroArch was closed, and opened again from the home screen; then by a front end with that game.
+            closes("Game", System.currentTimeMillis() + 5_000); engine.runOfForTest = { "2" }; engine.howForTest = { Opened.How(false, null) }; engine.atOpen(open, System.currentTimeMillis() + 10_000); engine.askWhatRuns(); assertNull(engine.playing(Engine.RETROARCH)); assertTrue(engine.atItsMenu(Engine.RETROARCH))
+            closes("Game", System.currentTimeMillis() - 60_000); engine.runOfForTest = { "3" }; engine.howForTest = { Opened.How(true, null) }; engine.atOpen(open, System.currentTimeMillis() - 20_000); engine.askWhatRuns(); assertEquals(game.key, engine.playing(Engine.RETROARCH)); assertTrue(engine.onGameScreen(Engine.RETROARCH))
+            // Closed there too: it is at its menu, though a front end opened it.
+            closes("Game", System.currentTimeMillis() + 5_000); engine.askWhatRuns(); assertNull(engine.playing(Engine.RETROARCH)); assertFalse(engine.onGameScreen(Engine.RETROARCH)); assertTrue(engine.atItsMenu(Engine.RETROARCH))
+        } finally { Engine.CLOSED_AGAIN = again; engine.runOfForTest = null; engine.howForTest = null }
+    }
+
+    @Test
+    fun `a game started while the emulator still looks through its list is named, and one that nothing names is looked for again`() {
+        synced(onTop = true); val top = Files.createTempDirectory("discs").toFile(); for (n in 0..4) File(top, "ps2/Disc $n.iso").apply { parentFile.mkdirs(); writeBytes(contents("Disc $n")) }
+        addGames(top.path); engine.library.refreshNow(); val open = InstalledEmulator(Emulators.known.first { it.id == "nethersx2" }, "app.nethersx2", "NetherSX2", null)
+        val now = System.currentTimeMillis(); var screen = "x.MainActivity"; val root = Files.createTempDirectory("storage").toFile()
+        try {
+            Foreground.screenForTest = { screen }; Foreground.screenSinceForTest = { now - 40_000 }; engine.runOfForTest = { "a run" }; engine.howForTest = { null }; Storage.rootsForTest = listOf(root)
+            engine.atOpen(open, now - 49_000)
+            for (n in 0..45) { engine.play.opened("ps2/Disc ${n % 5}.iso", now - 48_000 + n * 200L); engine.play.closed("ps2/Disc ${n % 5}.iso", now - 47_950 + n * 200L) }
+            screen = "x.EmulationActivity"; engine.askWhatRuns(); assertNull(engine.playing("nethersx2"), "a game was guessed from a list")
+            assertTrue(engine.onGameScreen("nethersx2")); assertFalse(engine.atItsMenu("nethersx2"))
+            engine.play.opened("ps2/Disc 3.iso", now - 38_900); engine.askWhatRuns(); assertEquals("ps2/Disc 3.iso", engine.playing("nethersx2"))
+            // Nothing names it: its folder is looked for as the game is found to run, and again later, less often each time. Nothing is named meanwhile.
+            engine.runOfForTest = { "another run" }; engine.unknownPause = 300; engine.atOpen(open, System.currentTimeMillis() - 20_000); engine.play.clear(); Foreground.screenSinceForTest = { System.currentTimeMillis() - 10_000 }
+            var looks = 0; var last = 0L; fun ask() { engine.askWhatRuns(); if (engine.lookedForFoldersAt != last) { last = engine.lookedForFoldersAt; looks++ } }
+            last = engine.lookedForFoldersAt; Thread.sleep(5); ask(); assertEquals(1, looks); repeat(5) { ask() }; assertEquals(1, looks, "asked every time")
+            File(root, "Other/ps2/Late.iso").apply { parentFile.mkdirs(); writeBytes(ByteArray(900) { 3 }) }
+            until("it is looked for again") { ask(); engine.library.linkedRoots.any { it.name == "Other" } }; val until = System.currentTimeMillis() + 2_500; while (System.currentTimeMillis() < until) { ask(); Thread.sleep(20) }
+            assertTrue(looks in 3..5, "asked $looks times"); assertNull(engine.playing("nethersx2"))
+        } finally { Foreground.screenForTest = null; Foreground.screenSinceForTest = null; Storage.rootsForTest = null; engine.runOfForTest = null; engine.howForTest = null }
     }
 
     @Test
@@ -2508,6 +2586,23 @@ class EngineRulesTest {
         val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
         val page = games.substringAfter("internal fun gameView(").substringBefore("\n}\n") + games.substringAfter("fun GameScreen(").substringBefore("\n}\n")
         for (part in listOf("historyFor(engine, owner, saves, states,", "engine.games(parts, owner)", "saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner")) assertTrue(part in page, "a game's page lacks: $part")
+    }
+
+    @Test
+    fun `the time beside Synced is that of the save in use, also after an earlier one was put back`() {
+        val app = retroArchOpen(); roms("Game"); val file = File(saves, "mGBA/Game.srm"); Thread.sleep(1_100); save(saves, "mGBA/Game.srm", 9); engine.sync(); until("it is sent") { server.uploads == 3 && !engine.snapshot.value.running }
+        fun status() = engine.snapshot.value.statuses.single { it.title == "Game" }
+        val newest = historyNow().single { it.current }; val earlier = historyNow().first { !it.current && it.localHash != null }
+        assertTrue(earlier.at < newest.at)
+        fun agrees(row: HistoryRow, case: String) {
+            assertEquals(row.at, engine.usedAt(status()), case); assertEquals(row.at, GamePage.timeOf(historyNow(), null, 99), case); assertEquals(row.at, GamePage.timeOf(emptyList(), engine.usedAt(status()), 99), "$case, before its saves are listed")
+            Foreground.frontForTest = { retroArchApp }; engine.atOpen(app); assertEquals(row.at, engine.diskoFacts(app, engine.light(app)).synced.single { it.name == "Game" }.at, "$case, at Disko over the menu")
+            started("Game"); engine.light(app)!!.let { assertEquals(Engine.Light.Say.SYNCED, it.say, case); assertEquals(row.at, it.syncedAt, "$case, at Disko over the game") }; engine.play.clear(); Foreground.frontForTest = { "home" }
+        }
+        agrees(newest, "as it was saved")
+        val done = engine.restoreEnd(earlier); assertTrue(done is RestoreEnd.Done, done.toString()); until("it is synced") { engine.sync(); engine.calledSynced(status()) }
+        val used = historyNow().single { it.current }; assertEquals(earlier.at, used.at); assertTrue(file.isFile); agrees(used, "after a restore")
+        assertEquals(99, GamePage.timeOf(emptyList(), null, 99))
     }
 
     @Test

@@ -104,8 +104,23 @@ class OnScreen {
     /** The screen of an app that is shown, the latest to come up; null when none is. */
     fun screenOf(app: String): String? = open.entries.filter { it.key.substringBefore('/') == app }.maxByOrNull { it.value }?.key?.substringAfter('/')?.ifEmpty { null }
 
+    /** Since when that screen is up; null when none is. */
+    fun screenSince(app: String): Long? = open.entries.filter { it.key.substringBefore('/') == app }.maxOfOrNull { it.value }
+
     /** The app in front: one of [held] that is still shown, else the last that came up. */
     fun front(held: Set<String>): String? = shown(held) ?: last
+
+    companion object {
+        /**
+         * Whether [app] was in front at [since] and has stayed there: nothing came up after it, no other app and no screen of its own. An
+         * emulator that ended and was opened again came up anew, so this is the same run of it (PR-DISKO-1.7).
+         */
+        fun stayed(events: Sequence<Shown>, app: String, since: Long): Boolean {
+            val screen = OnScreen(); var anew = false
+            for (event in events) { screen.take(event); if (event.resumed && event.at > since) anew = true }
+            return !anew && screen.shown(setOf(app)) != null && screen.last == app
+        }
+    }
 }
 
 /**

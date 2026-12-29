@@ -63,6 +63,37 @@ class GameInPlayTest {
     }
 
     @Test
+    fun `a game started while its list is still looked through is told by the screen it runs on, and never guessed`() {
+        // NetherSX2: every disc of the list is looked into; one is started meanwhile, looked into once more and kept open.
+        fun list(play: GameInPlay, from: Long) { for (n in 0..40) { play.opened("ps2/${n % 5}", from + n * 250L); play.closed("ps2/${n % 5}", from + 40 + n * 250L) } }
+        val disc = GameInPlay(); list(disc, 1_000); disc.opened("ps2/3", 9_260); disc.closed("ps2/3", 9_280); disc.opened("ps2/3", 9_290)
+        assertNull(disc.current(60_000, 0), "the files alone say it: this test shows nothing"); assertNull(disc.underScreen(10_000, 9_100), "told before it is sure")
+        assertEquals("ps2/3", disc.underScreen(14_000, 9_100)); assertEquals("ps2/3", disc.underScreen(4_000_000, 9_100))
+        // Peanuts: the file is opened and let go of for as long as the game runs, and the list goes on for a moment.
+        val nuts = GameInPlay(); list(nuts, 1_000); for (n in 0..100) { nuts.opened("ps2/2", 9_200 + n * 700L); nuts.closed("ps2/2", 9_210 + n * 700L) }
+        assertEquals("ps2/2", nuts.underScreen(40_000, 9_100))
+        // The game that runs is none of these: they were looked through and let go of. Nobody is named, nor is one where only one was looked into.
+        val strange = GameInPlay(); list(strange, 1_000); assertNull(strange.underScreen(60_000, 9_100)); val single = GameInPlay(); single.opened("ps2/1", 9_200); single.closed("ps2/1", 9_240); assertNull(single.underScreen(60_000, 9_100))
+        // Two that stay open; one that was open since long before the screen.
+        disc.opened("ps2/4", 9_400); assertNull(disc.underScreen(60_000, 9_100)); val before = GameInPlay(); before.opened("ps2/1", 1_000); assertNull(before.underScreen(60_000, 9_100))
+        // Only games the emulator can play.
+        assertNull(nuts.underScreen(40_000, 9_100) { it.startsWith("gba/") })
+    }
+
+    @Test
+    fun `an evening of a game whose file is opened without a pause leaves room in the notes, and what was seen is still told`() {
+        val notes = GameFileNotes(); val lines = mutableListOf<String>(); val hours = 4 * 3_600_000L; var at = 0L
+        for (n in 0 until 170) { notes.take("switch/$n", true, n * 5L)?.let(lines::add); notes.take("switch/$n", false, n * 5L + 2)?.let(lines::add) }
+        while (at < hours) { at += 400; notes.take("switch/Mina", true, at)?.let(lines::add); notes.take("switch/Mina", false, at + 20)?.let(lines::add) }
+        notes.rest()?.let(lines::add); assertNull(notes.rest())
+        assertEquals(true, lines.size in 200..260, "${lines.size} lines"); assertEquals(true, lines.sumOf { it.length + 40 } < 64_000, "${lines.sumOf { it.length }}")
+        assertEquals(true, "171 in all" in lines.first() && "switch/Mina opened" in lines.first(), lines.first()); assertEquals("game files: switch/Mina opened 150, let go of 150, after 0 to 59620 ms", lines[5])
+        assertEquals(hours / 400, lines.sumOf { Regex("Mina opened (\\d+)").find(it)!!.groupValues[1].toLong() })
+        // A clock that was set back begins a new line, and loses nothing.
+        notes.take("gba/a", true, 5_000); assertEquals("game files: gba/a opened 1, let go of 0, after 0 to 0 ms", notes.take("gba/a", false, 1_000))
+    }
+
+    @Test
     fun `a game file this app opens is told apart from one an emulator opens, for that moment only`() {
         val file = java.io.File.createTempFile("game", ".iso").apply { writeBytes(ByteArray(40_000) { it.toByte() }); deleteOnExit() }
         assertEquals(false, OwnReads.has(file.path))

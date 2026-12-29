@@ -160,6 +160,9 @@ object Diag {
     private val ADDRESS = Regex("https?://\\[?([^/\\s:\"'\\]<>]+)[^\\s\"'<>]*", RegexOption.IGNORE_CASE)
     /** How the system names a server in the errors of a connection. */
     private val NAMED = listOf(Regex("(resolve host \")[^\"]+"), Regex("((?:Failed to connect to|connect to|connection to|Unable to connect to) )/?[^\\s,()]+", RegexOption.IGNORE_CASE), Regex("(Hostname )\\S+", RegexOption.IGNORE_CASE))
+    /** A version of an installed app can look like an address of the network. It is known to be one here, and comes back once the addresses are taken out. */
+    private const val DOT = '\u0001'
+    private fun versionOf(context: Context, packageName: String): String? = runCatching { context.packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()?.replace(DOT, ' ')?.replace('.', DOT)
     private val NUMBERS = Regex("\\b\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b")
     private val CARD = Regex("/storage/[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")
     private val OWN_NAME = Regex("pixelrelay-[0-9a-f]{12,}")
@@ -230,7 +233,7 @@ object Diag {
         part("EMULATORS") {
             installed.joinToString("\n") { found ->
                 val id = found.emulator.id
-                val version = runCatching { context.packageManager.getPackageInfo(found.packageName, 0).versionName }.getOrNull()
+                val version = versionOf(context, found.packageName)
                 val head = "${found.label} [$id] ${found.packageName} $version: " + (if (!Emulators.synced(id)) "Soon" else if (!engine.chosen(id)) "not picked" else "picked, link " + engine.linkOf(context, found).name)
                 val cards = if (id in Engine.CARD_EMULATORS && engine.chosen(id)) engine.cardPaths(id).map { "    card: $it" } else emptyList()
                 val sources = SaveSources.under(id).filter { engine.chosen(id) }.map { source ->
@@ -257,10 +260,10 @@ object Diag {
 
     /** The files of what is shared, each by its name, with what must not travel taken out of all of them (PR-PROJECT-1.6, PR-PROJECT-1.8). */
     fun parts(context: Context, engine: Engine): List<Pair<String, String>> {
-        written()
+        engine.noteFiles(); written()
         val states = engine.snapshot.value.statuses.groupingBy { it.state.name }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" }
         val emulators = Emulators.installed(context).joinToString("\n") { found ->
-            val version = runCatching { context.packageManager.getPackageInfo(found.packageName, 0).versionName }.getOrNull()
+            val version = versionOf(context, found.packageName)
             "  ${found.label} $version" + (if (engine.chosen(found.emulator.id)) " (looked after)" else "")
         }
         val state = snapshot(context, engine)
@@ -279,7 +282,7 @@ object Diag {
             "technical.txt" to dated(log.lines()), "routine.txt" to dated(routine.lines()), "activity.txt" to dated(File(context.filesDir, "activity.log").let { if (it.isFile) it.readLines() else emptyList() }),
         )
         val hosts = hostsIn(all.map { it.second })
-        return all.filter { it.second.isNotEmpty() }.map { (name, text) -> name to scrub(text, hosts = hosts) }
+        return all.filter { it.second.isNotEmpty() }.map { (name, text) -> name to scrub(text, hosts = hosts).replace(DOT, '.') }
     }
 
     /** One step of a save, as a line to be read. */

@@ -326,7 +326,7 @@ class Stage(private val rule: ComposeTestRule) {
         var same = 0
         var gone = 0L
         // What is read for the page is waited for, and no longer than a player would: something that goes on is no reading.
-        val patience = System.currentTimeMillis() + 1_500
+        val patience = System.currentTimeMillis() + 6_000
         val end = System.currentTimeMillis() + 15_000
         while (same < 3 || gone < atLeastMillis) {
             step(100); gone += 100

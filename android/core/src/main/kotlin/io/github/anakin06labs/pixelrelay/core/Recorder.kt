@@ -131,6 +131,10 @@ class Recorder(folder: File, bytes: Long = BYTES, private val clock: () -> Long 
         }
     }
 
+    /** A save that was received is in its place now: said at that moment, not at the end of the look that brought it. One that was not received is no news. */
+    @Synchronized
+    fun placed(key: String) { last[plain(key)]?.takeIf { it.step == Step.RECEIVED }?.let { step(Step.PLACED, it.emulator, it.key, it.title, it.tie) } }
+
     /** What a look found. [compared] when the server said what it has: without that, no save is said to be the same as its. */
     @Synchronized
     fun look(saves: List<Stood>, compared: Boolean = true, by: String = "") {

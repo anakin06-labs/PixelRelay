@@ -639,7 +639,7 @@ class Engine private constructor(private val context: Context) {
         return SyncRunner(
             ledger, roms, watched(RETROARCH, retroArchSaves(client()), all, "rom:"), games,
             mayWrite = { !mayHold(RETROARCH_PACKAGES) }, running = { runNow(RETROARCH_PACKAGES) }, startedSince = ::startedSince,
-            log = activity::add, unanswered = ::unanswered, moved = movedOf(RETROARCH),
+            log = activity::add, unanswered = ::unanswered, moved = movedOf(RETROARCH) { "rom:$it" },
             playsFrom = io.github.anakin06labs.pixelrelay.core.RetroArchPlaces(root, played, RetroArchRecord.sorting(context, closedAt),
                 library.onDevice.orEmpty().filter { it.system !in cores }.flatMap { game -> (listOf(game) + game.discs).map { it.stem to it.system } },
                 beside = if (besideGames) besideWhere(games) else null,
@@ -879,7 +879,8 @@ class Engine private constructor(private val context: Context) {
     internal fun about(rom: Long?, emulator: String? = null, from: String = ""): String = ActivityRows.About(rom, emulator, if (rom == null) "" else serverTag, from).text()
 
     /** Notes the saves of one emulator that moved, each with its game. */
-    private fun movedOf(emulatorId: String): (String, Long) -> Unit = { said, rom ->
+    private fun movedOf(emulatorId: String, /** The key of its game's save, where what is said to have come down is in its place by then. */ inPlace: ((Long) -> String)? = null): (String, Long) -> Unit = { said, rom ->
+        if (inPlace != null && "save downloaded" in said) record.placed(inPlace(rom))
         // A save that came down says which device it was made on, where the server told.
         activity.add(said, about(rom, emulatorId, if ("save downloaded" in said) cameFrom[rom]?.takeIf { it != store.deviceId }?.let { id -> deviceNames[id] ?: store.text("device:$id") }.orEmpty() else ""))
     }
@@ -1183,12 +1184,15 @@ class Engine private constructor(private val context: Context) {
         }
     }.getOrNull()
 
-    /** Compares, for each added emulator, when it was last opened with its newest save. Nothing else is done about it. */
-    private fun lookAtUse() {
+    /**
+     * Compares, for each added emulator, when it was last opened with its newest save. Nothing else is done about it. It can mean reading an
+     * emulator's folder through the unlock: a look at some emulators alone asks this of those alone, for its result waits for it (PR-SYNC-2.2).
+     */
+    private fun lookAtUse(only: Set<String>? = null) {
         val seen = Foreground.openings(context)
         store.text("use:known").let { before -> val now = if (seen == null) "0" else "1"; if (before != now) store.setText("use:known", now) }
         for (id in (SaveSources.all.map { it.emulator } + CARD_EMULATORS + RETROARCH).distinct()) {
-            if (!chosen(id)) continue
+            if (!chosen(id) || only != null && Emulators.familyOf(id) !in only) continue
             if (id == RETROARCH && followed(states = false)) { setUse("missing", id, 0); continue }
             val apps = if (id == RETROARCH) RETROARCH_PACKAGES else Emulators.known.firstOrNull { it.id == id }?.packages.orEmpty().toSet()
             val times = seen?.at?.filterKeys { it in apps }?.values?.flatten().orEmpty()
@@ -2826,7 +2830,7 @@ class Engine private constructor(private val context: Context) {
             override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
         val here = byCode(ps2Files(), { it.endsWith("@$emulatorId") }) { it.stem.uppercase() }
-        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, soonMillis = if (quick) QUICK_QUIET_MILLIS else OPEN_QUIET_MILLIS, log = activity::add, moved = movedOf(emulatorId), afterRead = ::beginStates, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll }, only = onlyGame)
+        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, soonMillis = if (quick) QUICK_QUIET_MILLIS else OPEN_QUIET_MILLIS, log = activity::add, moved = movedOf(emulatorId) { "rom:$it@$emulatorId" }, afterRead = ::beginStates, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll }, only = onlyGame)
     }
 
     /** One pass over every PS2 emulator's memory cards. Returns the games' statuses and a problem to show, if any. */
@@ -3287,7 +3291,7 @@ class Engine private constructor(private val context: Context) {
         if (problem != null && problem != store.lastProblem && problem != saidOf(standing)) activity.add(problem)
         // What the player asked for has its answer once its own tries are over. A break ends when a whole look had every answer.
         if (!cutShort && broken && asPressed) { calm.silentForThePlayer(); shows(heard) } else if (!cutShort && !broken && only == null) hearsAll()
-        runCatching { lookAtUse() }.onFailure { Diag.error("last use", it) }
+        runCatching { lookAtUse(only) }.onFailure { Diag.error("last use", it) }
         val before = state.value.statuses
         leftWriting = writing.toSet()
         if (writing.isNotEmpty()) settling = true
@@ -3337,24 +3341,53 @@ class Engine private constructor(private val context: Context) {
         runCatching { library.kickDownloads() }.onFailure { Diag.error("games on their way down", it) }
     }
 
-    @Volatile private var serverMark: String? = null
+    /** What the server was last seen to hold: its saves, those on memory cards, and its save states. */
+    private class There(val saves: Map<String, RommClient.HeldThere>, val cards: String, val states: String) {
+        fun same(other: There) = saves.keys == other.saves.keys && cards == other.cards && states == other.states
+    }
+    @Volatile private var serverMark: There? = null
+    /** What this device sent itself: found on the server a moment later, that is no other device's save. */
+    private val sentHere: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /** Whether nothing changed there but by this device's own sending, which can also make the oldest copy of the same save go. */
+    private fun ownDoing(before: There, now: There): Boolean {
+        val new = (now.saves - before.saves.keys).values; val own = new.filter { it.mark in sentHere }.map { it.slot to it.romId }.toSet()
+        return new.isNotEmpty() && new.all { it.mark in sentHere } && (before.saves - now.saves.keys).values.all { (it.slot to it.romId) in own } && before.cards == now.cards && before.states == now.states
+    }
+
+    /**
+     * The emulators whose saves changed on the server when it was last asked; null when that is not known, or is more than a look at some
+     * emulators can see to: then everything is looked at. A save from another device waits for no other emulator (PR-SYNC-2.2).
+     */
+    @Volatile var movedIn: Set<String>? = null
+        private set
+
+    private fun changedIn(before: There, now: There): Set<String>? {
+        // Save states are looked at as a whole.
+        if (before.states != now.states) return null
+        val changed = (now.saves - before.saves.keys).values + (before.saves - now.saves.keys).values
+        val known = gamesSeen.orEmpty().map { it.id }.toSet()
+        val families = changed.flatMap { one ->
+            // A game that came to the server since its games were listed is found by a look at everything, and so is a line nothing here is known to keep.
+            if (one.romId !in known) return null
+            SaveSources.all.filter { slotOf(it) == one.slot }.map { it.emulator }.ifEmpty { if (ofRetroArch(one.slot)) listOf(RETROARCH) else return null }
+        } + if (before.cards != now.cards) cardEmulators().map { it.emulator.id } else emptyList()
+        return families.map(Emulators::familyOf).toSet().filter { chosen(it) }.toSet().ifEmpty { null }
+    }
 
     /**
      * Whether the server's list of saves, or of save states, has changed since this was last asked. One small question, for
      * noticing a save another device sent without saying so; a pass then does the rest. Never thrown from.
      */
     /** A mark of every save the server holds that could be for this device. Those on memory cards are a list of their own there. */
-    private fun savesThere(romm: RommClient): String {
-        val here = knownHere()
-        val games = if (cardEmulators().isEmpty()) emptyList() else CardGameCache.read(cardGameCache).orEmpty().filter { it.rom.id in here }
-        return romm.savesMark() + if (games.isEmpty()) "" else romm.cardsMark(games)
-    }
+    private fun savesThere(romm: RommClient): String = romm.savesMark() + cardsThere(romm)
+    private fun cardsThere(romm: RommClient): String = knownHere().let { here -> if (cardEmulators().isEmpty()) emptyList() else CardGameCache.read(cardGameCache).orEmpty().filter { it.rom.id in here } }.let { if (it.isEmpty()) "" else romm.cardsMark(it) }
 
     /** Told when the server stops answering between two looks: Disko says so. */
     @Volatile var awayNews: () -> Unit = {}
 
     fun serverMoved(): Boolean {
         if (!store.paired || !store.firstSyncDone || store.pausedAll) return false
+        movedIn = null
         val asked = runCatching { markNow() }
         // No answer, or an error for one: nothing may be called synced until there is one, and it is looked at again as soon as there is.
         val mark = asked.getOrNull() ?: run { hears(LookEnd.of(asked.exceptionOrNull()!!)); return false }
@@ -3363,15 +3396,16 @@ class Engine private constructor(private val context: Context) {
         val before = serverMark
         serverMark = mark
         // Not known what was there before: something may have come since, and one look too many is better than a save not seen.
-        if (before != mark) Diag.detail(if (before == null) "the server's list is asked for the first time" else "the server's list has changed")
-        return before != mark
+        val same = before != null && (before.same(mark) || ownDoing(before, mark))
+        if (!same) { movedIn = before?.let { changedIn(it, mark) }; Diag.detail(if (before == null) "the server's list is asked for the first time" else "the server's list has changed" + movedIn?.let { ": " + it.joinToString() }.orEmpty()) }
+        return !same
     }
 
     /** A mark of everything the server holds that could be for this device: another mark means something changed there. */
-    private fun markNow(): String {
+    private fun markNow(): There {
         val romm = client()
         // Save states are a list of their own there, asked for only where they are looked after.
-        return savesThere(romm) + if (statesOn && (statesRoot() != null || StateLines.all.any { chosen(it.emulator) && statesFolderOf(it.emulator) != null })) romm.states().map { "${it.id} ${it.md5}" }.sorted().hashCode() else ""
+        return There(romm.savesHeld().associateBy { it.mark }, cardsThere(romm), if (statesOn && (statesRoot() != null || StateLines.all.any { chosen(it.emulator) && statesFolderOf(it.emulator) != null })) romm.states().map { "${it.id} ${it.md5}" }.sorted().hashCode().toString() else "")
     }
 
     /**
@@ -3617,7 +3651,7 @@ class Engine private constructor(private val context: Context) {
                 onRecord(true, emulatorId, prefix + rom.id, rom.nameNoExtension, md5, { said: UploadResult -> when (said) {
                     is UploadResult.Stored -> Step.CONFIRMED to io.github.anakin06labs.pixelrelay.core.Recorder.tie(md5, said.saveId)
                     is UploadResult.Conflict -> Step.STOPPED to "the server has another save by now, and did not take it"
-                } }) { heard { server.upload(rom, fileName, data, core, overwrite) } }.also { if (it is UploadResult.Stored) justSent[Emulators.familyOf(emulatorId) + "/" + rom.id] = began }
+                } }) { heard { server.upload(rom, fileName, data, core, overwrite) } }.also { if (it is UploadResult.Stored) sentHere += "${it.saveId} $md5" }.also { if (it is UploadResult.Stored) justSent[Emulators.familyOf(emulatorId) + "/" + rom.id] = began }
             }
                 // The other devices are told the moment it is there, not when the look is over (PR-SYNC-2).
                 .also { if (it is UploadResult.Stored) { toldOf += Emulators.familyOf(emulatorId); store.serverUrl?.let { url -> runCatching { Nudge.send(url, setOf(Emulators.familyOf(emulatorId))) } } } }
@@ -3801,6 +3835,7 @@ class Engine private constructor(private val context: Context) {
         val seen = sourceRunner(source, roms, stage).run(stagingDir(source), store.pausedAll)
         val (unpacked, played) = unpackSource(source, stage)
         val statuses = seen.map { it.unless(played) }
+        for (one in statuses) if (one.state == GameState.RECEIVED && one.path !in stage.waiting) record.placed(one.key)
         val name = source.name
         // The game's own line says that its save arrived.
         if (unpacked.isNotEmpty()) Diag.detail("$name: ${unpacked.size} put in place")

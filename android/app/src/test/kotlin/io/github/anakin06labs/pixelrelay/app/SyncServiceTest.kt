@@ -92,6 +92,39 @@ class SyncServiceTest {
         until("the newer save is found") { engine.snapshot.value.statuses.any { it.state == io.github.anakin06labs.pixelrelay.core.GameState.WAITING_FOR_EMULATOR } }
     }
 
+    /**
+     * How long a save from another device takes, with the app's own waits, on a device where going through every emulator is slow, as it is
+     * where their folders are behind the unlock: until it is in place, until it is said to be, and until the record says so.
+     */
+    private fun arrives(rom: Long, slot: String, name: String, seed: Int, file: File, ready: ByteArray): Triple<Long, Long, Long> {
+        val save = ByteArray(400) { (it * seed % 250 + 1).toByte() }; val key = { engine.snapshot.value.statuses.singleOrNull { engine.romIdOf(it) == rom } }
+        val lines = engine.record.lines().size; val was = file.lastModified(); val began = System.currentTimeMillis(); server.hold(rom, slot, name, if (ready.isEmpty()) save else ready); var placed = 0L
+        until("it is in place") { file.lastModified() != was && file.length() == 400L }; placed = System.currentTimeMillis() - began; Thread.sleep(20); assertTrue(file.readBytes().contentEquals(save))
+        until("it is said to be") { key()?.state == io.github.anakin06labs.pixelrelay.core.GameState.RECEIVED }; val said = System.currentTimeMillis() - began
+        until("the record says it") { engine.record.lines().drop(lines).any { it.step == io.github.anakin06labs.pixelrelay.core.Step.PLACED } }
+        val steps = engine.record.lines().drop(lines).filter { it.step == io.github.anakin06labs.pixelrelay.core.Step.RECEIVED || it.step == io.github.anakin06labs.pixelrelay.core.Step.PLACED }
+        assertEquals(listOf(io.github.anakin06labs.pixelrelay.core.Step.RECEIVED, io.github.anakin06labs.pixelrelay.core.Step.PLACED), steps.map { it.step }, "$steps")
+        return Triple(placed, said, steps[1].at - steps[0].at)
+    }
+
+    @Test
+    fun `a save from another device waits for no other emulator, is in place at once, and is said to be`() {
+        val slow = listOf("ppsspp", "azahar", "dolphin", "gopher64"); val poke = Files.createTempDirectory("poke").toFile(); var looked = 0
+        File(poke, "Other.sav").apply { writeBytes(ByteArray(400) { (it * 3 % 250 + 1).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
+        engine.pairedForTest = true; engine.treeForTest = { path -> if (slow.none { "/$it/" in path }) null else object : io.github.anakin06labs.pixelrelay.core.SaveTree by io.github.anakin06labs.pixelrelay.core.FileTree(Files.createTempDirectory("slow").toFile()) { override fun files(): Map<String, Long> { looked++; Thread.sleep(700); return emptyMap() } } }
+        for (id in slow) engine.give(id, "/storage/emulated/0/Android/data/$id/files", id)
+        engine.give("pokedaisy", poke.path, "PokeDaisy"); SyncService.listMillis = 300; played(3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); start(); until("both are sent", 60) { server.uploads == 2 && !engine.snapshot.value.running && !engine.wholeOwed() }
+        until("a whole look is over") { engine.sync(); true }; Thread.sleep(1_500); until("it is quiet") { !engine.snapshot.value.running && !engine.busy }; looked = 0
+        val out = StringBuilder(); val times = mutableListOf<Triple<Long, Long, Long>>()
+        times += arrives(5, "pixelrelay@mGBA", "Game.srm", 7, File(saves, "mGBA/Game.srm"), ByteArray(0)).also { out.append("RetroArch $it, looked $looked\n") }
+        Thread.sleep(1_500); until("it is quiet") { !engine.snapshot.value.running && !engine.busy }; looked = 0
+        val daisy = SaveSources.under("pokedaisy").first(); val packed = server.saves.first { it.romId == 6L }.let { if (it.data.size != 400) io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf(io.github.anakin06labs.pixelrelay.core.SaveBundle.unpack(it.data).keys.single() to ByteArray(400) { n -> (n * 9 % 250 + 1).toByte() })) else ByteArray(0) }
+        times += arrives(6, engine.slotOf(daisy), server.saves.first { it.romId == 6L }.fileName, 9, File(poke, "Other.sav"), packed).also { out.append("PokeDaisy $it, looked $looked\n") }
+        File("build/arrival.txt").writeText(out.toString())
+        for ((placed, said, record) in times) { assertTrue(placed < 2_500, "in place after $placed ms: $out"); assertTrue(said < 2_500, "said after $said ms: $out"); assertTrue(record < 1_000, "the record says it came to rest $record ms after it had come: $out") }
+        assertEquals(0, looked, "another emulator was gone through")
+    }
+
     // ---- PR-SYNC-7: it runs, and looks as it starts ----
 
     @Test

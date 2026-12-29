@@ -52,7 +52,7 @@ namespace PixelRelayHelper
             Desk desk = new Desk(new Cable());
             if (library != null) desk.Server = helper.Folder = GamesFolder.Of(library);
             Application.AddMessageFilter(new Clicks());
-            Window window = new Window(desk, helper, null, library == null) { Listens = () => helper.TryListen(here ? IPAddress.Loopback : IPAddress.Any, port) };
+            Window window = new Window(desk, helper, null, library == null) { Blocked = () => new Machine(true).Firewall().KeepsOut(Application.ExecutablePath), Listens = () => helper.TryListen(here ? IPAddress.Loopback : IPAddress.Any, port) };
             Application.Run(window); GC.KeepAlive(only);
         }
 

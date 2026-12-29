@@ -33,8 +33,16 @@ class PcHelperTest {
     @Test fun `PixelRelay Helper uses the folder a console has under any of its names, and gives a new one the right name`() = proved("Every console of the app's own table has one folder, whatever it is called")
     @Test fun `PixelRelay Helper goes on when a game cannot be copied, and says why`() = proved("A game that came up meanwhile is not replaced, and a failure is its own", "Looking is said with its count, and one game that cannot be read is no reason for the others to stay")
     @Test fun `PixelRelay Helper never cuts a handheld's name`() = proved("A handheld's name is never cut")
+    @Test fun `PixelRelay Helper - All is asked before anything is changed, and Docker's terms are not ticked beforehand`() = proved("The whole way, from the first page to the games", "The options say what they mean, and are kept", "The whole way, from a PC with nothing to a server with an account, through the restart")
+    @Test fun `PixelRelay Helper - A folder the server cannot use is refused with its one reason`() = proved("The folder: what is wrong with it stands under it", "Where the server goes")
+    @Test fun `PixelRelay Helper - A server that is there is used or left as it is`() = proved("A server that is there already", "A server that is there is started and left as it is", "What is on it already")
+    @Test fun `PixelRelay Helper - Every known problem has its page, and trying again begins at the step where it stopped`() = proved("Every known problem has its page and its way on", "Something nobody thought of", "What Docker says when RomM does not come")
+    @Test fun `PixelRelay Helper - A public network is changed only after Allow`() = proved("Handhelds cannot reach it yet", "With Windows, and the network at the end")
+    @Test fun `PixelRelay Helper - The address is shown at the end and each time Set up server is chosen`() = proved("The whole way, from the first page to the games", "A server that is there already")
+    @Test fun `PixelRelay Helper - Stop asks first and says what stays`() = proved("Stop asks first, and says what stays")
+    @Test fun `PixelRelay Helper - What is found fills a field or a list and opens nothing`() = proved("From and to: nothing is chosen to start with, and one kind stands on one side alone", "Which handheld: the list fills by itself, and the player picks")
 
-    /** The cases that no test above names: the talk over Wi-Fi, the cable, and the rest. */
+    /** The cases that no test above names: the talk over Wi-Fi, the cable, what is asked of Windows and Docker, and the rest. */
     @Test fun `every other case of PixelRelay Helper holds as well`() {
         assertEquals(emptyList(), run.cases.flatMap { (case, checks) -> checks.filterNot { it.first }.map { "$case: ${it.second}" } }, run.said)
         assertEquals(0, run.code, run.said)
@@ -54,12 +62,14 @@ class PcHelperTest {
             var now: MutableList<Pair<Boolean, String>>? = null
             for (line in said.lines()) when {
                 line.startsWith("  ok    ") || line.startsWith("  FAIL  ") -> now?.add(line.startsWith("  ok") to line.substring(8))
-                line.isNotBlank() && !line.startsWith(" ") -> now = mutableListOf<Pair<Boolean, String>>().also { put(line.trim(), it) }
+                line.isNotBlank() && !line.startsWith(" ") -> now = mutableListOf<Pair<Boolean, String>>().also { put(line.trim().replace(NUMBERS, ""), it) }
             }
         }
     }
 
     private companion object {
+        /** The numbers of the situations a case stands for, behind its name. */
+        val NUMBERS = Regex(""" \([ABCD]\d+( [ABCD]\d+)*\)$""")
         val run: Run by lazy {
             val script = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "docs/REQUIREMENTS.md").exists() }.resolve("server/windows/tests/Run-Helper-Tests.ps1")
             val process = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script.path).directory(script.parentFile).redirectErrorStream(true).start()

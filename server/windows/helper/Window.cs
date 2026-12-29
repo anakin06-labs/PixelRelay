@@ -56,7 +56,7 @@ namespace PixelRelayHelper
         public Page Page; public Guide Guide; public View View = new View(); public Side0 From = new Side0(), To = new Side0();
         /// <summary>What is wrong with the way that was chosen, or null.</summary>
         public string Wrong;
-        public List<Device> Cable = new List<Device>(); public string Air; public bool NoAir, NoCableOnly;
+        public List<Device> Cable = new List<Device>(); public string Air; public bool NoAir, NoCableOnly, Blocked;
         public string Server; public string Opens; public long ServerFree = long.MaxValue;
         public List<Ask> Asks = new List<Ask>(); public List<Stay> Stays = new List<Stay>();
     }
@@ -76,7 +76,7 @@ namespace PixelRelayHelper
         Page page = Page.Start; Side0 from = new Side0(), to = new Side0(), choosing; List<Ask> asks = new List<Ask>(); List<Stay> stays = new List<Stay>(); View ended;
 
         // Windows' own windows that this one opens. The tests answer in their place.
-        internal Func<string, bool, string[]> Folders; internal Action<string> Says, Opens; internal bool Quiet = false; internal Func<bool> Listens;
+        internal Func<string, bool, string[]> Folders; internal Action<string> Says, Opens; internal bool Quiet = false; internal Func<bool> Listens, Blocked = () => false; DateTime blockedAt; volatile bool blocked;
 
         public Window(Desk desk, Helper helper, ISetupPc pc, bool find) : this()
         {
@@ -124,9 +124,11 @@ namespace PixelRelayHelper
             }
             bool names = page == Page.Ends || (page == Page.Work && Air); desk.Watching = names || page == Page.Which || (page == Page.Work && view.Gone) ? 1000 : 0;
             if (names) desk.Watch(from.Folders.Concat(to.Folders).Concat(Air && desk.Server != null ? new[] { desk.Server.Root } : new string[0]).Distinct().ToList());
+            // Windows' firewall may keep this program from being reached, since somebody once said no. It is looked at beside the window, and again while the list is open.
+            if (page == Page.Which && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
             if (view.Stage != Stage.Copying) stopping = false;
             Picture one = helper.Look(); GamesFolder server = desk.Server;
-            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Setup ? setup.Show() : null, View = view, From = from, To = to, Wrong = page == Page.Ends ? Wrong() : null, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, NoCableOnly = from.Kind == Kind0.Pc && choosing == to,
+            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Setup ? setup.Show() : null, View = view, From = from, To = to, Wrong = page == Page.Ends ? Wrong() : null, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked, NoCableOnly = from.Kind == Kind0.Pc && choosing == to,
                 Server = server == null ? null : server.Library, Opens = opens, ServerFree = desk.ServerFree, Asks = asks, Stays = stays };
         }
         string opens; bool barShown;
@@ -155,7 +157,7 @@ namespace PixelRelayHelper
             switch (s.Page)
             {
                 case Page.Start: case Page.Setup: return key + s.Guide;
-                case Page.Which: return key + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + "|" + s.NoCableOnly;
+                case Page.Which: return key + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + "|" + s.Blocked + "|" + s.NoCableOnly;
                 case Page.Work: return key + s.View.Stage + "|" + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + (s.View.ToCheck > 0) + "|" + s.View.Have + "|" + s.Opens;
                 case Page.Check: return key + s.Asks.Count + "|" + s.Stays.Count;
                 default: return key;
@@ -323,7 +325,7 @@ namespace PixelRelayHelper
             foreach (Device one in s.Cable) { Device device = one; Wide row = Middle(new Wide(one.Name, "Cable", false), 0, y, Inner, 72); row.Name = one.Root; row.Click += delegate { ByCable(device); }; y += 82; }
             if (s.Air != null && !s.NoCableOnly) { string name = s.Air; Wide row = Middle(new Wide(name, "Wi-Fi", false), 0, y, Inner, 72); row.Name = "air"; row.Click += delegate { choosing.On = new Device { Name = name }; choosing.Air = true; choosing.Wrong = null; choosing.Folders = new List<string>(); Go(Page.Ends); }; y += 82; }
             if (y == 0) { Middle(new Wide("None found yet", "Looking", true), 0, 0, Inner, 72).Name = "none"; y = 82; }
-            y += 4; How("Cable:", "on the handheld, choose File transfer.", ref y); if (s.NoCableOnly) How("Wi-Fi:", "not for games from this PC. First copy them to the server.", ref y); else if (s.NoAir) How("Wi-Fi:", "another program holds the place for it. Close that one, then come back.", ref y); else How("Wi-Fi:", "on the handheld, open Use helper in PixelRelay.", ref y);
+            y += 4; How("Cable:", "on the handheld, choose File transfer.", ref y); if (s.NoCableOnly) How("Wi-Fi:", "not for games from this PC. First copy them to the server.", ref y); else if (s.NoAir) How("Wi-Fi:", "another program holds the place for it. Close that one, then come back.", ref y); else if (s.Blocked) How("Wi-Fi:", "Windows\u2019 firewall keeps PixelRelay Helper out. Allow it there first.", ref y); else How("Wi-Fi:", "on the handheld, open Use helper in PixelRelay.", ref y);
             middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Ends); });
         }
         void How(string what, string says, ref float y) { float wide = Style.Wide(what, 16, true); Middle(new Line(16, true, -1), 0, y, wide + 2, 26).Show(what, Color.White, false); Middle(new Line(16, false, -1), wide + 5, y, Inner - wide - 5, 26).Show(says, Style.Soft, false); y += 26; }

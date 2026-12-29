@@ -51,7 +51,7 @@ CHAPTERS = [
   ('UX-DGAME-52', 'A game runs, and nothing has told which one it is: the bubble is the card of a game with the name "Unknown game", the gray cartridge in a dashed frame and the gray crossed-out cloud. In the place of "Sync" stands his line: "I can\'t tell which game this is." Nothing in it is pressed.', 'PR-DISKO-1.7, PR-DISKO-1.4', ''),
   ('UX-DGAME-53', 'A game started from a games folder the player took out: the same card with the game\'s name, and his line "Not in your games folders. Saves won\'t sync."', 'PR-DISKO-1.4, PR-GAME-1.1', ''),
   ('UX-DGAME-54', 'In both cases he carries the gray mark, and at the edge his strip is broken into pieces, as for a game that is missing on the server (UX-DGAME-49). No other game and no other game\'s save is named. Once the game is known, the bubble is the usual one.', 'PR-DISKO-1.4, PR-DISKO-1.7', ''),
-  ('UX-DGAME-55', 'While the emulator was not yet seen to save on this device, a save that is the server\'s too is not called synced: the line is "Not synced · Save once in the game". After the next save in the game it is "Synced".', 'PR-SYNC-5', ''),
+  ('UX-DGAME-55', 'While the emulator was not yet seen to save on this device, a save that is the server\'s too is not called synced: the line is "Not synced · Save once in the game". After the next save in the game it is "Synced". Home and the game carry the same "Not synced" (UX-HOME-61, UX-GAME-65).', 'PR-SYNC-5.7', ''),
  ], [('disko', '14', 'A game he cannot name'), ('disko', '15', 'A game from a folder the player took out')]),
  ('The Sync button', [
   ('UX-DGAME-23', '"Sync" in a game syncs that game only, never the whole library.', 'PR-DISKO-1.3', ''),

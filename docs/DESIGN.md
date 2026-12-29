@@ -854,7 +854,8 @@ when its own settings name it (PR-FIND-2). A place pointed at by hand (PR-FIND-1
 folder among several, is trusted only once a save is seen written there. Nothing is
 called synced, on a card, a game or in Disko's words, while its emulator's folder is not
 trusted and its emulator was not seen to write that save (PR-FIND-2). Until then the
-emulator's card has the gray mark, and Disko says "Not synced · Save once in the game".
+emulator's card and the game have the gray mark with "Not synced", and Disko says "Not synced ·
+Save once in the game" (`Because.UNSEEN`). It is not "No save yet", for saves are there.
 
 **Disko calls a save safe only when it was looked for.** Android tells the app at once
 of a save in an ordinary folder. It cannot for one in an emulator's own app storage, so
@@ -1051,6 +1052,10 @@ one the user takes out is remembered and not added again. Nothing in it is moved
 **The same file in two folders is one game** in the lists: both are the server's same game
 and of one size (`Library.entries`).
 
+**Whose a console's games are** (`Library.owner`). The emulator that is looked after comes
+first, then an installed one that is synced, then RetroArch for the systems its cores run. An
+emulator that is "Soon" has no page, so it is never one of them.
+
 **A downloaded game goes where games of its system are.** Downloads go to one main games
 folder, and the app finds the system's folder in it: the same for every front end and
 emulator, and none is asked for. It is the folder that holds this system's games,
@@ -1157,6 +1162,10 @@ the button. The games ticked are handed to the frame (`PageCards.ticked`), and t
 bottom card says how many are chosen, their size, the room left and where they go, with
 the button "Download". A game that is downloading or waiting cannot be ticked.
 
+**Up and down in the grid** go to a card by its place in the list, also when that card is not
+made yet. Pressed again on the way, the highlight goes on from where it was going, so it stays
+in its column.
+
 **Search.** Search on an emulator's page looks through that emulator's games on all
 three tabs, played games first (`EmulatorPage.found`). Search on Home looks through the
 games of every emulator, under each emulator's name, and a result is drawn by the same
@@ -1186,7 +1195,9 @@ says "Not deleted" with why (`BottomCards.deleteReason`), until the next press.
 
 **What stays.** Only this device's copy goes. Its save stays here and goes on being
 synced (PR-MATCH-4), nothing on the server is touched, and a file another game here
-also needs is left. A game's page closes with the game, which is then under "On server".
+also needs is left. A game's page closes with the game, which is then under "On server" and
+nowhere else: the lists of this device hold only games whose file is here (`Entry.here`),
+whatever save is left of others.
 
 ## PR-DISKO-1 Disko is the save's status light
 
@@ -1437,7 +1448,8 @@ shape and by its color, and a screen reader says it in words. It has four tones:
 **On Home** (`HomePage.sign`): a check when every save is synced; the turning arrows while it is
 checked after a press, or a save moves; the hourglass for an emulator that waits for its first
 save; the pause sign when its sync is off; the gray cloud when the server is not reached, when a
-whole look failed and is tried again by itself, when Android gives the app no files, and when a
+whole look failed and is tried again by itself, when Android gives the app no files, when the
+emulator was not seen to write where its saves are, and when a
 game has several saves of which none is known to be the one in use; the lock when its saves are
 locked by Android; the red exclamation when something needs the player; a gray struck-through
 mark when the emulator is not installed. An emulator carries what matters most of its games and

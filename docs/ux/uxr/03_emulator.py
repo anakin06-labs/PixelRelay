@@ -5,8 +5,8 @@ CHAPTERS = [
   ('UX-EMU-01', 'The page holds one emulator\'s games and nothing else, under three tabs: "Played", "On device" and "On server" (UX-ALL-03).', 'PR-SCREEN-5', ''),
   ('UX-EMU-02', 'A tab carries its words and no count.', '', ''),
   ('UX-EMU-03', 'Top left are Disko and Back with the emulator\'s icon, without its name. On a nearly square screen Back is its key and the icon, without the arrow. Top right are Search (Y), View (Select) and the gear (Start), which opens the emulator\'s settings.', 'PR-SCREEN-5', ''),
-  ('UX-EMU-04', '"Played" lists the games played in this emulator. "On device" lists the games on this device that this emulator opens.', 'PR-SCREEN-5', ''),
-  ('UX-EMU-05', '"On server" lists the games the server has for this emulator that are not on this device. They are grayed until downloaded.', 'PR-GAME-5.1, PR-SCREEN-5', ''),
+  ('UX-EMU-04', '"Played" lists the games played in this emulator. "On device" lists the games on this device that this emulator opens. Both hold only games whose file is on this device: one that was deleted is under "On server" alone, whatever save it left.', 'PR-SCREEN-5, PR-MATCH-4.1', ''),
+  ('UX-EMU-05', '"On server" lists the games the server has for this emulator that are not on this device. They are grayed until downloaded. An installed emulator that is not synced takes no games away from it.', 'PR-GAME-5.1, PR-GAME-1.8, PR-SCREEN-5', ''),
   ('UX-EMU-06', 'A game that several emulators open is in each of them.', 'PR-SCREEN-5.2', ''),
   ('UX-EMU-07', 'Each tab has one order: "Played" the game played last first, "On device" and "On server" by name.', '', ''),
   ('UX-EMU-08', 'The page has two views, list and grid. It opens as the list. Both show the same games.', 'PR-SCREEN-5.4', ''),
@@ -48,7 +48,7 @@ CHAPTERS = [
   ('UX-EMU-31', 'In the list view the list of games and the saves on the right scroll apart. Each scrolls only while the highlight is in it. The game\'s details stay.', '', ''),
  ]),
  ('What a press does', [
-  ('UX-EMU-32', 'In the grid the highlight stands on the game cards. A on a card under "Played" or "On device" opens that game\'s page.', 'PR-SCREEN-7', ''),
+  ('UX-EMU-32', 'In the grid the highlight stands on the game cards. Up and down keep to the column, however fast they are pressed. A on a card under "Played" or "On device" opens that game\'s page.', 'PR-SCREEN-7', ''),
   ('UX-EMU-33', 'In the list view the highlight stands on the games on the left, and the right side follows it.', 'PR-SCREEN-7', ''),
   ('UX-EMU-34', 'In the list view, right moves the highlight from a game to its details: "Delete" or "Download", "Also in", and under them the saves. Left moves it back to the game. A on a game does the same as right.', 'PR-SCREEN-7, PR-GAME-6', ''),
   ('UX-EMU-35', 'B: goes back to Home (UX-ALL-16, UX-ALL-27). While Search is open, one press of B closes Search first, also while the keyboard is up.', 'PR-SCREEN-7', ''),
@@ -102,7 +102,7 @@ CHAPTERS = [
  ('Warnings', [
   ('UX-EMU-66', '"Delete" brings up a warning with the heading "Delete" and the game\'s name, such as "Delete Armored Core 3?", and the text "Are you sure you want to delete this from your storage?", the size, and "Its save stays, and the game can be downloaded again."', 'PR-GAME-6', ''),
   ('UX-EMU-67', 'The warning offers "Cancel" and "Delete". "Cancel" is highlighted first, and B is Cancel (UX-ALL-39).', 'PR-SCREEN-7', ''),
-  ('UX-EMU-68', 'After "Delete" the game is under "On server" again. Its save stays, and nothing on the server is touched.', 'PR-GAME-6', ''),
+  ('UX-EMU-68', 'After "Delete" the game is under "On server" again, and no longer under "Played" or "On device". Its save stays, and nothing on the server is touched.', 'PR-GAME-6', ''),
   ('UX-EMU-69', 'When the server does not hold the same game, or cannot be asked, the game stays. The bottom card shows the game, "Not deleted" and the one reason, such as "The server does not have this game". Nothing to press. The card goes with the next press.', 'PR-GAME-6.2', ''),
  ], [('emulator', '5', 'The warning before Delete')]),
  ('What is not on this page', [

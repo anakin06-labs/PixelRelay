@@ -27,7 +27,7 @@ SET = ('The app\'s pages', [
    ('a newer version', '"PixelRelay" with its version, "Update ready" and the size, with Update', 'h16'),
    ('several at once', 'One card at a time, in the order of this list', None)]),
   ('?', 'Any emulator found?', [
-   ('yes', 'One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet"', None),
+   ('yes', 'One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet". One that has saves, but was not yet seen to write where they are, has the gray "Not synced"', None),
    ('no', 'No cards. The bottom card says "No emulators found" and has nothing to press', 'h6')]),
   ('?', 'Any game played yet?', [
    ('yes', 'Last played shows the game, its mark and when it was last played', None),
@@ -222,7 +222,7 @@ SET = ('The app\'s pages', [
    ('not known yet', '"Reading your games" with the moving bar', 'e15')])]),
  ('e5', 'An emulator: Delete and its warning', 'emulator', '5', [
   ('Cancel', 0, 'Presses A on Cancel, or B', 'The warning closes. Nothing is deleted. Cancel is highlighted first', 'e2'),
-  ('Delete', 1, 'Moves to Delete and presses A', 'The game is deleted from storage. Its save stays, and nothing on the server is touched. The game is under "On server" again', 'e3'),
+  ('Delete', 1, 'Moves to Delete and presses A', 'The game is deleted from storage. Its save stays, and nothing on the server is touched. The game is under "On server" again, and no longer under "Played" or "On device"', 'e3'),
   ('?', 'Does the server hold the same game?', [
    ('yes', 'The game is deleted. Activity has a row "Game deleted"', 'e3'),
    ('no, or it cannot be asked', 'The game stays. The bottom card shows the game, "Not deleted" and the one reason, such as "The server does not have this game". Nothing to press. The card goes with the next press', 'g8c')])]),

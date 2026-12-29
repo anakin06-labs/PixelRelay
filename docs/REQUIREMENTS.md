@@ -507,7 +507,8 @@ and of no others.
 device. A save whose game is not here is left where it is and is not deleted.
 
 **Details.**
-- **PR-MATCH-4.1** The game is what is on a device, and its save goes with it.
+- **PR-MATCH-4.1** The game is what is on a device, and its save goes with it. A save alone
+  does not make a game one of the device's.
 - **PR-MATCH-4.2** The app looks after the saves of the games that are here, and of no
   others.
 - **PR-MATCH-4.3** A save arrives only for a game whose file is here.
@@ -671,6 +672,9 @@ forth while nothing has happened.
   away the moment the save changes on the device, and is never said early.
 - **PR-SYNC-5.6** A transfer that failed is tried again before it is said. Until then the save
   is on its way.
+- **PR-SYNC-5.7** While an emulator was not seen to write in the folder its saves are in, those
+  saves are "Not synced" at every place, in gray, and nothing is asked. The next save in the
+  game settles it.
 
 #### PR-SYNC-6 The app is light, and the user goes first
 **Requirement.** A look asks the server for each list once, is over in seconds when
@@ -919,6 +923,8 @@ the app. A downloaded game goes where that system's games already are.
 - **PR-GAME-1.5** No front end is asked for or treated differently.
 - **PR-GAME-1.6** Nothing in a games folder the app found is moved or changed.
 - **PR-GAME-1.7** The same file in two folders is one game in the lists.
+- **PR-GAME-1.8** A console's games stand with an emulator that is synced. One that is "Soon"
+  (PR-FIND-4.2) owns no games and takes none away from another.
 
 #### PR-GAME-2 A game of several files is one game
 **Requirement.** A game of several files is listed, sent, fetched and removed as one
@@ -1012,7 +1018,9 @@ not have. Its save stays, and nothing on the server is touched.
   otherwise leaves the game and says why.
 - **PR-GAME-6.3** Its save stays.
 - **PR-GAME-6.4** Nothing on the server is touched.
-- **PR-GAME-6.5** Afterward the game can be downloaded again.
+- **PR-GAME-6.5** Afterward the game stands among the server's games alone, whatever save it
+  left: it is neither among the games on the device nor among those played. It can be
+  downloaded again, and its save is back with it.
 
 ### Disko
 
@@ -1257,7 +1265,8 @@ does the same thing on every page, and what the controller is on is always marke
   and what it is on is always marked. The highlight moves among the things of the page, and
   never into the bar or onto what belongs to it under the bar. On one page it glides from one
   thing to the next, and a press on the way sends it on from where it is. It passes over
-  things that cannot be stood on, however many there are, to the next that can. When another
+  things that cannot be stood on, however many there are, to the next that can. Up and down in
+  a grid keep to the column, however fast they are pressed. When another
   page, tab or section comes, it is on its thing from the start.
 - **PR-SCREEN-7.2** A button does the same thing on every page, and Y does what the page has
   for finding something in its list: Search where games are listed, Filter on Activity.

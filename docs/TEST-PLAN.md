@@ -2630,6 +2630,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2021 | app | PR-SYNC-5.3 | a save state that cannot go is not synced, the same at every place, and never a game with no save yet |
 | TC-SYNC-2022 | app | PR-SYNC-5.6 | a save that was gone and comes back starts anew, and its old failures do not speak for it |
 | TC-SYNC-2024 | pc | PR-SYNC-5.4 | a save whose game was not compared with the server's is on its way only while they are being compared |
+| TC-SYNC-2025 | app | PR-SYNC-5.7 | saves in a folder its emulator was never seen to write in are said to be not synced in the same way on Home, on the game and at Disko, until one save in the game |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 
@@ -3554,6 +3555,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1102 | app | PR-GAME-1.1 | Change opens the folder browser in that folder and under its name, Choose opens it as Add folder, and Set up game library opens by itself and leads back to Games |
 | TC-GAME-1604 | app | PR-GAME-1.1 | a games folder the user gave an emulator is a games folder here too, once |
 | TC-GAME-1700 | app | PR-GAME-1 | a games folder nobody named is found and taken in once, its games are known, and the same file in two folders is one game |
+| TC-GAME-2000 | app | PR-GAME-1.8 | a console's games stand with the emulator that works, and not with one that is only planned |
 
 #### TS-GAME-1.2 On a handheld
 
@@ -3949,6 +3951,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1014 | app | PR-GAME-6.3 | the save of a deleted game stays where it is, on the device and on the server |
 | TC-GAME-1015 | app | PR-GAME-6.4 | deleting a game only asks the server what it holds, and changes nothing there |
 | TC-GAME-1016 | app | PR-GAME-6.5 | a deleted game is listed as the server's, and comes back whole when it is downloaded again |
+| TC-GAME-2001 | app | PR-GAME-6.5 | a game that was deleted stands on the server alone, whatever save it left, and with it its save comes back |
 
 #### TS-GAME-6.2 By hand
 
@@ -5090,6 +5093,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1230 | app | PR-SCREEN-7.1 | on every page of the wide screen the highlight never goes into the header |
 | TC-SCREEN-1226 | app | PR-SCREEN-7.2 | with the filter's menu open the highlight is in it at once and never leaves it, and B leads back to the row it came from |
 | TC-SCREEN-2008 | app | PR-SCREEN-7.1 | down and up lead over a stretch of missing games longer than the screen, in the grid and in the list, and stop whole on the screen before one that ends the list |
+| TC-SCREEN-2012 | app | PR-SCREEN-7.1 | however fast down and up are pressed in the grid, the highlight stays in its column, and up leads back to the game it came from |
 
 #### TS-SCREEN-7.2 On a handheld
 
@@ -5749,7 +5753,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
 | TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24, UX-HOME-56, UX-HOME-60, UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
 | TC-UX-HOME-06 | manual | UX-HOME-27 to UX-HOME-30 | What is not on Home |
-| TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-33, UX-HOME-58 to UX-HOME-59, UX-HOME-34 | Empty and first moments |
+| TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-33, UX-HOME-58, UX-HOME-61, UX-HOME-59, UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
 | TC-UX-HOME-09 | manual | UX-HOME-41 to UX-HOME-42 | An emulator whose sync is switched off |
 | TC-UX-HOME-10 | manual | UX-HOME-43 to UX-HOME-47, UX-HOME-50, UX-HOME-48 to UX-HOME-49 | An emulator that is not installed |
@@ -5806,7 +5810,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-GAME-02 | manual | UX-GAME-15 to UX-GAME-16 | Scrolling |
 | TC-UX-GAME-03 | manual | UX-GAME-17 to UX-GAME-27 | What a press does |
 | TC-UX-GAME-04 | manual | UX-GAME-28 to UX-GAME-40 | The bottom card on this page |
-| TC-UX-GAME-05 | manual | UX-GAME-41 to UX-GAME-44, UX-GAME-56 to UX-GAME-57 | States and marks |
+| TC-UX-GAME-05 | manual | UX-GAME-41 to UX-GAME-44, UX-GAME-65, UX-GAME-56 to UX-GAME-57 | States and marks |
 | TC-UX-GAME-06 | manual | UX-GAME-45 to UX-GAME-47, UX-GAME-58 to UX-GAME-59 | Warnings |
 | TC-UX-GAME-07 | manual | UX-GAME-48 to UX-GAME-52 | What is not on this page |
 | TC-UX-GAME-08 | manual | UX-GAME-53, UX-GAME-64, UX-GAME-60, UX-GAME-55 | Empty and first moments |
@@ -7557,7 +7561,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 20. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. Once the server has confirmed the save the card says "Synced" for a moment and goes.
 21. When "What does the bottom card show?" is answered "a newer version": "PixelRelay" with its version, "Update ready" and the size, with Update. The screen is then "Home: a newer version of the app".
 22. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
-23. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
+23. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet". One that has saves, but was not yet seen to write where they are, has the gray "Not synced".
 24. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
 25. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
 26. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
@@ -7795,7 +7799,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on Cancel, or B: The warning closes. Nothing is deleted. Cancel is highlighted first. The screen is then "An emulator: list view, as it opens".
-2. Moves to Delete and presses A: The game is deleted from storage. Its save stays, and nothing on the server is touched. The game is under "On server" again. The screen is then "An emulator: On server".
+2. Moves to Delete and presses A: The game is deleted from storage. Its save stays, and nothing on the server is touched. The game is under "On server" again, and no longer under "Played" or "On device". The screen is then "An emulator: On server".
 3. When "Does the server hold the same game?" is answered "yes": The game is deleted. Activity has a row "Game deleted". The screen is then "An emulator: On server".
 4. When "Does the server hold the same game?" is answered "no, or it cannot be asked": The game stays. The bottom card shows the game, "Not deleted" and the one reason, such as "The server does not have this game". Nothing to press. The card goes with the next press. The screen is then "A game: a Delete was refused".
 

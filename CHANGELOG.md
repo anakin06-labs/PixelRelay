@@ -54,6 +54,8 @@ All notable changes to this project are documented here. The format follows
 - **A choice is shown at once** as on its way, on every page and at Disko.
 - **After "Restore" the highlight stays on the save that was restored.**
 - **A PS2 memory card that cannot be read** is "Not synced". No other folder is asked for.
+- **Saves of which it is not known whether they are the ones in use** are "Not synced" on Home and
+  on the game too, as at Disko, until the next save in the game.
 - **A notification says when file access is off,** and leads to where it is allowed.
 - **A save of which it is not known where it was made** names no device.
 
@@ -92,6 +94,13 @@ All notable changes to this project are documented here. The format follows
 - **A folder of games whose console is not known** is asked about in that step, and can
   be left as it is.
 - **The same page opens from Settings,** under Games, to get more games later.
+
+### Fixed: where a game is listed
+
+- **A console's games stand with an emulator that is synced,** also when one that is not is
+  installed beside it.
+- **A deleted game is under "On server" alone,** also when it was played and has a save.
+- **In the grid the highlight stays in its column** however fast up and down are pressed.
 
 ### Added: PixelRelay Helper, for the PC
 

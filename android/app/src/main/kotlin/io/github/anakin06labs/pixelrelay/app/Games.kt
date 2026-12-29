@@ -390,17 +390,16 @@ internal fun SavesList(engine: Engine, scope: CoroutineScope, restoring: Restori
 
 private val RestoreWidth = 76.dp
 
-/** A finger counts only on the last [width] of this, over its whole height; what it touches elsewhere is left to scrolling. Buttons and keys are as ever. */
+/**
+ * A finger presses this only where it goes down and up on the last [width] of it, over its whole height. Nothing is taken on the way, so that a
+ * list scrolls from anywhere on it: only the lifting is, and a press that is not lifted is none. Buttons and keys are as ever.
+ */
 private fun Modifier.touchAtEnd(width: Dp): Modifier = pointerInput(width) {
     awaitEachGesture {
         val from = size.width - width.toPx()
-        var change = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        while (true) {
-            // Also one that began on the button and slid off it.
-            if (change.position.x < from) change.consume()
-            if (!change.pressed) break
-            change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == change.id } ?: break
-        }
+        var change = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); val began = change.position.x >= from
+        while (change.pressed) change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == change.id } ?: return@awaitEachGesture
+        if (!began || change.position.x < from) change.consume()
     }
 }
 

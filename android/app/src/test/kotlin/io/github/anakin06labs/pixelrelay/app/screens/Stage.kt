@@ -562,12 +562,12 @@ class Stage(private val rule: ComposeTestRule) {
         settle()
     }
 
-    /** A finger goes down at [from], moves to [to] in small steps, and is lifted there: a tap where the two are one. */
-    fun finger(from: Offset, to: Offset = from) {
+    /** A finger goes down at [from], moves to [to] in small steps, [every] milliseconds each, and is lifted there: a tap where the two are one. */
+    fun finger(from: Offset, to: Offset = from, every: Long = 16) {
         byTouch(true); touched = true; val down = android.os.SystemClock.uptimeMillis(); val steps = if (from == to) 0 else 12
         fun send(action: Int, at: Offset, after: Long) { val event = MotionEvent.obtain(down, down + after, action, at.x, at.y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }; activity.dispatchTouchEvent(event); event.recycle(); step(16) }
-        send(MotionEvent.ACTION_DOWN, from, 0); for (n in 1..steps) send(MotionEvent.ACTION_MOVE, from + (to - from) * (n / steps.toFloat()), n * 16L)
-        send(MotionEvent.ACTION_UP, to, steps * 16L + 40); settle()
+        send(MotionEvent.ACTION_DOWN, from, 0); for (n in 1..steps) send(MotionEvent.ACTION_MOVE, from + (to - from) * (n / steps.toFloat()), n * every)
+        send(MotionEvent.ACTION_UP, to, steps * every + if (every < 10) 1 else 40); settle()
     }
 
     /**

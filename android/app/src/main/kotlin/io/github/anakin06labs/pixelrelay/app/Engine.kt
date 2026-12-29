@@ -2461,17 +2461,20 @@ class Engine private constructor(private val context: Context) {
                     val folder = if (hit.folder.isEmpty()) place else "$place/${hit.folder}"
                     source.treeIn(this, folder)?.let { homes.alike(it) }?.forEach { found += "$folder\t$it" }
                 }
+                // The folders it was seen to save in, wherever they are, and those picked for one game.
+                for (folder in homesOf(id)) source.treeIn(this, folder)?.let { homes.alike(it) }?.forEach { found += "$folder\t$it" }
+                for ((key, folder) in gameHomes(id)) source.treeIn(this, folder)?.let { homes.alike(io.github.anakin06labs.pixelrelay.core.OneGameTree(key, it)) }?.forEach { found += "$folder\t$it" }
             }
             alike[id] = found
         }.onFailure { Diag.error("copies of saves looked for", it) }
     }
 
-    /** Whether a game's files in two folders were the same as its emulator was opened, and [other]'s was not written since. */
+    /**
+     * Whether a game's files in two folders were the same as its emulator was opened, and [other]'s was not written since. What an emulator saves goes
+     * on from what lay in that very folder, whichever way the folder came into use: seen to be another save, or not seen, it is not the next version of [other]'s (PR-SAFE-2).
+     */
     private fun wereSame(source: SaveSource, key: String, home: String, other: String): Boolean =
-        (alike[source.emulator].orEmpty().let { "$home\t$key" in it && "$other\t$key" in it } ||
-            // A folder picked for this game inside the emulator: the game is played from it now, so what the emulator saves there is
-            // the next version of the game's save, and is judged as any save it writes is: is it progress? (PR-FIND-2, PR-SAFE-2)
-            gameHomes(source.emulator)[key]?.let { sameFolder(it, home) } == true) && !sawWritten(source, key, other)
+        alike[source.emulator].orEmpty().let { "$home\t$key" in it && "$other\t$key" in it } && !sawWritten(source, key, other)
 
     /** Whether a game's file in one of an emulator's folders was seen to change while it was last open. */
     private fun sawWritten(source: SaveSource, key: String, home: String): Boolean =

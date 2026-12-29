@@ -2290,6 +2290,10 @@ class EngineRulesTest {
     }
 
 
+
+
+
+
     /** A save of each emulator as it lays it out, in a folder of its own. */
     private val layoutOfEach = mapOf(
         "ppsspp" to "ULUS10025DATA00/DATA.BIN", "azahar" to "Nintendo 3DS/${"0".repeat(32)}/${"0".repeat(32)}/title/00040000/000edf00/data/00000001/main",
@@ -2446,6 +2450,9 @@ class EngineRulesTest {
         engine.used("peanuts", opened); repeat(2) { engine.sync() }
         assertEquals(mapOf("%016X".format(number) to File(card, "saves/Peanuts/Mina").invariantSeparatorsPath), engine.gameHomes("peanuts"), "the picked folder was not tied to the game that was played")
         settled(card)
+        // The app never saw what lay there before the emulator was opened, so it asks, once: that a save was copied there first is not known to it.
+        assertEquals(listOf("Mina"), engine.snapshot.value.needUser.map { it.title }, soFar()); assertEquals(1, server.saves.count { it.romId == 31L })
+        engine.choose(engine.snapshot.value.needUser.single(), Choice.MINE); until("the choice is on the server") { lookNow(); server.saves.count { it.romId == 31L } == 2 }
         // It is that game's save: it goes up as the game's save, under the name it has on every device.
         val sent = io.github.anakin06labs.pixelrelay.core.SaveBundle.unpack(server.saves.last { it.romId == 31L }.data)
         assertEquals(setOf("$name/saveData.yc"), sent.keys, "the save in the picked folder did not go up as the game's")
@@ -2460,6 +2467,95 @@ class EngineRulesTest {
         assertEquals(1, engine.gameHomes("peanuts").size)
         // The folder is the emulator's that saved in it, wherever it lies.
         assertEquals("peanuts", engine.ownerOf(File(card, "saves/Peanuts/Mina").invariantSeparatorsPath))
+    }
+
+    /** What came of a save made in a folder that was not the one followed. [there]: the file in it now, [left]: the one in the folder before. */
+    private class Came(val sent: Int, val asked: List<String>, val there: ByteArray, val left: ByteArray)
+    private fun saveOf(byte: Int) = ByteArray(400) { (byte + it % 7).toByte() }
+    /**
+     * Fourth is followed in one folder, where the server's save (20) lies and before it another (10). In [other] lies [before], from long ago; Fourth is
+     * played from there and saved (90). melonDS and PokeDaisy, whose folder is only found by what they write.
+     */
+    private fun playedElsewhere(id: String, before: Int?): Came {
+        server.games += FakeServer.Game(8, "nds", "Fourth"); server.games += FakeServer.Game(9, "nds", "Fifth"); val app = app(id, id); Engine.installedForTest = { listOf(app) }
+        for (name in listOf("Fourth", "Fifth")) { File(games, "nds/$name.nds").apply { parentFile.mkdirs(); writeBytes(contents(name)) }; server.gameData[name] = contents(name) }
+        val main = File(games, "followed"); val other = File(games, "other"); fun put(folder: File, name: String, byte: Int, ago: Long) = File(folder, "$name.sav").apply { parentFile.mkdirs(); writeBytes(saveOf(byte)); setLastModified(System.currentTimeMillis() - ago) }
+        put(main, "Fifth", 70, 900_000); val left = put(main, "Fourth", 10, 900_000); addGames(games.path); engine.library.refreshNow(); engine.give(id, main.path, id, byHand = false)
+        fun ups() = server.saves.count { it.romId == 8L }
+        until("the first is up") { lookNow(); ups() == 1 }; put(main, "Fourth", 20, 600_000); until("the second is up") { lookNow(); ups() == 2 }
+        if (before != null) put(other, "Fourth", before, if (before == 30) 100_000 else 800_000); engine.sync()
+        engine.atOpen(app); val opened = System.currentTimeMillis(); Thread.sleep(30); val played = put(other, "Fourth", 90, 0); Thread.sleep(30); engine.used(id, opened); repeat(2) { engine.sync() }
+        other.walkTopDown().filter { it.isFile }.forEach { it.setLastModified(System.currentTimeMillis() - 120_000) }; repeat(3) { lookNow() }
+        return Came(ups() - 2, engine.snapshot.value.needUser.map { it.title }, played.readBytes(), left.readBytes())
+    }
+
+    @Test
+    fun `a save of melonDS made where an older one lay is asked about, with nothing sent or written`() = goesOn("melonds", 10)
+
+    @Test
+    fun `a save of melonDS made where a newer one lay is asked about, with nothing sent or written`() = goesOn("melonds", 30)
+
+    @Test
+    fun `a save of melonDS made where none lay is asked about, with nothing sent or written`() = goesOn("melonds", null)
+
+    @Test
+    fun `a save of melonDS made where the same one lay goes up unasked`() = goesOn("melonds", 20)
+
+    @Test
+    fun `a save of PokeDaisy made where an older one lay is asked about, with nothing sent or written`() = goesOn("pokedaisy", 10)
+
+    @Test
+    fun `a save of PokeDaisy made where a newer one lay is asked about, with nothing sent or written`() = goesOn("pokedaisy", 30)
+
+    @Test
+    fun `a save of PokeDaisy made where none lay is asked about, with nothing sent or written`() = goesOn("pokedaisy", null)
+
+    @Test
+    fun `a save of PokeDaisy made where the same one lay goes up unasked`() = goesOn("pokedaisy", 20)
+
+    /** What an emulator saves goes on from what lay in that very folder: only where it was the save that is in step is it the next version of it. */
+    private fun goesOn(id: String, before: Int?) {
+        val came = playedElsewhere(id, before); assertTrue(came.there.contentEquals(saveOf(90)), "the save just made was written over with ${came.there[0]}")
+        assertEquals(if (before == 20) 1 to emptyList() else 0 to listOf("Fourth"), came.sent to came.asked, soFar())
+        if (before != 20) assertTrue(came.left.contentEquals(saveOf(20)), "the save in the folder that was left was written over with ${came.left[0]}")
+    }
+
+    @Test
+    fun `a save made in RetroArch's new folder, where an older one lay, is asked about, and nothing is sent or written`() = retroArchElsewhere(10)
+
+    @Test
+    fun `a save made in RetroArch's new folder, where none lay, is asked about, and nothing is sent or written`() = retroArchElsewhere(null)
+
+    private fun retroArchElsewhere(before: Int?) {
+        val main = folder("ra-old"); val other = folder("ra-new")
+        fun put(folder: File, byte: Int, ago: Long) = File(folder, "mGBA/Game.srm").apply { parentFile.mkdirs(); writeBytes(saveOf(byte)); setLastModified(System.currentTimeMillis() - ago) }
+        engine.give(Engine.RETROARCH, main.path, "RetroArch", byHand = false); retroArchSays(main); val left = put(main, 10, 900_000); until("the first is up") { lookNow(); server.saves.size == 1 }; put(main, 20, 600_000); until("the second is up") { lookNow(); server.saves.size == 2 }
+        // RetroArch is given the other folder, and a game is played from there before the app has looked again.
+        if (before != null) put(other, before, 800_000); val played = put(other, 90, 120_000); retroArchSays(other); repeat(3) { lookNow() }
+        assertEquals(listOf("Game"), engine.snapshot.value.needUser.map { it.title }, soFar()); assertEquals(2, server.saves.size); assertTrue(played.readBytes().contentEquals(saveOf(90))); assertTrue(left.readBytes().contentEquals(saveOf(20)))
+    }
+
+    @Test
+    fun `a save made in a folder that was picked for one game, where an older save lay, is asked about and written over nothing, as on the Duo`() {
+        // Recorded: Android says nothing of the folder; the card's save of three days ago is known to the server, and the newer one lies in app storage.
+        server.games += FakeServer.Game(31, "switch", "Mina"); for (byte in listOf(44, 10)) server.hold(31, "pixelrelay-peanuts", "Mina.prsave", packed("Mina", byte))
+        pickedBefore(mapOf("Mina" to 200_000L, "Second" to 200_000L, "Third" to 200_000L), there = 44) { app, folder, _ ->
+            engine.grantsForTest = { emptyList() }; repeat(2) { engine.sync() }; assertTrue(engine.gameHomes("peanuts").isEmpty()); val before = server.saves.count { it.romId == 31L }
+            val own = engine.treeForTest!!(engine.given("peanuts")!!)!!; fun inApp() = own.read("${code("Mina")}/save.dat")
+            assertTrue(inApp().contentEquals(body(10)))
+            // It grew out of the one on the card (44), and has more bytes in common with the other (10): so it was with the real files, 7606 bytes against 7441.
+            val grown = body(10).also { for (at in it.indices) if (at % 2 == 0) it[at] = 61 }; fun apart(from: ByteArray) = grown.indices.count { grown[it] != from[it] }
+            assertTrue(apart(body(10)) < apart(body(44)), "what a save holds would tell where it came from")
+            val opened = System.currentTimeMillis(); engine.atOpen(app, opened); started("Mina"); File(folder, "save.dat").writeBytes(grown)
+            engine.changedForTest = { folder.walkTopDown().filter { it.isFile }.associate { it.invariantSeparatorsPath.let { p -> if (p.startsWith("/")) p else "/$p" } to it.lastModified() } }
+            engine.used("peanuts", opened); repeat(2) { engine.sync() }; File(folder, "save.dat").setLastModified(System.currentTimeMillis() - 120_000); repeat(3) { engine.sync(); until("quiet") { !engine.busy } }
+            assertEquals(mapOf(code("Mina") to folder.invariantSeparatorsPath), engine.gameHomes("peanuts"), soFar()); assertEquals(listOf("Mina"), engine.snapshot.value.needUser.map { it.title }, soFar())
+            assertEquals(before, server.saves.count { it.romId == 31L }, "it was sent as the newest"); assertTrue(inApp().contentEquals(body(10)), "the newer save in app storage was written over"); assertTrue(File(folder, "save.dat").readBytes().contentEquals(grown))
+            // Settled once, it is one save again, and the next one made there goes up unasked.
+            engine.choose(engine.snapshot.value.needUser.single(), Choice.MINE); until("the choice is on the server") { engine.sync(); server.saves.count { it.romId == 31L } == before + 1 && !engine.busy }
+            val again = System.currentTimeMillis(); engine.atOpen(app, again); started("Mina"); File(folder, "save.dat").writeBytes(body(62)); engine.used("peanuts", again); File(folder, "save.dat").setLastModified(System.currentTimeMillis() - 120_000)
+            until("the next one goes up") { engine.sync(); server.saves.count { it.romId == 31L } == before + 2 && !engine.busy }; assertTrue(engine.snapshot.value.needUser.isEmpty(), soFar())
+        }
     }
 
     private val picks = listOf("Mina" to 0x0100ABCD12340000L, "Second" to 0x0100ABCD12350000L, "Third" to 0x0100ABCD12360000L)

@@ -1222,6 +1222,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-1502 | app | PR-FIND-1.10 | the player walks to the folder the saves are in, up and down and by the steps, selects it, and it is the one in use with nothing moved |
 | TC-FIND-2007 | app | PR-FIND-1.11 | an emulator is found where it makes its folders in the one the player picked, whether it was installed again or is new, and whatever lies beside |
 | TC-FIND-2008 | app | PR-FIND-1.11 | where an emulator's folders lie in a picked one is said once for each, and the others use the picked one itself |
+| TC-FIND-2017 | app | PR-FIND-1.9 | a picked folder that was renamed is followed by the saves in it, and a copy with an older save is not taken for it |
+| TC-FIND-2018 | app | PR-FIND-1.12 | at a first setup a folder that Android does not name is not taken for an emulator's, whatever is in it |
 
 #### TS-FIND-1.2 On a handheld
 
@@ -1340,6 +1342,10 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-2010 | app | PR-FIND-2.9 | the memory cards ARMSX2's own settings name in its two slots are followed through a change of cards and back, and every other card stays as it is |
 | TC-FIND-2011 | app | PR-FIND-2.6 | a folder picked for one game before this app came is that game's by the save in it, and a different one is asked about |
 | TC-FIND-2012 | app | PR-FIND-2.6 | a folder that is picked later is seen as the emulator is opened, and one that is no save's folder says nothing |
+| TC-FIND-2013 | app | PR-FIND-2.2 | a folder changed inside the emulator is followed before anything is saved there, by the settings it writes, and so is the change back |
+| TC-FIND-2014 | app | PR-FIND-2.2 | Azahar's folder is told by the log it makes at every start, not by its settings |
+| TC-FIND-2015 | app | PR-FIND-2.2 | which folder an emulator uses is not decided by a copy the player made, by dates that are alike or missing, by this app's own writing, or against a save made since |
+| TC-FIND-2016 | app | PR-FIND-2.5 | an emulator taken off together with its folder takes no other that lies on the card, writes in none, and goes on in the one that is picked |
 
 #### TS-FIND-2.2 By hand
 

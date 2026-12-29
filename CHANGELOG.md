@@ -58,6 +58,10 @@ All notable changes to this project are documented here. The format follows
   on the game too, as at Disko, until the next save in the game.
 - **A folder you picked for one game in Peanuts Native before PixelRelay came** is found by the save in
   it. While its game is not known, no save it could concern is called synced.
+- **Another folder picked inside PPSSPP or Azahar is followed at once,** before anything is saved
+  there, and so is the way back.
+- **A copy of PPSSPP's or Azahar's folder that you keep** is not taken for the one in use, and
+  nothing is written in it. This needs Unlock.
 - **A notification says when file access is off,** and leads to where it is allowed.
 - **A save of which it is not known where it was made** names no device.
 

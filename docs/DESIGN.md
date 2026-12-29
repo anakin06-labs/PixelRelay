@@ -390,7 +390,11 @@ One turned off carries the pause mark (PR-FIND-6).
 states before the game is first played. An emulator's saves folder is known as soon as the
 emulator has made it, which it does the first time it is opened: by the folders it makes, in its
 own app storage or wherever the user keeps them. One that saves beside its games is known by
-where its games are, and is trusted once it is seen to save there. The folder for save states is
+where its games are, and is trusted once it is seen to save there. Where the user picks the folder
+(PPSSPP, Azahar), Android's record of what was picked, read through the unlock, comes first and
+alone: a folder that only looks like one is not taken beside it, and none is where the record names
+none, for it may be a copy the player keeps. Without the unlock the record cannot be read, and the
+folders on the storage are gone by. The folder for save states is
 made if it is not there yet, and so is the memory card of a PS2 emulator that has started no
 game. An emulator opened for the first time is looked at while it is open. Where it could be
 more than one folder, the one it writes in as it is opened is the one, be it only its log; where
@@ -403,6 +407,18 @@ in the folder that is picked or in one of its own inside it, unless the picked o
 already. Everything that judges a picked folder goes by that line.
 
 ## PR-FIND-2 A game's save is followed to where its emulator writes it
+
+**The folder in use is known before a save, where the emulator says it** (`FirstRun.tells`,
+`Engine.livesNow`). PPSSPP writes its settings, and Azahar a new log at every start, in the folder it
+uses and in no other. Among the folders Android names as picked, its own storage and the one that
+is followed, the one where that file is the newest is in use. Nothing is concluded where a file is
+missing, where two are within two seconds of each other, as a card tells no finer, where this app
+wrote the file, or where a save was made since in the folder that is followed. It is looked for as
+the emulator is opened and left, in a whole look, and when the file changes: its place is watched.
+
+**A picked folder that was renamed** (`Engine.renamedTo`) is still in Android's record under the name
+it had. The one that holds every synced save just as it was is taken for it. An exact copy that is
+up to date looks the same.
 
 **A folder is changed by a save.** When an emulator is seen to save a game in another folder
 than the one held for it, that folder is that game's from then on. Where the emulator's own

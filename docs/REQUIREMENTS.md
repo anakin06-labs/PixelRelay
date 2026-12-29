@@ -287,12 +287,20 @@ emulator that uses it, so saves are found wherever they are kept and under any n
 - **PR-FIND-1.8** Inside the folder RetroArch saves in, only what a core of RetroArch's
   keeps under its own name, or where RetroArch's own record shows that core was played, is
   RetroArch's.
-- **PR-FIND-1.9** A folder that was moved or renamed is looked for again where it is now.
+- **PR-FIND-1.9** A folder that was moved or renamed is looked for again where it is now. One
+  that was picked inside the emulator is known by its saves being exactly as they were: a copy
+  with older saves is not taken for it.
+- **PR-FIND-1.12** Of an emulator whose folder the user picks, only a folder that Android names
+  as picked for it, or its own storage, is taken where Android can be asked (Unlock). One that
+  only looks like it, such as a copy the user keeps, is not taken, and nothing is written in
+  it. If Android names none, the emulator waits for its first save.
 
 **Exceptions.**
 - **PR-FIND-1.10** Saves kept anywhere else can be pointed at by hand.
 - **PR-FIND-1.11** The app then looks below the place given, and where that emulator makes its
   own folders in it: some make one of their own inside the folder that is picked.
+- **PR-FIND-1.13** An exact copy that is up to date cannot be told from a folder that was
+  renamed.
 
 #### PR-FIND-2 A game's save is followed to where its emulator writes it
 **Requirement.** The app takes as a game's save the file its emulator was last seen
@@ -306,6 +314,8 @@ game's save.
 - **PR-FIND-2.1** The save a game uses is the file its emulator was last seen to write, for
   that game alone.
 - **PR-FIND-2.2** If an emulator starts to save in another folder, the app follows by itself.
+  Where the emulator writes a file of its own in the folder it uses, as PPSSPP and Azahar do,
+  the app follows by that file, before anything is saved there, and back again the same way.
   Where the emulator's own folders lie around the saves, that is where it lives now: all its
   saves are looked after there, and its save states with them. A place without them is that
   one game's own (PR-FIND-2.6).
@@ -317,7 +327,8 @@ game's save.
   was installed again and given another folder too: its saves are put there before it is
   played, and the old folder is left as it is. Until it is known which folder that is, the
   emulator waits for its first save at every place, its settings name no folder, and nothing
-  of it is called synced. One save tells where all its saves are now.
+  of it is called synced. No other folder that lies on the storage is taken for it. The folder
+  that is picked, or one save, tells where all its saves are now.
 - **PR-FIND-2.6** A folder picked for one game inside the emulator, under whatever name and
   wherever it is, is that game's save: it is known by the game that was being played when
   the emulator wrote in it and by the file that emulator keeps beside every save folder,
@@ -1189,9 +1200,10 @@ game and on an emulator. A game's card also says where the game is.
   the storage, and every folder on the way. When one of them is moved, the open page says
   the place it moved to.
 - **PR-SCREEN-3.8** A save is said in one way everywhere: whether it is a save or a save state
-  and when it was made, then the device it came from, where that is known, and its size. The
-  time beside "Synced" is that of the save in use, also after an earlier one was put back. The
-  name of its file stands on a game's page alone.
+  and when it was made, then the device it came from, where that is known, and its size. Where
+  it is not known, nothing else stands in its place. The time beside "Synced" is that of the
+  save in use, also after an earlier one was put back. The name of its file stands on a game's
+  page alone.
 
 #### PR-SCREEN-4 Plain words, few of them
 **Requirement.** Text in the app is formal, short and clear, and each word means one

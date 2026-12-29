@@ -82,7 +82,7 @@ CHAPTERS = [
   ('UX-ALL-41', 'A page shows the thing itself (a game by its cover and name, a save by its time and device), not a sentence about it.', 'PR-SCREEN-1', ''),
   ('UX-ALL-42', 'A button is at most two words.', 'PR-SCREEN-4', ''),
   ('UX-ALL-43', 'On the app\'s pages text wraps within its place; nothing is cut with dots at its end. Where only one line is possible, a name that is too long scrolls sideways while its card or row is highlighted. While the highlight is not on it, such a line stands still and fades at its end (UX-EMU-16).', '', ''),
-  ('UX-ALL-44', 'A save is said in one way everywhere. The first line is "Save" or "Save state" and its time, as in "Save · Today, 6:50 AM". The second is the device it came from, "This device" or its name, and its size, as in "This device · 79 KB". The name of its file stands on a game\'s page alone, as a third line (UX-GAME-11).', 'PR-SCREEN-3.8', ''),
+  ('UX-ALL-44', 'A save is said in one way everywhere. The first line is "Save" or "Save state" and its time, as in "Save · Today, 6:50 AM". The second is the device it came from, "This device" or its name, and its size, as in "This device · 79 KB". Where the device is not known, the size stands alone. The name of its file stands on a game\'s page alone, as a third line (UX-GAME-11).', 'PR-SCREEN-3.8', ''),
   ('UX-ALL-45', 'No page shows a time the app cannot know, such as how long something will take.', 'PR-SCREEN-2.7', ''),
   ('UX-ALL-46', 'Wording is formal. Disko alone speaks informally.', 'PR-SCREEN-4.1', ''),
  ], [('bottom-card', '1b', 'A save that is synced')]),

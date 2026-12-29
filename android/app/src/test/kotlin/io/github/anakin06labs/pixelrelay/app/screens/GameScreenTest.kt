@@ -127,6 +127,24 @@ class GameScreenTest {
     }
 
     @Test
+    fun `after Restore the highlight is on the save that was restored, whole on the screen, and a second press of A does nothing`() {
+        stage.library(); val slot = stage.server.saves.last { it.romId == 5L && it.fileName.endsWith(".srm") }.slot; val wrong = mutableListOf<String>()
+        for ((at, size) in Size.entries.withIndex()) for (list in listOf(false, true)) {
+            // Saves of the other handheld that this one never had, and then a newer one, which comes here.
+            val byte = 100 + at * 10 + (if (list) 5 else 0); for (one in 0..3) stage.server.hold(5, slot, "Game.srm", ByteArray(400) { (byte + one).toByte() })
+            stage.until("the newest is here") { stage.engine.sync(); inUse() == (byte + 3).toByte() }
+            stage.engine.store.setFlag("emu:list", list); if (list) { stage.open("emu|retroarch", size); stage.press(Key.RIGHT); stage.press(Key.DOWN) } else stage.open(gamePage("gba/Game.gba", "retroarch"), size)
+            stage.settle(1_500); var most = 6; while (!on().endsWith("Restore") && most-- > 0) stage.press(Key.DOWN); stage.press(Key.DOWN, 1); val was = on(); assertTrue(was.endsWith("Restore"), "$size, list $list: $was\n" + rows().joinToString("\n") { it.name })
+            stage.press(Key.A); stage.until("it is restored") { stage.settle(500); rows().any { it.name.endsWith("Restored") } }; stage.settle(3_000)
+            val now = inUse(); stage.lost()?.let { wrong += "$size, list $list: $it" }
+            if (!on().endsWith("Restored") || on().substringBeforeLast(". ") != was.substringBeforeLast(". ")) wrong += "$size, list $list: from '$was' to '${on()}'"
+            stage.highlighted()?.let { if (it.seen.height < it.bounds.height - 2) wrong += "$size, list $list: the restored save is not whole on the screen" }
+            stage.press(Key.A); stage.settle(2_500); if (inUse() != now) wrong += "$size, list $list: a second press put another save back"
+        }
+        none(wrong)
+    }
+
+    @Test
     fun `two different saves are said the same on Home, on the emulator's page and on the game's page, and X brings the highlight to the two`() {
         stage.library(); conflict()
         val said = linkedMapOf<String, String>()

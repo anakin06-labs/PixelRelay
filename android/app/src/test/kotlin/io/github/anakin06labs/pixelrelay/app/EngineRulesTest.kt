@@ -1936,6 +1936,12 @@ class EngineRulesTest {
         }
         addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2")
         until("the first save is sent") { engine.sync(); pushed.get() == 1 && !engine.snapshot.value.running }
+        // A card whose note of an unfinished writing cannot be trusted: its folder is there, so no other is asked for. It is not synced, and nothing is to press.
+        val whole = io.github.anakin06labs.pixelrelay.core.CardBuilder.console(sortedMapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { 50 }))); val builder = io.github.anakin06labs.pixelrelay.core.CardBuilder
+        val good = card.readBytes(); card.writeBytes(builder.unfinished(whole, whole, 1).also { it[builder.NOTE * builder.block(whole) + 513] = 1 }); card.setLastModified(System.currentTimeMillis() - 500_000); engine.sync()
+        fun tile() = engine.tiles().single { it.id == "nethersx2" }
+        assertEquals(Engine.TileSay.TROUBLE, tile().say); assertEquals(Sign.AWAY, HomePage.sign(tile())); assertNull(engine.needOf("nethersx2")); assertFalse(engine.allInSync("nethersx2")); assertEquals(1, pushed.get())
+        card.writeBytes(good); card.setLastModified(System.currentTimeMillis() - 400_000); engine.sync(); assertEquals(Engine.Mark.SYNCED, tile().mark, soFar())
         Foreground.frontForTest = { ps2.packageName }; engine.closedAt = 0; engine.atOpen(ps2)
         // The emulator keeps its card open, so Android never says that the card was closed: the card is asked about, in an ordinary folder too.
         assertTrue(engine.peeks("nethersx2")); engine.peek("nethersx2")
@@ -6188,6 +6194,25 @@ class EngineRulesTest {
         // Back, the header's icon, returns to the list.
         assertTrue(OpenDisko.tap("Back")); pass(100)
         assertEquals("Sync", OpenDisko.lines().last().text.toString()); assertFalse(OpenDisko.bubble!!.back)
+    }
+
+    @Test
+    fun `a save that was picked is on its way at once at every place, without the whole list of games, and nothing stays so once the pick is over`() {
+        val file = synced(onTop = true); inPlay(); clash(file); again()
+        val status = engine.snapshot.value.needUser.single(); val app = RuntimeEnvironment.getApplication()
+        fun red() = listOf(engine.toDecide().isNotEmpty(), engine.cardFacts(app).decisions.isNotEmpty(), engine.snapshot.value.statuses.first { it.key == status.key && it.source == status.source }.let(engine::standOf)?.stand == io.github.anakin06labs.pixelrelay.core.Stand.NEEDS, engine.light(raHere)?.kind == Engine.Light.Kind.NEEDS)
+        assertEquals(listOf(true, true, true, true), red())
+        val there = java.util.concurrent.CountDownLatch(1); val goOn = java.util.concurrent.CountDownLatch(1); var told = 0; server.asked.clear()
+        server.trouble = { asked -> if (asked.startsWith("POST /api/saves")) { there.countDown(); goOn.await(30, java.util.concurrent.TimeUnit.SECONDS) }; null }
+        val pick = kotlin.concurrent.thread { engine.choose(status, Choice.MINE) { told++ } }
+        try {
+            assertTrue(there.await(20, java.util.concurrent.TimeUnit.SECONDS), "it never went up"); assertEquals(1, told)
+            assertEquals(listOf(false, false, false, false), red()); assertEquals(io.github.anakin06labs.pixelrelay.core.Because.UPLOADING, engine.standOf(status)?.because); assertEquals(Engine.Light.Say.MOVING, engine.light(raHere)?.say)
+            assertTrue(server.asked.none { "/api/roms?" in it }, "every game was listed for one save: " + server.asked)
+        } finally { goOn.countDown(); pick.join(20_000) }
+        assertFalse(engine.decided(status)); assertEquals(listOf(false, false, false, false), red()); assertEquals(status.game, engine.snapshot.value.statuses.first { it.key == status.key && it.source == status.source }.game, "the save lost its game"); assertTrue(server.saves.last().data.contentEquals(file.readBytes()))
+        // A pick that ends with an error is over as well: how the save stands is what the engine knows of it.
+        server.trouble = { null }; kotlin.test.assertFailsWith<IllegalStateException> { engine.deciding(status, true, {}) { error("x") } }; assertFalse(engine.decided(status))
     }
 
     @Test

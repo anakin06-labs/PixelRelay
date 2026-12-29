@@ -88,7 +88,10 @@ data class GameStatus(
 }
 
 /** The saves folder could not be read, or has lost every save it had. This is never treated as deletion. */
-class SavesFolderUnavailable(message: String) : Exception(message)
+open class SavesFolderUnavailable(message: String) : Exception(message)
+
+/** The memory card is there and holds something that cannot be read: another folder does not help. */
+class CardUnreadable(message: String) : SavesFolderUnavailable(message)
 
 /** A look made way for something that cannot wait, between two saves: what was seen to stands, and the look is made again. */
 class GaveWay : Exception("the look made way")

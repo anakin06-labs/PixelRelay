@@ -59,6 +59,12 @@ All notable changes to this project are documented here. The format follows
 - **A notification says when file access is off,** and leads to where it is allowed.
 - **A save of which it is not known where it was made** names no device.
 
+### Changed: a save from another device waits for no other emulator
+
+- **Only the emulator it belongs to is looked at,** also when the other device's message was not
+  heard and the save is found in the server's list.
+- **What this device sends itself** starts no further look.
+
 ### Added: updates
 
 - **PixelRelay finds a newer version of itself.** Home and About say so, and "Update"

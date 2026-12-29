@@ -595,16 +595,17 @@ others.
 - **PR-SYNC-2.1** From leaving a game to its save being on the server, and Disko saying so:
   under five seconds. It is in place on another device that is awake on the same network a
   few seconds after that.
-- **PR-SYNC-2.2** Only the emulator that saved is looked at for this; the others are not
-  gone through.
+- **PR-SYNC-2.2** Only the emulator that saved is looked at for this, on the device it saved on
+  and on the others alike; the rest are not gone through, and the save waits for none of them.
+  Everything is looked at only where the server's list does not tell whose save it is.
 - **PR-SYNC-2.3** A save is also sent while the emulator stays open.
 - **PR-SYNC-2.4** Waking the device, its network coming back, or opening the app starts no
   look through every emulator: the server is asked whether a save changed, and a look
   follows only when one did.
 - **PR-SYNC-2.8** Every save goes a few seconds after it was written, however soon it
   follows the one before.
-- **PR-SYNC-2.9** A device that could not be told of a new save looks for one while its
-  screen is on.
+- **PR-SYNC-2.9** A device that could not be told of a new save asks the server for one every
+  half minute while its screen is on.
 
 **Exceptions.**
 - **PR-SYNC-2.5** a save that is still being written is left until it is finished.
@@ -688,6 +689,7 @@ user presses does not wait behind the app's own work.
   are.
 - **PR-SYNC-6.2** A look with nothing to do is over in seconds and is not shown as syncing.
 - **PR-SYNC-6.3** What the user presses does not wait for a look under way.
+- **PR-SYNC-6.4** A save the device sent itself is no news from the server and starts no look.
 
 #### PR-SYNC-7 It keeps running
 **Requirement.** Syncing goes on when the app is closed or has not been opened for
@@ -1305,6 +1307,7 @@ far each save came.
   developer tools are in a development build only.
 - **PR-PROJECT-1.5** The app always keeps the way of each save on the device: each step from
   noticed to confirmed by the server, from received to put in place, or the reason it stopped.
+  Each step is written down at the moment it happens.
   It goes back several days within a fixed size, and the oldest goes first. The last step of a
   save whose way is not over stays known all the same. There is nothing to switch on.
 - **PR-PROJECT-1.6** A report that is shared begins with a summary, and with the saves whose

@@ -777,7 +777,11 @@ when they did, when the server had been away, or when a save here waits to be re
 Not counted: the time a newer save waits for its emulator to leave the screen there, or,
 for a memory card, for its emulator to close. Devices on the same network tell each other at
 once. One that was not told, because it is on another network or the message was lost,
-sees it by looking at the server's list while its screen is on. A save written as its
+sees it by looking at the server's list every half minute while its screen is on.
+That list also tells whose saves changed (`Engine.movedIn`), by the line each is filed under, and
+those emulators alone are looked at. Everything is looked at when a save state changed, when a
+game is not known here yet, or when a line belongs to nothing here. What this device sent itself is
+known by its number and its contents, and starts no look (`ownDoing`). A save written as its
 emulator closes is a moment old when it is first looked at: it is looked at again in
 seconds. A save written while its emulator stays open goes in seconds too: a player may
 never close it. Each
@@ -1722,8 +1726,9 @@ looked after any more, with the reason. A line has the time, the emulator, the g
 the beginning of the save's fingerprint and the server's number of it. The server's number is
 the same on every device, so the records of two handhelds can be read against each other. What a
 look finds is compared with what the record last said, not with the list on the screen: a save
-that stands as it stood writes nothing, also after a restart. The record says what happened, and
-does not judge it.
+that stands as it stood writes nothing, also after a restart. "Put in place" is
+written when the save is in place, not when the look that brought it is over (`Recorder.placed`).
+The record says what happened, and does not judge it.
 
 **Lines are added, never written anew** (`RollingLog`). A record is two files of one size: the
 one written to, and the full one before it. When the first is full it takes the place of the

@@ -2368,6 +2368,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1216 | app | PR-SYNC-2 | a look at one emulator goes before a look at everything, whether both are due or one waits for the other |
 | TC-SYNC-1217 | app | PR-SYNC-2 | a memory card comes whole through its packed form, and one that is cut short, damaged or of another size does not |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
+| TC-SYNC-2026 | app | PR-SYNC-2.9 | whose saves another device changed is told, so that no other emulator is gone through, and what is more than that is a look at everything |
+| TC-SYNC-2028 | app | PR-SYNC-2.2 | a save from another device waits for no other emulator, is in place at once, and is said to be |
 
 #### TS-SYNC-2.2 On a handheld
 
@@ -2666,6 +2668,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1212 | pc | PR-SYNC-6 | a card is read again only when it has changed, and always while its time is of the last seconds |
 | TC-SYNC-1218 | pc | PR-SYNC-6 | a card that is kept takes a small part of its size, and is read back as it was |
 | TC-STATE-1308 | pc | PR-SYNC-6.2 | a state in step whose record does not say where it lies is noted once, and is no new one at every look |
+| TC-SYNC-2027 | app | PR-SYNC-6.4 | what this device sends itself is no news from the server, also when it is asked in the middle of the look that sends it |
 
 ### PR-SYNC-7 It keeps running
 
@@ -5226,6 +5229,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2021 | app | PR-PROJECT-1.7 | four hours of a game whose file is opened without a pause are in the routine from their first minute |
 | TC-PROJECT-2022 | pc | PR-PROJECT-1.7 | an evening of a game whose file is opened without a pause leaves room in the notes, and what was seen is still told |
 | TC-PROJECT-2023 | app | PR-PROJECT-1.8 | an app's version that looks like an address stays, and every address is taken out |
+| TC-PROJECT-2024 | app | PR-PROJECT-1.5 | a save from another device waits for no other emulator, is in place at once, and is said to be |
 
 #### TS-PROJECT-1.2 By hand
 

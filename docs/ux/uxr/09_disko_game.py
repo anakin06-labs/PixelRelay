@@ -3,10 +3,11 @@ CHAPTERS = [
 ('uxr-disko-game', 'Disko in a game', [('Disko in a game', 'disko'), ('Disko at rest and in an emulator', 'disko-rest'), ('when a card is made', 'when'), ('how a state reaches the player', 'reach'), ('frame, controller', 'controller')], [
  ('Where he is', [
   ('UX-DGAME-01', 'While a game is played in an emulator, Disko is at the edge of the screen and shows how the save of that game stands.', 'PR-DISKO-1.1', ''),
-  ('UX-DGAME-51', 'It is the same whichever way the game was started: in the emulator itself or from any front end. He names the game before it has made a save.', 'PR-DISKO-1.7', ''),
+  ('UX-DGAME-51', 'It is the same whichever way the game was started: from the emulator\'s list, by any front end, or from a folder the app was not told of. It is the same in an emulator that is handed a game on one screen and plays it on another. He names the game before it has made a save.', 'PR-DISKO-1.7', ''),
+  ('UX-DGAME-57', 'When Android ends the app in the middle of a game and starts it again, he is back by himself, and he names the same game.', 'PR-DISKO-1.7', ''),
   ('UX-DGAME-02', 'His looks at rest and his strip at the edge are the same as with no game open (UX-DEMU-01 to UX-DEMU-15).', 'PR-DISKO-1', ''),
   ('UX-DGAME-03', 'He never opens by himself. What he has to tell waits until he is pressed, and the badge on him says that there is something.', 'PR-DISKO-1.6', ''),
- ], [('img/disko-states.png', '', 'Disko\'s five states: beside the game, pushed to the edge, and pressed.')]),
+ ], [('img/disko-states.png', '', 'Disko\'s six states: beside the game, pushed to the edge, and pressed.')]),
  ('The bubble', [
   ('UX-DGAME-04', 'Pressed, Disko opens one bubble. The whole bubble is his speech. He stands beside it and is never drawn inside it.', 'PR-DISKO-1', ''),
   ('UX-DGAME-05', 'The bubble has one of two forms, status or action, and one size for both (UX-DEMU-18).', 'PR-DISKO-1', ''),
@@ -25,23 +26,27 @@ CHAPTERS = [
   ('UX-DGAME-47', 'After a sync that did not go through, the status form is the same as when the server is not reached: the cover, the game\'s name, the crossed-out cloud, and "Sync" at the foot. Only the line differs: "Not synced · Sync failed". The app tries again by itself, and a tap on "Sync" looks at this game again at once.', 'PR-SYNC-4', ''),
  ], [('disko', '8', 'The server is not reached'), ('disko', '10', 'A sync that failed')]),
  ('The action form', [
-  ('UX-DGAME-12', 'The action form has the status part on top: the cover, the game\'s name, the save\'s file name, what the matter is, and the mark.', 'PR-DISKO-1, PR-SCREEN-4', ''),
+  ('UX-DGAME-12', 'The action form has the status part on top: the cover, the game\'s name, what the matter is, and the mark.', 'PR-DISKO-1, PR-SCREEN-4', ''),
   ('UX-DGAME-13', 'Under it stands his one line that explains and asks, and under that the saves as tiles.', 'PR-SCREEN-4, PR-DISKO-1', ''),
-  ('UX-DGAME-14', 'A newer save: "Newer save found", his line "Found a newer save. Restart to load it.", and one tile with the save\'s time, then "from" and its device, then its size (as in "Today, 11:02 AM", "from Nova · 8 KB") and the button "Restart". Only "Restart" is pressed, not the tile.', 'PR-DISKO-1.5', ''),
+  ('UX-DGAME-14', 'A newer save: "Newer save found", his line "Found a newer save. Restart to load it.", and one tile with "Save" and its time, and under it its device and its size (as in "Save · Today, 11:02 AM", "Nova · 8 KB") and the button "Restart". Only "Restart" is pressed, not the tile.', 'PR-DISKO-1.5', ''),
   ('UX-DGAME-15', '"Restart" closes the emulator and opens it again, so that the newer save is loaded. The emulator is never restarted unasked.', 'PR-DISKO-1.5', ''),
-  ('UX-DGAME-16', 'Two saves: "Two different saves", his line "Saved on two devices. Pick one to keep.", and two tiles, each with the save\'s time, then "from" and its device, then its size (as in "Today, 11:10 AM", "from this device · 8 KB"). A tile has no button. A tap on a tile picks that save.', 'PR-SAFE-2.2', ''),
+  ('UX-DGAME-16', 'Two saves: "Two different saves", his line "Saved on two devices. Pick one to keep.", and two tiles, each with "Save" and its time, and under it its device and its size (as in "Save · Today, 11:10 AM", "This device · 8 KB"). A tile has no button. A tap on a tile picks that save.', 'PR-SAFE-2.2', ''),
   ('UX-DGAME-17', 'Nothing is overwritten before the player picks. Both saves stay in the game\'s history.', 'PR-SAFE-2', ''),
   ('UX-DGAME-18', 'In the action form the choice is the only thing to press. The Sync button is not there.', 'PR-DISKO-1', ''),
-  ('UX-DGAME-19', 'A save that is held back is asked about in the same bubble and with the same tiles as two different saves. In the place of "Two different saves" stands the line that names what looks wrong, one of six: "Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save". His line is "Pick one to keep." The first tile is the save on this device. The second is the save last synced, with its time and "last synced" in the place of the device (as in "25 Dec, 9:30 PM", "last synced · 8 KB"). A tap on a tile picks that save.', 'PR-SAFE-3.1', ''),
+  ('UX-DGAME-19', 'A save that is held back is asked about in the same bubble and with the same tiles as two different saves. In the place of "Two different saves" stands the line that names what looks wrong, one of six: "Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save". His line is "Pick one to keep." The first tile is the save on this device. The second is the save last synced, with its time and "Last synced" in the place of the device (as in "Save · 25 Dec, 9:30 PM", "Last synced · 8 KB"). A tap on a tile picks that save.', 'PR-SAFE-3.1', ''),
   ('UX-DGAME-20', 'After a save is picked or "Restart" is tapped the bubble closes. The emulator closes and opens again only where a newer save has to be put in place: after "Restart", and after the pick of a save that is not the one on this device. A picked save of this device goes up, and the badge shows the arrow and then the tick.', '', ''),
   ('UX-DGAME-21', 'A newer save is called "Newer save found" on Disko, on the bottom card and on a game\'s page. One state is said the same way at every level (UX-ALL-33).', 'PR-SCREEN-2', ''),
-  ('UX-DGAME-22', 'A tile names its save by its time first, then "from" and the device, then its size. The file name stands once, on the game\'s card at the top of the bubble, not on each tile (UX-DEMU-35, UX-ALL-44).', '', ''),
+  ('UX-DGAME-22', 'A tile says its save as everywhere: "Save" and its time, then its device and its size (UX-ALL-44). The name of the file is not in the bubble.', '', ''),
  ], [('disko', '4', 'A newer save found, with Restart'), ('disko', '5', 'Two different saves'), ('disko', '6', 'A save held back')]),
  ('A game that is missing on the server', [
   ('UX-DGAME-48', 'While a game that is missing on the server is played, the bubble is the usual card, at the usual size. In the place of the box art stands a gray disc or a gray cartridge, by the game\'s console, in a dashed frame. Beside it stand the game\'s name, the console\'s name under it, and the gray crossed-out cloud as the mark. In the place of "Sync" stands his line: "Not on your server. Saves won\'t sync." Nothing in it is pressed.', 'PR-DISKO-1.4', ''),
   ('UX-DGAME-49', 'At rest he carries the same gray mark, and at the edge his strip is broken into pieces, so that it is seen without a tap (UX-DEMU-70, UX-DEMU-71). He does not open by himself.', 'PR-DISKO-1.4, PR-DISKO-1.6', ''),
   ('UX-DGAME-50', 'Once the server has the game, the gray mark goes, the strip is whole again, and the bubble is the usual one (UX-DGAME-06).', 'PR-DISKO-1.4, PR-GAME-3.4', ''),
  ], [('disko', '12', 'Missing on the server: a disc game'), ('disko', '13', 'Missing on the server: a cartridge game')]),
+ ('A game that is not supported', [
+  ('UX-DGAME-58', 'While a game that is not supported is played, the bubble is the usual card with the game\'s cover, its name, the console\'s name under it, and the gray crossed-out cloud as the mark. In the place of "Sync" stands his line: "Not supported. Saves won\'t sync." Nothing in it is pressed.', 'PR-DISKO-1.4, PR-FIND-8', ''),
+  ('UX-DGAME-59', 'At rest and at the edge he is as for a game that is missing on the server (UX-DGAME-49): the gray mark, and the strip broken into pieces. He does not open by himself.', 'PR-DISKO-1.4, PR-DISKO-1.6', ''),
+ ], [('disko', '16', 'A game that is not supported')]),
  ('A game he cannot place', [
   ('UX-DGAME-52', 'A game runs, and nothing has told which one it is: the bubble is the card of a game with the name "Unknown game", the gray cartridge in a dashed frame and the gray crossed-out cloud. In the place of "Sync" stands his line: "I can\'t tell which game this is." Nothing in it is pressed.', 'PR-DISKO-1.7, PR-DISKO-1.4', ''),
   ('UX-DGAME-53', 'A game started from a games folder the player took out: the same card with the game\'s name, and his line "Not in your games folders. Saves won\'t sync."', 'PR-DISKO-1.4, PR-GAME-1.1', ''),
@@ -56,7 +61,8 @@ CHAPTERS = [
  ('When a thing appears and when it goes', [
   ('UX-DGAME-26', 'A save that is found, then uploading, then synced, comes when the emulator writes a save or when the emulator is left. Disko is the first place it is seen.', 'PR-SYNC-2', ''),
   ('UX-DGAME-27', 'After a game is left, its save is on the server and Disko says so in under five seconds.', 'PR-SYNC-2.1', ''),
-  ('UX-DGAME-28', 'After the emulator is left Disko stays for three seconds, and until its saves have been looked at. When a save is on its way he stays until it is synced and the tick was shown, for twenty seconds at most. Then he goes.', 'PR-SYNC-2', ''),
+  ('UX-DGAME-28', 'After the emulator is left Disko stays for five seconds when nothing was saved. When a save is on its way he stays until it is synced and the tick was shown, for twenty seconds at most. Then he goes.', 'PR-DISKO-1.12, PR-SYNC-2', ''),
+  ('UX-DGAME-56', 'From the moment the emulator is left he speaks of nothing but what he spoke of, and of what becomes of that save. Neither the emulator\'s menu nor another game comes up in his bubble over the next app.', 'PR-DISKO-1.12', ''),
   ('UX-DGAME-29', 'A newer save comes when another handheld\'s save arrives while this emulator is open. It is not put in place while the emulator is on the screen. If the game writes a save before "Restart", the two are two different saves and the player picks (UX-DGAME-16). If the emulator is left without "Restart", the newer save is put in place then, and the red badge goes.', 'PR-DISKO-1.5', ''),
   ('UX-DGAME-30', 'Two different saves come at the first check after a handheld that was offline is back. The player meets them at Disko, on opening the game.', 'PR-SAFE-2', ''),
   ('UX-DGAME-31', 'A choice that is found while no emulator is open does not wait for Disko. It is a notification (UX-NOTE-03) and stands in the bottom card of the app\'s pages. At Disko it is met when that emulator is opened.', '', ''),
@@ -71,7 +77,7 @@ CHAPTERS = [
   ('UX-DGAME-38', 'A second tap on Disko closes the bubble, the same as a tap anywhere else.', '', ''),
  ]),
  ('What is not there', [
-  ('UX-DGAME-39', 'For a game that is missing on the server the bubble has nothing about its save: no tick, no "Sync", and no other game (UX-DGAME-48).', 'PR-DISKO-1.4', ''),
+  ('UX-DGAME-39', 'For a game that is missing on the server, or that is not supported, the bubble has nothing about its save: no tick, no "Sync", and no other game (UX-DGAME-48, UX-DGAME-58).', 'PR-DISKO-1.4', ''),
   ('UX-DGAME-40', 'The bubble has nothing that deletes a save.', 'PR-SAFE-4.1', ''),
   ('UX-DGAME-41', 'There is no way from Disko to a game\'s earlier saves. Earlier saves are on the game\'s page in the app.', 'PR-SAFE-5', ''),
  ]),

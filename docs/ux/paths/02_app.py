@@ -14,13 +14,16 @@ SET = ('The app\'s pages', [
    ('nothing to say', 'No card. The card never comes up to say that all is synced', None),
    ('two different saves', 'The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save', 'g2'),
    ('a save held back', 'The same card with the same two tiles. Its first line is the reason, such as "Smaller save"', 'g3'),
+   ('a newer save', 'The game, "Newer save found" and "Restart to load it", with Restart', None),
    ('no server', '"Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself', None),
    ('emulators locked', 'The emulators, "Not synced", with one Unlock for all of them', 'h2'),
    ('save folder to choose', 'The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator\'s save folder', 'b1'),
    ('no games folder', '"Games not found", with Choose. Choose opens the folder browser for the games folder', 'b1'),
    ('background not allowed', '"Sync stops in games", with Allow. Allow opens Android\'s own screen', None),
+   ('app stopped when closed', '"Sync stops when closed", with Unlock. Unlock opens the Unlock page', None),
    ('server not reached', '"Server not reached", "Saves sync when it is back". Nothing to press', None),
    ('a save is moving', 'The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes', None),
+   ('a newer version', '"PixelRelay" with its version, "Update ready" and the size, with Update', 'h16'),
    ('several at once', 'One card at a time, in the order of this list', None)]),
   ('?', 'Any emulator found?', [
    ('yes', 'One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet"', None),
@@ -28,6 +31,10 @@ SET = ('The app\'s pages', [
   ('?', 'Any game played yet?', [
    ('yes', 'Last played shows the game, its mark and when it was last played', None),
    ('no', 'There is no "Last played" card. The emulator cards start first', 'h7')]),
+  ('?', 'Was an emulator uninstalled?', [
+   ('yes', 'Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden', 'h14'),
+   ('installed again', 'Its card is as before, hidden or not. The saves it is missing come from the server', None),
+   ('no', 'Nothing changes', None)]),
   ('?', 'Is an emulator\'s sync switched off?', [
    ('yes', 'Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it', 'h10'),
    ('no', 'Every card carries its usual mark', None)]),
@@ -165,7 +172,7 @@ SET = ('The app\'s pages', [
   ('Burnout Revenge', 0, 'Moves the highlight onto another game', 'The right side keeps what it shows until that game is ready. Then its cover, details and saves fade over in place, with the saves at the top. "Delete" and the saves stay in the same place', None),
   (None, 0, 'Holds the D-pad down', 'The highlight runs through the list. Only the game it stops on is loaded on the right', None),
   ('Delete', 0, 'Presses right, then A on Delete', 'Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning', 'e5'),
-  ('Also in NetherSX2', 0, 'Presses right, then A on Also in', 'The same game\'s page in the other emulator', 'g1'),
+  ('Also in NetherSX2', 0, 'Presses right, then A on Also in', 'The other emulator\'s list opens, with the same game in its middle, the highlight on it and its details beside it. B leads back. With two or more others it is the next one', 'e18'),
   ('Restore', 0, 'Presses right, then A on Restore on a save', 'That save is restored. The save it replaces is kept first. Left moves the highlight back to the game', None),
   ('On device', 0, 'Presses RB', 'The games on this device', 'e4'),
   ('On server', 0, 'Presses RB twice', 'The games on the server only', 'e3'),
@@ -324,42 +331,42 @@ SET = ('The app\'s pages', [
  ('g1', 'A game: its page', 'game', '1', [
   ('ARMSX2', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e1'),
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up, the same as on the emulator\'s page', 'e5'),
-  ('Also in NetherSX2', 0, 'Presses A on Also in', 'The same game\'s page in the other emulator. With two or more others it is the next one, whose own line leads on', 'g1'),
+  ('Also in NetherSX2', 0, 'Presses A on Also in', 'The same game\'s page in the other emulator. B leads back. With two or more others it is the next one, whose own line leads on', 'g1'),
   ('Restore', 0, 'Presses A on a save that shows Restore', 'That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored"', None),
   ('In use', 0, 'Presses A on the save in use', 'Nothing', None),
-  ('25 Dec, 11:01 PM', 0, 'Presses A on a save state', 'Nothing. A save state\'s row holds nothing on its right side', None),
+  ('Save state', 0, 'Presses A on a save state', 'Nothing. A save state\'s row holds nothing on its right side', None),
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search, no View and no gear', None),
   ('?', 'Game still open at Restore?', [
    ('yes', 'The restore cannot start. The bottom card says so', 'g6a'),
    ('no', 'The restore runs. The row shows a bar, then "Restored". "Restored" stays on the row until the page is left', None)]),
   ('?', 'Did the restore work?', [
    ('yes', 'The row says "Restored". Activity has a row "Restored"', None),
-   ('no', 'The bottom card shows the game and the save\'s file name, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press. The row shows "Restore" again and never "Restored"', 'g8b')]),
+   ('no', 'The bottom card shows the game, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press. The row shows "Restore" again and never "Restored"', 'g8b')]),
   ('?', 'What stops the page?', [
    ('nothing', 'No bottom card', None),
    ('two different saves', 'The bottom card comes up with the two saves to press', 'g2'),
    ('a save looks wrong', 'The save is held back. The card has the same two tiles', 'g3'),
    ('server not reached', 'The card says "Server not reached"', 'g6b'),
    ('sync failed', 'The card says "Sync failed"', 'g6c'),
-   ('several at once', 'One card at a time, in the order of the emulator\'s page, kept to this game and its emulator. "Game still open" comes before a download that failed', None)]),
+   ('several at once', 'One card at a time, the most pressing first, kept to this game and its emulator', None)]),
   ('?', 'Any save or save state yet?', [
    ('yes', 'One list, the newest first. Only the list scrolls', None),
    ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', 'g7'),
    ('not known yet', 'The place of the saves shows "Reading the saves" with the moving bar', 'g11'),
    ('none here, server away', 'The place of the saves shows "Server not reached", never "No saves yet"', None)])]),
  ('g2', 'A game: two different saves', 'game', '2', [
-  ('11:10 AM', 0, 'Presses the first save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
-  ('11:02 AM', 0, 'Presses the second save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
+  ('Save · Today, 11:10 AM', 0, 'Presses the first save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
+  ('Save · Today, 11:02 AM', 0, 'Presses the second save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
   (None, 0, 'Presses X', 'The highlight moves onto the two saves of the card', None),
-  ('Today, 11:02 AM', 0, 'Presses A on one of the two top rows', 'Nothing. The two rows hold nothing on their right side. The choice is made on the bottom card', None),
+  (None, 0, 'Presses A on one of the two top rows', 'Nothing. The two rows hold nothing on their right side. The choice is made on the bottom card', None),
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up', 'e5'),
   ('RetroArch', 0, 'Presses B, Back', 'Back one level, to the emulator. The choice still waits, and the bottom card shows it there and on Home', 'e1'),
   ('?', 'Is a save picked?', [
    ('yes', 'The game\'s mark is the tick again, with "Synced"', 'g1'),
    ('no', 'The card stays. The game\'s mark is red, with "Not synced"', None)])]),
  ('g3', 'A game: a save held back', 'game', '3', [
-  ('11:10 AM', 0, 'Presses the first tile, the save of this device', 'That save is kept. The card is gone', 'g1'),
-  ('25 Dec', 0, 'Presses the second tile, the save last synced', 'The save last synced is kept. The card is gone', 'g1'),
+  ('Save · Today, 11:10 AM', 0, 'Presses the first tile, the save of this device', 'That save is kept. The card is gone', 'g1'),
+  ('Save · 25 Dec', 0, 'Presses the second tile, the save last synced', 'The save last synced is kept. The card is gone', 'g1'),
   (None, 0, 'Presses X', 'The highlight moves onto the two tiles', None),
   ('?', 'Why is the save held back?', [
    ('it is blank', 'The first line says "Blank save"', None),
@@ -404,7 +411,8 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search, no View and no gear', None),
   ('?', 'Is a first save made?', [
    ('yes', 'When the page is opened again, the save is in the list, and the mark is the tick with "Synced" and the time', 'g1'),
-   ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', None)]),
+   ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', None),
+   ('its saves cannot be synced', 'The game says "Not supported", and its saves stay on this device', 'g12')]),
   ('?', 'Saved in another emulator?', [
    ('yes', 'A line "Also in" with that emulator\'s name stands above "Delete". A on it opens the same game\'s page in that emulator', 'g1'),
    ('no', 'No such line', None)]),
@@ -413,16 +421,16 @@ SET = ('The app\'s pages', [
    ('no', 'No card', None)])]),
  ('g8a', 'A game: a download failed', 'game', '8a', [
   ('Retry', 0, 'Presses X, Retry', 'The download starts again. The card shows the bar and Cancel', 'e9'),
-  (None, 0, 'Presses B, Back', 'Back one level. The card stays up inside this emulator. It goes when the emulator is left', None),
+  (None, 0, 'Presses B, Back', 'Back one level. The card stays up', None),
   ('?', 'Does the retry go through?', [
    ('yes, a game from "On server"', 'The game shows a bar in the place of its size. The card says "Downloading" with the bar and Cancel', 'e9'),
    ('yes, a disc of this game', 'The card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel', 'g4'),
    ('no', 'The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough room", with Retry', None)]),
   ('?', 'Is the card left alone?', [
-   ('yes', 'It stays up on this emulator\'s page and on the game\'s page until Retry is pressed or the emulator is left. It does not come up on Home', None),
-   ('the emulator is left', 'The card is gone. The row "Not downloaded" in Activity stays, with the same reason', 'a2')]),
+   ('yes', 'It stays up on every page until Retry is pressed, also after the app was closed', None),
+   ('a more pressing matter', 'That card comes first. The row "Not downloaded" in Activity has the same reason', 'a2')]),
   ('?', 'Several cards at once?', [
-   ('yes', 'One card at a time, in the order of the emulator\'s page. "Game still open" comes before this one', None),
+   ('yes', 'One card at a time, the most pressing first', None),
    ('no', 'This card is up. Its red mark shows that a download failed', None)])]),
  ('g8b', 'A game: a restore failed', 'game', '8b', [
   (None, 0, 'Presses X', 'Nothing. The card has nothing to press', None),
@@ -430,10 +438,10 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses B, Back', 'Back one level. The card goes with the press', 'e1'),
   ('?', 'Did the next try work?', [
    ('yes', 'The row shows a bar, then "Restored". Activity has a row "Restored"', 'g1'),
-   ('no', 'The card comes up again: the game and the save\'s file name, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored"', None)]),
+   ('no', 'The card comes up again: the game, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored"', None)]),
   ('?', 'Was a save replaced?', [
    ('no', 'The save in use stays as it was', None),
-   ('several cards at once', 'One card at a time, in the order of the emulator\'s page, kept to this game and its emulator', None)])]),
+   ('several cards at once', 'One card at a time, the most pressing first, kept to this game and its emulator', None)])]),
  ('g8c', 'A game: a Delete was refused', 'game', '8c', [
   (None, 0, 'Presses X', 'Nothing. The card has nothing to press', None),
   (None, 0, 'Presses any button', 'The card goes with the next press. The game stays', 'g1'),
@@ -568,7 +576,7 @@ SET = ('The app\'s pages', [
   ('?', 'Which folder is being chosen?', [
    ('a saves folder', 'The right piece says "Saves folder". A folder says how many saves the app finds in it', 'b2'),
    ('a save states folder', 'The right piece says "Save states folder". A folder says how many save states the app finds in it', 'b6'),
-   ('the games folder', 'The left piece is Back with "Settings", and the right piece says "Games folder". A folder says how many games the app finds in it', 'b7')])]),
+   ('a games folder', 'The left piece is Back with "Settings". The right piece says "Add folder", or the name of the folder that is changed. A folder says how many games the app finds in it', 'b10')])]),
  ('b2', 'The folder browser: inside a folder', 'browser', '2', [
   ('SAVEDATA', 0, 'Presses A on a folder', 'The folder opens', 'b3'),
   ('TEXTURES', 0, 'Presses A on a dimmed folder', 'The folder opens. The card says "No saves here"', 'b5a'),
@@ -625,9 +633,9 @@ SET = ('The app\'s pages', [
    ('in this folder', 'The card shows the count and "in this folder", with the tick', None),
    ('none here or below', 'The card says "No save states here". A folder that holds none says how many files it holds, as any other', 'b8'),
    ('an added save states folder', 'The card shows the count, with Remove and Select', 'b5b')])]),
- ('b7', 'The folder browser: the games folder', 'browser', '7', [
+ ('b7', 'The folder browser: a games folder, changed', 'browser', '7', [
   ('Remove', 0, 'Presses down from the last row, onto Remove, and presses A', 'The app no longer looks in that folder for games. The folder and its games stay on the handheld. It does not ask first. The "Games" part of Settings is shown again without that folder', 'st3b'),
-  ('Select', 0, 'Presses X, Select', 'After "Change" the folder stood in takes the place of that row\'s folder. After "Choose" on "Add folder" it is added to the games folders. The "Games" part of Settings is shown again', 'st5'),
+  ('Select', 0, 'Presses X, Select', 'The folder stood in takes the place of that row\'s folder. The "Games" part of Settings is shown again', 'st5'),
   ('gba', 0, 'Presses A on a folder', 'The folder opens. The card says how many games the app finds, with "in this folder"', None),
   ('bios', 0, 'Presses A on a dimmed folder', 'The folder opens. The app finds no games in it. The card has Select', None),
   ('SD card', 0, 'Taps a step of the way walked', 'That folder is shown. The highlight never stands on a step', None),
@@ -637,7 +645,7 @@ SET = ('The app\'s pages', [
    ('yes', '"Remove" stands on the card beside "Select"', None),
    ('no', 'The card has "Select" and nothing else', None)]),
   ('?', 'Was it the last games folder?', [
-   ('yes', 'In "Games", "Games folder" says "No games folder" and has Choose. The bottom card says "Games not found", with Choose', 'st3b'),
+   ('yes', 'In "Games", "Games folder" says "No games folder" and has Choose. On the other pages the bottom card says "Games not found", with Choose', 'st3b'),
    ('no', '"Games" lists the folders that are left', 'st3b')])]),
  ('b8', 'The folder browser: no save states here', 'browser', '8', [
   ('Select', 0, 'Presses X, Select', 'The folder is chosen. It does not ask first. The app finds the save states there once the emulator writes one. The emulator\'s settings are shown again, with the "Save states" row found', 'es4'),
@@ -658,6 +666,9 @@ SET = ('The app\'s pages', [
   ('?', 'Is a day older than yesterday?', [
    ('yes', 'Its heading is its date, the weekday and the day, such as "Monday, December 21"', 'a5'),
    ('no', 'Its heading is "Today" or "Yesterday"', None)]),
+  ('?', 'Is the emulator of a row not installed?', [
+   ('yes', 'Nothing opens. "Not installed" stands in the row for a moment, in the place of what happened', None),
+   ('no', 'The row opens what it is about', None)]),
   ('?', 'Did the app find a games folder?', [
    ('yes', 'A row "Folder added" with its name and where it is. A on it opens the part Games of Settings, and B leads back to the row', 'st3b'),
    ('no', 'No such row', None)]),
@@ -720,77 +731,89 @@ SET = ('The app\'s pages', [
   ('Activity', 0, 'Presses LB', 'Activity', 'a1'),
   ('Home', 0, 'Presses LB twice', 'Home', 'h1'),
   ('?', 'Is a permission still to allow?', [
-   ('yes', 'Permissions carries the red mark and says how many, such as "1 to allow"', None),
+   ('yes, one that sync needs', 'Permissions says how many, such as "2 to allow", with the red mark before it', None),
+   ('yes, only others', 'Permissions says how many, without a mark', None),
    ('no', 'No mark. The row says "All allowed"', None)]),
   ('?', 'Server, emulators, games found?', [
    ('yes', 'Each row says how it stands in a few words', None),
+   ('some emulators locked', '"Emulators" says how many, such as "4 found · 2 locked", with the red lock before it', 'st10'),
    ('no server connected', '"Server" says "Not connected" and carries the red mark', None),
    ('no emulator found', '"Emulators" says "No emulators found"', None),
    ('no games folder', '"Games" says "No games folder"', None)]),
   ('?', 'Anything for the bottom card?', [
-   ('yes', 'It comes up as on every page. An emulator that needs the player is not settled in Settings. The card carries Unlock or Choose, and one press leads to the Unlock page or to the folder browser', None),
+   ('yes', 'It comes up as on every page. An emulator that needs the player is not settled in Settings. The card carries Unlock or Choose, and one press leads to the Unlock page or to the folder browser. A part whose own row has the button leaves the card out', None),
    ('no', 'No card', None)])]),
  ('st2', 'Settings: inside a part, Emulators', 'settings', '2', [
   ('Settings', 0, 'Presses B, Back', 'The six rows, with the highlight on the row that was opened', 'st1'),
-  ('Manage', 0, 'Presses A on App storage', 'The Unlock page opens', None),
+  ('App storage', 0, 'Presses A on App storage', 'Nothing. It is unlocked, and the row has no button', None),
   ('Save states', 0, 'Presses A on Save states', 'The switch flips, for all supported emulators. The row says "On" or "Off"', None),
-  ('Disko', 0, 'Presses A on Disko', 'The switch flips. Off: Disko does not come up over emulators, and syncing goes on', None),
-  ('Earlier saves', 0, 'Presses left or right on Earlier saves', 'Left is minus, right is plus. The row says how many are kept for each game. It is one of four numbers: 5, 10, 20 or 50. At 5 minus is dimmed, and at 50 plus is dimmed', None),
+  ('Disko', 0, 'Presses A on Disko', 'His own page opens', 'st13'),
+  ('Earlier saves', 0, 'Presses left or right on Earlier saves', 'Left is minus, right is plus. The number stands between the two. It is one of four numbers: 5, 10, 20 or 50. At 5 minus is dimmed, and at 50 plus is dimmed', None),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back to the six rows first', None),
   ('?', 'Is the number made smaller?', [
-   ('yes', 'A warning asks first, with Cancel highlighted: "Keep fewer?", with Cancel and "Keep fewer". It comes at the first press of minus. Further presses of minus do not ask again while the player stays in the part', 'st8'),
+   ('yes', 'A warning asks first, with Cancel highlighted. It names the number, as in "Keep 5?", with Cancel and "Keep fewer". It comes at the first press of minus. Further presses of minus do not ask again while the player stays in the part', 'st8'),
    ('no', 'The number changes at once', None)]),
   ('?', 'Is app storage unlocked?', [
-   ('yes', 'The row says "Unlocked", with Manage', None),
-   ('no', 'The row says "Locked by Android" with the red lock. Its button is Unlock, which opens the Unlock page. The bottom card names how many emulators wait and has the same button', 'st10')])]),
+   ('yes', 'The row says "Unlocked" and has no button', None),
+   ('no emulator needs it', 'The row says "Not needed" and has no button', 'st15'),
+   ('no', 'The row says "Locked by Android" with the red lock. Its button is Unlock, which opens the Unlock page', 'st10')]),
+  ('?', 'Is Disko switched off?', [
+   ('yes', 'His row says "Off · saves still sync"', 'st15'),
+   ('no', 'His row says "On · while an emulator is open"', None)])]),
  ('st3a', 'Settings: Server', 'settings', '3a', [
-  ('Change', 0, 'Presses A on Address', 'The server step of setup opens, by itself. Leaving that step leads back to "Server"', None),
-  ('Open', 0, 'Presses A on Website', 'The server\'s website opens in the browser', None),
-  ('Devices', 0, 'Moves the highlight onto Devices', 'Nothing to press. Each device is listed by name, another one with its last save', None),
+  ('Change', 0, 'Presses A on Address', 'The server page opens, by itself, showing the server that is connected, with "Use another" (Setup, drawing 3.14)', None),
+  ('Open', 0, 'Presses A on Server website', 'The server\'s website opens in the browser', None),
+  ('Devices', 0, 'Moves the highlight onto Devices', 'Nothing to press. One line for each device: its name, and its last save at the right', None),
   ('?', 'Opened from a row of Activity?', [
    ('yes', 'B leads back to that row', 'a1'),
    ('no', 'B leads back to the six rows', 'st1')]),
   ('?', 'Is a server connected?', [
    ('yes', 'Address shows it. Devices lists each device', None),
-   ('no', '"Address" says "Not connected", carries the red mark and has the button Connect, which opens the server step of setup. "Website" and "Devices" are not shown. The bottom card has the same button', 'st9')])]),
+   ('no', '"Address" says "Not connected", carries the red mark and has the button Connect, which opens the server page. "Server website" and "Devices" are not shown', 'st9')])]),
  ('st3b', 'Settings: Games', 'settings', '3b', [
-  ('Change', 0, 'Presses A on Games folder', 'The folder browser opens. Its left piece is Back with "Settings", and its right piece says "Games folder"', 'b1'),
-  ('Choose', 0, 'Presses A on Add folder', 'The folder browser opens. "Select" there adds the folder to the games folders', 'b1'),
+  ('Change', 0, 'Presses A on a games folder', 'The folder browser opens in that folder, with Remove and Select in view. Its right piece is the folder\'s name', 'b7'),
+  ('Choose', 0, 'Presses A on Add folder', 'The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders', 'b10'),
   ('Open', 0, 'Presses A on Set up game library', 'The game library page of setup opens, by itself. Leaving that page leads back to "Games"', None),
   ('?', 'Did the app find a folder by itself?', [
    ('yes', 'It has its row here like any other, and Activity has a row "Folder added". One that was taken away is not added again by the app', None),
    ('no', 'The rows stay as they are', None)]),
   ('?', 'How many games folders?', [
-   ('one', 'One "Games folder" row: where it is, its name and how many games are in it. Under it stand "Add folder" and "Set up game library"', None),
-   ('several', 'One "Games folder" row for each: where it is, its name and how many games, each with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser', 'st5'),
-   ('none found', '"Games folder" says "No games folder" and has the button Choose, which opens the folder browser', 'b1')]),
+   ('one', 'One row, named by the folder, with the icon of its storage and how many games are in it. Under it stand "Add folder" and "Set up game library"', None),
+   ('several', 'One such row for each, with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser', 'st5'),
+   ('none found', '"Games folder" says "No games folder" and has the button Choose, which opens the folder browser', 'b10')]),
   ('?', 'Has the folder been read yet?', [
    ('yes', 'Its row says how many games are in it. "0 games" is said only then', None),
-   ('no, it was just added', 'Its row says "reading" in the place of the number, as in "ROMs · reading"', None)])]),
+   ('no, it was just added', 'Its row says "reading" in the place of the number, as in "ROMs" with "reading"', None)])]),
  ('st3c', 'Settings: Appearance', 'settings', '3c', [
+  ('Theme', 0, 'Presses A on Theme', 'The other one is taken. The look changes at once', None),
   ('Light', 0, 'Presses right on Theme, or taps Light', 'The choice moves. The look changes at once. The chosen one is marked', None),
   ('Dark', 0, 'Presses left on Theme, or taps Dark', 'The choice moves. The look changes at once. The chosen one is marked', None),
-  ('Color', 0, 'Presses left or right on Color, or taps one of the eight colors', 'The choice moves. The look changes at once. The chosen one is marked', None)]),
+  ('Color', 0, 'Presses left or right on Color, or taps one of the eight colors', 'The choice moves. The look changes at once. The chosen one is marked. A goes to the next color, and from the last to the first', None)]),
  ('st3d', 'Settings: Permissions', 'settings', '3d', [
-  ('Allow', 0, 'Presses A on the row', 'Android\'s own screen opens. Back in the app, an allowed row is no longer listed', None),
-  ('?', 'Anything left to allow?', [
-   ('yes', 'One row for each, with what it is for, a red mark and Allow. Five can stand here: "Files", "Background", "Notifications", "Over other apps" and "Usage access"', None),
-   ('no', 'One row: "All allowed"', None)])]),
+  ('Allow', 0, 'Presses A on Background', 'Android\'s own screen opens. Back in the app, an allowed row has a gray check and "Allowed", and no button', None),
+  ('Allow', 1, 'Presses A on Usage access', 'Android\'s own screen opens, the same for this row', None),
+  ('Files', 0, 'Presses A on a row that is allowed', 'Nothing. It has nothing to press', None),
+  ('?', 'Can sync do without it?', [
+   ('no: Files, Background', 'While it is to allow, the row has the red mark and Allow', None),
+   ('yes: the other three', 'While it is to allow, the row has Allow and no mark', None)])]),
  ('st3e', 'Settings: More', 'settings', '3e', [
   ('Open', 0, 'Presses A on Setup', 'Setup opens again. Nothing is erased', None),
   ('Sign out', 1, 'Presses A on Sign out', 'A warning asks first, with Cancel highlighted: "Sign out?", "The app forgets the server. Your saves, games and earlier saves stay.", with Cancel and "Sign out"', 'st7'),
-  ('Erase', 0, 'Presses A on Erase everything', 'The warning comes up', 'st4'),
-  ('Open', 1, 'Presses A on About', 'About opens as a part like the others, with Back and "Settings", and "About" on the right. It holds four rows: the app\'s name with its version, "License", "Logs" and "Developer tools"', 'st6')]),
+  ('Reset', 0, 'Presses A on Reset app', 'The warning comes up', 'st4'),
+  ('Open', 1, 'Presses A on About', 'About opens, with Back and "More", and "About" on the right. It holds three rows: the app\'s name with its version, "License" and "Logs"', 'st6'),
+  ('?', 'Is a server connected?', [
+   ('yes', 'The row "Sign out" has its button', None),
+   ('no', 'The row "Sign out" says "Not connected" and has Connect', 'st14')])]),
  ('st4', 'Settings: the warning', 'settings', '4', [
-  ('Cancel', 0, 'Presses A on Cancel, or B', 'The warning closes. Nothing is erased. Cancel is highlighted first', 'st3e'),
-  ('Erase', 1, 'Moves to Erase and presses A', 'The app forgets the server, the folders, Unlock and the earlier saves it kept. The saves and games stay. The warning closes, and "More" is shown as it was. The bottom card says "Not synced", "Connect your server"', 'st3e'),
+  ('Cancel', 0, 'Presses A on Cancel, or B', 'The warning closes. Nothing is forgotten. Cancel is highlighted first', 'st3e'),
+  ('Reset', 1, 'Moves to Reset and presses A', 'The app forgets the server, the folders, Unlock and the earlier saves it kept. The saves and games stay. The warning closes, and "More" is shown, with "Not connected" and Connect on the row "Sign out"', 'st14'),
   ('?', 'Is the button pressed a second time?', [
    ('yes', 'Nothing more. No act is confirmed by a second press', None),
    ('no', 'The warning waits in the middle, the page behind it dimmed', None)])]),
  ('st5', 'Settings: Games, several folders', 'settings', '5', [
-  ('Change', 0, 'Presses A on the first Games folder', 'The folder browser opens. "Select" there puts the folder stood in in the place of this row\'s folder', 'b1'),
-  ('Change', 1, 'Presses A on the second Games folder', 'The folder browser opens, the same for this row', 'b1'),
-  ('Choose', 0, 'Presses A on Add folder', 'The folder browser opens. "Select" there adds the folder to the games folders', 'b1'),
+  ('Change', 0, 'Presses A on the first folder', 'The folder browser opens in that folder. "Select" puts the folder stood in in the place of this row\'s folder', 'b7'),
+  ('Change', 1, 'Presses A on the second folder', 'The folder browser opens in that folder, the same for this row', 'b7'),
+  ('Choose', 0, 'Presses A on Add folder', 'The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders', 'b10'),
   ('Open', 0, 'Presses A on Set up game library', 'The game library page of setup opens, by itself. Leaving that page leads back to "Games"', None),
   ('Settings', 0, 'Presses B, Back', 'The six rows, with the highlight on "Games". The row says the number of folders and the games of all of them, such as "2 folders · 4,229 games"', 'st1'),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back to the six rows first', None),
@@ -798,27 +821,32 @@ SET = ('The app\'s pages', [
    ('yes', '"Change" on its row, and then "Remove" on the card of that folder in the folder browser. No row of "Games" has a button that removes', 'b7'),
    ('no', 'The rows stay as they are', None)]),
   ('?', 'How many folders are left?', [
-   ('several', 'One "Games folder" row for each', None),
-   ('one', 'One "Games folder" row. "Add folder" and "Set up game library" stay under it', 'st3b'),
+   ('several', 'One row for each', None),
+   ('one', 'One row. "Add folder" and "Set up game library" stay under it', 'st3b'),
    ('none', '"Games folder" says "No games folder" and has the button Choose, which opens the folder browser', 'st3b')])]),
  ('st6', 'Settings: About', 'settings', '6', [
   ('Share', 0, 'Presses A on Logs', 'The logs are handed, as one file, to Android\'s own page for sharing', None),
-  ('Open', 0, 'Presses A on Developer tools', 'Developer tools opens as a part like the others, with Back and "Settings", and "Developer tools" on the right. It holds six rows that are used to test the app. They are no part of the pages a player uses', 'st11'),
-  ('PixelRelay', 0, 'Moves the highlight onto the name', 'The highlight stops on the row. The row has nothing to press, and A does nothing', None),
+  ('PixelRelay', 0, 'Moves the highlight onto the name', 'The highlight stops on the row. With no newer version the row has nothing to press, and A does nothing', None),
+  ('?', 'Is a newer version there?', [
+   ('yes', 'The row names it and has Update', 'st16'),
+   ('no, or no answer', 'The row shows the app\'s version alone. Nothing is said', None)]),
   ('License', 0, 'Moves the highlight onto License', 'The highlight stops on the row. The row has nothing to press, and A does nothing', None),
-  ('Settings', 0, 'Presses B, Back', '"More", with the highlight on "About"', 'st3e'),
+  ('More', 0, 'Presses B, Back', '"More", with the highlight on "About"', 'st3e'),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back first', None),
   ('?', 'Back from Android\'s page?', [
    ('yes', 'About is shown as it was left, with the highlight on "Logs"', None),
-   ('no', 'Android\'s own page stays open', None)])]),
+   ('no', 'Android\'s own page stays open', None)]),
+  ('?', 'Is it a development build?', [
+   ('yes', 'A fourth row, "Developer tools", with Open', 'st11'),
+   ('no', 'The three rows. The app users get has no developer tools', None)])]),
  ('st7', 'Settings: the Sign out warning', 'settings', '7', [
   ('Cancel', 0, 'Presses A on Cancel, or B', 'The warning closes. Nothing is changed. Cancel is highlighted first', 'st3e'),
-  ('Sign out', 2, 'Moves to Sign out and presses A', 'The app forgets the server. The saves, games and earlier saves stay. The warning closes, and "More" is shown as it was. The bottom card says "Not synced", "Connect your server", with Connect', 'st3e'),
+  ('Sign out', 2, 'Moves to Sign out and presses A', 'The app forgets the server. The saves, games and earlier saves stay. The warning closes, and "More" is shown, with "Not connected" and Connect on the row "Sign out"', 'st14'),
   ('?', 'Is the button pressed a second time?', [
    ('yes', 'Nothing more. No act is confirmed by a second press', None),
    ('no', 'The warning waits in the middle, the page behind it dimmed', None)]),
   ('?', 'Is another server wanted?', [
-   ('yes', 'After Sign out, Connect opens the server step of setup, where another server is connected', 'st9'),
+   ('yes', 'Connect opens the server page, where another server is connected. "Change" beside the address leads there too, with "Use another" (Setup, drawing 3.15)', None),
    ('no', 'The app stays signed out. Saves are not synced until a server is connected', None)])]),
  ('st8', 'Settings: the warning for fewer earlier saves', 'settings', '8', [
   ('Cancel', 0, 'Presses A on Cancel, or B', 'The warning closes. The number stays as it was. Cancel is highlighted first', 'st2'),
@@ -831,28 +859,24 @@ SET = ('The app\'s pages', [
    ('yes', 'Nothing more. No act is confirmed by a second press', None),
    ('no', 'The warning waits in the middle, the page behind it dimmed. The row still shows the number as it was', None)])]),
  ('st9', 'Settings: Server, no server connected', 'settings', '9', [
-  ('Connect', 0, 'Presses A on Address', 'The server step of setup opens, by itself. Leaving that step leads back to "Server"', None),
-  ('Connect', 1, 'Presses X, Connect, on the bottom card', 'The same step opens. The card has the same button as the row', None),
+  ('Connect', 0, 'Presses A on Address', 'The server page opens, by itself, with the two ways to a server. Back leads to "Server" (Setup, drawing 3.15)', None),
   ('Settings', 0, 'Presses B, Back', 'The six rows. "Server" says "Not connected" and carries the red mark', 'st1'),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back to the six rows first', None),
   ('?', 'Is a server connected now?', [
-   ('yes', '"Address" shows the server\'s address and has "Change". "Website" and "Devices" are shown. The mark and the bottom card are gone', 'st3a'),
-   ('no', '"Address" says "Not connected" with the red mark and Connect. The bottom card shows "Server" and "Not connected", then "Not synced" and "Connect your server"', None)])]),
+   ('yes', '"Address" shows the server\'s address and has "Change". "Server website" and "Devices" are shown. The mark is gone', 'st3a'),
+   ('no', '"Address" says "Not connected" with the red mark and Connect. No bottom card says it here a second time', None)])]),
  ('st10', 'Settings: Emulators, app storage locked', 'settings', '10', [
-  ('Unlock', 0, 'Presses A on App storage', 'The Unlock page opens', None),
-  ('Unlock', 1, 'Presses X, Unlock, on the bottom card', 'The same page opens. Unlock is done once, for all of them', None),
+  ('Unlock', 0, 'Presses A on App storage', 'The Unlock page opens. Unlock is done once, for all emulators', None),
   ('Save states', 0, 'Presses A on Save states', 'The switch flips, for all supported emulators. The row says "On" or "Off"', None),
-  ('Disko', 0, 'Presses A on Disko', 'The switch flips. Off: Disko does not come up over emulators, and syncing goes on', None),
+  ('Disko', 0, 'Presses A on Disko', 'His own page opens', 'st13'),
   ('Earlier saves', 0, 'Presses left or right on Earlier saves', 'Left is minus, right is plus. A smaller number asks first', 'st8'),
-  ('Settings', 0, 'Presses B, Back', 'The six rows. "Emulators" says "App storage locked" after the number found and carries the red lock', 'st1'),
+  ('Settings', 0, 'Presses B, Back', 'The six rows. "Emulators" says how many are locked, as in "4 found · 2 locked", with the red lock', 'st1'),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back to the six rows first', None),
   ('?', 'Is app storage unlocked now?', [
-   ('yes', 'The row says "Unlocked", with "Manage". The red lock and the bottom card are gone', 'st2'),
-   ('no', 'The row says "Locked by Android" with the red lock and "Unlock". The bottom card stays', None)]),
-  ('?', 'How many emulators wait?', [
-   ('several', 'The card shows the number, such as "4 emulators", "Saves locked by Android" and the red lock, then "Not synced" and "Unlock once, for all of them"', None),
-   ('none', 'No card for it', 'st2')])]),
- ('st11', 'Settings: Developer tools', 'settings', '11', [
+   ('yes', 'The row says "Unlocked" and has no button. The red lock is gone', 'st2'),
+   ('no', 'The row says "Locked by Android" with the red lock and "Unlock". No bottom card says it here a second time', None)])]),
+ ('st11', 'Settings: Developer tools, development build', 'settings', '11', [
+  ('Show', 0, 'Presses A on Disko at the edge', 'Disko is shown at the edge of the screen in the next of his answers, and the row names it. Nothing is changed by it', None),
   ('Detailed logging', 0, 'Presses A on Detailed logging', 'The switch flips. On: the app writes more into its logs for one hour, and the row says "On" and the minutes left. After the hour the switch is off again by itself', None),
   ('No new save: openings', 0, 'Presses left or right on No new save: openings', 'Left is minus, right is plus, one at a time between 1 and 20. At any number but 5 the row adds "usually 5"', None),
   ('No new save: hours apart', 0, 'Presses left or right on No new save: hours apart', 'Left is minus, right is plus, from 0 to 72 hours. At 0 the row says "Every opening". At any number but 12 the row adds "usually 12"', None),
@@ -864,9 +888,9 @@ SET = ('The app\'s pages', [
   ('?', 'Is a number at its end?', [
    ('yes', 'Minus is dimmed at the lowest number, and plus at the highest. The press does nothing', None),
    ('no', 'The number goes one step, and the row shows it at once', None)]),
-  ('?', 'Is the app a test build?', [
-   ('yes', 'One more row stands first: "Disko at the edge", with Show. Each press shows Disko at the edge of the screen in the next of his answers. Nothing is changed by it', None),
-   ('no', 'The six rows, which fit the wide screen without scrolling', None)])]),
+  ('?', 'Is it a development build?', [
+   ('yes', 'About has the row that opens this page', None),
+   ('no', 'There is no way to this page, and it is not in the app', None)])]),
  ('st12', 'Settings: Mascot', 'settings', '12', [
   ('Developer tools', 0, 'Presses B, Back', 'Developer tools, with the highlight on "Mascot"', 'st11'),
   ('Playing', 0, 'Presses A, or taps a card', 'Nothing. The cards cannot be pressed, and nothing is highlighted', None),
@@ -926,7 +950,7 @@ SET = ('The app\'s pages', [
  ('a6', 'Activity: the menu of Filter', 'activity', '6', [
   ('All', 0, 'Presses A on All', 'The menu closes. Every row is shown, with the highlight on the first', 'a1'),
   ('Saves', 0, 'Presses A on Saves', 'The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored, not synced. The highlight is on the first, and the button is filled and says "Saves"', 'a2'),
-  ('Games', 0, 'Presses A on Games', 'The menu closes. The rows about games are shown: downloaded, deleted, not downloaded. The highlight is on the first, and the button is filled and says "Games"', None),
+  ('Games', 0, 'Presses A on Games', 'The menu closes. The rows about games are shown: downloaded, deleted, not downloaded, and the games folders that were added. The highlight is on the first, and the button is filled and says "Games"', None),
   (None, 0, 'Presses up or down', 'The highlight moves among the three and stops at both ends. It does not leave the menu', None),
   (None, 0, 'Presses B or Y, or taps beside the menu', 'The menu closes and nothing is changed. The highlight is back on the row it was on', 'a1'),
   ('?', 'Has the picked choice any rows?', [
@@ -935,4 +959,118 @@ SET = ('The app\'s pages', [
   ('?', 'Is Activity left and come back to?', [
    ('while the app stays open', 'The choice is still on, and the button says it', None),
    ('after the app was closed', 'Activity opens on "All", and the button says "Filter"', 'a1')])]),
+ ('h13', 'Home: an emulator that is not installed', 'home', '13', [
+  ('Gopher64', 0, 'Presses A on the card', 'The app asks whether to hide the card. The card opens no page', 'h15'),
+  (None, 0, 'Taps the minus on its corner', 'The same question', 'h15'),
+  ('Azahar', 0, 'Presses left, or taps the card at the side', 'That emulator comes to the middle. The minus is gone from the other card', 'h12'),
+  (None, 0, 'Presses Select, View, top right', 'The cards as a grid', 'h14'),
+  ('?', 'What becomes of its saves?', [
+   ('saved in it last', 'That save still reaches the server. One that Android deleted with the emulator before it was sent is gone', None),
+   ('all of them', 'Nothing is deleted, on this device or on the server. No save arrives for it', None)]),
+  ('?', 'Is it installed again?', [
+   ('yes', 'Its card is as before, by itself, with its history. The saves it is missing come from the server', 'h3'),
+   ('no', 'The card stays until it is hidden', None)]),
+  ('?', 'Is it only being updated, or a card out?', [
+   ('yes', 'It counts as installed. Its card does not say "Not installed"', None)])]),
+ ('h14', 'Home: not installed, grid view', 'home', '14', [
+  ('Azahar', 0, 'Presses A on the card, or taps the minus', 'The app asks whether to hide the card', 'h15'),
+  ('ARMSX2', 0, 'Moves the highlight to another card', 'The minus goes. It is there only while the highlight is on the card', None),
+  (None, 0, 'Presses Select, View, top right', 'The same cards as a carousel', 'h13'),
+  ('?', 'Is it named anywhere else?', [
+   ('"Also in", Search, counts, cards', 'No. Nothing leads to it', None),
+   ('Activity', 'Its rows stay and say that it is not installed', 'a1')])]),
+ ('h15', 'Home: hide the card?', 'home', '15', [
+  ('Cancel', 0, 'Presses A on Cancel, or B', 'The question closes. The card stays. Cancel is highlighted first', 'h14'),
+  ('Hide', 0, 'Moves to Hide and presses A', 'The card is gone. Nothing is deleted, on this device or on the server', 'h1'),
+  ('?', 'Is the emulator installed again?', [
+   ('yes', 'Its card is back by itself', 'h1'),
+   ('no', 'The card stays hidden', None)])]),
+ ('st13', 'Settings: Disko', 'settings', '13', [
+  ('Settings', 0, 'Presses B, Back', '"Emulators", with the highlight on "Disko"', 'st2'),
+  ('Show Disko', 0, 'Presses A on Show Disko', 'The switch flips. Off: Disko does not come up over emulators, and syncing goes on', None),
+  ('Right', 0, 'Presses left or right on Side', 'He stands on that side of the screen', None),
+  ('Starts as', 0, 'Presses left or right on Starts as', 'He starts as himself or as the strip at the edge, every time an emulator is opened', None),
+  ('Size', 0, 'Presses left or right on Size', 'Small, medium or large. The pictures show him in each', None),
+  ('Transparency', 0, 'Presses left or right on Transparency', 'Low, medium or high. The pictures show him with each', None),
+  ('?', 'Is he moved over an emulator?', [
+   ('to the other side', '"Side" changes with it', None),
+   ('to the edge, or out from it', 'That holds until the emulator is left. "Starts as" does not change', None)]),
+  ('?', 'Does a save need the player?', [
+   ('yes', 'That is shown on him, whatever is chosen here', None),
+   ('yes, and he is not shown', 'It is a notification', None)])]),
+ ('e18', 'An emulator: led to by Also in', 'emulator', '18', [
+  (None, 0, 'Presses B, Back', 'The list "Also in" was pressed in, as it was left', 'e2'),
+  (None, 0, 'Presses any button in that moment', 'The moment ends at once, and the button does what it always does', None),
+  ('?', 'Is the moment over?', [
+   ('yes, after about half a second', 'The page is as always, with the highlight on the game', 'e2'),
+   ('no', 'The game\'s row is filled with the accent, and everything else is dim', None)]),
+  ('?', 'Do more emulators have a save of it?', [
+   ('yes', '"Also in" on this page leads to the next one', 'e18'),
+   ('no', '"Also in" leads back to the first one', 'e2')])]),
+ ('st14', 'Settings: More, no server connected', 'settings', '14', [
+  ('Connect', 0, 'Presses A on Sign out', 'The server page opens, with the two ways to a server. Back leads to "More" (Setup, drawing 3.15)', None),
+  ('Reset', 0, 'Presses A on Reset app', 'The warning comes up', 'st4'),
+  ('Settings', 0, 'Presses B, Back', 'The six rows, with the highlight on "More"', 'st1'),
+  ('?', 'Is a server connected now?', [
+   ('yes', 'The row says "Saves, games and earlier saves stay" and has the button "Sign out"', 'st3e'),
+   ('no', 'The row stays as it is. No bottom card says it here a second time', None)])]),
+ ('st15', 'Settings: Emulators, nothing to unlock', 'settings', '15', [
+  ('App storage', 0, 'Presses A on App storage', 'Nothing. The row has no button', None),
+  ('Open', 0, 'Presses A on Disko', 'His own page opens, where he is switched on again', 'st13'),
+  ('Settings', 0, 'Presses B, Back', 'The six rows, with the highlight on "Emulators"', 'st1'),
+  ('?', 'Is an emulator found that needs it?', [
+   ('yes', 'The row says "Locked by Android" with the red lock and Unlock', 'st10'),
+   ('no', 'The row stays in its place and says "Not needed"', None)])]),
+ ('b10', 'The folder browser: add a games folder', 'browser', '10', [
+  ('This device', 0, 'Presses A on a place', 'The place opens. Its folders are listed, each with how many games the app finds in it', None),
+  ('SD card', 0, 'Presses A on SD card', 'The place opens', None),
+  ('Settings', 0, 'Presses B, Back', '"Games" in Settings. Nothing is changed', 'st3b'),
+  ('?', 'Is "Select" pressed in a folder?', [
+   ('yes', 'The folder is added to the games folders, and "Games" is shown with its row', 'st5'),
+   ('no', 'Nothing is added', None)])]),
+ ('e19', 'An emulator: a game that is not supported', 'emulator', '19', [
+  ('Shenmue', 0, 'Moves the highlight onto the game', 'Its details say "Not supported". In the place of the saves stands "Saves stay on this device"', None),
+  ('Delete', 0, 'Presses right, then A on Delete', 'The warning comes up, as for any game', 'e5'),
+  ('Saves stay on this device', 0, 'Moves the highlight toward the line', 'Nothing. The line cannot be pressed', None),
+  (None, 0, 'Presses Select, View, top right', 'The same games as a grid', 'e20'),
+  ('?', 'Has the game a save the app can sync?', [
+   ('yes, or a save state', 'It is a game like any other, with its mark and its saves', 'e2'),
+   ('no', '"Not supported" stays', None),
+   ('that is not known', 'It says "No save yet"', None)]),
+  ('?', 'Is the game missing on the server?', [
+   ('yes', 'It says "Missing on server" and cannot be pressed', 'e4'),
+   ('no', 'It is as drawn', None)])]),
+ ('e20', 'An emulator: not supported, in the grid', 'emulator', '20', [
+  ('Shenmue', 0, 'Presses A on the game', 'Its page opens', 'g12'),
+  (None, 0, 'Presses Select, View, top right', 'The same games as a list', 'e19'),
+  ('?', 'Does the emulator\'s card on Home change?', [
+   ('no', 'Its mark is that of the other games. No bottom card and no notification speaks of this one', 'h1')])]),
+ ('g12', 'A game: not supported', 'game', '12', [
+  ('RetroArch', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e20'),
+  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, as for any game', 'e5'),
+  ('Saves stay on this device', 0, 'Moves the highlight toward the line', 'Nothing. The line cannot be pressed. The highlight stays on "Delete"', None),
+  ('?', 'Is the game played?', [
+   ('yes', 'Its saves stay on this device. Disko says so when he is tapped', None),
+   ('no', 'Nothing changes', None)])]),
+ ('h16', 'Home: a newer version of the app', 'home', '16', [
+  ('Update', 0, 'Presses X, Update', 'The card says "Downloading" with its bar, and has Cancel', None),
+  ('RetroArch', 0, 'Goes on without pressing it', 'The card goes. It comes back the next day at the earliest. About has the version meanwhile', 'st16'),
+  ('?', 'What becomes of the download?', [
+   ('it is whole and genuine', 'A sync on its way ends first. Android installs the version, and asks where it wants an answer. The app is back by itself, with everything it kept', None),
+   ('Cancel is pressed', 'The download stops. Nothing of it is kept', None),
+   ('no storage, or it broke off', '"Not updated" with the one reason, and Retry', None),
+   ('the file is not genuine', '"Not updated", "The file is not genuine". Nothing to press. The file is deleted and never installed', None)]),
+  ('?', 'What is answered in Android\'s window?', [
+   ('yes', 'The new version is installed', None),
+   ('no', 'The card is back as before', None)]),
+  ('?', 'Does anything need the player?', [
+   ('yes', 'That card comes first', 'h1'),
+   ('no', 'The card is as drawn', None)])]),
+ ('st16', 'Settings: About, a newer version', 'settings', '16', [
+  ('Update', 0, 'Presses A on PixelRelay', 'The same as Update on Home. The bottom card shows the download, with Cancel', None),
+  ('Share', 0, 'Presses A on Logs', 'The logs are handed, as one file, to Android\'s own page for sharing', None),
+  ('More', 0, 'Presses B, Back', '"More", with the highlight on "About"', 'st3e'),
+  ('?', 'Is it installed?', [
+   ('yes', 'The row shows the new version alone', 'st6'),
+   ('no', 'The row keeps Update', None)])]),
 ])

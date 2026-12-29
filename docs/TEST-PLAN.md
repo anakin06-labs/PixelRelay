@@ -109,7 +109,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SETUP-013 | person | PR-SETUP-1 | walk |
 | TC-SETUP-014 | manual | PR-SETUP-1.1 | Setup asks for access, then the server, then the game library, in that order |
-| TC-SETUP-015 | manual | PR-SETUP-1.3 | A player who needs a server sets it up with the handheld plugged into the PC, and no other way is offered |
+| TC-SETUP-015 | manual | PR-SETUP-1.3 | A player who needs a server gets PixelRelay Helper from the app and copies it to the PC |
 | TC-SETUP-016 | manual | PR-SETUP-1.5 | No setup page moves on by itself: a button lights up and the player presses it |
 | TC-SETUP-017 | manual | PR-SETUP-1.7 | Setup does not finish without a server |
 | TC-SETUP-018 | manual | PR-SETUP-1.9 | The game library step states where the games stand and moves only what the player chooses |
@@ -130,18 +130,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SETUP-014.** Setup asks for access, then the server, then the game library, in that order.
 
@@ -159,7 +160,7 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** The steps open in this order: ACCESS (2 of 6), ROMM SERVER (3 of 6), SET UP GAME LIBRARY (4 of 6). No step asks for the server before access or for the games before the server.
 
-**TC-SETUP-015.** A player who needs a server sets it up with the handheld plugged into the PC, and no other way is offered.
+**TC-SETUP-015.** A player who needs a server gets PixelRelay Helper from the app and copies it to the PC.
 
 **Precondition.** PixelRelay is newly installed. No RomM server exists. A Windows PC and a USB cable are at hand. The handheld has internet.
 
@@ -167,12 +168,11 @@ for the build at hand. Results are not kept in this document.
 
 1. Go through setup to the Server step.
 2. Press Set up on the card I NEED A SERVER.
-3. Wait until the Server setup card shows Internal shared storage with a green tick.
-4. Read the four numbered steps.
-5. Connect the handheld to the PC, copy the server setup to the PC and run it.
-6. Go back to the first page of the step and look for any other way to set up a server.
+3. Wait until the card PixelRelay Helper says "Internal storage › PixelRelay" with a green tick.
+4. Read the four numbered steps and follow them.
+5. Go back to the first page of the step and look for any other way to set up a server.
 
-**Expected result.** The page names one way: connect the handheld to the PC, copy the server setup and run it. The server is installed that way. The Server step offers no second way to set up a server (no link to a website, no installer inside the app).
+**Expected result.** The four steps are enough: the handheld is there on the PC, the file is in the folder that was named, and "Set up server" is where step 4 says. The server is installed that way. The Server step offers no second way to set up a server (no link to a website, no installer inside the app).
 
 **TC-SETUP-016.** No setup page moves on by itself: a button lights up and the player presses it.
 
@@ -412,7 +412,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SETUP-3.1 Automated tests
 
-**Objective.** Prove by automated tests that: The game library step of setup compares the games on the handheld with the server and brings the consoles the player ticks to the handheld: downloaded in the app, or moved over Wi-Fi by PixelRelay Helper on the server's PC, which in the same run copies the games the server lacks to the server.
+**Objective.** Prove by automated tests that: The game library step of setup compares the games on the handheld with the server. The consoles the player ticks are downloaded in the app. PixelRelay Helper on the PC copies games to and from the handheld, one way at a time, as the player chooses there.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -449,7 +449,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SETUP-3.2 By hand
 
-**Objective.** Prove by hand, on a handheld, that: The game library step of setup compares the games on the handheld with the server and brings the consoles the player ticks to the handheld: downloaded in the app, or moved over Wi-Fi by PixelRelay Helper on the server's PC, which in the same run copies the games the server lacks to the server.
+**Objective.** Prove by hand, on a handheld, that: The game library step of setup compares the games on the handheld with the server. The consoles the player ticks are downloaded in the app. PixelRelay Helper on the PC copies games to and from the handheld, one way at a time, as the player chooses there.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
@@ -457,17 +457,20 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-046 | manual | PR-SETUP-3.1 | What a player needs in order to start, setup does itself |
 | TC-SETUP-047 | manual | PR-SETUP-3.2 | The game library step states two groups by console: on the server and not on the handheld, and on the handheld and missing on the server |
 | TC-SETUP-048 | manual | PR-SETUP-3.3 | Games on both need nothing |
-| TC-SETUP-049 | manual | PR-SETUP-3.4 | The games the server alone has are offered two ways, Download and the helper, and the games the server lacks go with the helper |
+| TC-SETUP-049 | manual | PR-SETUP-3.4 | The games the server alone has are offered two ways, Download and the helper, and the ticks are for Download alone |
 | TC-SETUP-050 | manual | PR-SETUP-3.5 | Games are chosen by whole consoles, and nothing is chosen to start with |
 | TC-SETUP-051 | manual | PR-SETUP-3.6 | What is ticked is shown with its count and its size against the room where the games go, and nothing is downloaded that does not fit |
 | TC-SETUP-052 | manual | PR-SETUP-3.7 | No time is promised while games are ticked, downloaded and moved |
-| TC-SETUP-053 | manual | PR-SETUP-3.8 | The helper takes the ticked consoles to the handheld and all games missing on the server to the server, over Wi-Fi, in one run |
+| TC-SETUP-053 | manual | PR-SETUP-3.8 | With the helper the way and the consoles are chosen on the PC, over Wi-Fi and one way at a time |
 | TC-SETUP-054 | manual | PR-SETUP-3.9 | The handheld counts the games as they arrive |
 | TC-SETUP-055 | manual | PR-SETUP-3.10 | The game library step can be passed with nothing downloaded and nothing moved |
 | TC-SETUP-056 | manual | PR-SETUP-3.11 | Setup uses no SD card reader, and a game leaves the handheld only for the helper |
-| TC-SETUP-1300 | manual | PR-SETUP-3.21 | The app and the helper find each other, whichever is opened first |
+| TC-SETUP-1300 | manual | PR-SETUP-3.21 | The app and the helper find each other, whichever is opened first, and the page says so |
 | TC-SETUP-1301 | manual | PR-SETUP-3.22 | Setup goes on while the helper moves games |
-| TC-SETUP-1302 | manual | PR-SETUP-3.23 | A move that stopped early leaves whole games only, and the next run moves the rest |
+| TC-SETUP-1302 | manual | PR-SETUP-3.23 | Copying that stopped early leaves whole games only, and is told apart from a run with failed games |
+| TC-SETUP-2017 | manual | PR-SETUP-3.26 | Back from the helper's page the game library stands as the games stand now |
+| TC-SETUP-2018 | manual | PR-SETUP-3.27 | The next run can be started on the PC while the handheld lies aside |
+| TC-SETUP-2000 | manual | PR-SETUP-3.25 | With an empty server the step leads to the helper, and goes on with the games it brought |
 | TC-SETUP-057 | manual | PR-SETUP-3.12 | The same page opens from Settings afterward, by itself, to get more games |
 | TC-SETUP-058 | manual | PR-SETUP-3.14 | The last step lists the emulators the app found and starts nothing until Sync is pressed |
 | TC-SETUP-059 | manual | PR-SETUP-3.15 | Where saves are locked, Unlock is offered on Your saves, once for all emulators |
@@ -486,18 +489,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SETUP-046.** What a player needs in order to start, setup does itself.
 
@@ -536,19 +540,20 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** The tile is green, carries a green tick and says its number of games. Pressing it does nothing, and it cannot be ticked or unticked.
 
-**TC-SETUP-049.** The games the server alone has are offered two ways, Download and the helper, and the games the server lacks go with the helper.
+**TC-SETUP-049.** The games the server alone has are offered two ways, Download and the helper, and the ticks are for Download alone.
 
-**Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks.
+**Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks. PixelRelay Helper is on the server's PC.
 
 **Steps.**
 
 1. Look at the group "On your server".
 2. Tick one console and read the buttons at the foot.
 3. Move the highlight to "Use helper" and read Disko's line.
-4. Press "Use helper", read the schematic, and press Back.
-5. Untick the console and look at the group "Missing on server".
+4. Press "Use helper", read the page, and press Back.
+5. Tick more than fits, and look at both buttons.
+6. Untick everything and look at the group "Missing on server".
 
-**Expected result.** Each tile under "On your server" can be ticked. With one ticked the foot has "Use helper" beside "Download", both lit. Disko says "My helper moves games over Wi-Fi." The schematic shows the ticked console's games going to the handheld and the games missing on the server going to the server, each with count and size, and nothing has moved. The group "Missing on server" has no button of its own, and its tiles cannot be ticked.
+**Expected result.** Each tile under "On your server" can be ticked. The foot has "Use helper" beside "Download". Disko says "My helper copies games from your PC." The helper's page has no count and names no console, and nothing has moved. Back at the page the tick is as it was. With more than fits "Download" is dim and "Use helper" is lit, and with nothing ticked it is lit as well. The group "Missing on server" has no button of its own, and its tiles cannot be ticked.
 
 **TC-SETUP-050.** Games are chosen by whole consoles, and nothing is chosen to start with.
 
@@ -585,23 +590,23 @@ for the build at hand. Results are not kept in this document.
 1. Tick two consoles and read the page for any time.
 2. Press "Download" and read the page while games arrive.
 3. Press "Use helper" and read the helper's page while it waits.
-4. Press "Start" in the helper's window, and read the page and the window while games move.
+4. Press "Copy games" in the helper's window, and read the page and the window while games are copied.
 
 **Expected result.** Neither the pages of the step nor the helper's window say how long something takes or how long is left. Only counts and sizes are shown.
 
-**TC-SETUP-053.** The helper takes the ticked consoles to the handheld and all games missing on the server to the server, over Wi-Fi, in one run.
+**TC-SETUP-053.** With the helper the way and the consoles are chosen on the PC, over Wi-Fi and one way at a time.
 
 **Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks. PixelRelay Helper is on the server's PC. USB debugging is off, and no cable is connected.
 
 **Steps.**
 
-1. Tick two consoles and press "Use helper".
-2. Read the numbers under the two arrows of the schematic.
-3. Open PixelRelay Helper on the PC and press "Start".
-4. Read the strip until it is done, and press "Continue" on the handheld.
-5. Look at the server's games from the PC and at the games folder of the handheld.
+1. Tick one console in the app and press "Use helper".
+2. In the helper choose "Copy games", "Server" and "Handheld". Compare the name in the list with the name on the handheld's page, and pick it.
+3. Find the games, tick two other consoles there, and press "Copy games".
+4. Leave the handheld as it is. In the helper press "Copy more", and copy from "Handheld" to "Server".
+5. Press "Continue" on the handheld, and look at the tiles, at the server's games and at the games folder.
 
-**Expected result.** The arrow toward the handheld has the count and size of the two ticked consoles, and the arrow toward the server those of all games under "Missing on server". No cable and no setting of Android is asked for. One run moves both. The strip counts the games of both directions together. Back at the page, the two tiles are green and "Missing on server" says "None".
+**Expected result.** The list has the handheld under the very name its page says. All consoles the handheld lacks are offered, not only the one ticked in the app. Only the two consoles that were ticked on the PC came. The second run starts without a press on the handheld, and only the games the server lacked went. Each run has its own count on the handheld. Back at the page, the two tiles are green, "Missing on server" says "None", and the console ticked in the app is still ticked. No setting of Android was asked for.
 
 **TC-SETUP-054.** The handheld counts the games as they arrive.
 
@@ -635,22 +640,24 @@ for the build at hand. Results are not kept in this document.
 
 1. Press "Use helper", with no helper open on the PC.
 2. Wait five minutes and watch the network monitor and the server's games.
-3. Open the helper, wait one minute, then press "Start".
+3. Open the helper, choose "Copy games", "Handheld" and "Server", pick the handheld, find the games, and wait one minute. Then press "Copy games".
 4. Watch the network monitor while games move.
 5. Finish setup.
 
-**Expected result.** Before "Start" no game leaves the handheld. After it the games go to the server's PC and to no other address. The SD card is never taken out.
+**Expected result.** Before "Copy games" no game leaves the handheld. After it the games go to the server's PC and to no other address. The SD card is never taken out.
 
-**TC-SETUP-1300.** The app and the helper find each other, whichever is opened first.
+**TC-SETUP-1300.** The app and the helper find each other, whichever is opened first, and the page says so.
 
-**Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks. PixelRelay Helper is on the server's PC.
+**Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks. PixelRelay Helper is on the server's PC. A second handheld with PixelRelay is at hand.
 
 **Steps.**
 
-1. Open the helper first, wait one minute, then press "Use helper".
-2. Close both. Press "Use helper" first, wait one minute, then open the helper.
+1. Open the helper first, choose "Copy games", "Handheld", and press "Browse". Wait one minute, then press "Use helper" on the handheld.
+2. Close both. Press "Use helper" first, wait one minute, then do the same in the helper.
+3. Press "Use helper" on the second handheld as well, and read its page.
+4. Lay the first handheld aside for five minutes without touching it.
 
-**Expected result.** Both times the window names the handheld and says "Connected". Nothing was typed on either side.
+**Expected result.** Both times the handheld is in the list by itself, and nothing was typed on either side. Its page says "Helper connected", with a tick at steps 1 and 2. The second one says "Helper in use", "Another handheld connected". The screen of the first stays on, and it is still in the list after five minutes.
 
 **TC-SETUP-1301.** Setup goes on while the helper moves games.
 
@@ -658,22 +665,60 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Press Back, then "Next", and go on to Your saves.
+1. Press "Continue", then "Next", and go on to Your saves.
 2. Go back to Set up game library and press "Use helper".
 
-**Expected result.** Back is lit all the time. The games go on moving, and the page shows how far they are when it is opened again.
+**Expected result.** Back and "Continue" are lit all the time. The games go on moving, and the page shows how far they are when it is opened again.
 
-**TC-SETUP-1302.** A move that stopped early leaves whole games only, and the next run moves the rest.
+**TC-SETUP-1302.** Copying that stopped early leaves whole games only, and is told apart from a run with failed games.
 
-**Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks. The helper is moving games.
+**Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks. PixelRelay Helper is on the server's PC. The helper is copying games to the handheld over Wi-Fi.
 
 **Steps.**
 
-1. Switch the handheld's Wi-Fi off when about half has moved.
+1. Switch the handheld's Wi-Fi off when about half was copied.
 2. Read the page and the helper's window.
-3. Switch Wi-Fi on, press "Continue", "Use helper" and "Start".
+3. Switch Wi-Fi on, and press "Copy games" in the helper when the handheld is back.
+4. Do another run in which one game cannot be read on the PC, and read the page.
 
-**Expected result.** Both say "Stopped" with how many arrived. No file that was cut short is listed as a game. The second run moves what is left, and no game is there twice.
+**Expected result.** Both say "Stopped" with how many arrived. No file that was cut short is listed as a game. The next run copies what is left, and no game is there twice. The run with the failed game goes to its end, and the page does not say "Stopped" but how many of how many were copied, how many failed, and that the details are on the PC.
+
+**TC-SETUP-2017.** Back from the helper's page the game library stands as the games stand now.
+
+**Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks. PixelRelay Helper is on the server's PC.
+
+**Steps.**
+
+1. Press "Use helper" on the handheld, and leave its page open.
+2. In the helper copy one console from "Server" to the handheld by cable, and a folder of games from "PC" to "Server".
+3. Read the page on the handheld for three minutes, then press "Continue".
+
+**Expected result.** The page counts nothing of the copy by cable. Once the server has looked through its library it says "Server library updated", with the number of games, and no step gets a tick. Back at the game library the console that came has its green tile, and the new games of the server stand there as consoles to tick, without a press.
+
+**TC-SETUP-2018.** The next run can be started on the PC while the handheld lies aside.
+
+**Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks. PixelRelay Helper is on the server's PC. The handheld turns its screen off after one minute.
+
+**Steps.**
+
+1. Press "Use helper", lay the handheld aside, and copy one console to it over Wi-Fi.
+2. Wait three minutes. In the helper press "Copy more", choose the handheld again, and find the games.
+3. Copy a second console, and read the page.
+
+**Expected result.** The screen stays on while the page is open. The handheld is in the list again without a touch, and the console that was copied is not offered any more. The strip keeps the result of the first run until the second begins, and then counts the second alone.
+
+**TC-SETUP-2000.** With an empty server the step leads to the helper, and goes on with the games it brought.
+
+**Precondition.** A new server with no games. The handheld has no games either. A folder on the server's PC has games of three consoles.
+
+**Steps.**
+
+1. Go through setup to Set up game library and read the page.
+2. Press "Use helper" and read the helper's page.
+3. On the PC open the helper and choose "Copy games", then "PC" with the folder and "Server". Press "Find games", then "Copy games".
+4. Wait on the handheld until the strip changes, up to three minutes after the helper is done, and press "Continue". Do not press Scan in RomM.
+
+**Expected result.** The highlight is on "Use helper", Disko says "Games on your PC? My helper copies them." and there is no group "Missing on server". The helper's page says "Waiting for helper". Once the server has the games it says "Server library updated" with how many, and none of its steps has a tick. The step then shows the three consoles as tiles.
 
 **TC-SETUP-057.** The same page opens from Settings afterward, by itself, to get more games.
 
@@ -782,7 +827,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SETUP-4.1 Automated tests
 
-**Objective.** Prove by automated tests that: The server setup, one file for Windows, installs the server, and the app fetches it and hands it to the player.
+**Objective.** Prove by automated tests that: PixelRelay Helper, a program for a Windows PC, sets up a RomM server on that PC, and says before each step what it does and why.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -797,6 +842,13 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SETUP-061 | pc | PR-SETUP-4.1 | the server setup brings the server back after a restart |
 | TC-SETUP-062 | pc | PR-SETUP-4.1 | the server setup leaves the console folders and the games to RomM |
+| TC-SETUP-2009 | pc | PR-SETUP-4.9 | PixelRelay Helper - All is asked before anything is changed, and Docker's terms are not ticked beforehand |
+| TC-SETUP-2010 | pc | PR-SETUP-4.10 | PixelRelay Helper - A folder the server cannot use is refused with its one reason |
+| TC-SETUP-2011 | pc | PR-SETUP-4.11 | PixelRelay Helper - A server that is there is used or left as it is |
+| TC-SETUP-2012 | pc | PR-SETUP-4.13 | PixelRelay Helper - Every known problem has its page, and trying again begins at the step where it stopped |
+| TC-SETUP-2013 | pc | PR-SETUP-4.14 | PixelRelay Helper - A public network is changed only after Allow |
+| TC-SETUP-2014 | pc | PR-SETUP-4.15 | PixelRelay Helper - The address is shown at the end and each time Set up server is chosen |
+| TC-SETUP-2015 | pc | PR-SETUP-4.16 | PixelRelay Helper - Stop asks first and says what stays |
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
 | TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of the server setup, and no page hands one over from its own files |
 | TC-SETUP-618 | app | PR-SETUP-4.7 | the server setup's page waits for the server to appear, and Continue lights up only when it is found |
@@ -814,94 +866,226 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SETUP-4.2 By hand
 
-**Objective.** Prove by hand, on a handheld, that: The server setup, one file for Windows, installs the server, and the app fetches it and hands it to the player.
+**Objective.** Prove by hand, on a handheld, that: PixelRelay Helper, a program for a Windows PC, sets up a RomM server on that PC, and says before each step what it does and why.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SETUP-066 | manual | PR-SETUP-4.2 | The server setup runs on the PC alone, and nothing passes between it and the app while it runs |
-| TC-SETUP-067 | manual | PR-SETUP-4.3 | A restart of the PC between setting up the server and moving games loses nothing |
-| TC-SETUP-068 | manual | PR-SETUP-4.4 | The app fetches the newest server setup, puts it in the handheld's storage and says where it is |
+| TC-SETUP-066 | manual | PR-SETUP-4.2 | Set up server runs on the PC alone, and nothing passes between it and the app while it runs |
+| TC-SETUP-067 | manual | PR-SETUP-4.3 | A restart loses nothing, in the middle of the setup and after it |
+| TC-SETUP-068 | manual | PR-SETUP-4.4 | The app fetches the newest PixelRelay Helper, puts it in the handheld's storage and says where it is |
 | TC-SETUP-069 | manual | PR-SETUP-4.5 | With no internet on the handheld the app says so and offers to try again |
-| TC-SETUP-070 | manual | PR-SETUP-4.7 | The app waits for the server to appear on the network and says when it has |
-| TC-SETUP-071 | manual | PR-SETUP-4.8 | What Windows asks during the server's installation is answered on the PC |
+| TC-SETUP-2016 | manual | PR-SETUP-4.6 | Without internet the app uses the helper it fetched earlier, if it is whole |
+| TC-SETUP-070 | manual | PR-SETUP-4.7 | The app waits for the server to appear on the network and says when it has, and when its account is missing |
+| TC-SETUP-071 | manual | PR-SETUP-4.8 | What Windows and Docker ask is answered on the PC, and the helper says when it waits |
+| TC-SETUP-2001 | manual | PR-SETUP-4.9 | Everything is asked before it begins, and each step and option says why |
+| TC-SETUP-2002 | manual | PR-SETUP-4.10 | The server gets a folder of its own, and one it cannot use is refused with its reason |
+| TC-SETUP-2003 | manual | PR-SETUP-4.11 | A server and a Docker that are there are used as they are, and nothing of theirs changes |
+| TC-SETUP-2004 | manual | PR-SETUP-4.12 | On a PC with another administrator the server belongs to the person who is signed in |
+| TC-SETUP-2005 | manual | PR-SETUP-4.13 | What stands in the way is said by its name, and trying again begins there |
+| TC-SETUP-2006 | manual | PR-SETUP-4.14 | Handhelds reach the server only when they are allowed to |
+| TC-SETUP-2007 | manual | PR-SETUP-4.15 | The current address is there at the end and whenever Set up server is chosen |
+| TC-SETUP-2008 | manual | PR-SETUP-4.16 | The setup can be stopped at any step, and says first what stays |
+| TC-SETUP-2019 | manual | PR-SETUP-4.17 | No installation is broken off, and the PC stays awake until it is over |
 
-**TC-SETUP-066.** The server setup runs on the PC alone, and nothing passes between it and the app while it runs.
+**TC-SETUP-066.** Set up server runs on the PC alone, and nothing passes between it and the app while it runs.
 
-**Precondition.** A Windows PC with no server. The handheld is in setup at the Server step.
-
-**Steps.**
-
-1. Fetch the server setup with I NEED A SERVER and copy the one file to the PC.
-2. Disconnect the cable and put the handheld in airplane mode.
-3. Run the file on the PC until it is done.
-4. Switch airplane mode off.
-
-**Expected result.** The server is set up without the handheld. Afterward the handheld says that the server is found. The file offers to move no games.
-
-**TC-SETUP-067.** A restart of the PC between setting up the server and moving games loses nothing.
-
-**Precondition.** The server was set up on the PC with the server setup. The handheld is connected to that server and has games missing on the server in Set up game library, with "Use helper" pressed.
+**Precondition.** A Windows PC that can be set up anew afterward, with no server, no Docker and virtualization off in Windows. The handheld is in setup at the Server step, in airplane mode.
 
 **Steps.**
 
-1. Restart the PC.
-2. Sign in to Windows.
-3. Open PixelRelay Helper and press "Start".
+1. Open PixelRelay Helper, choose "Set up server" and go through it to the end.
+2. Switch airplane mode off.
 
-**Expected result.** The server is running again after the restart, and the games move as if the PC had not been restarted. Nothing has to be set up again.
+**Expected result.** The server is set up without the handheld. Afterward the handheld says that the server is found. No page of "Set up server" asks about games.
 
-**TC-SETUP-068.** The app fetches the newest server setup, puts it in the handheld's storage and says where it is.
+**TC-SETUP-067.** A restart loses nothing, in the middle of the setup and after it.
 
-**Precondition.** PixelRelay is in setup at the Server step. The handheld has internet. Note the version of the newest server setup on the project's page from another device.
+**Precondition.** A Windows PC that can be set up anew afterward, with no server, no Docker and virtualization off in Windows.
+
+**Steps.**
+
+1. Choose "Set up server", change the folder and one option, and install until "Restart required" stands there. Read it and press "Later".
+2. Open the helper, choose "Set up server" and read the page. Shut the PC down, turn it on, and do the same.
+3. Restart the PC with "Restart now", and wait two minutes without touching anything.
+4. Open the helper, choose "Set up server", and go on to the end.
+5. Restart the PC once more, sign in, and copy a game to the server with "Copy games".
+
+**Expected result.** Without a restart, and after shutting down, the page for the restart stands there again. After the restart the helper does not open by itself. Opened, it goes on with Docker, with the folder and the option as they were set, and without asking for them again. After the last restart the server is running and the game is copied.
+
+**TC-SETUP-068.** The app fetches the newest PixelRelay Helper, puts it in the handheld's storage and says where it is.
+
+**Precondition.** PixelRelay is in setup at the Server step. The handheld has internet. Note the size of the newest PixelRelay-Helper.exe on the project's page from another device. The folder PixelRelay of the handheld has a file "PixelRelay-Server-Setup.cmd" and a file of the tester's own.
 
 **Steps.**
 
 1. Press Set up on I NEED A SERVER.
-2. Wait until the card shows a green tick.
-3. Read where the card says the file is.
-4. Connect the handheld to the PC and open it in File Explorer.
-5. Copy the server setup to the PC and run it.
+2. Wait until the card shows a green tick, and read where it says the file is.
+3. Connect the handheld to the PC with File transfer and open it in File Explorer.
+4. Copy the file to the PC and open it.
 
-**Expected result.** The app downloads the server setup without opening a website. The card says Internal shared storage, and the file is there when the PC opens the handheld. It is one file, it is the newest version, and it runs on the PC.
+**Expected result.** The app downloads the helper without opening a website. The file is in the folder the card names, "Internal storage › PixelRelay". It is the newest one, and it opens on the PC. The .cmd file is gone, and the tester's own file is as it was.
 
 **TC-SETUP-069.** With no internet on the handheld the app says so and offers to try again.
 
-**Precondition.** PixelRelay is in setup at the Server step. The handheld's Wi-Fi has no internet.
+**Precondition.** PixelRelay is in setup at the Server step and has fetched no file before. The handheld's Wi-Fi has no internet.
 
 **Steps.**
 
 1. Press Set up on I NEED A SERVER.
-2. Read the server setup's card.
+2. Read the card.
 3. Press Retry while there is still no internet.
-4. Give the handheld internet.
-5. Press Retry.
+4. Give the handheld internet, press Retry, and cut the connection to the project's page in the middle.
+5. Press Retry once more.
 
-**Expected result.** The card says No internet with the button Retry, and the page goes no further. After internet is back, Retry fetches the server setup and the card shows where the file is.
+**Expected result.** The card says "No internet connection" with the button Retry, and no steps stand under it. A download that broke off says "Download failed" in the same place. Afterward Retry fetches the helper and the card shows where the file is.
 
-**TC-SETUP-070.** The app waits for the server to appear on the network and says when it has.
+**TC-SETUP-2016.** Without internet the app uses the helper it fetched earlier, if it is whole.
 
-**Precondition.** The server setup is fetched and copied to a PC with no server. The handheld shows the server setup's page of the Server step.
-
-**Steps.**
-
-1. Read the strip before the server setup is run.
-2. Run the server setup on the PC and watch the handheld while it installs.
-3. Wait until the server runs.
-4. Press Continue.
-
-**Expected result.** The strip says Waiting for your server and shows nothing of the setup's progress. When the server is on the network the strip says Server found with a green tick and Continue lights up. Continue leads to the first page of the step with the new server found.
-
-**TC-SETUP-071.** What Windows asks during the server's installation is answered on the PC.
-
-**Precondition.** The server setup is on a PC with no server. The handheld shows the server setup's page of the Server step.
+**Precondition.** PixelRelay is in setup at the Server step and has fetched PixelRelay Helper once. The handheld's Wi-Fi has no internet.
 
 **Steps.**
 
-1. Run the server setup on the PC.
-2. Answer each question Windows asks on the PC.
-3. Watch the handheld's page meanwhile.
+1. Open the page of "I need a server" and read the card.
+2. Connect the handheld to a PC, copy the file and open it.
+3. Cut the file on the handheld short, and open the page again.
+4. Give the handheld internet and press Retry.
 
-**Expected result.** Every question of Windows appears and is answered on the PC. The handheld's page asks nothing and says nothing about those questions; it keeps Waiting for your server.
+**Expected result.** Without internet the card says where the file is, and the file opens on the PC. The file that was cut short is not used: the card says "No internet connection" with Retry. With internet a whole one is fetched.
+
+**TC-SETUP-070.** The app waits for the server to appear on the network and says when it has, and when its account is missing.
+
+**Precondition.** PixelRelay Helper is fetched and copied to a PC with no server. The handheld shows the page of "I need a server" with its four steps.
+
+**Steps.**
+
+1. Read the strip before the helper is opened.
+2. Choose "Set up server" on the PC and watch the handheld while it installs.
+3. Wait until RomM runs, and make no account yet. Read the strip.
+4. Make the account on the PC, and read the strip.
+5. Press Continue.
+
+**Expected result.** The strip says "Waiting for server" and shows nothing of the setup's progress. When RomM answers it says "Account required", and Continue is still dim. When the account is there it says "Server found" with a green tick, and Continue lights up. Continue leads to the first page of the step, with the new server and "Connect".
+
+**TC-SETUP-071.** What Windows and Docker ask is answered on the PC, and the helper says when it waits.
+
+**Precondition.** A Windows PC that can be set up anew afterward, with no server, no Docker and virtualization off in Windows. The handheld shows the page of "I need a server".
+
+**Steps.**
+
+1. Press "Install" and leave the question of Windows open for a minute. Read the helper's window.
+2. Answer no. Read the window and try again with yes.
+3. Go on until Docker opens a window of its own. Read the helper's window and press "Show Docker".
+4. Watch the handheld's page meanwhile.
+
+**Expected result.** "Installation steps" said before that an administrator's permission is needed. While it waits the window says "Waiting for permission". After no it says "Permission denied", "No changes made". When Docker waits, "Docker action required" says what for, and the helper goes on by itself afterward. The handheld says nothing about any of it.
+
+**TC-SETUP-2001.** Everything is asked before it begins, and each step and option says why.
+
+**Precondition.** A Windows PC that can be set up anew afterward, with no server, no Docker and virtualization off in Windows.
+
+**Steps.**
+
+1. Choose "Set up server" and read each page until "Installation steps". Look at "Install" and at the box "Accept Docker terms".
+2. Press "Options", read both, turn one off, and go back.
+3. Press "View", accept the terms, and press "Install". Read the page while it works.
+
+**Expected result.** The folder is asked for first. The four steps stand there before anything is done, each with its reason. The box is empty and "Install" is dim until it is ticked. Each option says what it does and what off means, and stays as it was set. While it works the same four rows show what is done and what is running, with one bar, which step of how many it is, and no time. From "Install" on nothing is asked but what Windows, Docker and RomM ask themselves.
+
+**TC-SETUP-2002.** The server gets a folder of its own, and one it cannot use is refused with its reason.
+
+**Precondition.** A PC with a folder of games, a USB stick, a network folder, a folder the Windows user cannot write in, a folder with another program's "docker-compose.yml", a drive with less than 5 GB free, and one with between 5 and 20 GB free. In a second run the drive with Windows has less than 5 GB free.
+
+**Steps.**
+
+1. Choose "Set up server". Choose each of these folders in turn with "Change" and read the line under the field.
+2. Choose the folder with games, go on to the end, and look at the field, the folder and the Desktop.
+
+**Expected result.** Each folder that cannot be used has its one reason under the field, and "Next" is dim. With less than 5 GB free it names the measured room. When that is the drive Docker goes to, it says so and does not say to choose another, whichever folder is chosen. With 5 to 20 GB the room stands in orange, and "Next" is lit. For the folder with games the field shows a new folder inside it. Nothing of the server lies between the games, no file that was there changed, and nothing new is on the Desktop.
+
+**TC-SETUP-2003.** A server and a Docker that are there are used as they are, and nothing of theirs changes.
+
+**Precondition.** A PC with Docker, a RomM server set up by hand, and a container of another program. The server's settings file and folders are recorded by checksum, and the containers are listed.
+
+**Steps.**
+
+1. Choose "Set up server" with the server running and read the page.
+2. Stop the server, choose "Set up server" again and read the page. Press "Select" at "Use existing server".
+3. Stop the server once more, press "Select" at "Install new server", and finish the setup.
+4. Start the first server again and compare with the record.
+
+**Expected result.** With the server running the page says "Server running", the four steps have their ticks, "Next" leads to the address, and no second server is offered. With it stopped the page says "Existing server found" and where it is. The first "Select" starts that one. With the second both are there, each in its own folder, and both answer. Docker was not installed again. The first server's settings, its accounts and the other program's container are as they were.
+
+**TC-SETUP-2004.** On a PC with another administrator the server belongs to the person who is signed in.
+
+**Precondition.** A Windows PC that can be set up anew afterward, with no server, no Docker and virtualization off in Windows. The person who is signed in is no administrator, and somebody else knows an administrator's password.
+
+**Steps.**
+
+1. Choose "Set up server" and read "Installation steps".
+2. Press "Install", and have the administrator's password typed when Windows asks. Go on to the end.
+3. Look at who owns the server's folder, where Docker is, and what starts at sign-in for each person.
+
+**Expected result.** The page says "Administrator password required". The server, Docker and the start at sign-in belong to the person who is signed in, who can open and change the games folder. Nothing was put into the administrator's account.
+
+**TC-SETUP-2005.** What stands in the way is said by its name, and trying again begins there.
+
+**Precondition.** A Windows PC that can be set up anew afterward, with no server, no Docker and virtualization off in Windows. Virtualization can be turned off in the PC's own settings.
+
+**Steps.**
+
+1. Turn virtualization off there, start the setup, read the page with its first step, and follow it.
+2. Cut the internet while Docker is fetched. Read the page, press "Details", give the internet back, and press "Try again".
+3. Do the same while RomM is fetched.
+4. Close Docker while the account is awaited, and read the page.
+
+**Expected result.** With virtualization off the page says where it is off and how to turn it on, before Docker is installed, and the setup goes on afterward. Without internet the page says "No internet connection" and at which step it paused, and it goes on at the step where it stopped, with no page asked again. With Docker closed it says so and has the button that opens it. No page ends without a way on, and no text names a user of this PC.
+
+**TC-SETUP-2006.** Handhelds reach the server only when they are allowed to.
+
+**Precondition.** A PC with a new server from "Set up server", on a home network that Windows treats as public, and a handheld on the same network.
+
+**Steps.**
+
+1. Set the server up with "Handheld access" on. Read the last page, and open its address in the handheld's browser.
+2. Press "Allow" and try again. Delete the server's rule in Windows' firewall, choose "Set up server" again, and press "Allow".
+3. Stop the server in Docker, set up another with "Install new server" and the option off, and open its address on the PC and on the handheld.
+
+**Expected result.** While the network is public the page says "Handheld access blocked", and why. After "Allow" the handheld opens it. When the rule in Windows' firewall is deleted on the now private network, the page says "Windows firewall", "Handhelds blocked", and "Allow" puts it back. With the option off the PC opens the server and the handheld does not, the page says "Access: this PC only", and it names no address for handhelds.
+
+**TC-SETUP-2007.** The current address is there at the end and whenever Set up server is chosen.
+
+**Precondition.** A server from "Set up server" that runs. The router can give the PC another address.
+
+**Steps.**
+
+1. Read the address on the last page, press "Copy", and paste it in a browser.
+2. Give the PC another address, open the helper again and choose "Set up server".
+
+**Expected result.** The address opens the server, and the button said "Copied". Afterward the page has the new address, and it opens the server as well.
+
+**TC-SETUP-2008.** The setup can be stopped at any step, and says first what stays.
+
+**Precondition.** A Windows PC that can be set up anew afterward, with no server, no Docker and virtualization off in Windows.
+
+**Steps.**
+
+1. Press "Cancel" while Docker is being installed. Read the page and press "Continue".
+2. Press "Cancel" again, then "Stop". Close the window and open it again. Choose "Set up server".
+3. Close the window with its X while RomM is fetched.
+
+**Expected result.** "Stop installation?" says what is done and stays, and what Windows finishes by itself. "Continue" changes nothing. After "Stop", and after the window was closed, what is done has its tick and the rest is done when the setup goes on. When nothing that is left needs an administrator, "Installation steps" says "Ready to install". No half installation is left that keeps it from going on.
+
+**TC-SETUP-2019.** No installation is broken off, and the PC stays awake until it is over.
+
+**Precondition.** A Windows PC that can be set up anew afterward, with no server and no Docker. Windows puts it to sleep after two minutes. The connection to the internet is slow.
+
+**Steps.**
+
+1. Choose "Set up server", press "Install", and touch nothing until Docker is installed.
+2. In a second run press "Cancel" and "Stop" while Docker is being installed. Look at the PC's running programs, and wait.
+3. Choose "Install" again when it is over.
+
+**Expected result.** The PC does not go to sleep while it installs, and does so afterward as before. After "Stop" the installer goes on to its end, and the row says "Finishing in Windows". Docker is whole afterward, and the setup goes on with RomM without installing it again. However long it takes, no page says that it failed.
 
 ### PR-SETUP-5 Another server gets everything
 
@@ -937,9 +1121,9 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SETUP-079 | manual | PR-SETUP-5.3 | Sign out and Erase everything each say what will be gone and what stays before they are done |
+| TC-SETUP-079 | manual | PR-SETUP-5.3 | Sign out and Reset app each say what will be gone and what stays before they are done |
 
-**TC-SETUP-079.** Sign out and Erase everything each say what will be gone and what stays before they are done.
+**TC-SETUP-079.** Sign out and Reset app each say what will be gone and what stays before they are done.
 
 **Precondition.** PixelRelay is set up and connected to a server, with synced saves and earlier saves kept.
 
@@ -948,11 +1132,11 @@ for the build at hand. Results are not kept in this document.
 1. Open Settings, More.
 2. Read the Sign out row and press Sign out.
 3. Read the warning and press Cancel.
-4. Read the Erase everything row and press Erase.
+4. Read the Reset app row and press Reset.
 5. Read the warning and press Cancel.
 6. Check that the server, the folders and the saves are as before.
 
-**Expected result.** Before anything happens a warning comes up. Sign out? says the app forgets the server and that saves, games and earlier saves stay. Erase everything? says the app forgets the server, the folders, Unlock and the earlier saves it kept, and that saves and games stay. Cancel leaves everything as it was. What is then gone after pressing the red button is exactly what the warning named.
+**Expected result.** Before anything happens a warning comes up. Sign out? says the app forgets the server and that saves, games and earlier saves stay. Reset app? says the app forgets the server, the folders, Unlock and the earlier saves it kept, and that saves and games stay. Cancel leaves everything as it was. What is then gone after pressing the red button is exactly what the warning named.
 
 ## Finding emulators and saves
 
@@ -1036,18 +1220,14 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the home page, wait up to ten seconds for its heading, take a picture, and read the heading.
-2. Do the same for the Games page.
-3. Do the same for the Activity page.
-4. Do the same for the Settings page.
-5. Do the same for the Queue page.
-6. Do the same for the Server page.
-7. Do the same for the game folders page.
-8. Do the same for the About page.
-9. Do the same for the three RetroArch pages: its settings, its own page, and its list of games.
-10. Read the handheld's log for crashes of the app.
+1. Open Home, wait up to ten seconds for its heading, take a picture, and read the heading.
+2. Do the same for Activity and Settings.
+3. Do the same for About and Developer tools.
+4. Do the same for the Server step, the game library page and the Unlock page.
+5. Do the same for RetroArch's page, its settings and its folder browser.
+6. Read the handheld's log for crashes of the app.
 
-**Expected result.** Each page's heading begins with its name: home with Emulators, Games with Games, Activity with Activity, Settings with Settings, Queue with Queue, Server with Server, game folders with Games, About with About, and each of the three RetroArch pages with RetroArch. The log has no crash of the app. Eleven pictures are kept for a person to look over.
+**Expected result.** Each page stands under its own name, and a page opened from Settings has its name at the right of the bar. RetroArch's three pages begin with RetroArch and say "Played", "Settings" and "Saves folder". The log has no crash of the app. The pictures are kept for a person to look over.
 
 #### TS-FIND-1.3 By hand
 
@@ -1138,6 +1318,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-FIND-084 | manual | PR-FIND-2.7 | What is saved in a folder picked for one game is the next version of that game's save, and a save from another device comes there |
+| TC-FIND-1900 | manual | PR-FIND-2.5 | An emulator installed again with another folder gets its saves there before it is played |
 
 **TC-FIND-084.** What is saved in a folder picked for one game is the next version of that game's save, and a save from another device comes there.
 
@@ -1154,6 +1335,20 @@ for the build at hand. Results are not kept in this document.
 7. Open the game in the emulator on A.
 
 **Expected result.** On A the game's page shows one save, with the save from the picked folder as its newest version and the earlier ones behind it. B receives it. The save made on B arrives on A in the picked folder, and the emulator on A opens it.
+
+**TC-FIND-1900.** An emulator installed again with another folder gets its saves there before it is played.
+
+**Precondition.** Unlock is done. An emulator whose folder the user picks is synced, with saves of two games.
+
+**Steps.**
+
+1. Note the files in its saves folder.
+2. Uninstall it, install it again and give it another, empty folder.
+3. Open PixelRelay and wait one minute.
+4. Look in both folders, and start one of the games.
+5. Do the same once more on a handheld without Unlock, and look at the emulator's card before anything is saved.
+
+**Expected result.** With Unlock the saves are in the new folder before a game is started, and the game goes on where it was. The old folder is as it was. Without Unlock the card does not say "Synced" until a game has been saved.
 
 ### PR-FIND-3 A save lands where the emulator will open it
 
@@ -1492,7 +1687,7 @@ for the build at hand. Results are not kept in this document.
 
 **TC-FIND-154.** Before the fifth opening without a new save nothing is shown.
 
-**Precondition.** PixelRelay is set up with usage access allowed. An emulator's saves are synced. In Developer tools, No new save: hours apart is set to 0 and No new save: openings is 5 in a row.
+**Precondition.** A development build of PixelRelay is set up with usage access allowed. An emulator's saves are synced. In Developer tools, No new save: hours apart is set to 0 and No new save: openings is 5 in a row.
 
 **Steps.**
 
@@ -1516,6 +1711,43 @@ for the build at hand. Results are not kept in this document.
 4. Look at the emulator's settings and the game's page.
 
 **Expected result.** After the update no save in the new folder is shown as synced until the emulator has written one. After the save, the Saves row shows the new folder and the game is synced, with nothing asked.
+
+### PR-FIND-8 A game whose saves cannot be synced says so
+
+#### TS-FIND-8.1 By hand
+
+**Objective.** Prove by hand, on a handheld, that: A game that an emulator plays and whose saves the app cannot sync is "Not supported", wherever the game is shown.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-FIND-2000 | manual | PR-FIND-8.1 | A game whose saves cannot be synced says "Not supported" everywhere, and is played, downloaded and deleted like any other |
+| TC-FIND-2001 | manual | PR-FIND-8.2 | A game that has a save the app syncs is never called not supported |
+
+**TC-FIND-2000.** A game whose saves cannot be synced says "Not supported" everywhere, and is played, downloaded and deleted like any other.
+
+**Precondition.** RetroArch has a Dreamcast game and synced games of other consoles on the handheld. The server has all of them.
+
+**Steps.**
+
+1. Open RetroArch in PixelRelay and find the game in the list, in the grid and with Search.
+2. Open its page.
+3. Start the game in RetroArch, save in it, and look at Disko beside the game and at the edge. Tap him.
+4. Leave RetroArch. Look at its card on Home, at the bottom card and at the notifications.
+5. Delete the game on its page and download it again.
+
+**Expected result.** In every place the game has the gray crossed-out cloud, its name in gray and "Not supported", and its page says "Saves stay on this device". Disko has the gray mark and a broken strip, and says "Not supported. Saves won't sync." with nothing to press. RetroArch's card has the mark of its other games, and no card or notification speaks of this one. Deleting and downloading work as for any game.
+
+**TC-FIND-2001.** A game that has a save the app syncs is never called not supported.
+
+**Precondition.** RetroArch has two Sega CD games on the handheld and on the server. None was played.
+
+**Steps.**
+
+1. Look at both games in PixelRelay.
+2. Play one with a core that keeps a save for each game, save and leave. Play the other with Genesis Plus GX, save and leave.
+3. Look at both games again.
+
+**Expected result.** Before they were played both say "No save yet". Afterward the first is synced and has its save in the list, and the second says "Not supported".
 
 ## Matching saves to games
 
@@ -1690,8 +1922,8 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open PixelRelay and press Sync.
-2. Look at the emulator's card and page.
+1. Open the emulator, tap Disko, press "Sync" and wait until it has ended.
+2. Look at the emulator's card and page in PixelRelay.
 3. Look for any question or list that asks which game the save belongs to.
 4. Look at the server's saves.
 
@@ -1821,7 +2053,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Press Sync and wait until it has ended.
+1. Open each emulator, tap Disko, press "Sync" and wait until it has ended.
 2. Count the saves the app shows, on Home and on each emulator's page.
 3. Look in each emulator's saves folder.
 4. Read Activity.
@@ -1841,6 +2073,86 @@ for the build at hand. Results are not kept in this document.
 5. Add the game's folder under Settings, Games, Add folder, and wait.
 
 **Expected result.** The app does not treat the new save as left over: it leaves the file alone, shows the emulator as Not synced, and sends the save to no game. Once the game's folder is added the save is tied to that game and synced.
+
+### PR-MATCH-5 Only the emulators on the device count
+
+#### TS-MATCH-5.1 By hand
+
+**Objective.** Prove by hand, on a handheld, that: The app looks after the saves of the emulators that are on the device, and of no others.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-MATCH-1900 | manual | PR-MATCH-5.3 | An emulator that is uninstalled keeps its card, gray, until the player hides it |
+| TC-MATCH-1901 | manual | PR-MATCH-5.2 | What was saved last in an emulator still reaches the server when it is uninstalled |
+| TC-MATCH-1902 | manual | PR-MATCH-5.6 | Nothing in the app leads to an emulator that is not installed, or counts it |
+| TC-MATCH-1903 | manual | PR-MATCH-5.7 | Installed again, an emulator is back by itself with its history and its saves |
+| TC-MATCH-1904 | manual | PR-MATCH-5.9 | A card that is out, a lock or an update does not make an emulator uninstalled |
+
+**TC-MATCH-1900.** An emulator that is uninstalled keeps its card, gray, until the player hides it.
+
+**Precondition.** An emulator with synced saves of two games is installed. Its saves on the server, and its folder where it keeps one outside its app storage, are listed with their sizes and dates.
+
+**Steps.**
+
+1. Uninstall the emulator and open PixelRelay on Home, in both views.
+2. Move the highlight onto its card, and away from it.
+3. Press A on the card, then B.
+4. Tap the minus on its corner and choose "Hide".
+5. Close the app and open it again.
+6. List the saves on the server and in the folder again.
+
+**Expected result.** The card stays in its place, gray, with "Not installed" and no tick. The minus is there only while the highlight is on the card. A and the minus ask "Hide" or "Cancel", and B leaves the card. After "Hide" the card is gone and stays away. The saves on the server and in the folder are the same as before.
+
+**TC-MATCH-1901.** What was saved last in an emulator still reaches the server when it is uninstalled.
+
+**Precondition.** An emulator that keeps its saves in a folder of the handheld is installed and synced. Wi-Fi is off.
+
+**Steps.**
+
+1. Play a game in it, save and leave.
+2. Uninstall the emulator.
+3. Switch Wi-Fi on and wait one minute.
+4. Look at the game's saves on the server.
+
+**Expected result.** The last save is on the server. No other save is changed.
+
+**TC-MATCH-1902.** Nothing in the app leads to an emulator that is not installed, or counts it.
+
+**Precondition.** One game has a save in two emulators, and a row in Activity for each. One of the two is uninstalled.
+
+**Steps.**
+
+1. Open the game in the other emulator, in the list and on its page.
+2. Search on Home for a game that only the uninstalled emulator plays.
+3. Read the row "Emulators" in Settings.
+4. Send a newer save of the game for the uninstalled emulator from a second handheld, and wait one minute.
+5. Open Activity and press A on the row of the uninstalled emulator.
+
+**Expected result.** "Also in" does not name the uninstalled emulator and does not count it. Search does not find the game. The number of emulators found is one less. No save arrives, and no card, mark or notification speaks of it. Its row in Activity is there, says that it is not installed, and opens nothing.
+
+**TC-MATCH-1903.** Installed again, an emulator is back by itself with its history and its saves.
+
+**Precondition.** An emulator was uninstalled and its card was hidden. The server has saves of two games of it, and both games are on the handheld.
+
+**Steps.**
+
+1. Install the emulator again, open it once and set it up.
+2. Open PixelRelay on Home.
+3. Open one of the games in the app, and then in the emulator.
+
+**Expected result.** The card is back in its place with its usual mark. The earlier saves of the game are listed. The newest save of each game is in the emulator. No question was asked.
+
+**TC-MATCH-1904.** A card that is out, a lock or an update does not make an emulator uninstalled.
+
+**Precondition.** An emulator keeps its saves on a card that can be taken out.
+
+**Steps.**
+
+1. Take the card out and open PixelRelay on Home.
+2. Put the card back.
+3. Update the emulator to another version, and look at Home while it is updated and after.
+
+**Expected result.** At no moment does its card say "Not installed". With the card out it says that the folder cannot be reached.
 
 ## Syncing saves
 
@@ -2200,16 +2512,16 @@ for the build at hand. Results are not kept in this document.
 2. Switch the handheld's Wi-Fi off and wait four seconds.
 3. Change the test save on the handheld.
 4. Stop the app and start it again.
-5. Wait up to 20 seconds for the home page to say 'out of reach' or 'Offline', and take a picture.
+5. Wait up to 20 seconds for the bottom card on Home to say "Server not reached", and take a picture.
 6. Wait ten seconds and read the state the app records for the test save.
-7. Open the test game's page, scroll until it says 'Server cannot be reached', and take a picture.
+7. Open the test game's page, read its bottom card, and take a picture.
 8. Switch the Wi-Fi on again and press Home.
 9. Wait up to 90 seconds for the save's state to change.
 10. Run one sync pass on the stand-in device and read the last four bytes of its test save.
 11. Stop the app, start it again, and wait until it finishes a pass; then read the Wi-Fi setting and the activity list since that moment.
 12. Open the Activity page and count the lines about being offline or the server not being reached.
 
-**Expected result.** The home page says the server is out of reach within 20 seconds. The save is recorded as WAITING_FOR_SERVER, not as synced. The game's page opens and says 'Server cannot be reached'. With Wi-Fi back, the save becomes SENT or IN_SYNC within 90 seconds without anything being pressed, and the stand-in device holds the new save. Afterward Wi-Fi is on and the activity list reports nothing about a folder for the last pass, so the unlock still works. The Activity page shows at most one line about being offline.
+**Expected result.** The bottom card on Home says "Server not reached" and "Saves sync when it is back" within 20 seconds. The save is recorded as WAITING_FOR_SERVER, not as synced. The game's page opens and its bottom card says the same. With Wi-Fi back, the save becomes SENT or IN_SYNC within 90 seconds without anything being pressed, and the stand-in device holds the new save. Afterward Wi-Fi is on and the activity list reports nothing about a folder for the last pass, so the unlock still works. The Activity page shows at most one line about being offline.
 
 ### PR-SYNC-5 "Synced" is only said when it is true
 
@@ -2346,18 +2658,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SYNC-091.** After "Force stop" in Android's settings the app stays stopped until the user opens it.
 
@@ -2445,8 +2758,9 @@ for the build at hand. Results are not kept in this document.
 6. Read the state the app records for the test save.
 7. Read the last four bytes of the test save on the handheld.
 8. Open the app's home page and take a picture of it.
+9. Open the test game's page and read its bottom card.
 
-**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. A picture of the home page is kept for a person to look at.
+**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to keep", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
 
 ### PR-SAFE-2 In a conflict the user chooses
 
@@ -2507,8 +2821,9 @@ for the build at hand. Results are not kept in this document.
 6. Read the state the app records for the test save.
 7. Read the last four bytes of the test save on the handheld.
 8. Open the app's home page and take a picture of it.
+9. Open the test game's page and read its bottom card.
 
-**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. A picture of the home page is kept for a person to look at.
+**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to keep", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
 
 **TC-SAFE-043.** Keeping this device's save in a clash sends it, and the other device takes it.
 
@@ -2519,7 +2834,7 @@ for the build at hand. Results are not kept in this document.
 1. Read the last four bytes of the test save on the handheld.
 2. Open the test game's page in the app.
 3. Take a picture of the page.
-4. Without scrolling, press Continue in the row headed 'This device' (or Keep in the column headed so).
+4. On the bottom card, press the tile that says "This device".
 5. Read the state the app records for the test save.
 6. Run one sync pass on the stand-in device.
 7. Read the last four bytes of the test save on the stand-in device.
@@ -2699,7 +3014,7 @@ for the build at hand. Results are not kept in this document.
 2. Change the test save again, restart the app, wait for a pass, and note the save's checksum (version two).
 3. Open the test game's page and scroll until a Restore button is on screen.
 4. Press the first Restore button.
-5. Wait up to 15 seconds for the page to say 'Restored', and take a picture.
+5. Wait up to 15 seconds for the row to say "Restored", and take a picture.
 6. Wait up to 20 seconds for the save on the handheld to have the checksum of version one.
 7. Run one sync pass on the stand-in device and read its save's checksum.
 8. Restart the app, wait for a pass, and read the save's checksum and state on the handheld.
@@ -3155,25 +3470,21 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-GAME-024 | device | PR-GAME-1 | s_games |
 
-**TC-GAME-024.** A game found by a scan that the server lacks is listed as not on the server, with nothing to press, and is never sent.
+**TC-GAME-024.** A game the server lacks is grayed, has no page, and is never sent.
 
 **Precondition.** A handheld with the debug build is connected, signed in and unlocked. The games folder named in the test configuration is given in the app and has a 'gba' folder.
 
 **Steps.**
 
 1. Make a made-up game on the handheld: a file of 4,096 random bytes named 'PixelRelay test game' with a fresh mark and the ending .gba, in the 'gba' folder.
-2. Open the app's game folders page and press Scan.
-3. Wait up to 60 seconds for the page to say 'Nothing new' or 'Updated', and take a picture.
-4. Stop the app, start it again, and wait until it finishes a pass.
-5. Read the activity list from the moment the file was made.
-6. Open the app's Games page and read it.
-7. Open the made-up game's own page, take a picture, and read its controls.
-8. Stop the app, start it again, and wait until it finishes a pass.
-9. Read the activity list from the moment the file was made.
-10. Delete the made-up game from the handheld.
-11. Open the game folders page and press Scan again.
+2. Ask the app for that game's own page, and take a picture.
+3. Open the page of the emulator that plays it, in the grid, on "On device", and go to the game.
+4. Press the game, and read which page is shown.
+5. Open "Played" and read its games.
+6. Wait until the app finishes a look, and read the activity list from the moment the file was made.
+7. Delete the made-up game from the handheld.
 
-**Expected result.** The scan ends and says what it found. The activity list reports no game uploaded or downloaded since the file was made. The Games page has a part that says 'not on server'. The made-up game's page has no control that begins with Sync, Upload, Send or Later. After its page was opened and another pass ran, the activity list still reports no game uploaded.
+**Expected result.** The game has no page: the app is on Home. It stands in its place among the games on the device with the badge "Missing on server" and no mark. It cannot be pressed, and a press on it opens nothing. It is not under "Played". No game was uploaded or downloaded, and the app keeps no state of it.
 
 #### TS-GAME-1.3 By hand
 
@@ -3192,10 +3503,10 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Run setup to the end.
-2. Open Settings, then "Games", and note the "Games folder" row and its number of games.
+2. Open Settings, then "Games", and note the folder's row and its number of games.
 3. Install a front end and let it list the same games folder.
 4. Open Settings, then "Games" again.
-5. Press "Change" on the "Games folder" row and press "Select" on the same folder.
+5. Press "Change" on that row. The folder browser opens in that folder. Press "Select".
 
 **Expected result.** Setup and Settings never ask which front end is used and show no choice of front end. The folder and the number of games are the same before and after the front end is installed.
 
@@ -3315,25 +3626,21 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-GAME-043 | device | PR-GAME-3 | s_games |
 
-**TC-GAME-043.** A game found by a scan that the server lacks is listed as not on the server, with nothing to press, and is never sent.
+**TC-GAME-043.** A game the server lacks is grayed, has no page, and is never sent.
 
 **Precondition.** A handheld with the debug build is connected, signed in and unlocked. The games folder named in the test configuration is given in the app and has a 'gba' folder.
 
 **Steps.**
 
 1. Make a made-up game on the handheld: a file of 4,096 random bytes named 'PixelRelay test game' with a fresh mark and the ending .gba, in the 'gba' folder.
-2. Open the app's game folders page and press Scan.
-3. Wait up to 60 seconds for the page to say 'Nothing new' or 'Updated', and take a picture.
-4. Stop the app, start it again, and wait until it finishes a pass.
-5. Read the activity list from the moment the file was made.
-6. Open the app's Games page and read it.
-7. Open the made-up game's own page, take a picture, and read its controls.
-8. Stop the app, start it again, and wait until it finishes a pass.
-9. Read the activity list from the moment the file was made.
-10. Delete the made-up game from the handheld.
-11. Open the game folders page and press Scan again.
+2. Ask the app for that game's own page, and take a picture.
+3. Open the page of the emulator that plays it, in the grid, on "On device", and go to the game.
+4. Press the game, and read which page is shown.
+5. Open "Played" and read its games.
+6. Wait until the app finishes a look, and read the activity list from the moment the file was made.
+7. Delete the made-up game from the handheld.
 
-**Expected result.** The scan ends and says what it found. The activity list reports no game uploaded or downloaded since the file was made. The Games page has a part that says 'not on server'. The made-up game's page has no control that begins with Sync, Upload, Send or Later. After its page was opened and another pass ran, the activity list still reports no game uploaded.
+**Expected result.** The game has no page: the app is on Home. It stands in its place among the games on the device with the badge "Missing on server" and no mark. It cannot be pressed, and a press on it opens nothing. It is not under "Played". No game was uploaded or downloaded, and the app keeps no state of it.
 
 #### TS-GAME-3.3 By hand
 
@@ -3344,7 +3651,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-044 | manual | PR-GAME-3.1 | A game put on the server from the PC appears in the app, and the app offers no way to add it itself |
 | TC-GAME-045 | manual | PR-GAME-3.4 | A game the server lacked is looked after from the moment the server has it |
 | TC-GAME-046 | manual | PR-GAME-3.5 | No game is downloaded unless the player asks for it |
-| TC-GAME-047 | manual | PR-GAME-3.6 | A game goes from the handheld to the server only with PixelRelay Helper, after Start was pressed, or by the player's own copy |
+| TC-GAME-047 | manual | PR-GAME-3.6 | A game goes from the handheld to the server only with PixelRelay Helper, after Copy games was pressed, or by the player's own copy |
 
 **TC-GAME-044.** A game put on the server from the PC appears in the app, and the app offers no way to add it itself.
 
@@ -3389,7 +3696,7 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** The same games are still under "On server", none of them has moved to "On device", the free room is unchanged, and Activity shows no game downloaded.
 
-**TC-GAME-047.** A game goes from the handheld to the server only with PixelRelay Helper, after Start was pressed, or by the player's own copy.
+**TC-GAME-047.** A game goes from the handheld to the server only with PixelRelay Helper, after Copy games was pressed, or by the player's own copy.
 
 **Precondition.** The handheld holds a game the server lacks. PixelRelay Helper is on the server's PC. The app is set up.
 
@@ -3398,10 +3705,10 @@ for the build at hand. Results are not kept in this document.
 1. Leave the handheld on Wi-Fi for 10 minutes, and check the server on the PC for the game.
 2. Open Settings, then "Games", and press "Open" on "Set up game library".
 3. Find the game's console under "Missing on server" and press "Use helper".
-4. Open PixelRelay Helper, look for the game on the PC, then press "Start".
+4. Open PixelRelay Helper, choose "Copy games", "Handheld" and "Server", pick the handheld, and press "Find games". Look for the game in the server's folder on the PC, then press "Copy games".
 5. When the helper is done, look for the game on the server from the PC.
 
-**Expected result.** Before "Start" the game never reaches the PC. After the run the server has the game, and its console is no longer under "Missing on server". The app has no button that uploads a game.
+**Expected result.** Before "Copy games" the game never reaches the PC. After the run the server has the game, and its console is no longer under "Missing on server". The app has no button that uploads a game.
 
 ### PR-GAME-4 A download that was started is finished
 
@@ -3491,18 +3798,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-GAME-1103.** Whole consoles are brought over on the game library page, and single games are downloaded on an emulator's page.
 
@@ -3773,6 +4081,11 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-029 | manual | PR-DISKO-1.7 | In the emulator's menu Disko speaks of the emulator, and in a game of that game, however it was started |
 | TC-DISKO-1720 | manual | PR-DISKO-1.4 | A game from a folder the player took out is named, and said to be not in the games folders |
 | TC-DISKO-1300 | manual | PR-DISKO-1.9 | Disko shows that he works from the moment a save is found until it is synced |
+| TC-DISKO-1900 | manual | PR-DISKO-1.12 | After the emulator is left Disko shows what became of its save, and nothing else |
+| TC-DISKO-1901 | manual | PR-DISKO-1.7 | After Android ended the app in the middle of a game Disko is back with the same game |
+| TC-DISKO-1902 | manual | PR-DISKO-1.10 | Disko's list at an emulator's menu is whole on every screen |
+| TC-DISKO-1903 | manual | PR-DISKO-1.11 | The strip at the edge leaves the handheld's own menu alone and is easy to touch |
+| TC-DISKO-1904 | manual | PR-DISKO-1.8 | The player's choices for Disko hold over every emulator |
 
 **TC-DISKO-027.** Disko says that the game being played is missing on the server.
 
@@ -3797,10 +4110,10 @@ for the build at hand. Results are not kept in this document.
 1. On the first handheld, open the emulator with that game and do not touch Disko.
 2. Wait one minute and watch Disko.
 3. Tap Disko.
-4. Close the bubble and go to the launcher.
+4. Close the bubble, go to the launcher and wait ten seconds.
 5. Open another app that is not an emulator, such as the browser.
 
-**Expected result.** Over the emulator Disko stays closed and carries a small red badge until he is tapped; only the tap opens his bubble. On the launcher and over the other app Disko is not shown.
+**Expected result.** Over the emulator Disko stays closed and carries a small red badge until he is tapped; only the tap opens his bubble. On the launcher he goes after five seconds and says nothing else in between. Over the other app he is not shown.
 
 **TC-DISKO-029.** In the emulator's menu Disko speaks of the emulator, and in a game of that game, however it was started.
 
@@ -3838,6 +4151,66 @@ for the build at hand. Results are not kept in this document.
 4. Press "Sync" while the game runs.
 
 **Expected result.** A turning mark comes, then the arrow, then the tick; at no moment in between is there no mark. The strip moves and turns green at the end. The bubble says "Save found", "Uploading" and "Synced", with a moving bar in the place of "Sync". The press on "Sync" is answered at once.
+
+**TC-DISKO-1900.** After the emulator is left Disko shows what became of its save, and nothing else.
+
+**Precondition.** A game with a synced save. Disko is on.
+
+**Steps.**
+
+1. Start the game, make no save, and press Home.
+2. Start it again, save in it, and press Home at once.
+3. Do the same once more, and open another app in place of the launcher.
+
+**Expected result.** With nothing saved he goes after five seconds. With a save he stays until the tick was shown, and then goes. After the emulator was left he speaks of no other game and never lists the emulator's saves.
+
+**TC-DISKO-1901.** After Android ended the app in the middle of a game Disko is back with the same game.
+
+**Precondition.** A game is running and Disko names it.
+
+**Steps.**
+
+1. End the app from Android while the game goes on, as Android does when memory is short.
+2. Wait until the app runs again, and do not touch the screen.
+3. Tap Disko.
+
+**Expected result.** He is back by himself. His bubble names the same game and says how its save stands.
+
+**TC-DISKO-1902.** Disko's list at an emulator's menu is whole on every screen.
+
+**Precondition.** An emulator with at least three synced saves, one of a game with a long name. A wide and a nearly square handheld.
+
+**Steps.**
+
+1. Open the emulator, stay at its menu and tap Disko at once, on each handheld.
+
+**Expected result.** The emulator's icon is there from the first moment. Three cards of one height and "Sync" are whole on the screen, with nothing to scroll. A name takes two lines at most, and every other line one.
+
+**TC-DISKO-1903.** The strip at the edge leaves the handheld's own menu alone and is easy to touch.
+
+**Precondition.** A handheld that has a menu of its own at the middle of the edge. A game is running.
+
+**Steps.**
+
+1. Push Disko to that edge at the middle of its height.
+2. Swipe the handheld's own menu in and close it.
+3. Touch the strip. Push him back, and slide a finger on the strip toward the middle of the screen.
+4. Use Android's own gesture at the edge, away from the strip.
+
+**Expected result.** The strip stands just above or below the middle quarter. The menu opens as always. The touch and the slide each bring Disko out. Android's gesture works as always.
+
+**TC-DISKO-1904.** The player's choices for Disko hold over every emulator.
+
+**Precondition.** Disko is on. A game has a newer save on the server than on the handheld, ready to be sent while the game runs.
+
+**Steps.**
+
+1. In Settings, Emulators, open "Disko". Choose "Left", "Edge strip", "Large" and "High".
+2. Open an emulator. Touch the strip, leave the emulator and open it again.
+3. Drag him to the right side and read "Side" in Settings.
+4. With the choices as they are, let the newer save arrive while the game runs.
+
+**Expected result.** He starts as the strip on the left, and comes out large and more see-through. Opened again, he starts as the strip. After the drag "Side" says "Right". The newer save is shown on him in red.
 
 ### PR-DISKO-2 Nothing else is put over other apps
 
@@ -3912,18 +4285,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-DISKO-043.** Every page says how things stand without Disko.
 
@@ -3985,18 +4359,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SCREEN-003.** A person who was told nothing says what each page is for.
 
@@ -4018,7 +4393,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open Settings and note every number beside a word, such as the games in "Games folder".
+1. Open Settings and note every number beside a word, such as the games beside a games folder.
 2. Open what each number stands beside and count the things there.
 3. On Home, an emulator's page, a game's page, Settings and the folder browser, press each button once and note what happens.
 
@@ -4106,7 +4481,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-025 | manual | PR-SCREEN-2.5 | A page shows that work is going on whenever what it shows changes |
 | TC-SCREEN-026 | manual | PR-SCREEN-2.6 | A page waits for the player's press and never moves on by itself |
 | TC-SCREEN-027 | manual | PR-SCREEN-2.7 | No page shows a time the app cannot know |
-| TC-SCREEN-028 | manual | PR-SCREEN-2.9 | That the server lacks a game is said on that game and nowhere else |
+| TC-SCREEN-028 | manual | PR-SCREEN-2.9 | That the server lacks a game is said of that game alone |
 | TC-SCREEN-1591 | manual | PR-SCREEN-2.10 | A page that is still reading says so, and says that there is nothing only once it is known |
 | TC-SCREEN-1720 | manual | PR-SCREEN-2.11 | Every row of Activity opens what it is about, and B leads back to it |
 
@@ -4118,7 +4493,7 @@ for the build at hand. Results are not kept in this document.
 
 1. Open the emulator's tab "On server", tick a game and press "Download".
 2. Watch the game's row and the bottom card until it is done.
-3. Open Home and press Sync so that the newer save comes down.
+3. Open Home, and send the newer save from a second handheld.
 4. Watch the emulator's card and the bottom card.
 5. Open a game's page and watch it as it opens.
 
@@ -4146,12 +4521,12 @@ for the build at hand. Results are not kept in this document.
 
 1. Download the large game and read the row and the bottom card while it runs.
 2. Open "Set up game library" and read the page before and during a download.
-3. Press Sync on Home and read the line while saves are checked.
+3. Read the cards on Home and Disko's bubble while saves are checked.
 4. Open a game's page whose saves came from another device and read the times in the list.
 
 **Expected result.** No page shows time left, an estimated end or a duration for a download, a move or a check. The only times shown are when a save was made or last saved.
 
-**TC-SCREEN-028.** That the server lacks a game is said on that game and nowhere else.
+**TC-SCREEN-028.** That the server lacks a game is said of that game alone.
 
 **Precondition.** An emulator with several synced games and one game the server lacks.
 
@@ -4232,6 +4607,8 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-SCREEN-039 | manual | PR-SCREEN-3.5 | A mark stands with its words on an emulator's card and on a game's page, and alone everywhere else |
+| TC-SCREEN-1900 | manual | PR-SCREEN-3.8 | A save is said in the same way on every page and at Disko |
+| TC-SCREEN-1901 | manual | PR-SCREEN-3.6 | Two games of one name in a list are told apart |
 
 **TC-SCREEN-039.** A mark stands with its words on an emulator's card and on a game's page, and alone everywhere else.
 
@@ -4244,7 +4621,31 @@ for the build at hand. Results are not kept in this document.
 3. Switch to the grid view and read each game's card.
 4. Open a game's page and read the line under its name.
 
-**Expected result.** On an emulator's card and on a game's page the mark stands with its words: "Synced", "Uploading", "Downloading", "Checking", "No save yet", "Sync off" or "Not synced", and the words agree with the mark. In the list and on a game's card the mark stands alone, beside other facts only (the storage icon, the console, the day it was last saved). In the list view the details on the right carry no mark: they say "Last played" with the time, or the words of a game that is not synced.
+**Expected result.** On an emulator's card and on a game's page the mark stands with its words: "Synced", "Uploading", "Downloading", "Checking", "No save yet", "Sync off", "Not installed" or "Not synced", and the words agree with the mark. In the list and on a game's card the mark stands alone, beside other facts only (the storage icon, the console, the day it was last saved). In the list view the details on the right carry no mark: they say "Last played" with the time, or the words of a game that is not synced.
+
+**TC-SCREEN-1900.** A save is said in the same way on every page and at Disko.
+
+**Precondition.** A game has a save from this device, one from another device, and a save state. The two devices have different saves, so that a choice waits.
+
+**Steps.**
+
+1. Read the saves on the emulator's page beside the list.
+2. Read them on the game's page.
+3. Read the two saves on the bottom card and in Disko's bubble.
+4. Read the rows of the game in Activity, and Disko's list at the emulator's menu.
+
+**Expected result.** Each says "Save" or "Save state" and its time, then "This device" or the other device's name and the size. In Activity the time stands at the right, and there and in Disko's list there is no size. The name of the file stands on the game's page alone.
+
+**TC-SCREEN-1901.** Two games of one name in a list are told apart.
+
+**Precondition.** Two different games of one name are in two folders, and two more of one name are in one folder.
+
+**Steps.**
+
+1. Open the emulator that plays them, in the list and in the grid.
+2. Find them with Search on Home.
+
+**Expected result.** The two in different folders each show their folder. The two in one folder each show the part of the file's name that differs.
 
 ### PR-SCREEN-4 Plain words, few of them
 
@@ -4268,6 +4669,37 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1003 | pc | PR-SCREEN-4.4 | every kind of error is said in the app's own words, and one it has no words for goes to the logs |
 | TC-SCREEN-1102 | app | PR-SCREEN-4 | More holds Setup, Sign out, Reset app and About, each with what it does and its button, red on the two that take something away |
 | TC-SCREEN-1103 | app | PR-SCREEN-4.3 | Reset app asks first, naming what the app forgets and what stays, and Cancel, B or a second press of A reset nothing |
+
+#### TS-SCREEN-4.2 By hand
+
+**Objective.** Prove by hand that: Text in the app is formal, short and clear, and each word means one thing everywhere.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-SCREEN-2000 | manual | PR-SCREEN-4.5 | Text on a screen is a label, in the app and in PixelRelay Helper |
+| TC-SCREEN-2001 | manual | PR-SCREEN-4.6 | Nothing that is needed is said by Disko alone |
+
+**TC-SCREEN-2000.** Text on a screen is a label, in the app and in PixelRelay Helper.
+
+**Precondition.** The app and PixelRelay Helper, with every page and state that can be brought up.
+
+**Steps.**
+
+1. Read every title.
+2. Read every line under a title, in a row and on a button.
+3. Look for "you", "your", "it", for full sentences and for questions.
+
+**Expected result.** A title is a name or a state of two to four words. A line is a label, a value or a short instruction, with " · " between its parts. No full sentence and no question stands there but the one that asks to confirm. Each page still says what it is, why, and what comes next.
+
+**TC-SCREEN-2001.** Nothing that is needed is said by Disko alone.
+
+**Precondition.** The app and PixelRelay Helper.
+
+**Steps.**
+
+1. Cover Disko's bubble on every page and go through setup, "I need a server", "Use helper" and "Set up server".
+
+**Expected result.** Every page is understood and every step can be done without his line.
 
 ### PR-SCREEN-5 Every page has the same frame
 
@@ -4345,6 +4777,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-085 | person | PR-SCREEN-5 | walk |
 | TC-SCREEN-086 | manual | PR-SCREEN-5.2 | A game is in every emulator that opens it, and a game no installed emulator opens is not shown |
 | TC-SCREEN-1134 | manual | PR-SCREEN-5.4 | Home opens as the carousel and an emulator as the list, and a view the player chose is kept |
+| TC-SCREEN-1902 | manual | PR-SCREEN-5.5 | "Also in" leads to the same game in the other emulator and back |
 
 **TC-SCREEN-085.** A person has looked at every screen of this exact build, in both themes and on both screen shapes, and found them right.
 
@@ -4355,18 +4788,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SCREEN-086.** A game is in every emulator that opens it, and a game no installed emulator opens is not shown.
 
@@ -4393,6 +4827,19 @@ for the build at hand. Results are not kept in this document.
 4. On Home press Select, close the app and open it again.
 
 **Expected result.** Home opens as the carousel, and the emulator opens as the list with the game beside it. After Select it is the grid, and the other emulator opens as the grid too, and after the restart Home opens as the grid.
+
+**TC-SCREEN-1902.** "Also in" leads to the same game in the other emulator and back.
+
+**Precondition.** A game far down the list has a save in two emulators.
+
+**Steps.**
+
+1. In the list view of the first, go to the game, press right and press A on "Also in".
+2. Watch the page as it comes. Press B.
+3. Press "Also in" again, and press down at once.
+4. Switch to the grid, open the game's page and press "Also in", then B.
+
+**Expected result.** The other emulator's list comes with the game in its middle, its row filled with the accent for a moment, the highlight on it and its details beside it. B leads back to the same game in the first list. A press in that moment ends it and moves the highlight. From the game's page the game's page in the other emulator opens, and B leads back.
 
 ### PR-SCREEN-6 One look
 
@@ -4441,18 +4888,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SCREEN-097.** The app is laid out for a handheld held sideways.
 
@@ -4606,7 +5054,7 @@ for the build at hand. Results are not kept in this document.
 5. Look at Back, the ends of the tabs, the bottom card's button, Search, Filter, View and the gear for their letters.
 6. Look at the foot of every page.
 
-**Expected result.** B goes back one level everywhere; LB and RB go one tab to the side; X presses the bottom card's button; Y opens Search, and on Activity the menu of Filter; one B closes Search, also while the keyboard is up; Select switches the view on Home; Start opens the emulator's settings. Each of these controls shows its letter on itself, and no page has a strip of button hints.
+**Expected result.** B goes back one level everywhere; LB and RB go one tab to the side; X presses the bottom card's button; Y opens Search, and on Activity the menu of Filter; one B closes Search, also while the keyboard is up; Select switches the view on Home and inside an emulator; Start opens the emulator's settings. Each of these controls shows its letter on itself, and no page has a strip of button hints.
 
 **TC-SCREEN-102.** A page that is come back to is as it was left.
 
@@ -4665,7 +5113,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-PROJECT-003 | manual | PR-PROJECT-1.2 | The app connects only to the user's server and to the project's page, and the README says so |
-| TC-PROJECT-1303 | manual | PR-PROJECT-1.3 | PixelRelay Helper talks only to the handheld |
+| TC-PROJECT-1303 | manual | PR-PROJECT-1.3 | On the network PixelRelay Helper talks only to the handheld, the server, and what the setup needs |
 
 **TC-PROJECT-003.** The app connects only to the user's server and to the project's page, and the README says so.
 
@@ -4678,24 +5126,25 @@ for the build at hand. Results are not kept in this document.
 3. Use PixelRelay for a day: sync saves, download a game, leave it running overnight.
 4. Read the addresses PixelRelay contacted.
 
-**Expected result.** The README names two connections: the user's server, and the project's page for the list of emulators and the server setup. The monitor shows PixelRelay contacting those two and no other address.
+**Expected result.** The README names two connections: the user's server, and the project's page for the list of emulators, PixelRelay Helper and newer versions. The monitor shows PixelRelay contacting those two and no other address.
 
-**TC-PROJECT-1303.** PixelRelay Helper talks only to the handheld.
+**TC-PROJECT-1303.** On the network PixelRelay Helper talks only to the handheld, the server, and what the setup needs.
 
 **Precondition.** A network monitor shows every address the server's PC contacts, by program.
 
 **Steps.**
 
-1. Open PixelRelay Helper, move one game each way, and close it.
-2. Read the addresses the helper contacted.
+1. Open PixelRelay Helper, copy one game each way over Wi-Fi, and copy a folder of the PC to the server. Close it.
+2. Set up a server with it.
+3. Read the addresses the helper contacted.
 
-**Expected result.** The helper contacted the handheld and no other address.
+**Expected result.** While it copied, the helper contacted the handheld and no other address. While it set up the server it contacted the sources of Docker and RomM and the server itself, and sent nothing about the player or the PC.
 
-### PR-PROJECT-2 The game organizer never guesses
+### PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
 
 #### TS-PROJECT-2.1 Automated tests
 
-**Objective.** Prove by automated tests that: The game organizer sorts games into RomM's folders by what is in the files, never by the rest of the name.
+**Objective.** Prove by automated tests that: PixelRelay Helper copies games between a Windows PC, a handheld and the server, each into the folder of its console, told by what is in the file and never by the rest of its name.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -4708,87 +5157,105 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-PROJECT-004 | pc | PR-PROJECT-2.1 | the game organizer sorts a mixed pile by what is in the files |
-| TC-PROJECT-005 | pc | PR-PROJECT-2.1 | the game organizer is not misled by a file's name |
-| TC-PROJECT-006 | pc | PR-PROJECT-2 | the game organizer keeps the files of one game together |
-| TC-PROJECT-007 | pc | PR-PROJECT-2.2 | the game organizer leaves and lists what it cannot tell or already has |
-| TC-PROJECT-008 | pc | PR-PROJECT-2.4 | the game organizer knows a game that is there by its files, never by its name |
-| TC-PROJECT-009 | pc | PR-PROJECT-2.3 | the game organizer asks for a yes in a few lines, however many games there are |
-| TC-PROJECT-010 | pc | PR-PROJECT-2 | the game organizer says what to put right before anything moves |
-| TC-PROJECT-011 | pc | PR-PROJECT-2 | the game organizer keeps a 3DS game's updates and DLC with it |
-| TC-PROJECT-012 | pc | PR-PROJECT-2 | the game organizer says where RomM is once the games are there |
-| TC-PROJECT-013 | pc | PR-PROJECT-2.5 | the game organizer moves nothing in a preview, and undoes a run |
-| TC-PROJECT-014 | pc | PR-PROJECT-2.5 | the game organizer never undoes a copy that is the last there is |
-| TC-PROJECT-015 | pc | PR-PROJECT-2 | the game organizer goes on after a copy that was cut off |
-| TC-PROJECT-016 | pc | PR-PROJECT-2 | the game organizer looks through every folder that was chosen |
-| TC-PROJECT-017 | pc | PR-PROJECT-2.5 | the game organizer keeps the way back when a later run moves nothing |
-| TC-PROJECT-018 | pc | PR-PROJECT-2.4 | the game organizer knows a game that RomM has with its update, and one it has only some of |
+| TC-PROJECT-004 | pc | PR-PROJECT-2.1 | PixelRelay Helper sorts a mixed pile by what is in the files |
+| TC-PROJECT-005 | pc | PR-PROJECT-2.1 | PixelRelay Helper is not misled by a file's name |
+| TC-PROJECT-006 | pc | PR-PROJECT-2.14 | PixelRelay Helper keeps the files of one game together |
+| TC-PROJECT-007 | pc | PR-PROJECT-2.2 | PixelRelay Helper asks what it cannot tell, and passes over what is there |
+| TC-PROJECT-008 | pc | PR-PROJECT-2.4 | PixelRelay Helper knows a game that is there by its files, never by its name |
+| TC-PROJECT-009 | pc | PR-PROJECT-2.3 | PixelRelay Helper tells what it found by console, however many games there are |
+| TC-PROJECT-010 | pc | PR-PROJECT-2.3 | PixelRelay Helper says what is wrong with a file, and the file stays |
+| TC-PROJECT-011 | pc | PR-PROJECT-2.14 | PixelRelay Helper keeps a 3DS game's updates and DLC with it |
+| TC-PROJECT-013 | pc | PR-PROJECT-2.5 | PixelRelay Helper copies nothing before Copy games, and leaves the player's files as they were |
+| TC-PROJECT-015 | pc | PR-PROJECT-2.15 | PixelRelay Helper goes on after a copy that was cut off |
+| TC-PROJECT-016 | pc | PR-PROJECT-2.8 | PixelRelay Helper looks through every folder that was chosen |
+| TC-PROJECT-018 | pc | PR-PROJECT-2.4 | PixelRelay Helper knows a game that RomM has with its update, and one it has only some of |
 | TC-PROJECT-027 | app | PR-PROJECT-2.2 | a folder whose console the app cannot tell has a row of its own with Choose, and one press on the list of consoles answers it |
 | TC-PROJECT-028 | pc | PR-PROJECT-2.2 | a folder whose console cannot be told is named with its count, and its games are listed once the console is chosen |
+| TC-PROJECT-2006 | pc | PR-PROJECT-2.17 | PixelRelay Helper is used with the keyboard alone |
+| TC-PROJECT-2007 | pc | PR-PROJECT-2.18 | PixelRelay Helper copies whole consoles to a handheld without PixelRelay, and none is ticked to start with |
+| TC-PROJECT-2014 | pc | PR-PROJECT-2.11 | PixelRelay Helper uses the folder a console has under any of its names, and gives a new one the right name |
+| TC-PROJECT-2015 | pc | PR-PROJECT-2.20 | PixelRelay Helper goes on when a game cannot be copied, and says why |
+| TC-PROJECT-2016 | pc | PR-PROJECT-2.9 | PixelRelay Helper never cuts a handheld's name |
+| TC-PROJECT-2019 | pc | PR-PROJECT-2.21 | PixelRelay Helper - What is found fills a field or a list and opens nothing |
 
 #### TS-PROJECT-2.2 By hand
 
-**Objective.** Prove by hand, on a handheld, that: The game organizer sorts games into RomM's folders by what is in the files, never by the rest of the name.
+**Objective.** Prove by hand, on a handheld, that: PixelRelay Helper copies games between a Windows PC, a handheld and the server, each into the folder of its console, told by what is in the file and never by the rest of its name.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-PROJECT-019 | manual | PR-PROJECT-2.6 | Before it copies, the organizer says how many games the server already has and how many it will add |
-| TC-PROJECT-020 | manual | PR-PROJECT-2.7 | PixelRelay Helper moves the games the app named and nothing else |
-| TC-PROJECT-021 | manual | PR-PROJECT-2.8 | The organizer asks for the folders it is to sort, and needs no handheld |
-| TC-PROJECT-1300 | manual | PR-PROJECT-2.10 | The helper's window says what will move, and nothing moves before Start |
+| TC-PROJECT-019 | manual | PR-PROJECT-2.6 | Before it copies, the helper says how many games it will copy, and passes over those the server has |
+| TC-PROJECT-020 | manual | PR-PROJECT-2.9 | Over Wi-Fi the helper copies what was chosen for the handheld that was picked, with no folder to choose |
+| TC-PROJECT-021 | manual | PR-PROJECT-2.8 | Games in folders on the PC need no handheld, and the player's own files stay where they are |
+| TC-PROJECT-1300 | manual | PR-PROJECT-2.10 | Nothing is copied before Copy games, and nothing begins by itself |
 | TC-PROJECT-1301 | manual | PR-PROJECT-2.11 | Games land in the right folder in both layouts, nothing there is replaced, and their saves start to sync |
-| TC-PROJECT-1302 | manual | PR-PROJECT-2.13 | The helper says which side has no room |
+| TC-PROJECT-1302 | manual | PR-PROJECT-2.13 | The helper says where there is not enough room |
+| TC-PROJECT-2002 | manual | PR-PROJECT-2.16 | A handheld without PixelRelay gives and gets games by cable, by the consoles the player ticks |
+| TC-PROJECT-2003 | manual | PR-PROJECT-2.15 | A run that was stopped leaves whole games only, and the next one copies the rest |
+| TC-PROJECT-2004 | manual | PR-PROJECT-2.17 | The helper is used with the keyboard alone, and with the mouse alone |
+| TC-PROJECT-2005 | manual | PR-PROJECT-2.18 | The player ticks which consoles go to a handheld |
+| TC-PROJECT-2008 | manual | PR-PROJECT-2.16 | With several handhelds the player picks one, and only that one is touched |
+| TC-PROJECT-2009 | manual | PR-PROJECT-2.19 | The server's folder is filled in when it is found, and one that cannot be used is said |
+| TC-PROJECT-2010 | manual | PR-PROJECT-2.7 | Either feature can be used without the other, and nothing is remembered about copying |
+| TC-PROJECT-2011 | manual | PR-PROJECT-2.12 | After games were copied to the server the app asks it to look, and their saves start to sync |
+| TC-PROJECT-2012 | manual | PR-PROJECT-2.20 | A game that cannot be copied does not end the run, and its reason is said |
+| TC-PROJECT-2013 | manual | PR-PROJECT-2.6 | While it looks the helper says so, and when nothing is left to copy it says that too |
+| TC-PROJECT-2017 | manual | PR-PROJECT-2.21 | The pages of Copy games stay as they are, whatever comes and goes |
+| TC-PROJECT-2018 | manual | PR-PROJECT-2.22 | No sentence in the helper can become untrue when Docker, RomM or Windows change |
 
-**TC-PROJECT-019.** Before it copies, the organizer says how many games the server already has and how many it will add.
+**TC-PROJECT-019.** Before it copies, the helper says how many games it will copy, and passes over those the server has.
 
-**Precondition.** A Windows PC with RomM and the game organizer. A folder with twenty games, eight of which the server has already.
-
-**Steps.**
-
-1. Run the organizer and choose the folder.
-2. Read the plan it shows.
-3. Answer no.
-
-**Expected result.** Before anything is copied the plan says that the server already has 8 of the 20 games and that 12 will be added. After no, nothing was copied.
-
-**TC-PROJECT-020.** PixelRelay Helper moves the games the app named and nothing else.
-
-**Precondition.** A handheld in Set up game library with one console ticked and games of two consoles under "Missing on server", "Use helper" pressed. PixelRelay Helper is on the server's PC.
-
-**Steps.**
-
-1. Open the helper and press "Start".
-2. When it is done, compare what was copied with the console that was ticked and the games that were under "Missing on server".
-
-**Expected result.** Exactly the games of the ticked console are on the handheld and the games that were missing on the server are on the server. No other file on the PC or the handheld was touched.
-
-**TC-PROJECT-021.** The organizer asks for the folders it is to sort, and needs no handheld.
-
-**Precondition.** A Windows PC with RomM and the game organizer. No handheld is near.
+**Precondition.** PixelRelay Helper is on the PC that holds the server's games. A folder has twenty games, eight of which the server has already.
 
 **Steps.**
 
-1. Run the organizer.
-2. Read what it asks first.
-3. Choose a folder of games.
+1. Open the helper and choose "Copy games". Choose "PC" with the folder, and "Server". Press "Find games".
+2. Read the bar, the consoles and "Show".
+3. Press "Back" and look at the server's folder.
 
-**Expected result.** The organizer asks which folders hold the games and goes on with the folders chosen. It does not wait for a handheld.
+**Expected result.** The helper says that 12 games are to be copied, by console, and the eight are not among the files to check. "Back" leads to "From" and "To" as they were. Nothing was copied.
 
-**TC-PROJECT-1300.** The helper's window says what will move, and nothing moves before Start.
+**TC-PROJECT-020.** Over Wi-Fi the helper copies what was chosen for the handheld that was picked, with no folder to choose.
 
-**Precondition.** A handheld has "Use helper" open, with games to go both ways. PixelRelay Helper is on the server's PC.
+**Precondition.** A handheld with PixelRelay that lacks games of three consoles the server has, and that has two games the server lacks. PixelRelay Helper is on the server's PC, with no cable connected. Every file is recorded by checksum.
 
 **Steps.**
 
-1. Open the helper and read its window without pressing anything.
-2. Wait two minutes and look at both games folders.
-3. Take the tick off "To this PC" and press "Start".
+1. Open the helper, choose "Copy games", "Server" and "Handheld", and press "Browse". Read the list, then open "Use helper" on the handheld.
+2. Pick the handheld and press "Find games". Tick one console and press "Copy games".
+3. Press "Copy more". Choose "Handheld" and "Server", pick the handheld again, and copy its games.
+4. Choose "PC" and "Handheld" and press "Browse".
 
-**Expected result.** The window names the handheld, the games folder, and the count and size for each way, the same as on the handheld. Nothing moved before "Start". After it only the games for the handheld moved.
+**Expected result.** The row of the handheld comes by itself with "Wi-Fi", and nothing else in the window changes until it is picked. No folder is asked for, and the field has the handheld's name and "Wi-Fi". Only the games of the ticked console are on the handheld, in the folders it has for them, and its two games are on the server. No other file was touched. From the PC the list has no handheld over Wi-Fi.
+
+**TC-PROJECT-021.** Games in folders on the PC need no handheld, and the player's own files stay where they are.
+
+**Precondition.** A Windows PC with the server's games and PixelRelay Helper. No handheld is near. Two folders of unsorted games, some with misleading names, one game of several discs with its list, and one damaged file. Every file is recorded by checksum.
+
+**Steps.**
+
+1. Open the helper, choose "Copy games", "PC" with the first folder, and "Server". Press "Find games", then "Add folder" and choose the second.
+2. Press "Show", give a console to a folder that is asked about, and press "Back".
+3. Press "Copy games" and wait until it is done.
+4. Compare the two folders and the server's folder with the record.
+
+**Expected result.** Each game is in its console's folder on the server, the discs with their list. The damaged file is under "Show" with its reason and was not copied. Both folders of the player are unchanged, and no file that was on the server changed.
+
+**TC-PROJECT-1300.** Nothing is copied before Copy games, and nothing begins by itself.
+
+**Precondition.** A handheld has "Use helper" open, and another is connected by cable. PixelRelay Helper is on the server's PC. A folder on the PC has games the server lacks.
+
+**Steps.**
+
+1. Open the helper and wait two minutes without pressing anything.
+2. Choose "Copy games", then "PC" with the folder and "Server", and press "Find games". Wait two minutes and look at the server's folder.
+3. Press "Copy games".
+
+**Expected result.** The window stays on the start page although two handhelds are there. What was found stands there by console, with one count, and nothing was copied before the press. After it only those games were copied, and neither handheld was touched.
 
 **TC-PROJECT-1301.** Games land in the right folder in both layouts, nothing there is replaced, and their saves start to sync.
 
-**Precondition.** Two libraries, one laid out as `roms/<console>` and one as `<console>/roms`. One game to be moved has a file of the same name but another size in the library. Every file is recorded by checksum.
+**Precondition.** Two libraries, one laid out as `roms/<console>` and one as `<console>/roms`. One game to be moved has a file of the same name but another size in the library. In one library the folder of a console has another of its names, such as "megadrive", and neither has a folder for Neo Geo Pocket, of which there is a game to be moved. Every file is recorded by checksum.
 
 **Steps.**
 
@@ -4796,19 +5263,168 @@ for the build at hand. Results are not kept in this document.
 2. Compare both libraries and the handheld with the record.
 3. Play a moved game, save, and leave the emulator.
 
-**Expected result.** Each game is in its console's folder of that layout. No file that was there changed, on either side. The server lists the new games, and the save is on the server.
+**Expected result.** Each game is in its console's folder of that layout. The folder with the other name was used, and there is no second one for that console. The new folder has RomM's name, "neo-geo-pocket". No file that was there changed, on either side. At the end the helper says "Next: Scan in RomM", and "Open RomM" opens it. After the scan the server lists the new games, and the save is on the server.
 
-**TC-PROJECT-1302.** The helper says which side has no room.
+**TC-PROJECT-1302.** The helper says where there is not enough room.
 
-**Precondition.** The drive with the server's games has less room than the games need.
+**Precondition.** The drive with the server's games has less room than the games on the PC need. A handheld on the cable has less room than one of the server's consoles needs.
 
 **Steps.**
 
-1. Open the helper with the handheld connected.
-2. Read the status.
-3. Take the tick off "To this PC".
+1. Open the helper, choose "PC" and "Server", and press "Find games". Read the bar and look at "Copy games".
+2. Choose "Server" and "Handheld", tick the console that does not fit, and read the bar.
+3. Take its tick off and tick a smaller one.
 
-**Expected result.** The status says "Not enough room on this PC" and "Start" is dim. With the tick off "Start" is lit.
+**Expected result.** On the way to the server the server's part of the bar says "Too full" with its free room, the count has the number of games and their size, and "Copy games" is dim. On the way to the handheld it is the handheld's part that says so, until the tick is off. Nothing was copied.
+
+**TC-PROJECT-2002.** A handheld without PixelRelay gives and gets games by cable, by the consoles the player ticks.
+
+**Precondition.** A handheld without PixelRelay, with a folder "GBA" in its games folder and two games the server lacks. The server has games of three consoles that the handheld lacks. Game Boy Advance and Neo Geo Pocket are among them, and the handheld has no folder for Neo Geo Pocket. Developer options are off. No handheld is connected. Every file is recorded by checksum.
+
+**Steps.**
+
+1. Open the helper, choose "Copy games", "Handheld" and "Server", press "Browse" at "Handheld" and read the list.
+2. Connect the handheld by cable with its USB set to charging only, and wait. Then choose "File transfer" on it.
+3. Pick it, choose its games folder, press "Find games", read the page, and press "Copy games".
+4. Press "Copy more", choose "Server" and "Handheld" with the same folder, press "Find games", and read the page. Tick Game Boy Advance and Neo Geo Pocket and read the count. Look at the handheld's games folder, and press "Copy games".
+5. Compare the handheld and the server with the record.
+
+**Expected result.** With none connected, and with the USB set to charging only, the list says "No handheld found" and names both ways. With "File transfer" chosen its row comes by itself, and nothing goes on until it is picked. The handheld's games stand there by console, with the two as the count, before anything is copied. The two reach the server, each in its console's folder. For the way back all three consoles stand there, and no console is ticked at first and "Copy games" is dim; the count and the size are those of the two ticked consoles. Only their games are on the handheld, those of the Game Boy Advance in the folder "GBA", with no second folder made, and those of the Neo Geo Pocket in a new folder "ngp", which was not there before the copying. The third console got no folder. Every copy is equal by checksum, and nothing that was there changed.
+
+**TC-PROJECT-2003.** A run that was stopped leaves whole games only, and the next one copies the rest.
+
+**Precondition.** PixelRelay Helper is copying games from a folder on the PC. A second run copies to a handheld by cable.
+
+**Steps.**
+
+1. Press "Stop" when about half was copied. Read the window and look at the server's folder.
+2. Press "Copy games" again and wait until it is done.
+3. In the run to the handheld, pull the cable out in the middle of a game. Read the window and look at the handheld's folder. Connect it again and press "Copy games".
+
+**Expected result.** Disko stops where the games are, the count says "Stopped" with how many were copied, and only consoles with a copied game have their color. No file that was cut short stands under a game's name, on the PC or on the handheld. With the cable out the window says "Not connected" under the handheld's name, with the count, and "Copy games" is dim until it is connected again. The next run copies what is left, and no game is there twice.
+
+**TC-PROJECT-2004.** The helper is used with the keyboard alone, and with the mouse alone.
+
+**Precondition.** PixelRelay Helper is on the server's PC. A folder on the PC has games of several consoles and a file to check. A controller is connected to the PC.
+
+**Steps.**
+
+1. Open the helper and look at the page. Press buttons on the controller.
+2. With Tab, Shift+Tab, Space, Enter and Esc alone, choose "Copy games", "PC" with the folder and "Server", find the games, open "Show", give a folder its console, go back and copy the games. Press Esc while they are copied.
+3. Do the same with the mouse alone. Click beside a tick box, on its console.
+
+**Expected result.** Nothing is marked when a page opens, and the controller does nothing. With the keyboard every step can be done; a thin frame shows where it is from the first press of Tab and goes with the next click. Enter presses the main button, Esc goes back, and does nothing while games are copied. With the mouse each thing gets lighter under the pointer, and a click anywhere on it counts.
+
+**TC-PROJECT-2005.** The player ticks which consoles go to a handheld.
+
+**Precondition.** A handheld is connected by cable, with "File transfer" chosen, and has three of the server's Game Boy Advance games. The server has games of several consoles, and those of one are more than the handheld has room for.
+
+**Steps.**
+
+1. Open the helper, choose "Copy games", "Server" and "Handheld", pick the handheld and its games folder, and press "Find games".
+2. Read the consoles, the count and "Copy games".
+3. Tick Game Boy Advance and read the count. Tick a second console, then take its tick off again.
+4. Tick the console that does not fit, read the bar, and take its tick off.
+5. Press "Copy games".
+6. Do it once more with "PC" in "From" and a folder with games of two consoles.
+
+**Expected result.** No console is ticked at first, and "Copy games" is dim. The count and the size follow each tick at once and are those of the ticked consoles. With the console that does not fit the handheld's part of the bar says "Too full", and "Copy games" is dim until the tick is off. Only the games of the Game Boy Advance are copied; the three that were there are passed over and unchanged. From the PC the consoles are ticked in the same way.
+
+**TC-PROJECT-2008.** With several handhelds the player picks one, and only that one is touched.
+
+**Precondition.** Two handhelds with files that are recorded by checksum. One is connected by cable, with "File transfer" chosen, and the other has "Use helper" open over Wi-Fi.
+
+**Steps.**
+
+1. Open the helper, choose "Copy games", "Handheld" and "Server", press "Browse" and read the list.
+2. Pick the one on the cable, choose its games folder, press "Find games", and copy its games.
+3. Press "Copy more", choose "Server" and "Handheld", pick the same one, tick a console and copy its games.
+4. Compare both handhelds with the record.
+
+**Expected result.** Each handheld has a row with its own name and "Cable" or "Wi-Fi". Nothing is picked beforehand. After the pick the field has its name and folder, and the bar later its name, on the left for the way to the server and on the right for the way from it. Its games went where they should, and nothing on the other was read into the count or changed.
+
+**TC-PROJECT-2009.** The server's folder is filled in when it is found, and one that cannot be used is said.
+
+**Precondition.** A PC with a server, and a second PC on which the helper finds no server. A folder with games, a USB drive with games, and a folder that is no RomM library.
+
+**Steps.**
+
+1. On the first PC choose "Copy games" and "Server" in "To", and read the field.
+2. On the second PC do the same. Choose the folder that is no library, read the line, and then a folder of the first PC's server that is shared on the network.
+3. Choose the server's own folder as "PC" in "From" and read the line.
+4. Choose the USB drive in "From", pull it out, and press "Find games".
+
+**Expected result.** On the first PC the folder is filled in, and it is the one the games go to. On the second the field says "Select folder". For each folder that cannot be used one line says why, and "Find games" is dim until another is chosen or the drive is back. The shared folder is taken like any other.
+
+**TC-PROJECT-2010.** Either feature can be used without the other, and nothing is remembered about copying.
+
+**Precondition.** A folder with games on the PC, a handheld connected by cable, and a server that was not set up with the helper. The files in the helper's own folder and in the Windows user's application folders are listed.
+
+**Steps.**
+
+1. Open the helper, choose "Copy games", and copy from "PC" to "Server".
+2. With "Copy more" copy from "Handheld" to "Server", then from "Server" to "Handheld", then from "PC" to "Handheld".
+3. Press "Close", compare the list, and open the helper again.
+
+**Expected result.** Each way copies the games to where they were to go, without the server being set up again. After "Close" the program has ended and has left no settings. Opened again it has the start page, and "From" is empty.
+
+**TC-PROJECT-2011.** After games were copied to the server the app asks it to look, and their saves start to sync.
+
+**Precondition.** A handheld with PixelRelay and a game that is missing on the server, with a save of it on the handheld. RomM's own scheduled scan is off.
+
+**Steps.**
+
+1. Press "Use helper" on the handheld. In the helper copy the game from "Handheld" to "Server". Do not press Scan in RomM.
+2. Leave the page open and look at RomM until the game is there, up to three minutes.
+3. Open the game's page in PixelRelay. Play the game, save, and leave the emulator.
+
+**Expected result.** RomM shows the game without a scan by hand. The game is no longer under "Missing on server", and its save is on the server and says "Synced".
+
+**TC-PROJECT-2012.** A game that cannot be copied does not end the run, and its reason is said.
+
+**Precondition.** A folder on the PC with twelve games of two consoles. One of the first is held open by another program so that it cannot be read.
+
+**Steps.**
+
+1. Open the helper, choose "Copy games" and the folder, find the games, and press "Copy games" while that program still holds the file.
+2. Read the window when it is done, and press "Show".
+3. Close the other program. Press "Back" and "Copy more", and copy the folder again.
+
+**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with "Read error". The server's part of the bar says "Scan required" under "RomM", and "Open RomM" at the foot opens it. No file of it is on the server under its name. The second run copies that one game.
+
+**TC-PROJECT-2013.** While it looks the helper says so, and when nothing is left to copy it says that too.
+
+**Precondition.** A folder on the PC with more than a thousand files, whose games are all on the server, and one file that cannot be placed.
+
+**Steps.**
+
+1. Open the helper, choose "Copy games" and the folder, press "Find games", and read the window while it looks.
+2. Read it when it is done, and press "Show".
+
+**Expected result.** The count says "Searching" with a number that grows, and only "Back" can be pressed. Then it says "0 games", one line says "No games to copy" with how many are on the server already, and "Copy games" is dim. "Show" has the one file, and none of the games.
+
+**TC-PROJECT-2017.** The pages of Copy games stay as they are, whatever comes and goes.
+
+**Precondition.** PixelRelay Helper is on the server's PC. Two handhelds are at hand, one with PixelRelay.
+
+**Steps.**
+
+1. Open the helper, choose "Copy games", and leave the page open.
+2. Connect one handheld by cable, open "Use helper" on the other, and take both away again.
+3. Choose "Handheld" and "Browse", and do the same with the list open.
+
+**Expected result.** No page opens, closes or changes by itself, and no kind and no folder is chosen. Only the list of the handhelds follows what is there, and none is picked in it.
+
+**TC-PROJECT-2018.** No sentence in the helper can become untrue when Docker, RomM or Windows change.
+
+**Precondition.** PixelRelay Helper, with the guide's pages of it at hand.
+
+**Steps.**
+
+1. Read every page of both features, with "Details" and the pages for a problem.
+2. Compare each number with the PC: the free room, the address, the counts and the sizes of games.
+
+**Expected result.** Every number was measured on this PC. No page names the size of a download, how long something takes, or what something costs.
 
 ### PR-PROJECT-3 What is promised was tested
 
@@ -4836,7 +5452,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-PROJECT-025 | manual | PR-PROJECT-3.1 | The README and the app promise only what was seen to work, by emulator and kind of game file |
-| TC-PROJECT-026 | manual | PR-PROJECT-3.2 | A new version of RomM is tried with the server setup before users meet it |
+| TC-PROJECT-026 | manual | PR-PROJECT-3.2 | A new version of RomM is tried with PixelRelay Helper before users meet it |
 | TC-PROJECT-029 | person | PR-PROJECT-3.4 | the three gates passed in their order on the build that is released: the automated tests, the look at every page and every move between pages on a handheld, the final test |
 | TC-PROJECT-1304 | app | PR-PROJECT-1 | in the app users get nothing but a page to open is taken from what another app hands it, and a development build takes its switches |
 | TC-PROJECT-1305 | app | PR-PROJECT-1 | a version is newer by its numbers, and one still being tried, without a checksum or from elsewhere is not offered |
@@ -4856,25 +5472,62 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. List every emulator and kind of game file the README names as working.
-2. List the game files each emulator's page in the app names.
-3. For each pair of emulator and kind of game file, find the passed device check for this build.
-4. For one pair taken at random, save on one handheld and open the save on the other.
+2. For each pair of emulator and kind of game file, find the passed device check for this build.
+3. For one pair taken at random, save on one handheld and open the save on the other.
 
-**Expected result.** Every emulator and kind of game file promised in the README or the app has a passed check on this build, and neither promises one that has none. The pair tried by hand syncs both ways.
+**Expected result.** Every emulator and kind of game file promised in the README has a passed check on this build. The pair tried by hand syncs both ways.
 
-**TC-PROJECT-026.** A new version of RomM is tried with the server setup before users meet it.
+**TC-PROJECT-026.** A new version of RomM is tried with PixelRelay Helper before users meet it.
 
 **Precondition.** A new version of RomM is out. A Windows PC with no server, and a handheld with the current release of PixelRelay newly installed.
 
 **Steps.**
 
-1. Set up the server on the PC with the server setup, so that it installs the new version of RomM.
+1. Set up the server on the PC with "Set up server" of PixelRelay Helper, so that it installs the new version of RomM.
 2. Connect the handheld in setup's Server step with the code.
 3. Move one game with Set up game library.
 4. Play, save and leave; check the save and a save state on the server.
 5. Change the save on a second device and check that it arrives.
 
-**Expected result.** With the new version of RomM the server setup installs the server, the code is approved, the game moves, and saves and save states go both ways. Any failure is recorded before the version is named as supported.
+**Expected result.** With the new version of RomM the helper installs the server, the code is approved, the game moves, and saves and save states go both ways. Any failure is recorded before the version is named as supported.
+
+### PR-PROJECT-4 The app keeps itself up to date
+
+#### TS-PROJECT-4.1 By hand
+
+**Objective.** Prove by hand, on a handheld, that: The app finds a newer version of itself, says so, and installs it when the user presses Update.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-PROJECT-2000 | manual | PR-PROJECT-4 | A newer version is offered, installed with Update, and everything the app kept is there afterward |
+| TC-PROJECT-2001 | manual | PR-PROJECT-4.7 | An update that is refused, canceled or broken off changes nothing, and the app says the one reason |
+
+**TC-PROJECT-2000.** A newer version is offered, installed with Update, and everything the app kept is there afterward.
+
+**Precondition.** The version before the newest one is installed, set up and synced. Nothing needs the player.
+
+**Steps.**
+
+1. Open the app and read the card on Home. Go to another page and come back.
+2. Open Settings, More, About.
+3. Press Update, and answer what Android asks.
+4. Wait until the app is back, without opening it. Then open it.
+5. Save in a game and leave the emulator.
+
+**Expected result.** Home says "Update ready" with the version and the size, once. About names the version and has Update. No notification and no word of Disko's speaks of it. Android asks only in its own window. The app is back by itself in the new version, connected, with its folders, Unlock and history, and the save is synced.
+
+**TC-PROJECT-2001.** An update that is refused, canceled or broken off changes nothing, and the app says the one reason.
+
+**Precondition.** The version before the newest one is installed.
+
+**Steps.**
+
+1. Press Update and then Cancel.
+2. Press Update again, and say no in Android's window.
+3. Press Update again and switch Wi-Fi off while it downloads.
+4. Switch Wi-Fi on and press Retry.
+
+**Expected result.** After Cancel and after the no, the app is as before and still offers the version. With Wi-Fi off the card says "Not updated" and "Download failed", with Retry. Retry installs the version.
 
 ## The screens
 
@@ -4902,7 +5555,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ALL-02 | manual | UX-ALL-06 to UX-ALL-11 | Scrolling |
 | TC-UX-ALL-03 | manual | UX-ALL-12, UX-ALL-63, UX-ALL-69, UX-ALL-13 to UX-ALL-25 | The highlight and the controller |
 | TC-UX-ALL-04 | manual | UX-ALL-64 to UX-ALL-65, UX-ALL-59 to UX-ALL-61, UX-ALL-26 to UX-ALL-29, UX-ALL-66 to UX-ALL-67 | Movement |
-| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-62, UX-ALL-32 to UX-ALL-33, UX-ALL-52 | States and marks |
+| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
 | TC-UX-ALL-06 | manual | UX-ALL-34 to UX-ALL-37 | The bottom card |
 | TC-UX-ALL-07 | manual | UX-ALL-38 to UX-ALL-40 | Warnings and pop-ups |
 | TC-UX-ALL-08 | manual | UX-ALL-41 to UX-ALL-46 | Words |
@@ -4930,11 +5583,12 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-02 | manual | UX-HOME-08 to UX-HOME-11 | Carousel view |
 | TC-UX-HOME-03 | manual | UX-HOME-12 to UX-HOME-13 | Scrolling |
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
-| TC-UX-HOME-05 | manual | UX-HOME-18 to UX-HOME-26 | The bottom card on Home |
+| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24 to UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
 | TC-UX-HOME-06 | manual | UX-HOME-27 to UX-HOME-30 | What is not on Home |
 | TC-UX-HOME-07 | manual | UX-HOME-31 to UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
 | TC-UX-HOME-09 | manual | UX-HOME-41 to UX-HOME-42 | An emulator whose sync is switched off |
+| TC-UX-HOME-10 | manual | UX-HOME-43 to UX-HOME-47, UX-HOME-50, UX-HOME-48 to UX-HOME-49 | An emulator that is not installed |
 
 ### An emulator's page
 
@@ -4956,12 +5610,12 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-EMU-01 | manual | UX-EMU-01 to UX-EMU-08 | What is on it |
 | TC-UX-EMU-02 | manual | UX-EMU-09 to UX-EMU-11, UX-EMU-96, UX-EMU-12 to UX-EMU-13 | Grid view |
-| TC-UX-EMU-03 | manual | UX-EMU-14 to UX-EMU-16, UX-EMU-90, UX-EMU-94 to UX-EMU-95, UX-EMU-91 to UX-EMU-92, UX-EMU-17 | List view |
+| TC-UX-EMU-03 | manual | UX-EMU-14 to UX-EMU-16, UX-EMU-90, UX-EMU-94 to UX-EMU-95, UX-EMU-97 to UX-EMU-98, UX-EMU-91 to UX-EMU-92, UX-EMU-17 | List view |
 | TC-UX-EMU-04 | manual | UX-EMU-18 to UX-EMU-21, UX-EMU-25 to UX-EMU-28 | The On server tab |
 | TC-UX-EMU-05 | manual | UX-EMU-29 to UX-EMU-31 | Scrolling |
 | TC-UX-EMU-06 | manual | UX-EMU-32 to UX-EMU-45, UX-EMU-47 to UX-EMU-48 | What a press does |
 | TC-UX-EMU-07 | manual | UX-EMU-49 to UX-EMU-56, UX-EMU-80 to UX-EMU-82 | The bottom card on this page |
-| TC-UX-EMU-08 | manual | UX-EMU-57 to UX-EMU-65, UX-EMU-83, UX-EMU-86 to UX-EMU-88, UX-EMU-84 to UX-EMU-85, UX-EMU-89 | States and marks |
+| TC-UX-EMU-08 | manual | UX-EMU-57 to UX-EMU-62, UX-EMU-99 to UX-EMU-101, UX-EMU-63 to UX-EMU-65, UX-EMU-83, UX-EMU-86 to UX-EMU-88, UX-EMU-84 to UX-EMU-85, UX-EMU-89 | States and marks |
 | TC-UX-EMU-09 | manual | UX-EMU-66 to UX-EMU-69 | Warnings |
 | TC-UX-EMU-10 | manual | UX-EMU-70 to UX-EMU-74 | What is not on this page |
 | TC-UX-EMU-11 | manual | UX-EMU-75 to UX-EMU-79, UX-EMU-93 | Empty and first moments |
@@ -4991,7 +5645,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-GAME-05 | manual | UX-GAME-41 to UX-GAME-44, UX-GAME-56 to UX-GAME-57 | States and marks |
 | TC-UX-GAME-06 | manual | UX-GAME-45 to UX-GAME-47, UX-GAME-58 to UX-GAME-59 | Warnings |
 | TC-UX-GAME-07 | manual | UX-GAME-48 to UX-GAME-52 | What is not on this page |
-| TC-UX-GAME-08 | manual | UX-GAME-53, UX-GAME-60, UX-GAME-55 | Empty and first moments |
+| TC-UX-GAME-08 | manual | UX-GAME-53, UX-GAME-64, UX-GAME-60, UX-GAME-55 | Empty and first moments |
 
 ### An emulator's settings
 
@@ -5041,7 +5695,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-UX-BROW-01 | manual | UX-BROW-01 to UX-BROW-06, UX-BROW-51, UX-BROW-50, UX-BROW-52 | What is on it |
-| TC-UX-BROW-02 | manual | UX-BROW-07 to UX-BROW-12, UX-BROW-55 | The places to start from |
+| TC-UX-BROW-02 | manual | UX-BROW-07 to UX-BROW-12, UX-BROW-60, UX-BROW-55 | The places to start from |
 | TC-UX-BROW-03 | manual | UX-BROW-13 to UX-BROW-19, UX-BROW-56 to UX-BROW-58 | Inside a folder |
 | TC-UX-BROW-04 | manual | UX-BROW-20 to UX-BROW-21 | Scrolling |
 | TC-UX-BROW-05 | manual | UX-BROW-22 to UX-BROW-30, UX-BROW-53 to UX-BROW-54, UX-BROW-31 | What a press does |
@@ -5096,20 +5750,21 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-SET-01 | manual | UX-SET-01 to UX-SET-06 | What is on it |
+| TC-UX-SET-01 | manual | UX-SET-01 to UX-SET-03, UX-SET-84, UX-SET-04 to UX-SET-06 | What is on it |
 | TC-UX-SET-02 | manual | UX-SET-07 to UX-SET-10 | Inside a part |
 | TC-UX-SET-03 | manual | UX-SET-11 to UX-SET-12, UX-SET-56, UX-SET-13 to UX-SET-17 | Emulators |
-| TC-UX-SET-04 | manual | UX-SET-18 to UX-SET-21 | Server |
-| TC-UX-SET-05 | manual | UX-SET-22 to UX-SET-23, UX-SET-74, UX-SET-57 to UX-SET-58, UX-SET-76, UX-SET-55 | Games |
-| TC-UX-SET-06 | manual | UX-SET-24 to UX-SET-25 | Appearance |
-| TC-UX-SET-07 | manual | UX-SET-26 to UX-SET-29 | Permissions |
-| TC-UX-SET-08 | manual | UX-SET-30 to UX-SET-34, UX-SET-59 to UX-SET-61 | More |
-| TC-UX-SET-09 | manual | UX-SET-64 to UX-SET-72 | Developer tools |
-| TC-UX-SET-10 | manual | UX-SET-35 to UX-SET-41, UX-SET-62 | Warnings |
-| TC-UX-SET-11 | manual | UX-SET-42 | Scrolling |
-| TC-UX-SET-12 | manual | UX-SET-43 to UX-SET-50 | What a press does |
-| TC-UX-SET-13 | manual | UX-SET-51 to UX-SET-52 | What needs the player |
-| TC-UX-SET-14 | manual | UX-SET-53, UX-SET-63, UX-SET-54 | Empty and first moments |
+| TC-UX-SET-04 | manual | UX-SET-77 to UX-SET-83 | Disko |
+| TC-UX-SET-05 | manual | UX-SET-18 to UX-SET-21 | Server |
+| TC-UX-SET-06 | manual | UX-SET-22 to UX-SET-23, UX-SET-74, UX-SET-57 to UX-SET-58, UX-SET-76, UX-SET-55 | Games |
+| TC-UX-SET-07 | manual | UX-SET-24 to UX-SET-25 | Appearance |
+| TC-UX-SET-08 | manual | UX-SET-26 to UX-SET-29 | Permissions |
+| TC-UX-SET-09 | manual | UX-SET-30 to UX-SET-34, UX-SET-85, UX-SET-59 to UX-SET-61 | More |
+| TC-UX-SET-10 | manual | UX-SET-64 to UX-SET-72 | Developer tools, in a development build |
+| TC-UX-SET-11 | manual | UX-SET-35 to UX-SET-41, UX-SET-62 | Warnings |
+| TC-UX-SET-12 | manual | UX-SET-42 | Scrolling |
+| TC-UX-SET-13 | manual | UX-SET-43 to UX-SET-50 | What a press does |
+| TC-UX-SET-14 | manual | UX-SET-51 to UX-SET-52 | What needs the player |
+| TC-UX-SET-15 | manual | UX-SET-53, UX-SET-63, UX-SET-54 | Empty and first moments |
 
 ### Disko in a game
 
@@ -5129,18 +5784,19 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-DGAME-01 | manual | UX-DGAME-01, UX-DGAME-51, UX-DGAME-02 to UX-DGAME-03 | Where he is |
+| TC-UX-DGAME-01 | manual | UX-DGAME-01, UX-DGAME-51, UX-DGAME-57, UX-DGAME-02 to UX-DGAME-03 | Where he is |
 | TC-UX-DGAME-02 | manual | UX-DGAME-04 to UX-DGAME-05 | The bubble |
 | TC-UX-DGAME-03 | manual | UX-DGAME-06 to UX-DGAME-11, UX-DGAME-44 to UX-DGAME-45 | The status form |
 | TC-UX-DGAME-04 | manual | UX-DGAME-47 | The status form, not synced |
 | TC-UX-DGAME-05 | manual | UX-DGAME-12 to UX-DGAME-22 | The action form |
 | TC-UX-DGAME-06 | manual | UX-DGAME-48 to UX-DGAME-50 | A game that is missing on the server |
-| TC-UX-DGAME-07 | manual | UX-DGAME-52 to UX-DGAME-55 | A game he cannot place |
-| TC-UX-DGAME-08 | manual | UX-DGAME-23 to UX-DGAME-25 | The Sync button |
-| TC-UX-DGAME-09 | manual | UX-DGAME-26 to UX-DGAME-33 | When a thing appears and when it goes |
-| TC-UX-DGAME-10 | manual | UX-DGAME-34 to UX-DGAME-38 | What a press does |
-| TC-UX-DGAME-11 | manual | UX-DGAME-39 to UX-DGAME-41 | What is not there |
-| TC-UX-DGAME-12 | manual | UX-DGAME-42 to UX-DGAME-43, UX-DGAME-46 | Empty and first moments |
+| TC-UX-DGAME-07 | manual | UX-DGAME-58 to UX-DGAME-59 | A game that is not supported |
+| TC-UX-DGAME-08 | manual | UX-DGAME-52 to UX-DGAME-55 | A game he cannot place |
+| TC-UX-DGAME-09 | manual | UX-DGAME-23 to UX-DGAME-25 | The Sync button |
+| TC-UX-DGAME-10 | manual | UX-DGAME-26 to UX-DGAME-28, UX-DGAME-56, UX-DGAME-29 to UX-DGAME-33 | When a thing appears and when it goes |
+| TC-UX-DGAME-11 | manual | UX-DGAME-34 to UX-DGAME-38 | What a press does |
+| TC-UX-DGAME-12 | manual | UX-DGAME-39 to UX-DGAME-41 | What is not there |
+| TC-UX-DGAME-13 | manual | UX-DGAME-42 to UX-DGAME-43, UX-DGAME-46 | Empty and first moments |
 
 ### Disko in an emulator
 
@@ -5161,9 +5817,9 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-UX-DEMU-01 | manual | UX-DEMU-01 to UX-DEMU-02, UX-DEMU-69, UX-DEMU-03 to UX-DEMU-06, UX-DEMU-70, UX-DEMU-07 to UX-DEMU-09 | His looks at rest |
-| TC-UX-DEMU-02 | manual | UX-DEMU-10 to UX-DEMU-13, UX-DEMU-71, UX-DEMU-14 to UX-DEMU-15 | At the edge |
+| TC-UX-DEMU-02 | manual | UX-DEMU-10 to UX-DEMU-11, UX-DEMU-74 to UX-DEMU-75, UX-DEMU-12 to UX-DEMU-13, UX-DEMU-71, UX-DEMU-14 to UX-DEMU-15 | At the edge |
 | TC-UX-DEMU-03 | manual | UX-DEMU-16 to UX-DEMU-18 | The two forms and the one size |
-| TC-UX-DEMU-04 | manual | UX-DEMU-19 to UX-DEMU-26, UX-DEMU-65 | The emulator open, no game yet |
+| TC-UX-DEMU-04 | manual | UX-DEMU-19 to UX-DEMU-26, UX-DEMU-65, UX-DEMU-72 to UX-DEMU-73 | The emulator open, no game yet |
 | TC-UX-DEMU-05 | manual | UX-DEMU-27 to UX-DEMU-38, UX-DEMU-66, UX-DEMU-68 | When a save needs the player |
 | TC-UX-DEMU-06 | manual | UX-DEMU-39 to UX-DEMU-49, UX-DEMU-67 | When the emulator itself needs the player |
 | TC-UX-DEMU-07 | manual | UX-DEMU-50 to UX-DEMU-54 | The Sync button |
@@ -5191,7 +5847,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-NOTE-01 | manual | UX-NOTE-01 to UX-NOTE-06, UX-NOTE-17 | What the app shows outside itself |
 | TC-UX-NOTE-02 | manual | UX-NOTE-07 to UX-NOTE-09, UX-NOTE-18 | What a press does |
-| TC-UX-NOTE-03 | manual | UX-NOTE-10 to UX-NOTE-16, UX-NOTE-19 to UX-NOTE-20 | Words, and when a thing appears and goes |
+| TC-UX-NOTE-03 | manual | UX-NOTE-10 to UX-NOTE-14, UX-NOTE-21, UX-NOTE-16, UX-NOTE-19 to UX-NOTE-20 | Words, and when a thing appears and goes |
 
 ### Setup: every step
 
@@ -5292,8 +5948,9 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SSRV-04 | manual | UX-SSRV-15 to UX-SSRV-17, UX-SSRV-55 | I have a server: typing the address |
 | TC-UX-SSRV-05 | manual | UX-SSRV-18 to UX-SSRV-26, UX-SSRV-57 | Connect, the code, connected (drawing 3.2) |
 | TC-UX-SSRV-06 | manual | UX-SSRV-27 to UX-SSRV-28 | The main button |
-| TC-UX-SSRV-07 | manual | UX-SSRV-29 to UX-SSRV-49 | I need a server: the server setup's page (drawings 3.3 to 3.6) |
+| TC-UX-SSRV-07 | manual | UX-SSRV-29 to UX-SSRV-39, UX-SSRV-62, UX-SSRV-40 to UX-SSRV-49 | I need a server: PixelRelay Helper (drawings 3.3 to 3.6 and 3.16) |
 | TC-UX-SSRV-08 | manual | UX-SSRV-50 to UX-SSRV-54 | What it hands on, memory, and what is not on it |
+| TC-UX-SSRV-09 | manual | UX-SSRV-58 to UX-SSRV-61 | The same page from Settings (drawings 3.14 and 3.15) |
 
 ### Setup: Set up game library
 
@@ -5321,15 +5978,62 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SLIB-06 | manual | UX-SLIB-30 to UX-SLIB-32, UX-SLIB-34 to UX-SLIB-36, UX-SLIB-41 | Ticking consoles (drawings 4.6 and 4.7) |
 | TC-UX-SLIB-07 | manual | UX-SLIB-76 to UX-SLIB-82 | Downloading (drawings 4.8 and 4.9) |
 | TC-UX-SLIB-08 | manual | UX-SLIB-09 to UX-SLIB-10, UX-SLIB-83, UX-SLIB-11 to UX-SLIB-13 | A new handheld with no games folder (drawing 4.10) |
-| TC-UX-SLIB-09 | manual | UX-SLIB-84 to UX-SLIB-85 | A server with no games (drawing 4.11) |
+| TC-UX-SLIB-09 | manual | UX-SLIB-84, UX-SLIB-117, UX-SLIB-85 | A server with no games (drawing 4.11) |
 | TC-UX-SLIB-10 | manual | UX-SLIB-86 to UX-SLIB-87, UX-SLIB-89 to UX-SLIB-90, UX-SLIB-27 | Missing on server (drawings 4.5 and 4.12) |
-| TC-UX-SLIB-11 | manual | UX-SLIB-88, UX-SLIB-91, UX-SLIB-94 to UX-SLIB-96 | Use helper: both directions over Wi-Fi (drawing 4.13) |
-| TC-UX-SLIB-12 | manual | UX-SLIB-42 to UX-SLIB-43, UX-SLIB-101 to UX-SLIB-102, UX-SLIB-97, UX-SLIB-44, UX-SLIB-98 to UX-SLIB-99, UX-SLIB-48, UX-SLIB-103, UX-SLIB-49 to UX-SLIB-50, UX-SLIB-104 | The helper's page (drawing 4.14) |
-| TC-UX-SLIB-13 | manual | UX-SLIB-51, UX-SLIB-105, UX-SLIB-53, UX-SLIB-52, UX-SLIB-55, UX-SLIB-54, UX-SLIB-71 to UX-SLIB-72, UX-SLIB-59 | While the helper works, and after (drawings 4.15 to 4.17) |
-| TC-UX-SLIB-14 | manual | UX-SLIB-106 to UX-SLIB-115, UX-SLIB-61, UX-SLIB-116 | PixelRelay Helper, on the PC (drawings 4.20 to 4.23) |
+| TC-UX-SLIB-11 | manual | UX-SLIB-88, UX-SLIB-91, UX-SLIB-94 to UX-SLIB-96 | Use helper (drawing 4.13) |
+| TC-UX-SLIB-12 | manual | UX-SLIB-42 to UX-SLIB-43, UX-SLIB-101, UX-SLIB-116, UX-SLIB-102, UX-SLIB-97, UX-SLIB-48, UX-SLIB-103, UX-SLIB-123 to UX-SLIB-125, UX-SLIB-49, UX-SLIB-104 | The helper's page (drawings 4.14 and 4.24) |
+| TC-UX-SLIB-13 | manual | UX-SLIB-121 to UX-SLIB-122 | More games on the server (drawing 4.25) |
+| TC-UX-SLIB-14 | manual | UX-SLIB-51, UX-SLIB-105, UX-SLIB-53, UX-SLIB-52, UX-SLIB-126, UX-SLIB-55, UX-SLIB-54, UX-SLIB-71 to UX-SLIB-72, UX-SLIB-59 | While the helper works, and after (drawings 4.15 to 4.17 and 4.26) |
 | TC-UX-SLIB-15 | manual | UX-SLIB-92 | Everything in place (drawing 4.18) |
 | TC-UX-SLIB-16 | manual | UX-SLIB-62 to UX-SLIB-63, UX-SLIB-73, UX-SLIB-93 | The same page from Settings (drawing 4.19) |
 | TC-UX-SLIB-17 | manual | UX-SLIB-64 to UX-SLIB-67, UX-SLIB-69 | What it hands on, and memory |
+
+### PixelRelay Helper, on the PC
+
+#### TS-UX-HELP.1 Walk of the page
+
+**Objective.** Prove that this page looks and behaves as the UXR guide says.
+
+**Precondition.** The build is installed on a handheld held sideways, set up, and connected to a server that has games and saves.
+
+**Steps.**
+
+1. Bring the page into the state the test case names.
+2. Compare the screen with the figures of that part of the UXR guide.
+3. Check each statement the test case covers, with touch and with the controller.
+
+**Expected result.** Every statement holds, and the screen matches its figures.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-UX-HELP-01 | manual | UX-HELP-01 to UX-HELP-03, UX-HELP-69 to UX-HELP-70, UX-HELP-148 | What it is |
+| TC-UX-HELP-02 | manual | UX-HELP-07 to UX-HELP-08 | Start |
+| TC-UX-HELP-03 | manual | UX-HELP-71 to UX-HELP-73 | The scene beside the pages of Set up server |
+| TC-UX-HELP-04 | manual | UX-HELP-74 to UX-HELP-77, UX-HELP-88 | Set up server: where it goes |
+| TC-UX-HELP-05 | manual | UX-HELP-78, UX-HELP-145, UX-HELP-79 to UX-HELP-80 | A folder that does not fit |
+| TC-UX-HELP-06 | manual | UX-HELP-81 to UX-HELP-83 | A server that is there already |
+| TC-UX-HELP-07 | manual | UX-HELP-84 to UX-HELP-87, UX-HELP-89 | The installation steps, each with its reason |
+| TC-UX-HELP-08 | manual | UX-HELP-90 to UX-HELP-92 | Options |
+| TC-UX-HELP-09 | manual | UX-HELP-93 to UX-HELP-96 | While it is installed |
+| TC-UX-HELP-10 | manual | UX-HELP-97 to UX-HELP-99 | The restart |
+| TC-UX-HELP-11 | manual | UX-HELP-100 to UX-HELP-103 | Virtualization that is off in the PC itself |
+| TC-UX-HELP-12 | manual | UX-HELP-104 to UX-HELP-105 | Docker wants an answer |
+| TC-UX-HELP-13 | manual | UX-HELP-106 to UX-HELP-107 | The account |
+| TC-UX-HELP-14 | manual | UX-HELP-108 to UX-HELP-112 | The server is ready |
+| TC-UX-HELP-15 | manual | UX-HELP-113 to UX-HELP-128 | When something is in the way: one page |
+| TC-UX-HELP-16 | manual | UX-HELP-129 to UX-HELP-130, UX-HELP-149 | Something went wrong |
+| TC-UX-HELP-17 | manual | UX-HELP-131 to UX-HELP-136 | Copy games: from where, to where |
+| TC-UX-HELP-18 | manual | UX-HELP-137 to UX-HELP-138 | A folder that cannot be used |
+| TC-UX-HELP-19 | manual | UX-HELP-45 to UX-HELP-46, UX-HELP-139, UX-HELP-40, UX-HELP-140 to UX-HELP-141, UX-HELP-24 | Which handheld |
+| TC-UX-HELP-20 | manual | UX-HELP-41 to UX-HELP-42, UX-HELP-59, UX-HELP-43 to UX-HELP-44 | The bar while games are found and copied |
+| TC-UX-HELP-21 | manual | UX-HELP-60 | Looking through a folder |
+| TC-UX-HELP-22 | manual | UX-HELP-11 to UX-HELP-14, UX-HELP-23, UX-HELP-04 to UX-HELP-06, UX-HELP-15, UX-HELP-61, UX-HELP-66 | What was found |
+| TC-UX-HELP-23 | manual | UX-HELP-47 to UX-HELP-48, UX-HELP-147 | To a handheld: which consoles |
+| TC-UX-HELP-24 | manual | UX-HELP-16 to UX-HELP-18, UX-HELP-150 to UX-HELP-152, UX-HELP-142, UX-HELP-19 | The files to check |
+| TC-UX-HELP-25 | manual | UX-HELP-28 to UX-HELP-31, UX-HELP-62, UX-HELP-68, UX-HELP-67, UX-HELP-32 | Copying |
+| TC-UX-HELP-26 | manual | UX-HELP-33, UX-HELP-143, UX-HELP-63 to UX-HELP-64, UX-HELP-146, UX-HELP-34 | Done |
+| TC-UX-HELP-27 | manual | UX-HELP-50 to UX-HELP-53, UX-HELP-144 | Mouse and keyboard |
+| TC-UX-HELP-28 | manual | UX-HELP-35 to UX-HELP-39 | The look of the window |
 
 ### Setup: Appearance
 
@@ -5425,7 +6129,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-CARD-01 | manual | UX-CARD-01 to UX-CARD-02 | What makes a card |
 | TC-UX-CARD-02 | manual | UX-CARD-03 to UX-CARD-09 | What starts a check, and where the player is then |
-| TC-UX-CARD-03 | manual | UX-CARD-10 to UX-CARD-16 | Each card: when it is made, and where the player meets it first |
+| TC-UX-CARD-03 | manual | UX-CARD-10 to UX-CARD-16, UX-CARD-22 | Each card: when it is made, and where the player meets it first |
 | TC-UX-CARD-04 | manual | UX-CARD-17 to UX-CARD-21 | What follows for every page |
 
 ## The flows
@@ -5449,53 +6153,90 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-005 | manual | setup 3.2a | Server: found |
 | TC-FLOW-SETUP-006 | manual | setup 3.2b | Server: approve this code |
 | TC-FLOW-SETUP-007 | manual | setup 3.2c | Server: connected |
-| TC-FLOW-SETUP-008 | manual | setup 3.3 | I need a server: the server setup is fetched |
+| TC-FLOW-SETUP-008 | manual | setup 3.3 | I need a server: PixelRelay Helper is fetched |
 | TC-FLOW-SETUP-009 | manual | setup 3.4 | I need a server: no internet |
 | TC-FLOW-SETUP-010 | manual | setup 3.5 | I need a server: the four steps |
-| TC-FLOW-SETUP-011 | manual | setup 3.6 | I need a server: server found |
-| TC-FLOW-SETUP-012 | manual | setup 3.7 | Server: the new server is found |
-| TC-FLOW-SETUP-013 | manual | setup 3.8 | Server: typing the address |
-| TC-FLOW-SETUP-014 | manual | setup 3.9 | Server: nothing answers at the address |
-| TC-FLOW-SETUP-015 | manual | setup 3.10 | Server: no server found |
-| TC-FLOW-SETUP-016 | manual | setup 3.11 | Server: several servers found |
-| TC-FLOW-SETUP-017 | manual | setup 3.12 | Server: a new server with no account yet |
-| TC-FLOW-SETUP-018 | manual | setup 3.13 | Server: the code is refused |
-| TC-FLOW-SETUP-019 | manual | setup 4.1 | Set up game library: reading |
-| TC-FLOW-SETUP-020 | manual | setup 4.2 | Set up game library: a console is not known |
-| TC-FLOW-SETUP-021 | manual | setup 4.3 | Set up game library: comparing |
-| TC-FLOW-SETUP-022 | manual | setup 4.4 | Set up game library: server not reached |
-| TC-FLOW-SETUP-023 | manual | setup 4.5 | Set up game library: the consoles |
-| TC-FLOW-SETUP-024 | manual | setup 4.6 | Set up game library: consoles ticked |
-| TC-FLOW-SETUP-025 | manual | setup 4.7 | Set up game library: not enough room |
-| TC-FLOW-SETUP-026 | manual | setup 4.8 | Set up game library: downloading |
-| TC-FLOW-SETUP-027 | manual | setup 4.9 | Set up game library: a console has arrived |
-| TC-FLOW-SETUP-028 | manual | setup 4.10 | Set up game library: no games folder |
-| TC-FLOW-SETUP-029 | manual | setup 4.11 | Set up game library: a server with no games |
-| TC-FLOW-SETUP-030 | manual | setup 4.12 | Set up game library: the games of a console missing on the server |
-| TC-FLOW-SETUP-031 | manual | setup 4.13 | Set up game library: the highlight on Use helper |
-| TC-FLOW-SETUP-032 | manual | setup 4.14 | Set up game library: the helper's page |
-| TC-FLOW-SETUP-033 | manual | setup 4.15 | Set up game library: games moving |
-| TC-FLOW-SETUP-034 | manual | setup 4.16 | Set up game library: the helper is done |
-| TC-FLOW-SETUP-035 | manual | setup 4.17 | Set up game library: the helper stopped early |
-| TC-FLOW-SETUP-036 | manual | setup 4.18 | Set up game library: everything in place |
-| TC-FLOW-SETUP-037 | manual | setup 4.19 | Set up game library, opened from Settings |
-| TC-FLOW-SETUP-038 | manual | setup 4.20 | PixelRelay Helper on the PC: no handheld yet |
-| TC-FLOW-SETUP-039 | manual | setup 4.21 | PixelRelay Helper on the PC: ready |
-| TC-FLOW-SETUP-040 | manual | setup 4.22 | PixelRelay Helper on the PC: games moving |
-| TC-FLOW-SETUP-041 | manual | setup 4.23 | PixelRelay Helper on the PC: done |
-| TC-FLOW-SETUP-042 | manual | setup 5 | Appearance |
-| TC-FLOW-SETUP-043 | manual | setup 6.1 | Your saves |
-| TC-FLOW-SETUP-044 | manual | setup 6.2 | Your saves: syncing |
-| TC-FLOW-SETUP-045 | manual | setup 6.3 | Your saves: some are locked |
-| TC-FLOW-SETUP-046 | manual | setup 6.4 | Your saves: done |
-| TC-FLOW-SETUP-047 | manual | setup 6.5 | Your saves: server not reached |
-| TC-FLOW-SETUP-048 | manual | setup 6.6 | Your saves: an emulator with no save yet |
-| TC-FLOW-SETUP-049 | manual | setup 6.7 | Your saves: no emulator found |
-| TC-FLOW-SETUP-050 | manual | setup 6.8 | Your saves: a save needs a decision |
-| TC-FLOW-SETUP-051 | manual | setup Ua | The Unlock page |
-| TC-FLOW-SETUP-052 | manual | setup Ub | The Unlock page: every row ticked |
-| TC-FLOW-SETUP-053 | manual | setup Uc | The Unlock page: no Wi-Fi |
-| TC-FLOW-SETUP-054 | manual | setup Ud | The Unlock page: what Unlock is used for |
+| TC-FLOW-SETUP-011 | manual | setup 3.16 | I need a server: a server with no account yet |
+| TC-FLOW-SETUP-012 | manual | setup 3.6 | I need a server: server found |
+| TC-FLOW-SETUP-013 | manual | setup 3.7 | Server: the new server is found |
+| TC-FLOW-SETUP-014 | manual | setup 3.8 | Server: typing the address |
+| TC-FLOW-SETUP-015 | manual | setup 3.9 | Server: nothing answers at the address |
+| TC-FLOW-SETUP-016 | manual | setup 3.10 | Server: no server found |
+| TC-FLOW-SETUP-017 | manual | setup 3.11 | Server: several servers found |
+| TC-FLOW-SETUP-018 | manual | setup 3.12 | Server: a new server with no account yet |
+| TC-FLOW-SETUP-019 | manual | setup 3.13 | Server: the code is refused |
+| TC-FLOW-SETUP-020 | manual | setup 4.1 | Set up game library: reading |
+| TC-FLOW-SETUP-021 | manual | setup 4.2 | Set up game library: a console is not known |
+| TC-FLOW-SETUP-022 | manual | setup 4.3 | Set up game library: comparing |
+| TC-FLOW-SETUP-023 | manual | setup 4.4 | Set up game library: server not reached |
+| TC-FLOW-SETUP-024 | manual | setup 4.5 | Set up game library: the consoles |
+| TC-FLOW-SETUP-025 | manual | setup 4.6 | Set up game library: consoles ticked |
+| TC-FLOW-SETUP-026 | manual | setup 4.7 | Set up game library: not enough room |
+| TC-FLOW-SETUP-027 | manual | setup 4.8 | Set up game library: downloading |
+| TC-FLOW-SETUP-028 | manual | setup 4.9 | Set up game library: a console has arrived |
+| TC-FLOW-SETUP-029 | manual | setup 4.10 | Set up game library: no games folder |
+| TC-FLOW-SETUP-030 | manual | setup 4.11 | Set up game library: a server with no games |
+| TC-FLOW-SETUP-031 | manual | setup 4.12 | Set up game library: the games of a console missing on the server |
+| TC-FLOW-SETUP-032 | manual | setup 4.13 | Set up game library: the highlight on Use helper |
+| TC-FLOW-SETUP-033 | manual | setup 4.14 | Set up game library: the helper's page |
+| TC-FLOW-SETUP-034 | manual | setup 4.24 | Set up game library: the helper sees this handheld |
+| TC-FLOW-SETUP-035 | manual | setup 4.27 | Set up game library: the helper works with another handheld |
+| TC-FLOW-SETUP-036 | manual | setup 4.15 | Set up game library: games are being copied |
+| TC-FLOW-SETUP-037 | manual | setup 4.16 | Set up game library: every game has arrived |
+| TC-FLOW-SETUP-038 | manual | setup 4.26 | Set up game library: some games were not copied |
+| TC-FLOW-SETUP-039 | manual | setup 4.17 | Set up game library: the copying stopped early |
+| TC-FLOW-SETUP-040 | manual | setup 4.25 | Set up game library: the server has more games |
+| TC-FLOW-SETUP-041 | manual | setup 4.18 | Set up game library: everything in place |
+| TC-FLOW-SETUP-042 | manual | setup 4.19 | Set up game library, opened from Settings |
+| TC-FLOW-SETUP-043 | manual | setup 5 | Appearance |
+| TC-FLOW-SETUP-044 | manual | setup 6.1 | Your saves |
+| TC-FLOW-SETUP-045 | manual | setup 6.2 | Your saves: syncing |
+| TC-FLOW-SETUP-046 | manual | setup 6.3 | Your saves: some are locked |
+| TC-FLOW-SETUP-047 | manual | setup 6.4 | Your saves: done |
+| TC-FLOW-SETUP-048 | manual | setup 6.5 | Your saves: server not reached |
+| TC-FLOW-SETUP-049 | manual | setup 6.6 | Your saves: an emulator with no save yet |
+| TC-FLOW-SETUP-050 | manual | setup 6.7 | Your saves: no emulator found |
+| TC-FLOW-SETUP-051 | manual | setup 6.8 | Your saves: a save needs a decision |
+| TC-FLOW-SETUP-052 | manual | setup Ua | The Unlock page |
+| TC-FLOW-SETUP-053 | manual | setup Ub | The Unlock page: every row ticked |
+| TC-FLOW-SETUP-054 | manual | setup Uc | The Unlock page: no Wi-Fi |
+| TC-FLOW-SETUP-055 | manual | setup Ud | The Unlock page: what Unlock is used for |
+| TC-FLOW-SETUP-056 | manual | setup 3.14 | The server page, opened from Settings |
+| TC-FLOW-SETUP-057 | manual | setup 3.15 | The server page from Settings: not connected |
+| TC-FLOW-SETUP-058 | manual | helper 1 | PixelRelay Helper: start |
+| TC-FLOW-SETUP-059 | manual | helper 2 | PixelRelay Helper: where the server goes |
+| TC-FLOW-SETUP-060 | manual | helper 10 | PixelRelay Helper: a folder that does not fit |
+| TC-FLOW-SETUP-061 | manual | helper 11 | PixelRelay Helper: a server is there already |
+| TC-FLOW-SETUP-062 | manual | helper 3 | PixelRelay Helper: installation steps |
+| TC-FLOW-SETUP-063 | manual | helper 4 | PixelRelay Helper: options |
+| TC-FLOW-SETUP-064 | manual | helper 5 | PixelRelay Helper: permission required |
+| TC-FLOW-SETUP-065 | manual | helper 6 | PixelRelay Helper: installing |
+| TC-FLOW-SETUP-066 | manual | helper 17 | PixelRelay Helper: stop the installation |
+| TC-FLOW-SETUP-067 | manual | helper 12 | PixelRelay Helper: virtualization is off |
+| TC-FLOW-SETUP-068 | manual | helper 7 | PixelRelay Helper: the restart |
+| TC-FLOW-SETUP-069 | manual | helper 13 | PixelRelay Helper: Docker action required |
+| TC-FLOW-SETUP-070 | manual | helper 15 | PixelRelay Helper: a known problem |
+| TC-FLOW-SETUP-071 | manual | helper 16 | PixelRelay Helper: something went wrong |
+| TC-FLOW-SETUP-072 | manual | helper 8 | PixelRelay Helper: the account |
+| TC-FLOW-SETUP-073 | manual | helper 9 | PixelRelay Helper: the server is ready |
+| TC-FLOW-SETUP-074 | manual | helper 14 | PixelRelay Helper: handhelds cannot reach it yet |
+| TC-FLOW-SETUP-075 | manual | helper 19 | PixelRelay Helper: copy games, nothing chosen |
+| TC-FLOW-SETUP-076 | manual | helper 18 | PixelRelay Helper: copy games |
+| TC-FLOW-SETUP-077 | manual | helper 20 | PixelRelay Helper: copy games, from the server |
+| TC-FLOW-SETUP-078 | manual | helper 21 | PixelRelay Helper: a folder that is not there |
+| TC-FLOW-SETUP-079 | manual | helper 22 | PixelRelay Helper: which handheld |
+| TC-FLOW-SETUP-080 | manual | helper 23 | PixelRelay Helper: which handheld, none found yet |
+| TC-FLOW-SETUP-081 | manual | helper 24 | PixelRelay Helper: looking |
+| TC-FLOW-SETUP-082 | manual | helper 25 | PixelRelay Helper: what was found |
+| TC-FLOW-SETUP-083 | manual | helper 26 | PixelRelay Helper: to a handheld, consoles |
+| TC-FLOW-SETUP-084 | manual | helper 27 | PixelRelay Helper: not enough room |
+| TC-FLOW-SETUP-085 | manual | helper 28 | PixelRelay Helper: nothing to copy |
+| TC-FLOW-SETUP-086 | manual | helper 29 | PixelRelay Helper: the files to check |
+| TC-FLOW-SETUP-087 | manual | helper 30 | PixelRelay Helper: copying |
+| TC-FLOW-SETUP-088 | manual | helper 31 | PixelRelay Helper: stopped |
+| TC-FLOW-SETUP-089 | manual | helper 32 | PixelRelay Helper: cable pulled out |
+| TC-FLOW-SETUP-090 | manual | helper 33 | PixelRelay Helper: done |
+| TC-FLOW-SETUP-091 | manual | helper 34 | PixelRelay Helper: done, some not copied |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -5541,7 +6282,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Server found on the network?" is answered "not yet": The page stays as it is, still searching. The highlight is on "I HAVE A SERVER".
 5. When "Server found on the network?" is answered "search ended, none found": The strip says "No server found" and the two cards stay. The screen is then "Server: no server found".
 6. Presses Type: One field for the address stands in place of the two cards, the on-screen keyboard opens, and the main button is Connect. The screen is then "Server: typing the address".
-7. Presses Set up: The app fetches the server setup. The screen is then "I need a server: the server setup is fetched".
+7. Presses Set up: The app fetches PixelRelay Helper. The screen is then "I need a server: PixelRelay Helper is fetched".
 8. Presses Back: Access. The screen is then "Access".
 
 **TC-FLOW-SETUP-005.** Server: found.
@@ -5570,15 +6311,17 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Next: Set up game library opens. The screen is then "Set up game library: reading".
 
-**TC-FLOW-SETUP-008.** I need a server: the server setup is fetched.
+**TC-FLOW-SETUP-008.** I need a server: PixelRelay Helper is fetched.
 
 **Precondition.** The screen of drawing setup 3.3 is shown.
 
 **Steps and expected results.**
 
-1. When "Server setup fetched?" is answered "yes": The card says where it is, and the four steps appear. The screen is then "I need a server: the four steps".
-2. When "Server setup fetched?" is answered "no internet": The card says so, with Retry. The screen is then "I need a server: no internet".
-3. Presses Back: The first server page. The screen is then "Server: searching".
+1. When "Helper fetched?" is answered "yes": The card says where it is, and the four steps appear. The screen is then "I need a server: the four steps".
+2. When "Helper fetched?" is answered "no internet, and one fetched earlier is there": The card says where it is, and the four steps appear. The screen is then "I need a server: the four steps".
+3. When "Helper fetched?" is answered "no internet": The card says so, with Retry. The screen is then "I need a server: no internet".
+4. When "Helper fetched?" is answered "another reason": The card says it in the same place, with Retry. The screen is then "I need a server: no internet".
+5. Presses Back: The first server page. The screen is then "Server: searching".
 
 **TC-FLOW-SETUP-009.** I need a server: no internet.
 
@@ -5586,7 +6329,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Retry: The app tries to fetch the server setup again. The screen is then "I need a server: the server setup is fetched".
+1. Presses Retry: The app tries to fetch the helper again. The screen is then "I need a server: PixelRelay Helper is fetched".
 2. Presses Back: The first server page. The screen is then "Server: searching".
 
 **TC-FLOW-SETUP-010.** I need a server: the four steps.
@@ -5595,21 +6338,31 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "New server on the network?" is answered "yes": The waiting line says "Server found" and Continue lights up. The screen is then "I need a server: server found".
-2. When "New server on the network?" is answered "not yet": The page stays as it is. Continue stays dim.
+1. When "New server on the network?" is answered "yes": The strip says "Server found" and Continue lights up. The screen is then "I need a server: server found".
+2. When "New server on the network?" is answered "yes, with no account yet": The strip says "Account required". The screen is then "I need a server: a server with no account yet".
+3. When "New server on the network?" is answered "not yet": The page stays as it is. Continue stays dim.
+4. Presses Back: The first server page. The screen is then "Server: searching".
+
+**TC-FLOW-SETUP-011.** I need a server: a server with no account yet.
+
+**Precondition.** The screen of drawing setup 3.16 is shown.
+
+**Steps and expected results.**
+
+1. When "Account made on the PC?" is answered "yes": The strip says "Server found" and Continue lights up. The screen is then "I need a server: server found".
+2. When "Account made on the PC?" is answered "not yet": The page stays as it is. Continue stays dim.
 3. Presses Back: The first server page. The screen is then "Server: searching".
 
-**TC-FLOW-SETUP-011.** I need a server: server found.
+**TC-FLOW-SETUP-012.** I need a server: server found.
 
 **Precondition.** The screen of drawing setup 3.6 is shown.
 
 **Steps and expected results.**
 
 1. Presses Continue: The first server page, with the new server found. The screen is then "Server: the new server is found".
-2. When "Has the new server an account?" is answered "yes": Its row has Connect, with the highlight on it. The screen is then "Server: the new server is found".
-3. When "Has the new server an account?" is answered "not yet": Its row says "Make your account on the PC" and has no button. The screen is then "Server: a new server with no account yet".
+2. Presses Back: The first server page. The screen is then "Server: the new server is found".
 
-**TC-FLOW-SETUP-012.** Server: the new server is found.
+**TC-FLOW-SETUP-013.** Server: the new server is found.
 
 **Precondition.** The screen of drawing setup 3.7 is shown.
 
@@ -5617,7 +6370,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Connect: The code is shown. The screen is then "Server: approve this code".
 
-**TC-FLOW-SETUP-013.** Server: typing the address.
+**TC-FLOW-SETUP-014.** Server: typing the address.
 
 **Precondition.** The screen of drawing setup 3.8 is shown.
 
@@ -5628,7 +6381,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Server at that address?" is answered "nothing answers": "Server not found" stands under the field. The screen is then "Server: nothing answers at the address".
 4. Presses Back: The keyboard closes and the two cards are back. The screen is then "Server: searching".
 
-**TC-FLOW-SETUP-014.** Server: nothing answers at the address.
+**TC-FLOW-SETUP-015.** Server: nothing answers at the address.
 
 **Precondition.** The screen of drawing setup 3.9 is shown.
 
@@ -5639,17 +6392,17 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Server at that address?" is answered "nothing answers": The page stays as it is.
 4. Presses Back: The keyboard closes and the two cards are back. The screen is then "Server: searching".
 
-**TC-FLOW-SETUP-015.** Server: no server found.
+**TC-FLOW-SETUP-016.** Server: no server found.
 
 **Precondition.** The screen of drawing setup 3.10 is shown.
 
 **Steps and expected results.**
 
 1. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
-2. Presses Set up: The app fetches the server setup. The screen is then "I need a server: the server setup is fetched".
+2. Presses Set up: The app fetches PixelRelay Helper. The screen is then "I need a server: PixelRelay Helper is fetched".
 3. Presses Back: Access. The screen is then "Access".
 
-**TC-FLOW-SETUP-016.** Server: several servers found.
+**TC-FLOW-SETUP-017.** Server: several servers found.
 
 **Precondition.** The screen of drawing setup 3.11 is shown.
 
@@ -5658,10 +6411,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Connect, on the first row: The app asks that server for a code and shows it. The screen is then "Server: approve this code".
 2. Presses Connect, on the second row: The app asks that server for a code and shows it. The screen is then "Server: approve this code".
 3. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
-4. Presses Set up: The app fetches the server setup. The screen is then "I need a server: the server setup is fetched".
+4. Presses Set up: The app fetches PixelRelay Helper. The screen is then "I need a server: PixelRelay Helper is fetched".
 5. Presses Back: Access. The screen is then "Access".
 
-**TC-FLOW-SETUP-017.** Server: a new server with no account yet.
+**TC-FLOW-SETUP-018.** Server: a new server with no account yet.
 
 **Precondition.** The screen of drawing setup 3.12 is shown.
 
@@ -5670,10 +6423,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. When "Account made on the PC?" is answered "yes": The row has Connect and the highlight moves to it. The screen is then "Server: the new server is found".
 2. When "Account made on the PC?" is answered "not yet": The row says "Make your account on the PC" and has no button.
 3. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
-4. Presses Set up: The server setup's page. The screen is then "I need a server: the server setup is fetched".
+4. Presses Set up: The page with PixelRelay Helper. The screen is then "I need a server: PixelRelay Helper is fetched".
 5. Presses Back: Access. The screen is then "Access".
 
-**TC-FLOW-SETUP-018.** Server: the code is refused.
+**TC-FLOW-SETUP-019.** Server: the code is refused.
 
 **Precondition.** The screen of drawing setup 3.13 is shown.
 
@@ -5682,7 +6435,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Try again: The app asks the server for a new code and shows it, with Open as before. The screen is then "Server: approve this code".
 2. Presses Back: The first page of the step. The screen is then "Server: searching".
 
-**TC-FLOW-SETUP-019.** Set up game library: reading.
+**TC-FLOW-SETUP-020.** Set up game library: reading.
 
 **Precondition.** The screen of drawing setup 4.1 is shown.
 
@@ -5692,7 +6445,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Games folder found?" is answered "no": The page looks at the server alone, then offers Create. The screen is then "Set up game library: no games folder".
 3. When "Games folder found?" is answered "a console not known": That folder asks, with Choose. The screen is then "Set up game library: a console is not known".
 
-**TC-FLOW-SETUP-020.** Set up game library: a console is not known.
+**TC-FLOW-SETUP-021.** Set up game library: a console is not known.
 
 **Precondition.** The screen of drawing setup 4.2 is shown.
 
@@ -5702,7 +6455,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
 3. Presses Next: The page goes on. Those games are left out until the console is chosen. The screen is then "Set up game library: comparing".
 
-**TC-FLOW-SETUP-021.** Set up game library: comparing.
+**TC-FLOW-SETUP-022.** Set up game library: comparing.
 
 **Precondition.** The screen of drawing setup 4.3 is shown.
 
@@ -5713,7 +6466,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Comparing done?" is answered "yes, and every game is in both places": Every tile has its green tick, "Missing on server" says "None", Use helper is dim, and the highlight is on Next. The screen is then "Set up game library: everything in place".
 4. When "Comparing done?" is answered "server not reached": The strip says "Server not reached" and carries Retry. Next goes on without the comparison. The screen is then "Set up game library: server not reached".
 
-**TC-FLOW-SETUP-022.** Set up game library: server not reached.
+**TC-FLOW-SETUP-023.** Set up game library: server not reached.
 
 **Precondition.** The screen of drawing setup 4.4 is shown.
 
@@ -5723,7 +6476,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses Next: Appearance. Nothing is compared and nothing is downloaded. The screen is then "Appearance".
 3. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-023.** Set up game library: the consoles.
+**TC-FLOW-SETUP-024.** Set up game library: the consoles.
 
 **Precondition.** The screen of drawing setup 4.5 is shown.
 
@@ -5733,13 +6486,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on a console that says "No emulator": Nothing happens. It cannot be ticked.
 3. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
 4. Presses A on a console under Missing on server: That console's games that the server lacks, by name. Nothing is ticked there. The screen is then "Set up game library: the games of a console missing on the server".
-5. Presses Use helper: Nothing moves yet. The helper's page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server. The screen is then "Set up game library: the helper's page".
-6. When "Highlight on Use helper?" is answered "yes": Disko says "My helper moves games over Wi-Fi." Nothing else on the page changes. The screen is then "Set up game library: the highlight on Use helper".
+5. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
+6. When "Highlight on Use helper?" is answered "yes": Disko says "My helper copies games from your PC." Nothing else on the page changes. The screen is then "Set up game library: the highlight on Use helper".
 7. When "Highlight on Use helper?" is answered "no": Disko says "Pick what you want here.".
 8. Presses Next: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
 9. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-024.** Set up game library: consoles ticked.
+**TC-FLOW-SETUP-025.** Set up game library: consoles ticked.
 
 **Precondition.** The screen of drawing setup 4.6 is shown.
 
@@ -5748,12 +6501,12 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses A on a ticked console: Its tick is taken away. With nothing ticked the main button is Next again.
 2. Presses A on another console: It is ticked too, and the bar grows by it.
 3. When "Room for what is ticked?" is answered "yes": Download is lit.
-4. When "Room for what is ticked?" is answered "no": The bar runs over in red, the room says "Not enough room", and Download and Use helper are dim. The screen is then "Set up game library: not enough room".
+4. When "Room for what is ticked?" is answered "no": The bar runs over in red, the room says "Not enough room", and Download is dim. The screen is then "Set up game library: not enough room".
 5. Presses Download: The games of the ticked consoles are fetched in the app, over the network. Each tile fills as its games arrive. The screen is then "Set up game library: downloading".
-6. Presses Use helper: Nothing moves yet. The helper's page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server. The screen is then "Set up game library: the helper's page".
+6. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
 7. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-025.** Set up game library: not enough room.
+**TC-FLOW-SETUP-026.** Set up game library: not enough room.
 
 **Precondition.** The screen of drawing setup 4.7 is shown.
 
@@ -5763,7 +6516,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
 3. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-026.** Set up game library: downloading.
+**TC-FLOW-SETUP-027.** Set up game library: downloading.
 
 **Precondition.** The screen of drawing setup 4.8 is shown.
 
@@ -5772,11 +6525,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses A on a console that is downloading: It is unticked and its downloads stop. The other consoles go on.
 2. When "Every game of a console arrived?" is answered "yes": Its tile turns green, with its tick, and cannot be pressed. The screen is then "Set up game library: a console has arrived".
 3. When "Every game of a console arrived?" is answered "not yet": The tile says how many have arrived, as in "88 of 212", and fills.
-4. Presses Use helper: Nothing moves yet. The helper's page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server. The screen is then "Set up game library: the helper's page".
+4. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
 5. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
 6. Presses Back: The server step. The downloads go on. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-027.** Set up game library: a console has arrived.
+**TC-FLOW-SETUP-028.** Set up game library: a console has arrived.
 
 **Precondition.** The screen of drawing setup 4.9 is shown.
 
@@ -5784,111 +6537,163 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses A on the green tile: Nothing happens. It cannot be pressed.
 2. Presses A on the console that is still downloading: It is unticked and its downloads stop.
-3. Presses Use helper: Nothing moves yet. The helper's page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server. The screen is then "Set up game library: the helper's page".
+3. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
 4. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
 5. Presses Back: The server step. The downloads go on. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-028.** Set up game library: no games folder.
+**TC-FLOW-SETUP-029.** Set up game library: no games folder.
 
 **Precondition.** The screen of drawing setup 4.10 is shown.
 
 **Steps and expected results.**
 
 1. Presses Create: A folder named ROMs is made on the SD card, or on internal storage when there is no card. The page says where the games go and the room there, and the tiles can be ticked. The screen is then "Set up game library: the consoles".
-2. When "Anything to move either way?" is answered "no": Use helper is dim.
-3. When "Anything to move either way?" is answered "yes, games are missing on the server": Use helper is lit.
-4. Presses Next: Appearance. No folder is made and nothing is downloaded. The screen is then "Appearance".
-5. Presses Back: The server step. The screen is then "Server: connected".
+2. Presses Use helper: Nothing is copied yet. The helper's page opens. The screen is then "Set up game library: the helper's page".
+3. Presses Next: Appearance. No folder is made and nothing is downloaded. The screen is then "Appearance".
+4. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-029.** Set up game library: a server with no games.
+**TC-FLOW-SETUP-030.** Set up game library: a server with no games.
 
 **Precondition.** The screen of drawing setup 4.11 is shown.
 
 **Steps and expected results.**
 
-1. Presses Use helper: Nothing moves yet. The helper's page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server. The screen is then "Set up game library: the helper's page".
-2. Presses A on a console under Missing on server: That console's games that the server lacks, by name. Nothing is ticked there. The screen is then "Set up game library: the games of a console missing on the server".
-3. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
-4. Presses Next: Appearance. Nothing is moved. The screen is then "Appearance".
-5. Presses Back: The server step. The screen is then "Server: connected".
+1. When "Has this handheld games to bring?" is answered "no": The group "Missing on server" is not shown.
+2. When "Has this handheld games to bring?" is answered "yes": The group stands as always.
+3. Presses Use helper: Nothing is copied yet. The helper's page opens. Games on the PC are chosen there. The screen is then "Set up game library: the helper's page".
+4. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+5. Presses Next: Appearance. Nothing is copied. The screen is then "Appearance".
+6. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-030.** Set up game library: the games of a console missing on the server.
+**TC-FLOW-SETUP-031.** Set up game library: the games of a console missing on the server.
 
 **Precondition.** The screen of drawing setup 4.12 is shown.
 
 **Steps and expected results.**
 
-1. Presses Use helper: Nothing moves yet. The helper's page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server. The screen is then "Set up game library: the helper's page".
+1. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
 2. Presses Back: Back at the page. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-031.** Set up game library: the highlight on Use helper.
+**TC-FLOW-SETUP-032.** Set up game library: the highlight on Use helper.
 
 **Precondition.** The screen of drawing setup 4.13 is shown.
 
 **Steps and expected results.**
 
-1. Presses Use helper: Nothing moves yet. The helper's page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server. The screen is then "Set up game library: the helper's page".
+1. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
 2. Presses Download: The games of the ticked consoles are fetched in the app, over the network, and the helper is not needed for them. The screen is then "Set up game library: downloading".
 3. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-032.** Set up game library: the helper's page.
+**TC-FLOW-SETUP-033.** Set up game library: the helper's page.
 
 **Precondition.** The screen of drawing setup 4.14 is shown.
 
 **Steps and expected results.**
 
-1. When "Which way do games go?" is answered "both ways": Both arrows of the schematic carry the count and size of what goes that way.
-2. When "Which way do games go?" is answered "nothing is ticked": Only the arrow toward the server carries numbers.
-3. When "Which way do games go?" is answered "nothing is missing on the server": Only the arrow toward the handheld carries numbers.
-4. When "Helper open on the server's PC?" is answered "yes": The two find each other. The helper's window names the handheld and says "Ready". The screen is then "PixelRelay Helper on the PC: ready".
-5. When "Helper open on the server's PC?" is answered "not yet": The strip says "Waiting for the helper". Nothing has to be typed or pressed here.
-6. When "Helper open on the server's PC?" is answered "open on another PC, or Windows was told no": The strip goes on saying "Waiting for the helper", and the helper's window "Waiting for a handheld". The screen is then "PixelRelay Helper on the PC: no handheld yet".
-7. When "Start pressed on the PC?" is answered "yes": Both steps get a tick, and the strip counts the games as they arrive, in both directions together. The screen is then "Set up game library: games moving".
-8. When "Start pressed on the PC?" is answered "not yet": The strip says "Waiting for the helper".
-9. When "Server on a Windows PC?" is answered "yes": The helper can be used.
-10. When "Server on a Windows PC?" is answered "no": The helper cannot be used. The player copies the games to the server themselves.
-11. Presses Back: Back at the page. Its Next goes on with setup, without the helper. The screen is then "Set up game library: the consoles".
+1. When "Does the helper see this handheld?" is answered "yes": Steps 1 and 2 get a tick, and the strip says "Helper connected". The screen is then "Set up game library: the helper sees this handheld".
+2. When "Does the helper see this handheld?" is answered "it works with another handheld": The strip says "Helper in use". The screen is then "Set up game library: the helper works with another handheld".
+3. When "Does the helper see this handheld?" is answered "not yet": The strip says "Waiting for helper". Nothing has to be typed or pressed here.
+4. When "Does the helper see this handheld?" is answered "open on another PC, or Windows was told no": The strip goes on saying "Waiting for helper". A cable works all the same.
+5. When "Is the helper opened on the PC?" is answered "yes": It asks from where and to where. The screen is then "PixelRelay Helper: copy games, nothing chosen".
+6. When "Is the helper opened on the PC?" is answered "not yet": The page stays as it is.
+7. When "Has the server more games now?" is answered "yes": The strip says how many it has, with a tick. The screen is then "Set up game library: the server has more games".
+8. When "Has the server more games now?" is answered "not yet": The app asks the server to look through its library every two minutes.
+9. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
+10. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-033.** Set up game library: games moving.
+**TC-FLOW-SETUP-034.** Set up game library: the helper sees this handheld.
+
+**Precondition.** The screen of drawing setup 4.24 is shown.
+
+**Steps and expected results.**
+
+1. When "Copy games pressed for this handheld?" is answered "yes": Step 3 gets its tick, and the strip counts the games as they arrive. The screen is then "Set up game library: games are being copied".
+2. When "Copy games pressed for this handheld?" is answered "not yet": The page stays as it is.
+3. When "Is the helper still there?" is answered "yes": The page stays as it is.
+4. When "Is the helper still there?" is answered "no": The strip says "Waiting for helper" again. The screen is then "Set up game library: the helper's page".
+5. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
+6. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
+
+**TC-FLOW-SETUP-035.** Set up game library: the helper works with another handheld.
+
+**Precondition.** The screen of drawing setup 4.27 is shown.
+
+**Steps and expected results.**
+
+1. When "Is the helper free?" is answered "yes": The strip says "Helper connected". The screen is then "Set up game library: the helper sees this handheld".
+2. When "Is the helper free?" is answered "not yet": The page stays as it is.
+3. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
+4. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
+
+**TC-FLOW-SETUP-036.** Set up game library: games are being copied.
 
 **Precondition.** The screen of drawing setup 4.15 is shown.
 
 **Steps and expected results.**
 
-1. When "Every game arrived?" is answered "yes": The strip says Done and Continue lights up. The screen is then "Set up game library: the helper is done".
-2. When "Every game arrived?" is answered "Stop pressed, or the helper closed": The strip says "Stopped" with how many arrived, and the main button is Continue. The screen is then "Set up game library: the helper stopped early".
-3. When "Every game arrived?" is answered "Wi-Fi lost, or the handheld asleep": The same. The games that arrived whole are kept. The screen is then "Set up game library: the helper stopped early".
-4. When "Every game arrived?" is answered "one side has no room left": The same. The helper's window says which side. The screen is then "Set up game library: the helper stopped early".
-5. Presses Back: Back at the page. The games go on moving, also when the player goes on with setup. Use helper opens this page again. The screen is then "Set up game library: the consoles".
+1. When "Every game arrived?" is answered "yes": The strip says "Complete" with how many. The screen is then "Set up game library: every game has arrived".
+2. When "Every game arrived?" is answered "all but some": The strip says how many failed. The reasons stand in the helper. The screen is then "Set up game library: some games were not copied".
+3. When "Every game arrived?" is answered "Stop pressed, or the helper closed": The strip says "Stopped" with how many arrived. The screen is then "Set up game library: the copying stopped early".
+4. When "Every game arrived?" is answered "Wi-Fi lost, or the handheld asleep": The same. The games that arrived whole are kept. The screen is then "Set up game library: the copying stopped early".
+5. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
+6. Presses Back: The same as Continue. The games go on moving, also when the player goes on with setup. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-034.** Set up game library: the helper is done.
+**TC-FLOW-SETUP-037.** Set up game library: every game has arrived.
 
 **Precondition.** The screen of drawing setup 4.16 is shown.
 
 **Steps and expected results.**
 
-1. Presses Continue: Back at the page, as the games stand now. A console the helper brought over has its green tile, and one whose games the server now has is no longer under Missing on server. The screen is then "Set up game library: the consoles".
+1. When "Copy games pressed again on the PC?" is answered "yes": The strip counts the games of the new run. The screen is then "Set up game library: games are being copied".
+2. When "Copy games pressed again on the PC?" is answered "no": The strip keeps the result.
+3. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
+4. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-035.** Set up game library: the helper stopped early.
+**TC-FLOW-SETUP-038.** Set up game library: some games were not copied.
+
+**Precondition.** The screen of drawing setup 4.26 is shown.
+
+**Steps and expected results.**
+
+1. When "Copy games pressed again on the PC?" is answered "yes": The strip counts the games of the new run. The screen is then "Set up game library: games are being copied".
+2. When "Copy games pressed again on the PC?" is answered "no": The strip keeps the result.
+3. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
+4. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
+
+**TC-FLOW-SETUP-039.** Set up game library: the copying stopped early.
 
 **Precondition.** The screen of drawing setup 4.17 is shown.
 
 **Steps and expected results.**
 
-1. Presses Continue: Back at the page, with the new numbers. A console that has not arrived whole is still ticked, and the games the server still lacks stand under Missing on server. The screen is then "Set up game library: the consoles".
-2. Presses Back: Back at the page, with the new numbers. The screen is then "Set up game library: the consoles".
+1. When "Copy games pressed again on the PC?" is answered "yes": It goes on with what is left. The screen is then "Set up game library: games are being copied".
+2. When "Copy games pressed again on the PC?" is answered "no": The strip keeps the result.
+3. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
+4. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-036.** Set up game library: everything in place.
+**TC-FLOW-SETUP-040.** Set up game library: the server has more games.
+
+**Precondition.** The screen of drawing setup 4.25 is shown.
+
+**Steps and expected results.**
+
+1. When "Has the server still more games?" is answered "yes": The number grows.
+2. When "Has the server still more games?" is answered "no": The page stays as it is.
+3. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
+4. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
+
+**TC-FLOW-SETUP-041.** Set up game library: everything in place.
 
 **Precondition.** The screen of drawing setup 4.18 is shown.
 
 **Steps and expected results.**
 
-1. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
-2. Presses Next: Appearance. The screen is then "Appearance".
-3. Presses Back: The server step. The screen is then "Server: connected".
+1. Presses Use helper: Nothing is copied yet. The helper's page opens, for more games from the PC. The screen is then "Set up game library: the helper's page".
+2. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+3. Presses Next: Appearance. The screen is then "Appearance".
+4. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-037.** Set up game library, opened from Settings.
+**TC-FLOW-SETUP-042.** Set up game library, opened from Settings.
 
 **Precondition.** The screen of drawing setup 4.19 is shown.
 
@@ -5897,58 +6702,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses A on a console under On your server: Its tile is ticked, and Download stands where Next is in setup. The screen is then "Set up game library: consoles ticked".
 2. Presses Change: The folder browser opens. With another folder chosen, the page reads and compares again.
 3. Presses A on the console under Missing on server: That console's games that the server lacks, by name. Nothing is ticked there. The screen is then "Set up game library: the games of a console missing on the server".
-4. Presses Use helper: Nothing moves yet. The helper's page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server. The screen is then "Set up game library: the helper's page".
+4. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
 5. Presses Back: Settings, at "Games".
 
-**TC-FLOW-SETUP-038.** PixelRelay Helper on the PC: no handheld yet.
-
-**Precondition.** The screen of drawing setup 4.20 is shown.
-
-**Steps and expected results.**
-
-1. When "A handheld called?" is answered "yes": The window names it and says "Connected". What goes each way stands in the two boxes. The screen is then "PixelRelay Helper on the PC: ready".
-2. When "A handheld called?" is answered "not yet": The window waits. It says "Open Use helper on it".
-3. When "Games folder found?" is answered "yes": The field says where it is.
-4. When "Games folder found?" is answered "no": The field says "Not found". Start stays dim until a folder is chosen.
-5. Clicks Change: Windows' own window for choosing a folder opens.
-6. Clicks Close: The helper closes. Nothing was moved.
-
-**TC-FLOW-SETUP-039.** PixelRelay Helper on the PC: ready.
-
-**Precondition.** The screen of drawing setup 4.21 is shown.
-
-**Steps and expected results.**
-
-1. Clicks Start: The games move, both ways in one run. The press is also the permission for the handheld the window names. The screen is then "PixelRelay Helper on the PC: games moving".
-2. Clicks a box: Its tick is taken off, and nothing goes that way. Another click ticks it again. With neither ticked Start is dim.
-3. Clicks Change: Windows' own window for choosing a folder opens.
-4. When "Room for what is ticked?" is answered "yes": The status is "Ready".
-5. When "Room for what is ticked?" is answered "no": The status says "Not enough room" and on which side. Start is dim.
-6. Clicks Close: The helper closes. Nothing was moved, and the handheld's page waits again. The screen is then "Set up game library: the helper's page".
-
-**TC-FLOW-SETUP-040.** PixelRelay Helper on the PC: games moving.
-
-**Precondition.** The screen of drawing setup 4.22 is shown.
-
-**Steps and expected results.**
-
-1. Clicks Stop: The move ends. The games that arrived whole stay. The status says "Stopped · 88 of 543 games", and Start is lit for what is left.
-2. When "A game that is there already?" is answered "yes": It is passed over and counted. No game is replaced or deleted.
-3. When "A game that is there already?" is answered "no": It is copied into its console's folder.
-4. When "Every game moved?" is answered "yes": The status says "Done · 543 games". The screen is then "PixelRelay Helper on the PC: done".
-5. When "Every game moved?" is answered "handheld out of reach": The status says "Stopped" with how many. Start is lit once the handheld is back, for what is left.
-
-**TC-FLOW-SETUP-041.** PixelRelay Helper on the PC: done.
-
-**Precondition.** The screen of drawing setup 4.23 is shown.
-
-**Steps and expected results.**
-
-1. When "Games copied to this PC?" is answered "yes": The app asks the server to look through its library. The saves of those games start to sync.
-2. When "Games copied to this PC?" is answered "no": Nothing more follows.
-3. Clicks Close: The helper closes. The handheld's page says Done. The screen is then "Set up game library: the helper is done".
-
-**TC-FLOW-SETUP-042.** Appearance.
+**TC-FLOW-SETUP-043.** Appearance.
 
 **Precondition.** The screen of drawing setup 5 is shown.
 
@@ -5957,7 +6714,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Next: Your saves. What was picked is kept. With nothing picked the look stays as it is. The screen is then "Your saves".
 2. Presses Back: Set up game library, as it was left. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-043.** Your saves.
+**TC-FLOW-SETUP-044.** Your saves.
 
 **Precondition.** The screen of drawing setup 6.1 is shown.
 
@@ -5968,7 +6725,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses Sync: The app looks through each emulator and shows it as it goes. The screen is then "Your saves: syncing".
 4. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-044.** Your saves: syncing.
+**TC-FLOW-SETUP-045.** Your saves: syncing.
 
 **Precondition.** The screen of drawing setup 6.2 is shown.
 
@@ -5981,7 +6738,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "An emulator with no save yet?" is answered "yes": Its card carries the gray mark. The screen is then "Your saves: an emulator with no save yet".
 6. When "An emulator with no save yet?" is answered "no": Its card has its tick.
 
-**TC-FLOW-SETUP-045.** Your saves: some are locked.
+**TC-FLOW-SETUP-046.** Your saves: some are locked.
 
 **Precondition.** The screen of drawing setup 6.3 is shown.
 
@@ -5990,7 +6747,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Unlock: The Unlock page. The screen is then "The Unlock page".
 2. Presses Done: Home. The locked emulators stay locked, and Home says so.
 
-**TC-FLOW-SETUP-046.** Your saves: done.
+**TC-FLOW-SETUP-047.** Your saves: done.
 
 **Precondition.** The screen of drawing setup 6.4 is shown.
 
@@ -5998,7 +6755,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Done: Home.
 
-**TC-FLOW-SETUP-047.** Your saves: server not reached.
+**TC-FLOW-SETUP-048.** Your saves: server not reached.
 
 **Precondition.** The screen of drawing setup 6.5 is shown.
 
@@ -6007,7 +6764,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Sync: The app carries on with the emulators not done yet. The screen is then "Your saves: syncing".
 2. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-048.** Your saves: an emulator with no save yet.
+**TC-FLOW-SETUP-049.** Your saves: an emulator with no save yet.
 
 **Precondition.** The screen of drawing setup 6.6 is shown.
 
@@ -6015,7 +6772,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Done: Home. The emulator with the gray mark waits for its first save.
 
-**TC-FLOW-SETUP-049.** Your saves: no emulator found.
+**TC-FLOW-SETUP-050.** Your saves: no emulator found.
 
 **Precondition.** The screen of drawing setup 6.7 is shown.
 
@@ -6024,7 +6781,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Done: Home, which says "No emulators found".
 2. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-050.** Your saves: a save needs a decision.
+**TC-FLOW-SETUP-051.** Your saves: a save needs a decision.
 
 **Precondition.** The screen of drawing setup 6.8 is shown.
 
@@ -6033,7 +6790,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Done: Home. Its bottom card shows the game and "Two different saves", with the two saves to press.
 2. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-051.** The Unlock page.
+**TC-FLOW-SETUP-052.** The Unlock page.
 
 **Precondition.** The screen of drawing setup Ua is shown.
 
@@ -6045,7 +6802,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Every step done?" is answered "no Wi-Fi": Row 3 says "Turn Wi-Fi on" and has no button until it is on. The screen is then "The Unlock page: no Wi-Fi".
 5. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
 
-**TC-FLOW-SETUP-052.** The Unlock page: every row ticked.
+**TC-FLOW-SETUP-053.** The Unlock page: every row ticked.
 
 **Precondition.** The screen of drawing setup Ub is shown.
 
@@ -6054,7 +6811,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Done: Back to where it was opened from. Your saves shows the unlocked emulators being looked at, then their marks. The screen is then "Your saves: syncing".
 2. Presses Back: The same as Done. The screen is then "Your saves: syncing".
 
-**TC-FLOW-SETUP-053.** The Unlock page: no Wi-Fi.
+**TC-FLOW-SETUP-054.** The Unlock page: no Wi-Fi.
 
 **Precondition.** The screen of drawing setup Uc is shown.
 
@@ -6064,7 +6821,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Wi-Fi on?" is answered "not yet": Row 3 says "Turn Wi-Fi on" and has no button.
 3. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
 
-**TC-FLOW-SETUP-054.** The Unlock page: what Unlock is used for.
+**TC-FLOW-SETUP-055.** The Unlock page: what Unlock is used for.
 
 **Precondition.** The screen of drawing setup Ud is shown.
 
@@ -6072,6 +6829,420 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Open, on Enter the pairing code: Android's own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed.
 2. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
+
+**TC-FLOW-SETUP-056.** The server page, opened from Settings.
+
+**Precondition.** The screen of drawing setup 3.14 is shown.
+
+**Steps and expected results.**
+
+1. Presses Use another: The warning of Sign out comes up, with Cancel highlighted.
+2. Presses Back: Settings, at "Server". Nothing is changed.
+3. When "What is pressed in the warning?" is answered "Cancel, or B": The warning closes. The server stays connected.
+4. When "What is pressed in the warning?" is answered "Sign out": The app forgets the server. Saves, games and earlier saves stay. The page shows the two ways to a server. The screen is then "The server page from Settings: not connected".
+
+**TC-FLOW-SETUP-057.** The server page from Settings: not connected.
+
+**Precondition.** The screen of drawing setup 3.15 is shown.
+
+**Steps and expected results.**
+
+1. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
+2. Presses Set up: The app fetches PixelRelay Helper. The screen is then "I need a server: PixelRelay Helper is fetched".
+3. Presses Back: The part of Settings the page was opened from, which says "Not connected".
+4. When "Server found on the network?" is answered "yes": A row for it comes up with Connect, as in setup.
+5. When "Server found on the network?" is answered "no": The strip says so. The two ways stay.
+6. When "Code approved?" is answered "yes": The page shows the "Connected" row, with "Use another". The screen is then "The server page, opened from Settings".
+7. When "Code approved?" is answered "refused, or run out": The row says so, with "Try again".
+
+**TC-FLOW-SETUP-058.** PixelRelay Helper: start.
+
+**Precondition.** The screen of drawing helper 1 is shown.
+
+**Steps and expected results.**
+
+1. Clicks the card Set up server: The first page of the setup, or the step it was at. The screen is then "PixelRelay Helper: where the server goes".
+2. Clicks the card Copy games: From where, and to where. The screen is then "PixelRelay Helper: copy games, nothing chosen".
+3. Presses Tab, then Space: Tab goes from one thing to the next, with a thin frame on it. Space presses it.
+4. When "Does a server run on this PC already?" is answered "yes": Set up server shows the four steps with their ticks, and Next leads to the address. The screen is then "PixelRelay Helper: the server is ready".
+5. When "Does a server run on this PC already?" is answered "no": Set up server begins with the folder. The screen is then "PixelRelay Helper: where the server goes".
+
+**TC-FLOW-SETUP-059.** PixelRelay Helper: where the server goes.
+
+**Precondition.** The screen of drawing helper 2 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Change: Windows' own window for choosing a folder opens.
+2. Clicks Next, or presses Enter: The installation steps, each with its reason. The screen is then "PixelRelay Helper: installation steps".
+3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+4. When "Can the folder be used?" is answered "yes": A line says what happens to it, with the free room.
+5. When "Can the folder be used?" is answered "no": One line says what is wrong, and Next is dim. The screen is then "PixelRelay Helper: a folder that does not fit".
+6. When "Is a server there that does not run?" is answered "yes": The player is asked which one. The screen is then "PixelRelay Helper: a server is there already".
+7. When "Is a server there that does not run?" is answered "no": It goes on.
+8. When "Can this PC run it?" is answered "yes": It goes on. The screen is then "PixelRelay Helper: installation steps".
+9. When "Can this PC run it?" is answered "no": The page for a known problem says the one reason. The screen is then "PixelRelay Helper: a known problem".
+
+**TC-FLOW-SETUP-060.** PixelRelay Helper: a folder that does not fit.
+
+**Precondition.** The screen of drawing helper 10 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Change: Windows' own window for choosing a folder opens. With one that fits, Next is lit. The screen is then "PixelRelay Helper: where the server goes".
+2. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+
+**TC-FLOW-SETUP-061.** PixelRelay Helper: a server is there already.
+
+**Precondition.** The screen of drawing helper 11 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Select at Use existing server: Nothing in it is changed. The page with its address. The screen is then "PixelRelay Helper: the server is ready".
+2. Clicks Select at Install new server: The setup goes on with a folder of its own. Both stay. The screen is then "PixelRelay Helper: installation steps".
+3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
+
+**TC-FLOW-SETUP-062.** PixelRelay Helper: installation steps.
+
+**Precondition.** The screen of drawing helper 3 is shown.
+
+**Steps and expected results.**
+
+1. Clicks the tick box: Install lights up.
+2. Clicks View: Docker's terms open in the browser.
+3. Clicks Options: The two options. The screen is then "PixelRelay Helper: options".
+4. Clicks Install, once it is lit: Windows asks for permission. The screen is then "PixelRelay Helper: permission required".
+5. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
+6. When "Is Docker on this PC already?" is answered "yes": Its row has a tick, and there are no terms to accept.
+7. When "Is Docker on this PC already?" is answered "no": The tick box is empty, and Install is dim.
+
+**TC-FLOW-SETUP-063.** PixelRelay Helper: options.
+
+**Precondition.** The screen of drawing helper 4 is shown.
+
+**Steps and expected results.**
+
+1. Clicks the row: Its switch changes. The line says what off means.
+2. Clicks the row: Its switch changes. The line says what off means.
+3. Clicks Back, or presses Esc: The installation steps. The switches stay as they are. The screen is then "PixelRelay Helper: installation steps".
+
+**TC-FLOW-SETUP-064.** PixelRelay Helper: permission required.
+
+**Precondition.** The screen of drawing helper 5 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Cancel: The question whether to stop here. The screen is then "PixelRelay Helper: stop the installation".
+2. When "What does the player tell Windows?" is answered "yes": The four steps begin. The screen is then "PixelRelay Helper: installing".
+3. When "What does the player tell Windows?" is answered "no": The page "Permission denied". Nothing was changed. The screen is then "PixelRelay Helper: a known problem".
+
+**TC-FLOW-SETUP-065.** PixelRelay Helper: installing.
+
+**Precondition.** The screen of drawing helper 6 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Cancel, or closes the window: The question whether to stop here. The screen is then "PixelRelay Helper: stop the installation".
+2. When "Is virtualization on in the PC itself?" is answered "yes": It goes on.
+3. When "Is virtualization on in the PC itself?" is answered "no": The page says how to turn it on. The screen is then "PixelRelay Helper: virtualization is off".
+4. When "Does Windows need a restart?" is answered "yes": The page for the restart. The screen is then "PixelRelay Helper: the restart".
+5. When "Does Windows need a restart?" is answered "no": It goes on with Docker.
+6. When "Does Docker wait for an answer?" is answered "yes": The page says what it may ask. The screen is then "PixelRelay Helper: Docker action required".
+7. When "Does Docker wait for an answer?" is answered "no": It goes on with RomM.
+8. When "Did something go wrong?" is answered "a known problem": Its own heading, line and button. The screen is then "PixelRelay Helper: a known problem".
+9. When "Did something go wrong?" is answered "anything else": The step is named, with the log. The screen is then "PixelRelay Helper: something went wrong".
+10. When "Did something go wrong?" is answered "no": It goes on.
+11. When "Does RomM have an account?" is answered "not yet": RomM opens in the browser. The screen is then "PixelRelay Helper: the account".
+12. When "Does RomM have an account?" is answered "yes": The page with the address. The screen is then "PixelRelay Helper: the server is ready".
+
+**TC-FLOW-SETUP-066.** PixelRelay Helper: stop the installation.
+
+**Precondition.** The screen of drawing helper 17 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Stop: The installation steps, where those that are done have their ticks. The screen is then "PixelRelay Helper: installation steps".
+2. Clicks Continue, or presses Enter: The installation goes on. The screen is then "PixelRelay Helper: installing".
+
+**TC-FLOW-SETUP-067.** PixelRelay Helper: virtualization is off.
+
+**Precondition.** The screen of drawing helper 12 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Restart: Windows asks for permission, and the PC restarts into its BIOS.
+2. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps".
+3. When "Is it on afterward?" is answered "yes": Set up server goes on. The screen is then "PixelRelay Helper: installing".
+4. When "Is it on afterward?" is answered "no": The same page, and its heading is "Virtualization still disabled".
+
+**TC-FLOW-SETUP-068.** PixelRelay Helper: the restart.
+
+**Precondition.** The screen of drawing helper 7 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Restart now: The PC restarts. The helper does not open by itself.
+2. Clicks Later: The window closes. Nothing is lost.
+3. When "Opened again, was the PC restarted?" is answered "yes": Set up server goes on with Docker. The screen is then "PixelRelay Helper: installing".
+4. When "Opened again, was the PC restarted?" is answered "no, or only shut down": Set up server leads to this page again.
+
+**TC-FLOW-SETUP-069.** PixelRelay Helper: Docker action required.
+
+**Precondition.** The screen of drawing helper 13 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Show Docker: Docker's window comes to the front.
+2. Clicks Cancel: The question whether to stop here. The screen is then "PixelRelay Helper: stop the installation".
+3. When "Does Docker run now?" is answered "yes": It goes on by itself with RomM. The screen is then "PixelRelay Helper: installing".
+4. When "Does Docker run now?" is answered "its window was closed": The page "Docker not running". The screen is then "PixelRelay Helper: a known problem".
+
+**TC-FLOW-SETUP-070.** PixelRelay Helper: a known problem.
+
+**Precondition.** The screen of drawing helper 15 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Try again, or presses Enter: It goes on at the step where it stopped. The screen is then "PixelRelay Helper: installing".
+2. Clicks Details: The last lines of the log.
+3. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps".
+
+**TC-FLOW-SETUP-071.** PixelRelay Helper: something went wrong.
+
+**Precondition.** The screen of drawing helper 16 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Try again, or presses Enter: It begins at the step that is named. The screen is then "PixelRelay Helper: installing".
+2. Clicks Copy: The lines are copied, without the name of the Windows user.
+3. Clicks Open log: The whole log opens.
+4. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps".
+
+**TC-FLOW-SETUP-072.** PixelRelay Helper: the account.
+
+**Precondition.** The screen of drawing helper 8 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Open again: RomM opens in the browser once more.
+2. Clicks Close: The window closes. Set up server leads back to this page.
+3. When "Is the account made?" is answered "yes": It goes on by itself. The screen is then "PixelRelay Helper: the server is ready".
+4. When "Is the account made?" is answered "not yet": The page waits.
+
+**TC-FLOW-SETUP-073.** PixelRelay Helper: the server is ready.
+
+**Precondition.** The screen of drawing helper 9 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Copy: The address is copied, and the button says Copied.
+2. Clicks Copy games, or presses Enter: From where, and to where, with this server in To. The screen is then "PixelRelay Helper: copy games".
+3. Clicks Close: The window closes. The server goes on running.
+4. When "Can handhelds reach it?" is answered "yes": The page stays as it is.
+5. When "Can handhelds reach it?" is answered "no": A row says why, with a button. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
+
+**TC-FLOW-SETUP-074.** PixelRelay Helper: handhelds cannot reach it yet.
+
+**Precondition.** The screen of drawing helper 14 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Allow: Windows asks for permission, and handhelds can reach the server. The screen is then "PixelRelay Helper: the server is ready".
+2. Clicks Copy games, or presses Enter: From where, and to where. The screen is then "PixelRelay Helper: copy games".
+3. Clicks Close: The window closes. On this PC the server works.
+
+**TC-FLOW-SETUP-075.** PixelRelay Helper: copy games, nothing chosen.
+
+**Precondition.** The screen of drawing helper 19 is shown.
+
+**Steps and expected results.**
+
+1. Clicks PC: It is chosen. Browse then chooses a folder on the PC. The screen is then "PixelRelay Helper: copy games".
+2. Clicks Browse, with nothing chosen above: Nothing. It is dim.
+3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+4. When "Is the server's folder found?" is answered "yes": It is filled in as soon as Server is chosen.
+5. When "Is the server's folder found?" is answered "no": The field says "Select folder".
+
+**TC-FLOW-SETUP-076.** PixelRelay Helper: copy games.
+
+**Precondition.** The screen of drawing helper 18 is shown.
+
+**Steps and expected results.**
+
+1. Clicks a kind: It is chosen, and the field under it is for its folder.
+2. Clicks Browse: Windows' own window for choosing a folder opens.
+3. Clicks Find games, or presses Enter: The folder is looked through. The screen is then "PixelRelay Helper: looking".
+4. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+5. When "Is Handheld chosen, and Browse pressed?" is answered "yes, and one is there": The list of the handhelds. The screen is then "PixelRelay Helper: which handheld".
+6. When "Is Handheld chosen, and Browse pressed?" is answered "yes, and none is there": The list is empty and fills by itself. The screen is then "PixelRelay Helper: which handheld, none found yet".
+7. When "Is Handheld chosen, and Browse pressed?" is answered "no": Windows' window for a folder.
+8. When "Can the folder be used?" is answered "yes": Find games is lit.
+9. When "Can the folder be used?" is answered "no": One line says why. The screen is then "PixelRelay Helper: a folder that is not there".
+
+**TC-FLOW-SETUP-077.** PixelRelay Helper: copy games, from the server.
+
+**Precondition.** The screen of drawing helper 20 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Find games, or presses Enter: The server's games are compared with those of the handheld. The screen is then "PixelRelay Helper: to a handheld, consoles".
+2. Clicks Server in To, while it is chosen in From: Nothing. It is dim.
+3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+
+**TC-FLOW-SETUP-078.** PixelRelay Helper: a folder that is not there.
+
+**Precondition.** The screen of drawing helper 21 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Browse: Another folder can be chosen. The screen is then "PixelRelay Helper: copy games".
+2. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+3. When "Is the folder there again?" is answered "yes": The line goes, and Find games is lit. The screen is then "PixelRelay Helper: copy games".
+4. When "Is the folder there again?" is answered "no": Find games stays dim.
+
+**TC-FLOW-SETUP-079.** PixelRelay Helper: which handheld.
+
+**Precondition.** The screen of drawing helper 22 is shown.
+
+**Steps and expected results.**
+
+1. Clicks a handheld on the cable: Its folders are shown, and the player picks the one with its games. The screen is then "PixelRelay Helper: copy games, from the server".
+2. Clicks a handheld over Wi-Fi: No folder is asked for. PixelRelay knows its console folders. The screen is then "PixelRelay Helper: copy games, from the server".
+3. Clicks Back, or presses Esc: From and To, as they were. The screen is then "PixelRelay Helper: copy games".
+
+**TC-FLOW-SETUP-080.** PixelRelay Helper: which handheld, none found yet.
+
+**Precondition.** The screen of drawing helper 23 is shown.
+
+**Steps and expected results.**
+
+1. Connects a cable and chooses File transfer on the handheld: A row for it comes by itself. The screen is then "PixelRelay Helper: which handheld".
+2. Presses Use helper in the app: A row for it comes by itself. The screen is then "PixelRelay Helper: which handheld".
+3. Clicks Back, or presses Esc: From and To, as they were. The screen is then "PixelRelay Helper: copy games".
+4. When "Is its USB set to charging only?" is answered "yes": Windows shows none of its storage, and no row comes.
+5. When "Is its USB set to charging only?" is answered "no": Its row comes.
+
+**TC-FLOW-SETUP-081.** PixelRelay Helper: looking.
+
+**Precondition.** The screen of drawing helper 24 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Back, or presses Esc: From and To. The looking ends. The screen is then "PixelRelay Helper: copy games".
+2. When "What is there to copy?" is answered "games for the server": They stand there by console. The screen is then "PixelRelay Helper: what was found".
+3. When "What is there to copy?" is answered "games for a handheld": They stand there by console, to be ticked. The screen is then "PixelRelay Helper: to a handheld, consoles".
+4. When "What is there to copy?" is answered "every game is there already": The page says "No games to copy". The screen is then "PixelRelay Helper: nothing to copy".
+5. When "What is there to copy?" is answered "no games": The line says "No games in folder".
+
+**TC-FLOW-SETUP-082.** PixelRelay Helper: what was found.
+
+**Precondition.** The screen of drawing helper 25 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Add folder: Another folder is looked through as well, and the numbers grow. The screen is then "PixelRelay Helper: looking".
+2. Clicks Show: The files to check. The screen is then "PixelRelay Helper: the files to check".
+3. Clicks Copy games, or presses Enter: The games are copied, each into its console's folder. The files in the player's folder stay. The screen is then "PixelRelay Helper: copying".
+4. Clicks Back, or presses Esc: From and To, as they were. Nothing was copied. The screen is then "PixelRelay Helper: copy games".
+5. When "Room for the games?" is answered "yes": Copy games is lit.
+6. When "Room for the games?" is answered "no": The side they go to says "Too full", and Copy games is dim. The screen is then "PixelRelay Helper: not enough room".
+
+**TC-FLOW-SETUP-083.** PixelRelay Helper: to a handheld, consoles.
+
+**Precondition.** The screen of drawing helper 26 is shown.
+
+**Steps and expected results.**
+
+1. Clicks a console: Its tick is set, or taken off. The count and the size change with it.
+2. Clicks Copy games, or presses Enter: The games of the ticked consoles are copied, each into its console's folder on the handheld. The screen is then "PixelRelay Helper: copying".
+3. Clicks Back, or presses Esc: From and To, as they were. Nothing was copied. The screen is then "PixelRelay Helper: copy games, from the server".
+4. When "Is a console ticked, and does it fit?" is answered "yes": Copy games is lit.
+5. When "Is a console ticked, and does it fit?" is answered "none is ticked": Copy games is dim.
+6. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says "Too full", and Copy games is dim until a tick is taken off.
+
+**TC-FLOW-SETUP-084.** PixelRelay Helper: not enough room.
+
+**Precondition.** The screen of drawing helper 27 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Copy games: Nothing. It is dim.
+2. Clicks Back, or presses Esc: From and To. Nothing was copied. The screen is then "PixelRelay Helper: copy games".
+
+**TC-FLOW-SETUP-085.** PixelRelay Helper: nothing to copy.
+
+**Precondition.** The screen of drawing helper 28 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Add folder: Another folder is looked through as well. The screen is then "PixelRelay Helper: looking".
+2. Clicks Show: The files to check. The screen is then "PixelRelay Helper: the files to check".
+3. Clicks Back, or presses Esc: From and To, as they were. The screen is then "PixelRelay Helper: copy games".
+
+**TC-FLOW-SETUP-086.** PixelRelay Helper: the files to check.
+
+**Precondition.** The screen of drawing helper 29 is shown.
+
+**Steps and expected results.**
+
+1. Clicks the choice of a folder: A list of consoles opens. One answer is for the whole folder.
+2. Reads the reason of a file: Nothing to press. The file stays where it is.
+3. Clicks Back, or presses Esc: The page from which Show was pressed. The screen is then "PixelRelay Helper: what was found".
+
+**TC-FLOW-SETUP-087.** PixelRelay Helper: copying.
+
+**Precondition.** The screen of drawing helper 30 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Stop: Disko stands still, and the count says how many were copied. What arrived whole stays. The screen is then "PixelRelay Helper: stopped".
+2. Presses Esc: Nothing. Only Stop ends the copying.
+3. When "Was the cable pulled out?" is answered "yes": The copying stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
+4. When "Was the cable pulled out?" is answered "no": It goes on.
+5. When "Is every game copied?" is answered "yes": Disko has arrived at the end of the line. The screen is then "PixelRelay Helper: done".
+6. When "Is every game copied?" is answered "all but some": The run went on without them. Each has its reason behind Show. The screen is then "PixelRelay Helper: done, some not copied".
+7. When "Is every game copied?" is answered "not yet": He goes on along the line with the count, and each console gets its color with its first game.
+
+**TC-FLOW-SETUP-088.** PixelRelay Helper: stopped.
+
+**Precondition.** The screen of drawing helper 31 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Copy games, or presses Enter: It goes on with what is left. The screen is then "PixelRelay Helper: copying".
+2. Clicks Back, or presses Esc: From and To. The games that were copied stay. The screen is then "PixelRelay Helper: copy games".
+
+**TC-FLOW-SETUP-089.** PixelRelay Helper: cable pulled out.
+
+**Precondition.** The screen of drawing helper 32 is shown.
+
+**Steps and expected results.**
+
+1. Connects the cable again: Copy games is lit, and goes on with what is left. The screen is then "PixelRelay Helper: stopped".
+2. Clicks Back, or presses Esc: From and To. The games that were copied stay. The screen is then "PixelRelay Helper: copy games".
+
+**TC-FLOW-SETUP-090.** PixelRelay Helper: done.
+
+**Precondition.** The screen of drawing helper 33 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Open RomM: RomM opens in the browser. Scan there shows the new games.
+2. Clicks Copy more: From and To. The screen is then "PixelRelay Helper: copy games".
+3. Clicks Close, or presses Enter: The window closes.
+4. When "Where did the games go?" is answered "to the server": The line about Scan stands at the foot.
+5. When "Where did the games go?" is answered "to a handheld": The foot has only the two buttons.
+
+**TC-FLOW-SETUP-091.** PixelRelay Helper: done, some not copied.
+
+**Precondition.** The screen of drawing helper 34 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Open RomM: RomM opens in the browser. Scan there shows the games that were copied.
+2. Clicks Show: The files to check. Each game that was not copied is there with its reason. The screen is then "PixelRelay Helper: the files to check".
+3. Clicks Copy more: From and To. The screen is then "PixelRelay Helper: copy games".
+4. Clicks Close, or presses Enter: The window closes.
 
 ### The app's pages
 
@@ -6129,7 +7300,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-044 | manual | browser 5b | The folder browser: an added save states folder |
 | TC-FLOW-APP-045 | manual | browser 5c | The folder browser: a place cannot be opened |
 | TC-FLOW-APP-046 | manual | browser 6 | The folder browser: a save states folder |
-| TC-FLOW-APP-047 | manual | browser 7 | The folder browser: the games folder |
+| TC-FLOW-APP-047 | manual | browser 7 | The folder browser: a games folder, changed |
 | TC-FLOW-APP-048 | manual | browser 8 | The folder browser: no save states here |
 | TC-FLOW-APP-049 | manual | activity 1 | Activity |
 | TC-FLOW-APP-050 | manual | activity 2 | Activity: Saves |
@@ -6149,7 +7320,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-064 | manual | settings 8 | Settings: the warning for fewer earlier saves |
 | TC-FLOW-APP-065 | manual | settings 9 | Settings: Server, no server connected |
 | TC-FLOW-APP-066 | manual | settings 10 | Settings: Emulators, app storage locked |
-| TC-FLOW-APP-067 | manual | settings 11 | Settings: Developer tools |
+| TC-FLOW-APP-067 | manual | settings 11 | Settings: Developer tools, development build |
 | TC-FLOW-APP-068 | manual | settings 12 | Settings: Mascot |
 | TC-FLOW-APP-069 | manual | home 12 | Home: carousel view, an emulator in the middle |
 | TC-FLOW-APP-070 | manual | emulator 15 | An emulator: the games are being read |
@@ -6157,6 +7328,19 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-072 | manual | game 11 | A game: the saves are being read |
 | TC-FLOW-APP-073 | manual | browser 9 | The folder browser: being counted |
 | TC-FLOW-APP-074 | manual | activity 6 | Activity: the menu of Filter |
+| TC-FLOW-APP-075 | manual | home 13 | Home: an emulator that is not installed |
+| TC-FLOW-APP-076 | manual | home 14 | Home: not installed, grid view |
+| TC-FLOW-APP-077 | manual | home 15 | Home: hide the card? |
+| TC-FLOW-APP-078 | manual | settings 13 | Settings: Disko |
+| TC-FLOW-APP-079 | manual | emulator 18 | An emulator: led to by Also in |
+| TC-FLOW-APP-080 | manual | settings 14 | Settings: More, no server connected |
+| TC-FLOW-APP-081 | manual | settings 15 | Settings: Emulators, nothing to unlock |
+| TC-FLOW-APP-082 | manual | browser 10 | The folder browser: add a games folder |
+| TC-FLOW-APP-083 | manual | emulator 19 | An emulator: a game that is not supported |
+| TC-FLOW-APP-084 | manual | emulator 20 | An emulator: not supported, in the grid |
+| TC-FLOW-APP-085 | manual | game 12 | A game: not supported |
+| TC-FLOW-APP-086 | manual | home 16 | Home: a newer version of the app |
+| TC-FLOW-APP-087 | manual | settings 16 | Settings: About, a newer version |
 
 **TC-FLOW-APP-001.** Home: grid view.
 
@@ -6174,22 +7358,28 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "What does the bottom card show?" is answered "nothing to say": No card. The card never comes up to say that all is synced.
 9. When "What does the bottom card show?" is answered "two different saves": The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save. The screen is then "A game: two different saves".
 10. When "What does the bottom card show?" is answered "a save held back": The same card with the same two tiles. Its first line is the reason, such as "Smaller save". The screen is then "A game: a save held back".
-11. When "What does the bottom card show?" is answered "no server": "Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself.
-12. When "What does the bottom card show?" is answered "emulators locked": The emulators, "Not synced", with one Unlock for all of them. The screen is then "Home: emulators are locked".
-13. When "What does the bottom card show?" is answered "save folder to choose": The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator's save folder. The screen is then "The folder browser: places to start from".
-14. When "What does the bottom card show?" is answered "no games folder": "Games not found", with Choose. Choose opens the folder browser for the games folder. The screen is then "The folder browser: places to start from".
-15. When "What does the bottom card show?" is answered "background not allowed": "Sync stops in games", with Allow. Allow opens Android's own screen.
-16. When "What does the bottom card show?" is answered "server not reached": "Server not reached", "Saves sync when it is back". Nothing to press.
-17. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes.
-18. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
-19. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
-20. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
-21. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
-22. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
-23. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
-24. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
-25. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
-26. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
+11. When "What does the bottom card show?" is answered "a newer save": The game, "Newer save found" and "Restart to load it", with Restart.
+12. When "What does the bottom card show?" is answered "no server": "Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself.
+13. When "What does the bottom card show?" is answered "emulators locked": The emulators, "Not synced", with one Unlock for all of them. The screen is then "Home: emulators are locked".
+14. When "What does the bottom card show?" is answered "save folder to choose": The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator's save folder. The screen is then "The folder browser: places to start from".
+15. When "What does the bottom card show?" is answered "no games folder": "Games not found", with Choose. Choose opens the folder browser for the games folder. The screen is then "The folder browser: places to start from".
+16. When "What does the bottom card show?" is answered "background not allowed": "Sync stops in games", with Allow. Allow opens Android's own screen.
+17. When "What does the bottom card show?" is answered "app stopped when closed": "Sync stops when closed", with Unlock. Unlock opens the Unlock page.
+18. When "What does the bottom card show?" is answered "server not reached": "Server not reached", "Saves sync when it is back". Nothing to press.
+19. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes.
+20. When "What does the bottom card show?" is answered "a newer version": "PixelRelay" with its version, "Update ready" and the size, with Update. The screen is then "Home: a newer version of the app".
+21. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
+22. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
+23. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
+24. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
+25. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
+26. When "Was an emulator uninstalled?" is answered "yes": Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden. The screen is then "Home: not installed, grid view".
+27. When "Was an emulator uninstalled?" is answered "installed again": Its card is as before, hidden or not. The saves it is missing come from the server.
+28. When "Was an emulator uninstalled?" is answered "no": Nothing changes.
+29. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
+30. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
+31. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
+32. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
 
 **TC-FLOW-APP-002.** Home: emulators are locked.
 
@@ -6356,7 +7546,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Moves the highlight onto another game: The right side keeps what it shows until that game is ready. Then its cover, details and saves fade over in place, with the saves at the top. "Delete" and the saves stay in the same place.
 3. Holds the D-pad down: The highlight runs through the list. Only the game it stops on is loaded on the right.
 4. Presses right, then A on Delete: Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning. The screen is then "An emulator: Delete and its warning".
-5. Presses right, then A on Also in: The same game's page in the other emulator. The screen is then "A game: its page".
+5. Presses right, then A on Also in: The other emulator's list opens, with the same game in its middle, the highlight on it and its details beside it. B leads back. With two or more others it is the next one. The screen is then "An emulator: led to by Also in".
 6. Presses right, then A on Restore on a save: That save is restored. The save it replaces is kept first. Left moves the highlight back to the game.
 7. Presses RB: The games on this device. The screen is then "An emulator: a game missing on the server".
 8. Presses RB twice: The games on the server only. The screen is then "An emulator: On server".
@@ -6554,7 +7744,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses B, Back: Back one level, to the emulator as it was left. The screen is then "An emulator: grid view".
 2. Presses A on Delete: The warning comes up, the same as on the emulator's page. The screen is then "An emulator: Delete and its warning".
-3. Presses A on Also in: The same game's page in the other emulator. With two or more others it is the next one, whose own line leads on. The screen is then "A game: its page".
+3. Presses A on Also in: The same game's page in the other emulator. B leads back. With two or more others it is the next one, whose own line leads on. The screen is then "A game: its page".
 4. Presses A on a save that shows Restore: That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored".
 5. Presses A on the save in use: Nothing.
 6. Presses A on a save state: Nothing. A save state's row holds nothing on its right side.
@@ -6562,13 +7752,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Game still open at Restore?" is answered "yes": The restore cannot start. The bottom card says so. The screen is then "A game: the game is still open".
 9. When "Game still open at Restore?" is answered "no": The restore runs. The row shows a bar, then "Restored". "Restored" stays on the row until the page is left.
 10. When "Did the restore work?" is answered "yes": The row says "Restored". Activity has a row "Restored".
-11. When "Did the restore work?" is answered "no": The bottom card shows the game and the save's file name, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press. The row shows "Restore" again and never "Restored". The screen is then "A game: a restore failed".
+11. When "Did the restore work?" is answered "no": The bottom card shows the game, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press. The row shows "Restore" again and never "Restored". The screen is then "A game: a restore failed".
 12. When "What stops the page?" is answered "nothing": No bottom card.
 13. When "What stops the page?" is answered "two different saves": The bottom card comes up with the two saves to press. The screen is then "A game: two different saves".
 14. When "What stops the page?" is answered "a save looks wrong": The save is held back. The card has the same two tiles. The screen is then "A game: a save held back".
 15. When "What stops the page?" is answered "server not reached": The card says "Server not reached". The screen is then "A game: the server is not reached".
 16. When "What stops the page?" is answered "sync failed": The card says "Sync failed". The screen is then "A game: a sync failed".
-17. When "What stops the page?" is answered "several at once": One card at a time, in the order of the emulator's page, kept to this game and its emulator. "Game still open" comes before a download that failed.
+17. When "What stops the page?" is answered "several at once": One card at a time, the most pressing first, kept to this game and its emulator.
 18. When "Any save or save state yet?" is answered "yes": One list, the newest first. Only the list scrolls.
 19. When "Any save or save state yet?" is answered "no": The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet". The screen is then "A game: no save yet".
 20. When "Any save or save state yet?" is answered "not known yet": The place of the saves shows "Reading the saves" with the moving bar. The screen is then "A game: the saves are being read".
@@ -6663,10 +7853,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search, no View and no gear.
 5. When "Is a first save made?" is answered "yes": When the page is opened again, the save is in the list, and the mark is the tick with "Synced" and the time. The screen is then "A game: its page".
 6. When "Is a first save made?" is answered "no": The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet".
-7. When "Saved in another emulator?" is answered "yes": A line "Also in" with that emulator's name stands above "Delete". A on it opens the same game's page in that emulator. The screen is then "A game: its page".
-8. When "Saved in another emulator?" is answered "no": No such line.
-9. When "Anything for the bottom card?" is answered "yes": It comes up as on any game's page. The screen is then "A game: its page".
-10. When "Anything for the bottom card?" is answered "no": No card.
+7. When "Is a first save made?" is answered "its saves cannot be synced": The game says "Not supported", and its saves stay on this device. The screen is then "A game: not supported".
+8. When "Saved in another emulator?" is answered "yes": A line "Also in" with that emulator's name stands above "Delete". A on it opens the same game's page in that emulator. The screen is then "A game: its page".
+9. When "Saved in another emulator?" is answered "no": No such line.
+10. When "Anything for the bottom card?" is answered "yes": It comes up as on any game's page. The screen is then "A game: its page".
+11. When "Anything for the bottom card?" is answered "no": No card.
 
 **TC-FLOW-APP-028.** A game: a download failed.
 
@@ -6675,13 +7866,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses X, Retry: The download starts again. The card shows the bar and Cancel. The screen is then "An emulator: On server, downloads running".
-2. Presses B, Back: Back one level. The card stays up inside this emulator. It goes when the emulator is left.
+2. Presses B, Back: Back one level. The card stays up.
 3. When "Does the retry go through?" is answered "yes, a game from "On server"": The game shows a bar in the place of its size. The card says "Downloading" with the bar and Cancel. The screen is then "An emulator: On server, downloads running".
 4. When "Does the retry go through?" is answered "yes, a disc of this game": The card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. The screen is then "A game: several discs".
 5. When "Does the retry go through?" is answered "no": The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough room", with Retry.
-6. When "Is the card left alone?" is answered "yes": It stays up on this emulator's page and on the game's page until Retry is pressed or the emulator is left. It does not come up on Home.
-7. When "Is the card left alone?" is answered "the emulator is left": The card is gone. The row "Not downloaded" in Activity stays, with the same reason. The screen is then "Activity: Saves".
-8. When "Several cards at once?" is answered "yes": One card at a time, in the order of the emulator's page. "Game still open" comes before this one.
+6. When "Is the card left alone?" is answered "yes": It stays up on every page until Retry is pressed, also after the app was closed.
+7. When "Is the card left alone?" is answered "a more pressing matter": That card comes first. The row "Not downloaded" in Activity has the same reason. The screen is then "Activity: Saves".
+8. When "Several cards at once?" is answered "yes": One card at a time, the most pressing first.
 9. When "Several cards at once?" is answered "no": This card is up. Its red mark shows that a download failed.
 
 **TC-FLOW-APP-029.** A game: a restore failed.
@@ -6694,9 +7885,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on the save's row, which shows Restore again: The restore is tried again. The card goes with the press. The screen is then "A game: its page".
 3. Presses B, Back: Back one level. The card goes with the press. The screen is then "An emulator: grid view".
 4. When "Did the next try work?" is answered "yes": The row shows a bar, then "Restored". Activity has a row "Restored". The screen is then "A game: its page".
-5. When "Did the next try work?" is answered "no": The card comes up again: the game and the save's file name, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored".
+5. When "Did the next try work?" is answered "no": The card comes up again: the game, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored".
 6. When "Was a save replaced?" is answered "no": The save in use stays as it was.
-7. When "Was a save replaced?" is answered "several cards at once": One card at a time, in the order of the emulator's page, kept to this game and its emulator.
+7. When "Was a save replaced?" is answered "several cards at once": One card at a time, the most pressing first, kept to this game and its emulator.
 
 **TC-FLOW-APP-030.** A game: a Delete was refused.
 
@@ -6871,7 +8062,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 11. When "Is app storage still being asked for?" is answered "no": Every place is listed.
 12. When "Which folder is being chosen?" is answered "a saves folder": The right piece says "Saves folder". A folder says how many saves the app finds in it. The screen is then "The folder browser: inside a folder".
 13. When "Which folder is being chosen?" is answered "a save states folder": The right piece says "Save states folder". A folder says how many save states the app finds in it. The screen is then "The folder browser: a save states folder".
-14. When "Which folder is being chosen?" is answered "the games folder": The left piece is Back with "Settings", and the right piece says "Games folder". A folder says how many games the app finds in it. The screen is then "The folder browser: the games folder".
+14. When "Which folder is being chosen?" is answered "a games folder": The left piece is Back with "Settings". The right piece says "Add folder", or the name of the folder that is changed. A folder says how many games the app finds in it. The screen is then "The folder browser: add a games folder".
 
 **TC-FLOW-APP-041.** The folder browser: inside a folder.
 
@@ -6956,14 +8147,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Where are the save states?" is answered "none here or below": The card says "No save states here". A folder that holds none says how many files it holds, as any other. The screen is then "The folder browser: no save states here".
 10. When "Where are the save states?" is answered "an added save states folder": The card shows the count, with Remove and Select. The screen is then "The folder browser: an added save states folder".
 
-**TC-FLOW-APP-047.** The folder browser: the games folder.
+**TC-FLOW-APP-047.** The folder browser: a games folder, changed.
 
 **Precondition.** The screen of drawing browser 7 is shown.
 
 **Steps and expected results.**
 
 1. Presses down from the last row, onto Remove, and presses A: The app no longer looks in that folder for games. The folder and its games stay on the handheld. It does not ask first. The "Games" part of Settings is shown again without that folder. The screen is then "Settings: Games".
-2. Presses X, Select: After "Change" the folder stood in takes the place of that row's folder. After "Choose" on "Add folder" it is added to the games folders. The "Games" part of Settings is shown again. The screen is then "Settings: Games, several folders".
+2. Presses X, Select: The folder stood in takes the place of that row's folder. The "Games" part of Settings is shown again. The screen is then "Settings: Games, several folders".
 3. Presses A on a folder: The folder opens. The card says how many games the app finds, with "in this folder".
 4. Presses A on a dimmed folder: The folder opens. The app finds no games in it. The card has Select.
 5. Taps a step of the way walked: That folder is shown. The highlight never stands on a step.
@@ -6971,7 +8162,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View.
 8. When "Is the folder in use?" is answered "yes": "Remove" stands on the card beside "Select".
 9. When "Is the folder in use?" is answered "no": The card has "Select" and nothing else.
-10. When "Was it the last games folder?" is answered "yes": In "Games", "Games folder" says "No games folder" and has Choose. The bottom card says "Games not found", with Choose. The screen is then "Settings: Games".
+10. When "Was it the last games folder?" is answered "yes": In "Games", "Games folder" says "No games folder" and has Choose. On the other pages the bottom card says "Games not found", with Choose. The screen is then "Settings: Games".
 11. When "Was it the last games folder?" is answered "no": "Games" lists the folders that are left. The screen is then "Settings: Games".
 
 **TC-FLOW-APP-048.** The folder browser: no save states here.
@@ -7001,12 +8192,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Has the app done anything yet?" is answered "no": The page shows the one line "No activity". Filter is there. The screen is then "Activity: nothing in it".
 10. When "Is a day older than yesterday?" is answered "yes": Its heading is its date, the weekday and the day, such as "Monday, December 21". The screen is then "Activity: older days and "Sync on"".
 11. When "Is a day older than yesterday?" is answered "no": Its heading is "Today" or "Yesterday".
-12. When "Did the app find a games folder?" is answered "yes": A row "Folder added" with its name and where it is. A on it opens the part Games of Settings, and B leads back to the row. The screen is then "Settings: Games".
-13. When "Did the app find a games folder?" is answered "no": No such row.
-14. When "Same thing several times on end?" is answered "yes": One row, with the number after the word, such as "Uploaded ×3". It shows the time of the last of them.
-15. When "Same thing several times on end?" is answered "no": One row each.
-16. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
-17. When "Anything for the bottom card?" is answered "no": No card. No row has a button.
+12. When "Is the emulator of a row not installed?" is answered "yes": Nothing opens. "Not installed" stands in the row for a moment, in the place of what happened.
+13. When "Is the emulator of a row not installed?" is answered "no": The row opens what it is about.
+14. When "Did the app find a games folder?" is answered "yes": A row "Folder added" with its name and where it is. A on it opens the part Games of Settings, and B leads back to the row. The screen is then "Settings: Games".
+15. When "Did the app find a games folder?" is answered "no": No such row.
+16. When "Same thing several times on end?" is answered "yes": One row, with the number after the word, such as "Uploaded ×3". It shows the time of the last of them.
+17. When "Same thing several times on end?" is answered "no": One row each.
+18. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
+19. When "Anything for the bottom card?" is answered "no": No card. No row has a button.
 
 **TC-FLOW-APP-050.** Activity: Saves.
 
@@ -7076,14 +8269,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. Presses A on More: That part opens. The screen is then "Settings: More".
 7. Presses LB: Activity. The screen is then "Activity".
 8. Presses LB twice: Home. The screen is then "Home: grid view".
-9. When "Is a permission still to allow?" is answered "yes": Permissions carries the red mark and says how many, such as "1 to allow".
-10. When "Is a permission still to allow?" is answered "no": No mark. The row says "All allowed".
-11. When "Server, emulators, games found?" is answered "yes": Each row says how it stands in a few words.
-12. When "Server, emulators, games found?" is answered "no server connected": "Server" says "Not connected" and carries the red mark.
-13. When "Server, emulators, games found?" is answered "no emulator found": "Emulators" says "No emulators found".
-14. When "Server, emulators, games found?" is answered "no games folder": "Games" says "No games folder".
-15. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. An emulator that needs the player is not settled in Settings. The card carries Unlock or Choose, and one press leads to the Unlock page or to the folder browser.
-16. When "Anything for the bottom card?" is answered "no": No card.
+9. When "Is a permission still to allow?" is answered "yes, one that sync needs": Permissions says how many, such as "2 to allow", with the red mark before it.
+10. When "Is a permission still to allow?" is answered "yes, only others": Permissions says how many, without a mark.
+11. When "Is a permission still to allow?" is answered "no": No mark. The row says "All allowed".
+12. When "Server, emulators, games found?" is answered "yes": Each row says how it stands in a few words.
+13. When "Server, emulators, games found?" is answered "some emulators locked": "Emulators" says how many, such as "4 found · 2 locked", with the red lock before it. The screen is then "Settings: Emulators, app storage locked".
+14. When "Server, emulators, games found?" is answered "no server connected": "Server" says "Not connected" and carries the red mark.
+15. When "Server, emulators, games found?" is answered "no emulator found": "Emulators" says "No emulators found".
+16. When "Server, emulators, games found?" is answered "no games folder": "Games" says "No games folder".
+17. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. An emulator that needs the player is not settled in Settings. The card carries Unlock or Choose, and one press leads to the Unlock page or to the folder browser. A part whose own row has the button leaves the card out.
+18. When "Anything for the bottom card?" is answered "no": No card.
 
 **TC-FLOW-APP-054.** Settings: inside a part, Emulators.
 
@@ -7092,15 +8287,18 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses B, Back: The six rows, with the highlight on the row that was opened. The screen is then "Settings".
-2. Presses A on App storage: The Unlock page opens.
+2. Presses A on App storage: Nothing. It is unlocked, and the row has no button.
 3. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
-4. Presses A on Disko: The switch flips. Off: Disko does not come up over emulators, and syncing goes on.
-5. Presses left or right on Earlier saves: Left is minus, right is plus. The row says how many are kept for each game. It is one of four numbers: 5, 10, 20 or 50. At 5 minus is dimmed, and at 50 plus is dimmed.
+4. Presses A on Disko: His own page opens. The screen is then "Settings: Disko".
+5. Presses left or right on Earlier saves: Left is minus, right is plus. The number stands between the two. It is one of four numbers: 5, 10, 20 or 50. At 5 minus is dimmed, and at 50 plus is dimmed.
 6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
-7. When "Is the number made smaller?" is answered "yes": A warning asks first, with Cancel highlighted: "Keep fewer?", with Cancel and "Keep fewer". It comes at the first press of minus. Further presses of minus do not ask again while the player stays in the part. The screen is then "Settings: the warning for fewer earlier saves".
+7. When "Is the number made smaller?" is answered "yes": A warning asks first, with Cancel highlighted. It names the number, as in "Keep 5?", with Cancel and "Keep fewer". It comes at the first press of minus. Further presses of minus do not ask again while the player stays in the part. The screen is then "Settings: the warning for fewer earlier saves".
 8. When "Is the number made smaller?" is answered "no": The number changes at once.
-9. When "Is app storage unlocked?" is answered "yes": The row says "Unlocked", with Manage.
-10. When "Is app storage unlocked?" is answered "no": The row says "Locked by Android" with the red lock. Its button is Unlock, which opens the Unlock page. The bottom card names how many emulators wait and has the same button. The screen is then "Settings: Emulators, app storage locked".
+9. When "Is app storage unlocked?" is answered "yes": The row says "Unlocked" and has no button.
+10. When "Is app storage unlocked?" is answered "no emulator needs it": The row says "Not needed" and has no button. The screen is then "Settings: Emulators, nothing to unlock".
+11. When "Is app storage unlocked?" is answered "no": The row says "Locked by Android" with the red lock. Its button is Unlock, which opens the Unlock page. The screen is then "Settings: Emulators, app storage locked".
+12. When "Is Disko switched off?" is answered "yes": His row says "Off · saves still sync". The screen is then "Settings: Emulators, nothing to unlock".
+13. When "Is Disko switched off?" is answered "no": His row says "On · while an emulator is open".
 
 **TC-FLOW-APP-055.** Settings: Server.
 
@@ -7108,13 +8306,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Address: The server step of setup opens, by itself. Leaving that step leads back to "Server".
-2. Presses A on Website: The server's website opens in the browser.
-3. Moves the highlight onto Devices: Nothing to press. Each device is listed by name, another one with its last save.
+1. Presses A on Address: The server page opens, by itself, showing the server that is connected, with "Use another" (Setup, drawing 3.14).
+2. Presses A on Server website: The server's website opens in the browser.
+3. Moves the highlight onto Devices: Nothing to press. One line for each device: its name, and its last save at the right.
 4. When "Opened from a row of Activity?" is answered "yes": B leads back to that row. The screen is then "Activity".
 5. When "Opened from a row of Activity?" is answered "no": B leads back to the six rows. The screen is then "Settings".
 6. When "Is a server connected?" is answered "yes": Address shows it. Devices lists each device.
-7. When "Is a server connected?" is answered "no": "Address" says "Not connected", carries the red mark and has the button Connect, which opens the server step of setup. "Website" and "Devices" are not shown. The bottom card has the same button. The screen is then "Settings: Server, no server connected".
+7. When "Is a server connected?" is answered "no": "Address" says "Not connected", carries the red mark and has the button Connect, which opens the server page. "Server website" and "Devices" are not shown. The screen is then "Settings: Server, no server connected".
 
 **TC-FLOW-APP-056.** Settings: Games.
 
@@ -7122,16 +8320,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Games folder: The folder browser opens. Its left piece is Back with "Settings", and its right piece says "Games folder". The screen is then "The folder browser: places to start from".
-2. Presses A on Add folder: The folder browser opens. "Select" there adds the folder to the games folders. The screen is then "The folder browser: places to start from".
+1. Presses A on a games folder: The folder browser opens in that folder, with Remove and Select in view. Its right piece is the folder's name. The screen is then "The folder browser: a games folder, changed".
+2. Presses A on Add folder: The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders. The screen is then "The folder browser: add a games folder".
 3. Presses A on Set up game library: The game library page of setup opens, by itself. Leaving that page leads back to "Games".
 4. When "Did the app find a folder by itself?" is answered "yes": It has its row here like any other, and Activity has a row "Folder added". One that was taken away is not added again by the app.
 5. When "Did the app find a folder by itself?" is answered "no": The rows stay as they are.
-6. When "How many games folders?" is answered "one": One "Games folder" row: where it is, its name and how many games are in it. Under it stand "Add folder" and "Set up game library".
-7. When "How many games folders?" is answered "several": One "Games folder" row for each: where it is, its name and how many games, each with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser. The screen is then "Settings: Games, several folders".
-8. When "How many games folders?" is answered "none found": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "The folder browser: places to start from".
+6. When "How many games folders?" is answered "one": One row, named by the folder, with the icon of its storage and how many games are in it. Under it stand "Add folder" and "Set up game library".
+7. When "How many games folders?" is answered "several": One such row for each, with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser. The screen is then "Settings: Games, several folders".
+8. When "How many games folders?" is answered "none found": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "The folder browser: add a games folder".
 9. When "Has the folder been read yet?" is answered "yes": Its row says how many games are in it. "0 games" is said only then.
-10. When "Has the folder been read yet?" is answered "no, it was just added": Its row says "reading" in the place of the number, as in "ROMs · reading".
+10. When "Has the folder been read yet?" is answered "no, it was just added": Its row says "reading" in the place of the number, as in "ROMs" with "reading".
 
 **TC-FLOW-APP-057.** Settings: Appearance.
 
@@ -7139,9 +8337,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses right on Theme, or taps Light: The choice moves. The look changes at once. The chosen one is marked.
-2. Presses left on Theme, or taps Dark: The choice moves. The look changes at once. The chosen one is marked.
-3. Presses left or right on Color, or taps one of the eight colors: The choice moves. The look changes at once. The chosen one is marked.
+1. Presses A on Theme: The other one is taken. The look changes at once.
+2. Presses right on Theme, or taps Light: The choice moves. The look changes at once. The chosen one is marked.
+3. Presses left on Theme, or taps Dark: The choice moves. The look changes at once. The chosen one is marked.
+4. Presses left or right on Color, or taps one of the eight colors: The choice moves. The look changes at once. The chosen one is marked. A goes to the next color, and from the last to the first.
 
 **TC-FLOW-APP-058.** Settings: Permissions.
 
@@ -7149,9 +8348,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on the row: Android's own screen opens. Back in the app, an allowed row is no longer listed.
-2. When "Anything left to allow?" is answered "yes": One row for each, with what it is for, a red mark and Allow. Five can stand here: "Files", "Background", "Notifications", "Over other apps" and "Usage access".
-3. When "Anything left to allow?" is answered "no": One row: "All allowed".
+1. Presses A on Background: Android's own screen opens. Back in the app, an allowed row has a gray check and "Allowed", and no button.
+2. Presses A on Usage access: Android's own screen opens, the same for this row.
+3. Presses A on a row that is allowed: Nothing. It has nothing to press.
+4. When "Can sync do without it?" is answered "no: Files, Background": While it is to allow, the row has the red mark and Allow.
+5. When "Can sync do without it?" is answered "yes: the other three": While it is to allow, the row has Allow and no mark.
 
 **TC-FLOW-APP-059.** Settings: More.
 
@@ -7161,8 +8362,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses A on Setup: Setup opens again. Nothing is erased.
 2. Presses A on Sign out: A warning asks first, with Cancel highlighted: "Sign out?", "The app forgets the server. Your saves, games and earlier saves stay.", with Cancel and "Sign out". The screen is then "Settings: the Sign out warning".
-3. Presses A on Erase everything: The warning comes up. The screen is then "Settings: the warning".
-4. Presses A on About: About opens as a part like the others, with Back and "Settings", and "About" on the right. It holds four rows: the app's name with its version, "License", "Logs" and "Developer tools". The screen is then "Settings: About".
+3. Presses A on Reset app: The warning comes up. The screen is then "Settings: the warning".
+4. Presses A on About: About opens, with Back and "More", and "About" on the right. It holds three rows: the app's name with its version, "License" and "Logs". The screen is then "Settings: About".
+5. When "Is a server connected?" is answered "yes": The row "Sign out" has its button.
+6. When "Is a server connected?" is answered "no": The row "Sign out" says "Not connected" and has Connect. The screen is then "Settings: More, no server connected".
 
 **TC-FLOW-APP-060.** Settings: the warning.
 
@@ -7170,8 +8373,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Cancel, or B: The warning closes. Nothing is erased. Cancel is highlighted first. The screen is then "Settings: More".
-2. Moves to Erase and presses A: The app forgets the server, the folders, Unlock and the earlier saves it kept. The saves and games stay. The warning closes, and "More" is shown as it was. The bottom card says "Not synced", "Connect your server". The screen is then "Settings: More".
+1. Presses A on Cancel, or B: The warning closes. Nothing is forgotten. Cancel is highlighted first. The screen is then "Settings: More".
+2. Moves to Reset and presses A: The app forgets the server, the folders, Unlock and the earlier saves it kept. The saves and games stay. The warning closes, and "More" is shown, with "Not connected" and Connect on the row "Sign out". The screen is then "Settings: More, no server connected".
 3. When "Is the button pressed a second time?" is answered "yes": Nothing more. No act is confirmed by a second press.
 4. When "Is the button pressed a second time?" is answered "no": The warning waits in the middle, the page behind it dimmed.
 
@@ -7181,16 +8384,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on the first Games folder: The folder browser opens. "Select" there puts the folder stood in in the place of this row's folder. The screen is then "The folder browser: places to start from".
-2. Presses A on the second Games folder: The folder browser opens, the same for this row. The screen is then "The folder browser: places to start from".
-3. Presses A on Add folder: The folder browser opens. "Select" there adds the folder to the games folders. The screen is then "The folder browser: places to start from".
+1. Presses A on the first folder: The folder browser opens in that folder. "Select" puts the folder stood in in the place of this row's folder. The screen is then "The folder browser: a games folder, changed".
+2. Presses A on the second folder: The folder browser opens in that folder, the same for this row. The screen is then "The folder browser: a games folder, changed".
+3. Presses A on Add folder: The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders. The screen is then "The folder browser: add a games folder".
 4. Presses A on Set up game library: The game library page of setup opens, by itself. Leaving that page leads back to "Games".
 5. Presses B, Back: The six rows, with the highlight on "Games". The row says the number of folders and the games of all of them, such as "2 folders · 4,229 games". The screen is then "Settings".
 6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
-7. When "Is a folder to be taken away?" is answered "yes": "Change" on its row, and then "Remove" on the card of that folder in the folder browser. No row of "Games" has a button that removes. The screen is then "The folder browser: the games folder".
+7. When "Is a folder to be taken away?" is answered "yes": "Change" on its row, and then "Remove" on the card of that folder in the folder browser. No row of "Games" has a button that removes. The screen is then "The folder browser: a games folder, changed".
 8. When "Is a folder to be taken away?" is answered "no": The rows stay as they are.
-9. When "How many folders are left?" is answered "several": One "Games folder" row for each.
-10. When "How many folders are left?" is answered "one": One "Games folder" row. "Add folder" and "Set up game library" stay under it. The screen is then "Settings: Games".
+9. When "How many folders are left?" is answered "several": One row for each.
+10. When "How many folders are left?" is answered "one": One row. "Add folder" and "Set up game library" stay under it. The screen is then "Settings: Games".
 11. When "How many folders are left?" is answered "none": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "Settings: Games".
 
 **TC-FLOW-APP-062.** Settings: About.
@@ -7200,13 +8403,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on Logs: The logs are handed, as one file, to Android's own page for sharing.
-2. Presses A on Developer tools: Developer tools opens as a part like the others, with Back and "Settings", and "Developer tools" on the right. It holds six rows that are used to test the app. They are no part of the pages a player uses. The screen is then "Settings: Developer tools".
-3. Moves the highlight onto the name: The highlight stops on the row. The row has nothing to press, and A does nothing.
-4. Moves the highlight onto License: The highlight stops on the row. The row has nothing to press, and A does nothing.
-5. Presses B, Back: "More", with the highlight on "About". The screen is then "Settings: More".
-6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
-7. When "Back from Android's page?" is answered "yes": About is shown as it was left, with the highlight on "Logs".
-8. When "Back from Android's page?" is answered "no": Android's own page stays open.
+2. Moves the highlight onto the name: The highlight stops on the row. With no newer version the row has nothing to press, and A does nothing.
+3. When "Is a newer version there?" is answered "yes": The row names it and has Update. The screen is then "Settings: About, a newer version".
+4. When "Is a newer version there?" is answered "no, or no answer": The row shows the app's version alone. Nothing is said.
+5. Moves the highlight onto License: The highlight stops on the row. The row has nothing to press, and A does nothing.
+6. Presses B, Back: "More", with the highlight on "About". The screen is then "Settings: More".
+7. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
+8. When "Back from Android's page?" is answered "yes": About is shown as it was left, with the highlight on "Logs".
+9. When "Back from Android's page?" is answered "no": Android's own page stays open.
+10. When "Is it a development build?" is answered "yes": A fourth row, "Developer tools", with Open. The screen is then "Settings: Developer tools, development build".
+11. When "Is it a development build?" is answered "no": The three rows. The app users get has no developer tools.
 
 **TC-FLOW-APP-063.** Settings: the Sign out warning.
 
@@ -7215,10 +8421,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on Cancel, or B: The warning closes. Nothing is changed. Cancel is highlighted first. The screen is then "Settings: More".
-2. Moves to Sign out and presses A: The app forgets the server. The saves, games and earlier saves stay. The warning closes, and "More" is shown as it was. The bottom card says "Not synced", "Connect your server", with Connect. The screen is then "Settings: More".
+2. Moves to Sign out and presses A: The app forgets the server. The saves, games and earlier saves stay. The warning closes, and "More" is shown, with "Not connected" and Connect on the row "Sign out". The screen is then "Settings: More, no server connected".
 3. When "Is the button pressed a second time?" is answered "yes": Nothing more. No act is confirmed by a second press.
 4. When "Is the button pressed a second time?" is answered "no": The warning waits in the middle, the page behind it dimmed.
-5. When "Is another server wanted?" is answered "yes": After Sign out, Connect opens the server step of setup, where another server is connected. The screen is then "Settings: Server, no server connected".
+5. When "Is another server wanted?" is answered "yes": Connect opens the server page, where another server is connected. "Change" beside the address leads there too, with "Use another" (Setup, drawing 3.15).
 6. When "Is another server wanted?" is answered "no": The app stays signed out. Saves are not synced until a server is connected.
 
 **TC-FLOW-APP-064.** Settings: the warning for fewer earlier saves.
@@ -7241,12 +8447,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Address: The server step of setup opens, by itself. Leaving that step leads back to "Server".
-2. Presses X, Connect, on the bottom card: The same step opens. The card has the same button as the row.
-3. Presses B, Back: The six rows. "Server" says "Not connected" and carries the red mark. The screen is then "Settings".
-4. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
-5. When "Is a server connected now?" is answered "yes": "Address" shows the server's address and has "Change". "Website" and "Devices" are shown. The mark and the bottom card are gone. The screen is then "Settings: Server".
-6. When "Is a server connected now?" is answered "no": "Address" says "Not connected" with the red mark and Connect. The bottom card shows "Server" and "Not connected", then "Not synced" and "Connect your server".
+1. Presses A on Address: The server page opens, by itself, with the two ways to a server. Back leads to "Server" (Setup, drawing 3.15).
+2. Presses B, Back: The six rows. "Server" says "Not connected" and carries the red mark. The screen is then "Settings".
+3. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
+4. When "Is a server connected now?" is answered "yes": "Address" shows the server's address and has "Change". "Server website" and "Devices" are shown. The mark is gone. The screen is then "Settings: Server".
+5. When "Is a server connected now?" is answered "no": "Address" says "Not connected" with the red mark and Connect. No bottom card says it here a second time.
 
 **TC-FLOW-APP-066.** Settings: Emulators, app storage locked.
 
@@ -7254,36 +8459,34 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on App storage: The Unlock page opens.
-2. Presses X, Unlock, on the bottom card: The same page opens. Unlock is done once, for all of them.
-3. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
-4. Presses A on Disko: The switch flips. Off: Disko does not come up over emulators, and syncing goes on.
-5. Presses left or right on Earlier saves: Left is minus, right is plus. A smaller number asks first. The screen is then "Settings: the warning for fewer earlier saves".
-6. Presses B, Back: The six rows. "Emulators" says "App storage locked" after the number found and carries the red lock. The screen is then "Settings".
-7. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
-8. When "Is app storage unlocked now?" is answered "yes": The row says "Unlocked", with "Manage". The red lock and the bottom card are gone. The screen is then "Settings: inside a part, Emulators".
-9. When "Is app storage unlocked now?" is answered "no": The row says "Locked by Android" with the red lock and "Unlock". The bottom card stays.
-10. When "How many emulators wait?" is answered "several": The card shows the number, such as "4 emulators", "Saves locked by Android" and the red lock, then "Not synced" and "Unlock once, for all of them".
-11. When "How many emulators wait?" is answered "none": No card for it. The screen is then "Settings: inside a part, Emulators".
+1. Presses A on App storage: The Unlock page opens. Unlock is done once, for all emulators.
+2. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
+3. Presses A on Disko: His own page opens. The screen is then "Settings: Disko".
+4. Presses left or right on Earlier saves: Left is minus, right is plus. A smaller number asks first. The screen is then "Settings: the warning for fewer earlier saves".
+5. Presses B, Back: The six rows. "Emulators" says how many are locked, as in "4 found · 2 locked", with the red lock. The screen is then "Settings".
+6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
+7. When "Is app storage unlocked now?" is answered "yes": The row says "Unlocked" and has no button. The red lock is gone. The screen is then "Settings: inside a part, Emulators".
+8. When "Is app storage unlocked now?" is answered "no": The row says "Locked by Android" with the red lock and "Unlock". No bottom card says it here a second time.
 
-**TC-FLOW-APP-067.** Settings: Developer tools.
+**TC-FLOW-APP-067.** Settings: Developer tools, development build.
 
 **Precondition.** The screen of drawing settings 11 is shown.
 
 **Steps and expected results.**
 
-1. Presses A on Detailed logging: The switch flips. On: the app writes more into its logs for one hour, and the row says "On" and the minutes left. After the hour the switch is off again by itself.
-2. Presses left or right on No new save: openings: Left is minus, right is plus, one at a time between 1 and 20. At any number but 5 the row adds "usually 5".
-3. Presses left or right on No new save: hours apart: Left is minus, right is plus, from 0 to 72 hours. At 0 the row says "Every opening". At any number but 12 the row adds "usually 12".
-4. Presses A on Mascot: A page named "Mascot" opens. It shows Disko in each of his seven looks, each with its name. The screen is then "Settings: Mascot".
-5. Presses A on Setup: Setup opens again, as from "More". No data is erased.
-6. Presses A on Test crash: The app closes at once, as a crash does. It does not ask first. The saves, the games and the settings stay.
-7. Presses B, Back: About, with the highlight on "Developer tools". The screen is then "Settings: About".
-8. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
-9. When "Is a number at its end?" is answered "yes": Minus is dimmed at the lowest number, and plus at the highest. The press does nothing.
-10. When "Is a number at its end?" is answered "no": The number goes one step, and the row shows it at once.
-11. When "Is the app a test build?" is answered "yes": One more row stands first: "Disko at the edge", with Show. Each press shows Disko at the edge of the screen in the next of his answers. Nothing is changed by it.
-12. When "Is the app a test build?" is answered "no": The six rows, which fit the wide screen without scrolling.
+1. Presses A on Disko at the edge: Disko is shown at the edge of the screen in the next of his answers, and the row names it. Nothing is changed by it.
+2. Presses A on Detailed logging: The switch flips. On: the app writes more into its logs for one hour, and the row says "On" and the minutes left. After the hour the switch is off again by itself.
+3. Presses left or right on No new save: openings: Left is minus, right is plus, one at a time between 1 and 20. At any number but 5 the row adds "usually 5".
+4. Presses left or right on No new save: hours apart: Left is minus, right is plus, from 0 to 72 hours. At 0 the row says "Every opening". At any number but 12 the row adds "usually 12".
+5. Presses A on Mascot: A page named "Mascot" opens. It shows Disko in each of his seven looks, each with its name. The screen is then "Settings: Mascot".
+6. Presses A on Setup: Setup opens again, as from "More". No data is erased.
+7. Presses A on Test crash: The app closes at once, as a crash does. It does not ask first. The saves, the games and the settings stay.
+8. Presses B, Back: About, with the highlight on "Developer tools". The screen is then "Settings: About".
+9. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
+10. When "Is a number at its end?" is answered "yes": Minus is dimmed at the lowest number, and plus at the highest. The press does nothing.
+11. When "Is a number at its end?" is answered "no": The number goes one step, and the row shows it at once.
+12. When "Is it a development build?" is answered "yes": About has the row that opens this page.
+13. When "Is it a development build?" is answered "no": There is no way to this page, and it is not in the app.
 
 **TC-FLOW-APP-068.** Settings: Mascot.
 
@@ -7291,7 +8494,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses B, Back: Developer tools, with the highlight on "Mascot". The screen is then "Settings: Developer tools".
+1. Presses B, Back: Developer tools, with the highlight on "Mascot". The screen is then "Settings: Developer tools, development build".
 2. Presses A, or taps a card: Nothing. The cards cannot be pressed, and nothing is highlighted.
 3. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
 4. When "Which screen is it?" is answered "wide": Four cards in a row, then three. In order: "Playing", "Syncing", "Carrying", "Done", "Decision needed", "Asleep", "Happy".
@@ -7376,13 +8579,185 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses A on All: The menu closes. Every row is shown, with the highlight on the first. The screen is then "Activity".
 2. Presses A on Saves: The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored, not synced. The highlight is on the first, and the button is filled and says "Saves". The screen is then "Activity: Saves".
-3. Presses A on Games: The menu closes. The rows about games are shown: downloaded, deleted, not downloaded. The highlight is on the first, and the button is filled and says "Games".
+3. Presses A on Games: The menu closes. The rows about games are shown: downloaded, deleted, not downloaded, and the games folders that were added. The highlight is on the first, and the button is filled and says "Games".
 4. Presses up or down: The highlight moves among the three and stops at both ends. It does not leave the menu.
 5. Presses B or Y, or taps beside the menu: The menu closes and nothing is changed. The highlight is back on the row it was on. The screen is then "Activity".
 6. When "Has the picked choice any rows?" is answered "yes": The highlight is on the first row.
 7. When "Has the picked choice any rows?" is answered "no": The one line "No activity", and the highlight stands on nothing. The screen is then "Activity: nothing in it".
 8. When "Is Activity left and come back to?" is answered "while the app stays open": The choice is still on, and the button says it.
 9. When "Is Activity left and come back to?" is answered "after the app was closed": Activity opens on "All", and the button says "Filter". The screen is then "Activity".
+
+**TC-FLOW-APP-075.** Home: an emulator that is not installed.
+
+**Precondition.** The screen of drawing home 13 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the card: The app asks whether to hide the card. The card opens no page. The screen is then "Home: hide the card?".
+2. Taps the minus on its corner: The same question. The screen is then "Home: hide the card?".
+3. Presses left, or taps the card at the side: That emulator comes to the middle. The minus is gone from the other card. The screen is then "Home: carousel view, an emulator in the middle".
+4. Presses Select, View, top right: The cards as a grid. The screen is then "Home: not installed, grid view".
+5. When "What becomes of its saves?" is answered "saved in it last": That save still reaches the server. One that Android deleted with the emulator before it was sent is gone.
+6. When "What becomes of its saves?" is answered "all of them": Nothing is deleted, on this device or on the server. No save arrives for it.
+7. When "Is it installed again?" is answered "yes": Its card is as before, by itself, with its history. The saves it is missing come from the server. The screen is then "Home: carousel view, as Home opens".
+8. When "Is it installed again?" is answered "no": The card stays until it is hidden.
+9. When "Is it only being updated, or a card out?" is answered "yes": It counts as installed. Its card does not say "Not installed".
+
+**TC-FLOW-APP-076.** Home: not installed, grid view.
+
+**Precondition.** The screen of drawing home 14 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the card, or taps the minus: The app asks whether to hide the card. The screen is then "Home: hide the card?".
+2. Moves the highlight to another card: The minus goes. It is there only while the highlight is on the card.
+3. Presses Select, View, top right: The same cards as a carousel. The screen is then "Home: an emulator that is not installed".
+4. When "Is it named anywhere else?" is answered ""Also in", Search, counts, cards": No. Nothing leads to it.
+5. When "Is it named anywhere else?" is answered "Activity": Its rows stay and say that it is not installed. The screen is then "Activity".
+
+**TC-FLOW-APP-077.** Home: hide the card?.
+
+**Precondition.** The screen of drawing home 15 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Cancel, or B: The question closes. The card stays. Cancel is highlighted first. The screen is then "Home: not installed, grid view".
+2. Moves to Hide and presses A: The card is gone. Nothing is deleted, on this device or on the server. The screen is then "Home: grid view".
+3. When "Is the emulator installed again?" is answered "yes": Its card is back by itself. The screen is then "Home: grid view".
+4. When "Is the emulator installed again?" is answered "no": The card stays hidden.
+
+**TC-FLOW-APP-078.** Settings: Disko.
+
+**Precondition.** The screen of drawing settings 13 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: "Emulators", with the highlight on "Disko". The screen is then "Settings: inside a part, Emulators".
+2. Presses A on Show Disko: The switch flips. Off: Disko does not come up over emulators, and syncing goes on.
+3. Presses left or right on Side: He stands on that side of the screen.
+4. Presses left or right on Starts as: He starts as himself or as the strip at the edge, every time an emulator is opened.
+5. Presses left or right on Size: Small, medium or large. The pictures show him in each.
+6. Presses left or right on Transparency: Low, medium or high. The pictures show him with each.
+7. When "Is he moved over an emulator?" is answered "to the other side": "Side" changes with it.
+8. When "Is he moved over an emulator?" is answered "to the edge, or out from it": That holds until the emulator is left. "Starts as" does not change.
+9. When "Does a save need the player?" is answered "yes": That is shown on him, whatever is chosen here.
+10. When "Does a save need the player?" is answered "yes, and he is not shown": It is a notification.
+
+**TC-FLOW-APP-079.** An emulator: led to by Also in.
+
+**Precondition.** The screen of drawing emulator 18 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: The list "Also in" was pressed in, as it was left. The screen is then "An emulator: list view, as it opens".
+2. Presses any button in that moment: The moment ends at once, and the button does what it always does.
+3. When "Is the moment over?" is answered "yes, after about half a second": The page is as always, with the highlight on the game. The screen is then "An emulator: list view, as it opens".
+4. When "Is the moment over?" is answered "no": The game's row is filled with the accent, and everything else is dim.
+5. When "Do more emulators have a save of it?" is answered "yes": "Also in" on this page leads to the next one. The screen is then "An emulator: led to by Also in".
+6. When "Do more emulators have a save of it?" is answered "no": "Also in" leads back to the first one. The screen is then "An emulator: list view, as it opens".
+
+**TC-FLOW-APP-080.** Settings: More, no server connected.
+
+**Precondition.** The screen of drawing settings 14 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Sign out: The server page opens, with the two ways to a server. Back leads to "More" (Setup, drawing 3.15).
+2. Presses A on Reset app: The warning comes up. The screen is then "Settings: the warning".
+3. Presses B, Back: The six rows, with the highlight on "More". The screen is then "Settings".
+4. When "Is a server connected now?" is answered "yes": The row says "Saves, games and earlier saves stay" and has the button "Sign out". The screen is then "Settings: More".
+5. When "Is a server connected now?" is answered "no": The row stays as it is. No bottom card says it here a second time.
+
+**TC-FLOW-APP-081.** Settings: Emulators, nothing to unlock.
+
+**Precondition.** The screen of drawing settings 15 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on App storage: Nothing. The row has no button.
+2. Presses A on Disko: His own page opens, where he is switched on again. The screen is then "Settings: Disko".
+3. Presses B, Back: The six rows, with the highlight on "Emulators". The screen is then "Settings".
+4. When "Is an emulator found that needs it?" is answered "yes": The row says "Locked by Android" with the red lock and Unlock. The screen is then "Settings: Emulators, app storage locked".
+5. When "Is an emulator found that needs it?" is answered "no": The row stays in its place and says "Not needed".
+
+**TC-FLOW-APP-082.** The folder browser: add a games folder.
+
+**Precondition.** The screen of drawing browser 10 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on a place: The place opens. Its folders are listed, each with how many games the app finds in it.
+2. Presses A on SD card: The place opens.
+3. Presses B, Back: "Games" in Settings. Nothing is changed. The screen is then "Settings: Games".
+4. When "Is "Select" pressed in a folder?" is answered "yes": The folder is added to the games folders, and "Games" is shown with its row. The screen is then "Settings: Games, several folders".
+5. When "Is "Select" pressed in a folder?" is answered "no": Nothing is added.
+
+**TC-FLOW-APP-083.** An emulator: a game that is not supported.
+
+**Precondition.** The screen of drawing emulator 19 is shown.
+
+**Steps and expected results.**
+
+1. Moves the highlight onto the game: Its details say "Not supported". In the place of the saves stands "Saves stay on this device".
+2. Presses right, then A on Delete: The warning comes up, as for any game. The screen is then "An emulator: Delete and its warning".
+3. Moves the highlight toward the line: Nothing. The line cannot be pressed.
+4. Presses Select, View, top right: The same games as a grid. The screen is then "An emulator: not supported, in the grid".
+5. When "Has the game a save the app can sync?" is answered "yes, or a save state": It is a game like any other, with its mark and its saves. The screen is then "An emulator: list view, as it opens".
+6. When "Has the game a save the app can sync?" is answered "no": "Not supported" stays.
+7. When "Has the game a save the app can sync?" is answered "that is not known": It says "No save yet".
+8. When "Is the game missing on the server?" is answered "yes": It says "Missing on server" and cannot be pressed. The screen is then "An emulator: a game missing on the server".
+9. When "Is the game missing on the server?" is answered "no": It is as drawn.
+
+**TC-FLOW-APP-084.** An emulator: not supported, in the grid.
+
+**Precondition.** The screen of drawing emulator 20 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the game: Its page opens. The screen is then "A game: not supported".
+2. Presses Select, View, top right: The same games as a list. The screen is then "An emulator: a game that is not supported".
+3. When "Does the emulator's card on Home change?" is answered "no": Its mark is that of the other games. No bottom card and no notification speaks of this one. The screen is then "Home: grid view".
+
+**TC-FLOW-APP-085.** A game: not supported.
+
+**Precondition.** The screen of drawing game 12 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Back one level, to the emulator as it was left. The screen is then "An emulator: not supported, in the grid".
+2. Presses A on Delete: The warning comes up, as for any game. The screen is then "An emulator: Delete and its warning".
+3. Moves the highlight toward the line: Nothing. The line cannot be pressed. The highlight stays on "Delete".
+4. When "Is the game played?" is answered "yes": Its saves stay on this device. Disko says so when he is tapped.
+5. When "Is the game played?" is answered "no": Nothing changes.
+
+**TC-FLOW-APP-086.** Home: a newer version of the app.
+
+**Precondition.** The screen of drawing home 16 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Update: The card says "Downloading" with its bar, and has Cancel.
+2. Goes on without pressing it: The card goes. It comes back the next day at the earliest. About has the version meanwhile. The screen is then "Settings: About, a newer version".
+3. When "What becomes of the download?" is answered "it is whole and genuine": A sync on its way ends first. Android installs the version, and asks where it wants an answer. The app is back by itself, with everything it kept.
+4. When "What becomes of the download?" is answered "Cancel is pressed": The download stops. Nothing of it is kept.
+5. When "What becomes of the download?" is answered "no storage, or it broke off": "Not updated" with the one reason, and Retry.
+6. When "What becomes of the download?" is answered "the file is not genuine": "Not updated", "The file is not genuine". Nothing to press. The file is deleted and never installed.
+7. When "What is answered in Android's window?" is answered "yes": The new version is installed.
+8. When "What is answered in Android's window?" is answered "no": The card is back as before.
+9. When "Does anything need the player?" is answered "yes": That card comes first. The screen is then "Home: grid view".
+10. When "Does anything need the player?" is answered "no": The card is as drawn.
+
+**TC-FLOW-APP-087.** Settings: About, a newer version.
+
+**Precondition.** The screen of drawing settings 16 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on PixelRelay: The same as Update on Home. The bottom card shows the download, with Cancel.
+2. Presses A on Logs: The logs are handed, as one file, to Android's own page for sharing.
+3. Presses B, Back: "More", with the highlight on "About". The screen is then "Settings: More".
+4. When "Is it installed?" is answered "yes": The row shows the new version alone. The screen is then "Settings: About".
+5. When "Is it installed?" is answered "no": The row keeps Update.
 
 ### Disko, over an emulator
 
@@ -7431,6 +8806,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-DISKO-035 | manual | disko-rest 24 | Tapping the card that needs you: a save held back |
 | TC-FLOW-DISKO-036 | manual | disko 14 | A game: he cannot tell which |
 | TC-FLOW-DISKO-037 | manual | disko 15 | A game: from a folder taken out |
+| TC-FLOW-DISKO-038 | manual | disko-rest 31 | At the edge: where the strip stands |
+| TC-FLOW-DISKO-039 | manual | disko 16 | A game: not supported |
 
 **TC-FLOW-DISKO-001.** Disko at rest: resting.
 
@@ -7438,13 +8815,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Disko. The emulator is open and no game is known: His bubble opens with the last three saves synced in this emulator. The screen is then "Emulator open, no game: the last three saves".
+1. Taps Disko. The emulator is open and no game runs: His bubble opens with the last three saves synced in this emulator. The screen is then "Emulator open, no game: the last three saves".
 2. Taps Disko. A game is running: His bubble opens and is about that game. The screen is then "A game: synced".
 3. Taps Disko while a save of the game is moving: His bubble opens with the line "Uploading" or "Downloading", and the moving bar in the place of Sync. The screen is then "A game: a save is moving".
 4. Taps Disko. The game is missing on the server: His bubble opens with the game's name, its console and the line that it is not on the server. The screen is then "A game: missing on the server".
 5. Taps Disko. A game runs that he cannot name: His bubble opens with "Unknown game" and the line that he cannot tell which game it is. The screen is then "A game: he cannot tell which".
-6. Moves Disko to another place: He is moved by dragging, along the left or the right side of the screen. He stays where he is put. Syncing goes on.
-7. Drags Disko against the edge of the screen: He becomes the see-through strip there. Syncing goes on. The screen is then "At the edge: nothing needs you".
+6. Moves Disko to another place: He is moved by dragging, along the left or the right side of the screen. He stays where he is put, also the next time. Syncing goes on.
+7. Drags Disko against the edge of the screen: He becomes the see-through strip there until the emulator is left. Syncing goes on. The screen is then "At the edge: nothing needs you".
 8. When "Game played missing on the server?" is answered "yes": His badge is the gray mark. He stays gray and does not open by himself. The screen is then "Disko at rest: the game is missing on the server".
 9. When "Game played missing on the server?" is answered "no": Nothing changes.
 10. When "Emulator wrote a save?" is answered "yes": His badge is the turning mark. He stays gray. The screen is then "Disko at rest: a save found".
@@ -7455,9 +8832,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 15. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko rests, and the reason is in the app's bottom card. He shows needs you only for what the player can do something about.
 16. When "Something needs the player?" is answered "yes": His badge is red and stays. He does not open by himself. The screen is then "Disko at rest: needs you".
 17. When "Something needs the player?" is answered "no": Nothing changes.
-18. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+18. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 19. When "Game closed, emulator still open?" is answered "no": His bubble stays about that game.
-20. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+20. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 21. When "Emulator left?" is answered "no": He stays at the edge of the screen.
 22. When "May Disko appear over this emulator?" is answered "yes": He is there, at rest.
 23. When "May Disko appear over this emulator?" is answered "turned off in Settings": He is not shown. Syncing goes on. What needs the player is a notification.
@@ -7470,7 +8847,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Taps Disko. A game is running: His bubble opens with the line "Save found" and the moving bar in the place of Sync. The screen is then "A game: a save found".
-2. Taps Disko. The emulator is open and no game is known: His bubble opens with the saves synced in this emulator and the moving bar at its foot. The screen is then "Emulator open, no game: Sync was pressed".
+2. Taps Disko. The emulator is open and no game runs: His bubble opens with the saves synced in this emulator and the moving bar at its foot. The screen is then "Emulator open, no game: Sync was pressed".
 3. Drags Disko against the edge of the screen: He becomes the strip there, with the light running along it. The screen is then "At the edge: at work".
 4. When "Save on its way?" is answered "yes": His badge is the arrow. The screen is then "Disko at rest: moving".
 5. When "Save on its way?" is answered "not yet": The mark goes on turning.
@@ -7484,14 +8861,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Taps Disko. A game is running: His bubble opens with the line "Uploading" or "Downloading", and the moving bar in the place of Sync. The screen is then "A game: a save is moving".
-2. Taps Disko. The emulator is open and no game is known: His bubble opens with the saves synced in this emulator. The moving bar stands in the place of Sync. The screen is then "Emulator open, no game: Sync was pressed".
+2. Taps Disko. The emulator is open and no game runs: His bubble opens with the saves synced in this emulator. The moving bar stands in the place of Sync. The screen is then "Emulator open, no game: Sync was pressed".
 3. Drags Disko against the edge of the screen: He becomes the strip there, with the light running along it. The screen is then "At the edge: at work".
 4. When "Save reached the server?" is answered "yes": His badge is a tick, shown once for three seconds. The screen is then "Disko at rest: done".
 5. When "Save reached the server?" is answered "not yet": The arrow stays, up or down.
 6. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "Disko at rest: resting".
 7. When "Something needs the player?" is answered "yes": His badge is red and stays. He carries one badge at most, so it is red while the save moves. The screen is then "Disko at rest: needs you".
 8. When "Something needs the player?" is answered "no": The arrow stays.
-9. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+9. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 10. When "Emulator left?" is answered "no": He stays at the edge of the screen.
 
 **TC-FLOW-DISKO-004.** Disko at rest: done.
@@ -7501,7 +8878,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Taps Disko. A game is running: His bubble opens and is about that game. Its line says Synced. The screen is then "A game: synced".
-2. Taps Disko. The emulator is open and no game is known: His bubble opens, and the save that arrived is the newest card. The screen is then "Emulator open, no game: the last three saves".
+2. Taps Disko. The emulator is open and no game runs: His bubble opens, and the save that arrived is the newest card. The screen is then "Emulator open, no game: the last three saves".
 3. Drags Disko against the edge of the screen: He becomes the strip there, green until the three seconds are over. The screen is then "At the edge: done".
 4. When "Three seconds over?" is answered "yes": The tick goes. He is resting again. The screen is then "Disko at rest: resting".
 5. When "Three seconds over?" is answered "no": The tick stays.
@@ -7509,7 +8886,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Another save moving?" is answered "no": Nothing changes.
 8. When "Something needs the player?" is answered "yes": His badge is red and stays. He does not open by himself. The screen is then "Disko at rest: needs you".
 9. When "Something needs the player?" is answered "no": Nothing changes.
-10. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the tick. Then he goes.
+10. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 11. When "Emulator left?" is answered "no": He stays at the edge of the screen.
 
 **TC-FLOW-DISKO-005.** Disko at rest: the game is missing on the server.
@@ -7535,7 +8912,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Taps Disko. A game is running and a newer save is found: His bubble opens with the newer save and Restart. The screen is then "A game: a newer save found".
 2. Taps Disko. A game is running and it has two different saves: His bubble opens with the two saves as tiles. The screen is then "A game: two different saves".
-3. Taps Disko. No game is known and a save of this emulator needs the player: His bubble opens with that game's card apart on top. The screen is then "Emulator open, no game: a save needs you".
+3. Taps Disko. No game runs and a save of this emulator needs the player: His bubble opens with that game's card apart on top. The screen is then "Emulator open, no game: a save needs you".
 4. Taps Disko. The emulator is locked by Android: The emulator's bubble opens, with Unlock. The screen is then "The emulator needs you: locked by Android".
 5. Taps Disko. No new saves come from the emulator's folder: The emulator's bubble opens, with Choose. The screen is then "The emulator needs you: no new saves".
 6. Taps Disko. The emulator's saves are found in more than one folder: The emulator's bubble opens, with Choose. The screen is then "The emulator needs you: saves in more than one folder".
@@ -7553,15 +8930,17 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the see-through strip: Disko comes out, at rest, and he stays out. The screen is then "Disko at rest: resting".
-2. When "Save found, or moving?" is answered "yes": A light runs along the strip until the save is there. The screen is then "At the edge: at work".
-3. When "Save found, or moving?" is answered "no": Nothing changes.
-4. When "Game played missing on the server?" is answered "yes": The strip is broken into pieces. The screen is then "At the edge: the game is missing on the server".
-5. When "Game played missing on the server?" is answered "no": Nothing changes.
-6. When "Something needs the player?" is answered "yes": The strip turns solid red and slightly wider. The screen is then "At the edge: needs you".
-7. When "Something needs the player?" is answered "no": The strip stays see-through, with no outline.
-8. When "Emulator left?" is answered "yes": The strip stays for three seconds, to show the save going up and that it is there. Then it goes.
-9. When "Emulator left?" is answered "no": The strip stays.
+1. Touches the see-through strip, or slides a finger on it: Disko comes out, at rest, and he stays out until the emulator is left. The screen is then "Disko at rest: resting".
+2. Slides up or down along the edge: The strip moves there. It never stands in the middle quarter of the edge. The screen is then "At the edge: where the strip stands".
+3. Swipes in the handheld's own menu, from the middle of the edge: That menu opens as always. Disko is not touched.
+4. When "Save found, or moving?" is answered "yes": A light runs along the strip until the save is there. The screen is then "At the edge: at work".
+5. When "Save found, or moving?" is answered "no": Nothing changes.
+6. When "Game played missing on the server?" is answered "yes": The strip is broken into pieces. The screen is then "At the edge: the game is missing on the server".
+7. When "Game played missing on the server?" is answered "no": Nothing changes.
+8. When "Something needs the player?" is answered "yes": The strip turns solid red and slightly wider. The screen is then "At the edge: needs you".
+9. When "Something needs the player?" is answered "no": The strip stays see-through, with no outline.
+10. When "Emulator left?" is answered "yes": With nothing saved the strip stays five seconds. With a save on its way it stays until it was green. Then it goes.
+11. When "Emulator left?" is answered "no": The strip stays.
 
 **TC-FLOW-DISKO-008.** At the edge: at work.
 
@@ -7636,7 +9015,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 20. When "Server reached?" is answered "yes": A save that is synced is the newest card and stands first.
 21. When "Server reached?" is answered "no, or sync failed": The list stays as it is. Disko rests, and the reason is in the app's bottom card.
 22. When "Way to a game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
-23. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+23. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 24. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-013.** Emulator open, no game: Sync was pressed.
@@ -7702,7 +9081,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Unlock: PixelRelay opens on the Unlock page for this emulator. That page is not in this set.
+1. Taps Unlock: PixelRelay opens on the Unlock page.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
 3. When "Emulator unlocked?" is answered "yes": The red badge goes. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
 4. When "Emulator unlocked?" is answered "no": This bubble is the only one, also with a game running. No games are listed, because none of them is syncing.
@@ -7714,7 +9093,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Choose: PixelRelay opens on this emulator's save folder page. That page is not in this set.
+1. Taps Choose: PixelRelay opens on this emulator's save folder page.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
 3. When "Why is the folder in doubt?" is answered "five openings, no new save seen": This bubble comes, with the folder under the name. The openings are at least twelve hours apart. Before that nothing is shown.
 4. When "Why is the folder in doubt?" is answered "saves found in 2 folders": The same bubble with Choose. The line under the name is "Found in 2 folders", and his line is "Its saves are in more than one folder.". The screen is then "The emulator needs you: saves in more than one folder".
@@ -7744,9 +9123,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 13. When "How does the save stand otherwise?" is answered "the sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
 14. When "How does the save stand otherwise?" is answered "the game has no save yet": The bubble shows the game's cover and name and the line "No save yet". The screen is then "A game: no save yet".
 15. When "Way to the game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
-16. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+16. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 17. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
-18. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+18. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 19. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-020.** A game: a save found.
@@ -7773,7 +9152,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Save reached the server?" is answered "not yet": The line stays "Uploading" or "Downloading", with the arrow, and the bar goes on moving.
 4. When "Save reached the server?" is answered "server not reached": The line is "Not synced · Server not reached". Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, server not reached".
 5. When "Save reached the server?" is answered "sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
-6. When "Emulator left while it moves?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+6. When "Emulator left while it moves?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 7. When "Emulator left while it moves?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-022.** A game: missing on the server.
@@ -7846,7 +9225,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 15. When "Game started and known?" is answered "started, and he cannot tell which": The bubble says so. The screen is then "A game: he cannot tell which".
 16. When "Game started and known?" is answered "started from a folder taken out": The bubble names the game and says that it is not in the games folders. The screen is then "A game: from a folder taken out".
 17. When "Game started and known?" is answered "no": He speaks of the emulator only.
-18. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+18. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 19. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-026.** Emulator open, no game: no saves yet.
@@ -7869,7 +9248,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 12. When "Emulator itself needs the player?" is answered "saves found in more than one folder": The emulator's bubble stands alone. The screen is then "The emulator needs you: saves in more than one folder".
 13. When "Emulator itself needs the player?" is answered "folder cannot be reached": The emulator's bubble stands alone. The screen is then "The emulator needs you: the folder cannot be reached".
 14. When "Emulator itself needs the player?" is answered "no": This bubble is shown.
-15. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes.
+15. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 16. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-027.** Emulator open, no game: two games need you.
@@ -7898,7 +9277,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Choose: PixelRelay opens on this emulator's save folder page. That page is not in this set.
+1. Taps Choose: PixelRelay opens on this emulator's save folder page.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
 3. When "Folder chosen in PixelRelay?" is answered "yes": The red badge goes when the check after the answer finds nothing left to ask. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
 4. When "Folder chosen in PixelRelay?" is answered "no": The red badge stays. This bubble is the only one, also with a game running. No games are listed, because none of them is syncing.
@@ -7910,7 +9289,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Choose: PixelRelay opens on this emulator's save folder page. That page is not in this set.
+1. Taps Choose: PixelRelay opens on this emulator's save folder page.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
 3. When "Folder chosen in PixelRelay?" is answered "yes": The red badge goes when the check after the answer finds nothing left to ask. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
 4. When "Folder chosen in PixelRelay?" is answered "no": The red badge stays. This bubble is the only one, also with a game running. No games are listed, because none of them is syncing.
@@ -7952,7 +9331,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "What does the look find?" is answered "the server is not reached": The line is "Not synced · Server not reached". The screen is then "A game: not synced, server not reached".
 10. When "What does the look find?" is answered "the sync fails": The line is "Not synced · Sync failed". The screen is then "A game: not synced, sync failed".
 11. When "What does the look find?" is answered "no save of this game": The line is "No save yet". The screen is then "A game: no save yet".
-12. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes. The look goes on.
+12. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The look goes on.
 13. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-032.** A game: not synced, server not reached.
@@ -7970,7 +9349,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Server reached, but the sync failed?" is answered "no": The line is as drawn.
 8. When "Emulator writes a save meanwhile?" is answered "yes": The save stays on this device and goes up when the server is reached. Nothing is lost.
 9. When "Emulator writes a save meanwhile?" is answered "no": Nothing changes.
-10. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes. The reason is in the app's bottom card.
+10. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The reason is in the app's bottom card.
 11. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-033.** A game: no save yet.
@@ -7986,9 +9365,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Emulator wrote the first save?" is answered "no": The line stays "No save yet".
 6. When "Save arrived from another device?" is answered "yes": It is not put in place while the emulator is on the screen. His badge is red, and the bubble asks for Restart. The screen is then "A game: a newer save found".
 7. When "Save arrived from another device?" is answered "no": Nothing changes.
-8. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+8. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 9. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
-10. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes.
+10. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 11. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-034.** A game: not synced, sync failed.
@@ -8007,9 +9386,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Server not reached any more?" is answered "no": The line is as drawn.
 9. When "Emulator writes a save meanwhile?" is answered "yes": The save stays on this device and goes up when a sync goes through. Nothing is lost.
 10. When "Emulator writes a save meanwhile?" is answered "no": Nothing changes.
-11. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+11. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 12. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
-13. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes. The reason is in the app's bottom card.
+13. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The reason is in the app's bottom card.
 14. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-035.** Tapping the card that needs you: a save held back.
@@ -8055,3 +9434,27 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is the folder added again?" is answered "no": The bubble says the same. The app does not add the folder by itself.
 5. When "Game closed, emulator still open?" is answered "yes": He speaks of the emulator only. The screen is then "Emulator open, no game: the last three saves".
 6. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
+
+**TC-FLOW-DISKO-038.** At the edge: where the strip stands.
+
+**Precondition.** The screen of drawing disko-rest 31 is shown.
+
+**Steps and expected results.**
+
+1. Touches the dashed part, or slides a finger in it: Disko comes out, and he stays out until the emulator is left. The screen is then "Disko at rest: resting".
+2. Swipes in from the middle of the edge: The handheld's own menu opens. The strip is not there.
+3. When "How does he start next time?" is answered ""Starts as" is Disko": He is beside the game, at rest. The screen is then "Disko at rest: resting".
+4. When "How does he start next time?" is answered ""Starts as" is Edge strip": He is the strip at the edge. The screen is then "At the edge: nothing needs you".
+5. When "App ended by Android in the game?" is answered "yes, and started again": He is back by himself, where he was put or as he starts, and names the same game.
+6. When "App ended by Android in the game?" is answered "no": Nothing changes.
+
+**TC-FLOW-DISKO-039.** A game: not supported.
+
+**Precondition.** The screen of drawing disko 16 is shown.
+
+**Steps and expected results.**
+
+1. Taps the game or his line: Nothing. There is nothing to press in this bubble.
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The gray mark stays. The screen is then "Disko at rest: the game is missing on the server".
+3. When "Game closed, emulator still open?" is answered "yes": He speaks of the emulator only. The screen is then "Emulator open, no game: the last three saves".
+4. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.

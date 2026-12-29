@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases are tagged
 `vX.Y.Z`.
 
-## [Unreleased]
+## [0.2.1]
 
 ### Changed: the look
 
@@ -14,19 +14,42 @@ All notable changes to this project are documented here. The format follows
 - **One clean look.** The handheld's own typeface, rounded cards, and plates tinted from
   the picture on them. Pixel type is kept for the app's name, and pixel pictures for
   Disko and the consoles.
-- **Home shows its cards as a carousel** or as a grid; Select changes the view.
 - **An emulator's page opens as a list** with the game's details beside it, or as a grid.
   View switches between them, for every emulator at once.
 - **A game's details say where everything is:** the game, its saves and its save states,
   each with its storage and every folder on the way. When one is moved, the page follows.
-  The letters at the edge lead to the games under them in both.
-- **A game's page runs from the top down:** the game with its details, and its saves below.
 - **A game without a cover shows its console's picture** instead of an empty field.
 - **Played is in the order you played,** the other two tabs are in the order of the names.
 - **One B closes Search,** also while the keyboard is up.
 - **Settings, an emulator's settings, the folder browser, Activity, setup and Unlock**
   are made of the same rows, buttons and switches. Minus, plus and the colors are large
   enough for a finger.
+
+### Changed: a save is said in one way
+
+- **What it is and when, then the device and the size,** such as "Save · Today, 6:50 AM" and
+  "This device · 79 KB", on every page and at Disko. The file's name is on a game's page.
+- **"Also in" leads to the game itself:** from a list to the other emulator's list, with that
+  game in the middle and marked for a moment.
+- **Two games of one name** in a list are told apart by their folders, or by what differs in
+  their files' names.
+
+### Added: an emulator that is not installed
+
+- **Its card turns gray and says "Not installed".** The minus on its corner hides it. Nothing
+  is deleted, here or on the server, and nothing else in the app leads to it.
+- **Installed again, it is back by itself** with its history, and the saves it is missing come
+  from the server, also when it was given another folder.
+
+### Added: updates
+
+- **PixelRelay finds a newer version of itself.** Home and About say so, and "Update"
+  downloads and installs it. A file that is not the project's own is never installed.
+
+### Added: "Not supported"
+
+- **A game whose saves cannot be synced says "Not supported"** in its emulator's list, on its
+  page and at Disko, and that its saves stay on this device. The README lists them in a table.
 
 ### Added: the game library, by console
 
@@ -35,22 +58,46 @@ All notable changes to this project are documented here. The format follows
   against the room there is. What is missing on the server is the other.
 - **"Download" brings the ticked consoles,** and they go on arriving while you finish
   setup. Unticking a console stops its games and no others.
-- **PixelRelay Helper, a small Windows program,** moves games between the handheld and
-  the server's PC over Wi-Fi, both ways in one run. It moves nothing before you press
-  Start, never deletes or replaces a file, and never touches a save.
-- **`PixelRelay-Server-Setup.cmd` sets up a RomM server** on a Windows PC, as before.
-  The app fetches the newest one into the handheld's internal shared storage, to be
-  copied to the PC. The app carries no copy of its own.
+- **With no server yet, the app fetches PixelRelay Helper** into the handheld's internal
+  storage, to be copied to the PC. The app carries no copy of its own, and
+  without internet it uses the one it fetched earlier.
 - **A folder of games whose console is not known** is asked about in that step, and can
   be left as it is.
 - **The same page opens from Settings,** under Games, to get more games later.
+
+### Added: PixelRelay Helper, for the PC
+
+- **One small Windows program with two features:** "Set up server" and "Copy games". Use
+  either, or both.
+- **"Set up server" makes your own RomM server.** It lists the steps before it begins, each
+  with its reason, and asks all it has to know first. After a restart it goes on where it
+  was. A server or a Docker that is there already is used as it is.
+- **When something is in the way it is said by its name,** with what you can do about it.
+- **"Copy games" copies from where to where you say:** from your PC, a handheld or the server,
+  to a handheld or the server. It tells the console from what is in the file, and puts each
+  game into the right folder.
+- **A handheld is reached by cable, or over Wi-Fi with PixelRelay.** You tick the consoles
+  that go to it.
+- **It always copies.** Your files stay where they are, and nothing is replaced or deleted. It
+  copies nothing before you press "Copy games", and never touches a save.
+- **It takes the place of the server setup file and the game organizer script.** One download
+  for the PC does it all.
+
+### Changed: "I need a server" and "Use helper"
+
+- **"Use helper" has one page for every way games can go.** You choose the way and the consoles
+  on the PC. The ticks in "Set up game library" are for the download.
+- **The page says how it stands:** the helper sees this handheld, works with another one, copies,
+  is complete, stopped, or could not copy some games. Setup goes on whenever you like.
+- **"I need a server" says when the account is still missing** on the new server.
+- **Short labels in place of sentences** on both pages and in PixelRelay Helper.
 
 ### Added: the bottom card
 
 - **One card at the foot of a page says the one thing that needs you,** with one button
   at most: two saves to pick from, Restart for a newer save, Connect, Unlock, Choose,
   Download, Cancel or Retry. The most pressing matter is shown first.
-- **A save that moves is shown by its game and its file name,** and the card says
+- **A save that moves is shown by its game,** and the card says
   "Synced" for a moment when it has arrived.
 
 ### Added: notifications
@@ -64,8 +111,7 @@ All notable changes to this project are documented here. The format follows
 - **Every page has the same frame:** a slim bar of floating pieces on top, with Disko,
   the tabs Home, Activity and Settings, and the page's few controls. Nothing is fixed at
   the bottom.
-- **A new look:** rounded cards and buttons with thin borders, one round mark for how a
-  save stands, and a warm glow in the accent color.
+- **One round mark** says how a save stands, the same on a game and on its emulator.
 - **One highlight** marks what the controller is on, and glides from one thing to the
   next. A control that has a button of its own shows the button's letter.
 - **One warning** comes up before something that cannot be undone, with Cancel first.
@@ -75,7 +121,7 @@ All notable changes to this project are documented here. The format follows
 - **Home is the emulators.** One wide card, Last played, with the game's cover; then one
   upright card for each emulator with its logo, its name and its mark. A card keeps its
   place whatever its saves are doing.
-- **A grid or a carousel,** switched with View.
+- **A carousel or a grid,** switched with View. It opens as the carousel.
 - **Search on Home** looks through the games of every emulator, played games first.
 
 ### Changed: an emulator's page
@@ -94,9 +140,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed: a game's page
 
-- **One game in one emulator.** Its details are on the left; on the right is one list of
-  its saves and save states, the newest first, each with its time, device, file name and
-  size.
+- **One game in one emulator.** Its details are on top; below is one list of its saves and
+  save states, the newest first, each with its time, device, size and file
+  name.
 - **The save in use says "In use";** an earlier one has Restore. A restore that cannot
   start because the game is running says "Game still open".
 - **A game in several discs** says how many are here and has Download for the rest.
@@ -112,9 +158,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed: Disko over an emulator
 
-- **Four looks at rest:** gray and see-through, an arrow while a save moves, a check once
-  it has arrived, and red when something needs you. At the edge he is a see-through
-  strip, red when something needs you.
+- **He is gray and see-through at rest,** with one small mark at most: turning when a save
+  is found, an arrow while it moves, a check once it has arrived, gray for a game that
+  cannot be synced, and red when something needs you. At the edge he is a see-through strip
+  that shows the same.
 - **One bubble, opened by a tap.** While a game is known it shows that game's save.
   Otherwise it shows up to three cards for the emulator: what needs you on top, then the
   saves synced last.
@@ -126,6 +173,14 @@ All notable changes to this project are documented here. The format follows
 - **He names the game however it was started,** in the emulator or from a front end, before it
   has made a save. When he cannot tell which game it is, or its folder was taken out of the
   app, he says so, and never names another game's save.
+- **He is back by himself** when Android ends the app in the middle of a game.
+- **His list at an emulator's menu is whole on every screen,** with nothing to scroll.
+- **He leaves five seconds after the emulator,** or once its save is synced, and speaks of
+  nothing else in between.
+- **At the edge he stands clear of the middle,** where many handhelds have a menu of their
+  own, and any touch brings him out.
+- **A page of his own in Settings:** shown or not, his side, how he starts, his size and how
+  see-through he is.
 
 ### Changed: setup, and Unlock
 
@@ -137,23 +192,25 @@ All notable changes to this project are documented here. The format follows
   from Settings shows what is already known.
 - **The last step starts nothing by itself.** It lists the emulators found, and the first
   sync begins with Sync.
-- **"I need a server"** fetches the server setup and waits until the new server is found on
+- **"I need a server"** fetches PixelRelay Helper and waits until the new server is found on
   the network.
-- **The Unlock page has five numbered steps,** each ticked as Android reports it, and
+- **The Unlock page has four numbered steps,** each ticked as Android reports it, and
   says what Unlock is used for.
 
 ### Changed: Activity and Settings
 
 - **Activity is rows, by day:** one row for each save uploaded, downloaded or restored,
-  each game downloaded or deleted, each folder chosen or followed, and each problem. It
+  each game downloaded or deleted, each folder chosen, followed or added, and each problem. It
   is narrowed to Saves or Games, and keeps thirty days. A press on a row opens what it is
   about, and B leads back to it.
 - **Games folders are found by themselves,** also those you did not name. Each is added once
   and said in Activity, one you remove stays removed, and nothing in it is changed. The same
   file in two folders is one game.
 - **Settings has six parts:** Server, Emulators, Games, Appearance, Permissions and More.
+  Permissions always lists all five, and "Use another" beside the server's address moves to
+  another server.
 - **Sign out forgets the server and leaves the app where it is.** It no longer goes back
-  to setup. Sign out and Erase everything each say first what goes and what stays.
+  to setup. Sign out and Reset app each say first what goes and what stays.
 - **The notification that is always there** names the last save that moved, by its game,
   with Pause or Resume.
 
@@ -163,8 +220,9 @@ All notable changes to this project are documented here. The format follows
   emulator's page, and a download is followed on the bottom card.
 - **The section "Not on server".** A game the server lacks is marked on the game itself.
 - **The status line, the list of latest moves and the Sync button on Home.**
-- **"Lock" on the Unlock page.** Erase everything forgets Unlock.
+- **"Lock" on the Unlock page.** Reset app forgets Unlock.
 - **The QR code on the server step's code page.**
+- **Developer tools** are no longer in the app users get. The logs stay, under About.
 
 ### Fixed
 

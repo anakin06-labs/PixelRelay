@@ -28,6 +28,12 @@ namespace PixelRelayHelper
         /// <summary>The color it lies on, where that is not the page.</summary>
         public Color? On;
 
+        /// <summary>
+        /// A moment has passed in the window that is open. The window says so to every part of its page, and no part has a clock of its own: one
+        /// that is put into a window that is open already is told nothing of becoming visible, and would never start it.
+        /// </summary>
+        internal virtual void Pass(double seconds) { }
+
         public abstract void Draw(Graphics g);
         void Page(Graphics g) { if (On != null) { g.Clear(On.Value); return; } Point at = Location; for (Control up = Parent; up != null && !(up is Form); up = up.Parent) at.Offset(up.Location); Style.Behind(g, at.X, at.Y, Width, Height); }
         protected override void OnPaintBackground(PaintEventArgs e) { }
@@ -306,17 +312,16 @@ namespace PixelRelayHelper
     /// <summary>One row: what it is, and under it one line that says what it is for.</summary>
     sealed class Step : Drawn
     {
-        readonly string title, number; readonly List<string> under; readonly Mark mark; readonly float t, right; static float turn; readonly Timer turns;
+        readonly string title, number; readonly List<string> under; readonly Mark mark; readonly float t, right; float turn;
         public Step(string title, string says, Mark mark, string number, bool faint, float right, float wide)
         {
             this.title = title; this.number = number; this.mark = mark; this.right = right; t = faint ? 0.5f : 1; under = Style.Wrapped(says, 15, false, wide - Lead - 16 - (right == 0 ? 0 : right + 28));
             AccessibleName = title + ". " + says + (mark == Mark.Done ? " Done." : mark == Mark.Works ? " At work." : "");
-            if (mark == Mark.Works) { turns = new Timer { Interval = 40 }; turns.Tick += delegate { turn = (turn + 14) % 360; Invalidate(new Rectangle(Style.S(14), 0, Style.S(34), Height)); }; }
         }
         public float High { get { return Math.Max(57, 16 + 22 + 20 * under.Count); } }
         float Lead { get { return mark == Mark.None ? 16 : 58; } }
-        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (turns != null) turns.Enabled = Visible; }
-        protected override void Dispose(bool all) { if (all && turns != null) turns.Dispose(); base.Dispose(all); }
+        /// <summary>The ring goes round once in a second.</summary>
+        internal override void Pass(double seconds) { base.Pass(seconds); if (mark != Mark.Works) return; turn = (turn + (float)(360 * seconds)) % 360; Invalidate(new Rectangle(Style.S(14), 0, Style.S(34), Height)); }
         public override void Draw(Graphics g)
         {
             Color fill = Style.Mix(Style.Page, Style.Card, t); Func<Color, Color> over = c => Style.Mix(fill, c, t); Style.Panel(g, 0, 0, W, H, 17, fill, Style.Mix(Style.Page, Style.Rim, t), 2); float y = (H - 28) / 2;

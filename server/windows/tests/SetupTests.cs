@@ -92,6 +92,24 @@ static class SetupTests
             Shut(); pc = new MadeUpPc { Has = true }; pc.There.Address = null; Window0(); Install(); Check("without a network it says so", Title(Ready) && Text("under") == "No network connection" && Text("field") == "localhost:8080");
         });
 
+        Case("The rings turn in the window that is open, on every page that waits, and after coming back", p => p.Holds = Work.Permission, delegate
+        {
+            // The window's own clock alone moves them. Beside every display Windows draws nothing: what counts is that the ring that is shown asks to be drawn, and is another one each time.
+            Func<string, int, bool> turns = delegate(string row, int times)
+            {
+                Drawn ring = window.Part("row " + row); if (ring == null) return false; HashSet<string> seen = new HashSet<string>(); int asked = 0; ring.Invalidated += delegate { asked++; };
+                for (int n = 0; n < times; n++)
+                {
+                    int had = asked; using (Bitmap one = new Bitmap(ring.Width, ring.Height)) { ring.DrawToBitmap(one, new Rectangle(Point.Empty, ring.Size)); string all = ""; for (int y = 0; y < one.Height; y += 2) for (int x = 14; x < 48; x += 2) all += one.GetPixel(x, y).ToArgb().ToString("x"); if (!seen.Add(all)) return false; }
+                    DateTime until = DateTime.UtcNow.AddMilliseconds(300); while (DateTime.UtcNow < until) { Application.DoEvents(); Thread.Sleep(5); } if (ring.IsDisposed || asked <= had + 3) return false;
+                }
+                return true;
+            };
+            Install(); Title("Permission required"); Check("while Windows asks", turns("Waiting for permission", 3)); Press("Cancel"); Title(Next); Press("Install"); Title("Permission required"); Check("the same page once more", turns("Waiting for permission", 2)); pc.Holds = Work.Virtualization; pc.Free.Set(); Title(Building); pc.Holds = null;
+            Shut(); pc = new MadeUpPc { Holds = Work.Virtualization }; Window0(); Install(); Title(Building); string row0 = window.Every().First(p => p.Name.StartsWith("row ") && p.AccessibleName.EndsWith("At work.")).Name.Substring(4); Check("while Windows works on virtualization", turns(row0, 3)); Press("Cancel"); Title("Stop installation?"); Press("Continue"); Title(Building); Check("and after the player looked at Stop", turns(row0, 2));
+            Shut(); pc = new MadeUpPc(); Window0(); Install(); Title(Account); Check("while the account is waited for", turns("Waiting for account", 3)); int still = 0; window.Part("row Select consoles").Invalidated += delegate { still++; }; turns("Waiting for account", 1); Check("one that does not turn is not drawn for nothing", still == 0);
+        });
+
         Case("Windows' question (A36 A44 A45 A46 D6)", p => p.Holds = Work.Permission, delegate
         {
             Install(); Check("while it waits, where to look is said", Title("Permission required") && Row("Waiting for permission").Contains("behind another window")); Press("Cancel"); Check("Cancel leads back", Title(Next)); pc.Free.Set(); Thread.Sleep(200); Check("a Yes that comes later begins nothing", pc.All == "Permission" && Title(Next));

@@ -69,7 +69,7 @@ namespace PixelRelayHelper
         // The pages with Disko: he has the left, the words the right.
         const int Beside = 280, Words1 = Wide - 36 - Beside;
 
-        readonly Desk desk; readonly Helper helper; readonly Setup setup; readonly Func<Scene> scene; readonly Timer timer = new Timer { Interval = 150 }; readonly ToolTip tip = new ToolTip();
+        readonly Desk desk; readonly Helper helper; readonly Setup setup; readonly Func<Scene> scene; readonly Timer timer = new Timer { Interval = 150 }, moves = new Timer { Interval = 30 }; readonly System.Diagnostics.Stopwatch since = new System.Diagnostics.Stopwatch(); readonly ToolTip tip = new ToolTip();
         readonly Bar bar = new Bar(); readonly List<Drawn> parts = new List<Drawn>();
         Scroller middle; Press main, back; string made; bool stopping, changed, asked, noAir;
         // Where the player is, what was chosen, and what is kept while a page is open.
@@ -87,6 +87,8 @@ namespace PixelRelayHelper
             Listens = delegate { return helper.TryListen(System.Net.IPAddress.Any, Helper.Port); };
             if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Copies = CopyAfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false); return one.Length == 0 ? null : one[0]; } };
             timer.Tick += delegate { Refresh0(); }; timer.Start();
+            // Everything that moves is moved from here, by the time that has really passed. After a longer wait it goes on from where it was seen last.
+            moves.Tick += delegate { double passed = Math.Min(0.1, since.Elapsed.TotalSeconds); since.Restart(); if (WindowState != FormWindowState.Minimized) foreach (Drawn one in Every().ToList()) one.Pass(passed); }; since.Start(); moves.Start();
             if (find) new System.Threading.Thread(delegate() { GamesFolder found = GamesFolder.Find(); if (desk.Server == null && found != null) Serve(found); }) { IsBackground = true }.Start();
             Refresh0();
         }
@@ -520,6 +522,7 @@ if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Games(s.View.Have
             return picture;
         }
 
+        protected override void Dispose(bool all) { if (all) { timer.Dispose(); moves.Dispose(); } base.Dispose(all); }
         protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.Style |= 0x20000 | 0x80000; p.ClassStyle |= 0x20000; return p; } }
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); int round = 2; try { DwmSetWindowAttribute(Handle, 33, ref round, 4); } catch (DllNotFoundException) { } }
@@ -539,7 +542,7 @@ if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Games(s.View.Have
             // While the server is being built the player is asked first; when Windows itself shuts down, nobody is.
             if (AsksFirst(e.CloseReason)) { e.Cancel = true; Refresh0(); return; }
             // What is on its way is dropped first, so that nothing half is left.
-            timer.Stop(); Hide(); if (setup != null) setup.Dispose(); helper.Dispose(); desk.Dispose();
+            timer.Stop(); moves.Stop(); Hide(); if (setup != null) setup.Dispose(); helper.Dispose(); desk.Dispose();
         }
     }
 

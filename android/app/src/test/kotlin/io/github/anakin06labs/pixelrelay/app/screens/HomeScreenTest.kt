@@ -32,7 +32,7 @@ class HomeScreenTest {
     private fun on(): String = stage.highlighted()?.name ?: "(nothing)"
     private fun onHome(): Boolean = stage.begins("Last played") != null || stage.begins("RetroArch: ") != null
     /** Opens Home and stands on its first card, wherever the highlight was as it opened. */
-    private fun home() { stage.engine.store.setFlag("home:carousel", false); stage.open("home"); if (on() == "Home") stage.press(Key.DOWN); assertTrue(on().startsWith("Last played: Game"), "down from the Home tab leads to '${on()}'") }
+    private fun home() { stage.engine.store.setFlag("home:carousel", false); stage.open("home"); stage.until("the game last played is read") { stage.begins("Last played") != null || run { stage.settle(200); false } }; if (on() == "Home") stage.press(Key.DOWN); assertTrue(on().startsWith("Last played: Game"), "down from the Home tab leads to '${on()}'") }
     private fun none(wrong: List<String>) = assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
 
     @Test
@@ -82,6 +82,20 @@ class HomeScreenTest {
             if (carousel) { if (seen.first().first.none { it.startsWith("Last played: Game") }) wrong += "$size, carousel: it comes later: ${seen.map { it.first }}"; if (still.size > 1) wrong += "$size, carousel: $still" }
             else { if (!seen.first().first.first().startsWith("Last played: Game")) wrong += "$size: the first cards are ${seen.first().first}"; if (seen.map { it.first }.distinct().size > 1) wrong += "$size: the cards moved: ${seen.map { it.first }.distinct()}"; if (still != listOf("Last played: Game")) wrong += "$size: the highlight was on $still" }
             if (!carousel && on() != was) wrong += "$size: it ends on '${on()}', and stood on '$was' before"
+        }
+        none(wrong)
+    }
+
+    @Test
+    fun `at the very first opening the game last played may come after the emulators, and the highlight is on it unless the player went to an emulator, which stays theirs`() {
+        val wrong = mutableListOf<String>(); stage.library(); stage.engine.store.setFlag("home:carousel", false)
+        for (size in Size.entries) for (goes in listOf(false, true)) {
+            stage.engine.store.setText("home:last", ""); val held = java.util.concurrent.CountDownLatch(1); stage.coldStart(held); stage.open("home", size, settled = false)
+            var to: String? = null; var late = false
+            frames(held) { if (stage.begins("Last played") == null) late = true; if (goes && to == null && on().startsWith("RetroArch")) { stage.press(Key.RIGHT); to = on().substringBefore(":") }; !goes || to != null }
+            stage.settle(); if (!late) wrong += "$size: it did not come later"; if (stage.begins("Last played") == null) wrong += "$size: it never came"
+            val now = on(); if (if (goes) now.substringBefore(":") != to || to == "RetroArch" else !now.startsWith("Last played: Game")) wrong += "$size, goes $goes: the highlight ends on '$now', the player went to '$to'"
+            stage.press(Key.A); if (goes && to!! !in stage.begins("Back")!!.name || !goes && !stage.has("Delete")) wrong += "$size, goes $goes: A on '$now' opened something else"
         }
         none(wrong)
     }

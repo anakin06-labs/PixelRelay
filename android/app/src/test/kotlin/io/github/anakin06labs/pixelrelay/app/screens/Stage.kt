@@ -121,7 +121,7 @@ class Stage(private val rule: ComposeTestRule) {
         Warnings.cancel()
         MainActivity.wanted.value = null
         forgetPages()
-        engine = Engine.forTest(app, calm())
+        engine = Engine.forTest(app, calm()).apply { presentForTest = { null } }
         // The list of emulators is not fetched from the network in a test.
         Emulators.listForTest = { null }
         io.github.anakin06labs.pixelrelay.app.Updates.quietForTest = true
@@ -146,7 +146,7 @@ class Stage(private val rule: ComposeTestRule) {
     /** Android has ended the app, and it is started anew: what it kept on the handheld is all it knows. Nothing has been read yet. */
     fun coldStart(/** The games are not read before this is let go: on a handheld that takes seconds. */ held: java.util.concurrent.CountDownLatch? = null) {
         runCatching { controller?.pause()?.stop()?.destroy() }; controller = null
-        val unlocked = engine.unlockedForTest; forgetPages(); engine = Engine.forTest(app, calm()); engine.unlockedForTest = unlocked
+        val unlocked = engine.unlockedForTest; val present = engine.presentForTest; forgetPages(); engine = Engine.forTest(app, calm()); engine.unlockedForTest = unlocked; engine.presentForTest = present
         val library = engine.library
         if (held != null) (library.javaClass.getDeclaredField("worker").apply { isAccessible = true }.get(library) as java.util.concurrent.ExecutorService).submit { held.await(30, java.util.concurrent.TimeUnit.SECONDS) }
     }

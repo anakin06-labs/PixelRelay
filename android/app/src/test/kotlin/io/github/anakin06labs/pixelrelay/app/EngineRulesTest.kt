@@ -6471,12 +6471,13 @@ class EngineRulesTest {
 
     @Test
     fun `an emulator whose look goes wrong in any way stops no other, and the server is not called away`() {
-        engine = Engine.forTest(RuntimeEnvironment.getApplication(), io.github.anakin06labs.pixelrelay.core.Calm { System.nanoTime() / 1_000_000 }); val files = three()
+        engine = Engine.forTest(RuntimeEnvironment.getApplication(), io.github.anakin06labs.pixelrelay.core.Calm { System.nanoTime() / 1_000_000 }); /* However long this takes, no emulator is taken for one that was removed. */ engine.presentForTest = { null }; val files = three()
         val wrong = listOf(HttpResponse(500, "{}".toByteArray()), HttpResponse(200, "<html>Sign in</html>".toByteArray()), HttpResponse(200, "{}".toByteArray()))
         for (answer in wrong) for (turn in 1..3) {
-            // Only the one question goes wrong: the first emulator's, then the second's, then the third's.
-            var asked = 0
-            server.trouble = { if (it.startsWith("GET /api/saves") && ++asked == turn) answer else null }
+            // Only the one question goes wrong: the first emulator's, then the second's, then the third's. The list that is asked for
+            // beside the looks, after one that moved a save, is none of these, and may come at any moment.
+            var asked = 0; val looks = Thread.currentThread()
+            server.trouble = { if (Thread.currentThread() === looks && it.startsWith("GET /api/saves") && ++asked == turn) answer else null }
             val before = server.saves.size
             files.forEach(::play)
             engine.sync()
@@ -6486,7 +6487,15 @@ class EngineRulesTest {
             engine.sync()
             assertEquals(listOf(5L, 6L, 8L), sentSince(before).distinct(), "the next look puts it right")
         }
+        // That list going wrong holds up no save. What the server has is then not known, and it is looked at once more.
+        for (answer in wrong) {
+            val beside = java.util.concurrent.CompletableFuture<Thread>(); val looks = Thread.currentThread(); val before = server.saves.size; files.forEach(::play)
+            server.trouble = { if (Thread.currentThread() !== looks && it.startsWith("GET /api/saves")) { beside.complete(Thread.currentThread()); answer } else null }
+            engine.sync(); assertEquals(listOf(5L, 6L, 8L), sentSince(before)); beside.get(60, java.util.concurrent.TimeUnit.SECONDS).join()
+            server.trouble = { null }; assertEquals(LookEnd.FINE, engine.standing); assertTrue(engine.serverMoved(), "what another device sent meanwhile would not be seen")
+        }
     }
+
 
     @Test
     fun `an error on this device in RetroArch's part of a look stops no other emulator`() {
@@ -6981,7 +6990,7 @@ class EngineRulesTest {
         val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
         assertTrue("SaveRow(row, right, small) { if (right == GamePage.Right.RESTORE) restoreNow(engine, scope, restoring, view, row) }" in games)
         val restore = games.substringAfter("internal fun restoreNow(").substringBefore("\n}\n")
-        assertTrue("Warnings.ask" !in restore && "RestoreEnd.Done -> restoring.done = id" in restore)
+        assertTrue("Warnings.ask" !in restore && "RestoreEnd.Done -> { restoring.follow = true; restoring.done = id }" in restore)
     }
 
     @Test

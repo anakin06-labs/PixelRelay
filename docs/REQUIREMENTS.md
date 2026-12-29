@@ -618,6 +618,10 @@ server.
   so once.
 - **PR-SYNC-4.2** Saves are recorded and go when it is back.
 - **PR-SYNC-4.3** An answer that cannot be understood is never taken for an empty server.
+- **PR-SYNC-4.4** The app says that the server is not reachable only when it gave no answer. A
+  server that answered with an error, a fault of the app itself and a device the server no
+  longer accepts are each told apart from that, and it says that syncing goes on by itself only
+  where it does.
 
 #### PR-SYNC-5 "Synced" is only said when it is true
 **Requirement.** The app calls a save synced only when that exact save, for that
@@ -1154,6 +1158,9 @@ there is to show comes up in one card at the foot of the page and moves nothing.
   game beside it. The view the player chose is kept.
 - **PR-SCREEN-5.5** From a game the player gets to the same game in another emulator that has
   a save of it, in the same view, with that game marked there, and back.
+- **PR-SCREEN-5.6** Help is a part of Settings, one press from its first page. It holds the
+  questions with their answers, which open in the browser, and the logs, with the last problem
+  and Share. What cannot be opened or made says so on its own row.
 
 #### PR-SCREEN-6 One look
 **Requirement.** Every page has the same look, the same card for a game and an
@@ -1204,14 +1211,17 @@ does the same thing on every page, and what the controller is on is always marke
 ever published.
 
 **Description.** Private details do not leave through the repository, the built app
-or a log that is shared. The README names what the app connects to.
+or a log that is shared. The README names what the app connects to. What the app keeps
+about the way of a save stays on the device until the user shares it, and then tells why a
+save did not arrive.
 
 **Details.**
 - **PR-PROJECT-1.1** No serial number, email address, Windows user name, token or key is
   ever published: not in the repository, not in the built app, not in a log that is shared.
 - **PR-PROJECT-1.2** The app connects to the user's server, to the public list of emulators,
   and to the project's page, for PixelRelay Helper and for a newer version of itself
-  (PR-PROJECT-4); the README says so.
+  (PR-PROJECT-4); the README says so. The page of questions (PR-SCREEN-5.6) is opened by the
+  browser when the user presses Open: the app itself fetches nothing from it.
 - **PR-PROJECT-1.3** On the network PixelRelay Helper talks only to the handheld and to the
   player's server, at home, and to the sources of Docker and RomM while it sets up a server. It
   sends nothing about the player or the PC to anybody.
@@ -1219,6 +1229,20 @@ or a log that is shared. The README names what the app connects to.
   are: for private data, for the name and the folders of the computer they were built on, and
   for anything that belongs to development. A debug or test build is never published, and the
   developer tools are in a development build only.
+- **PR-PROJECT-1.5** The app always keeps the way of each save on the device: each step from
+  saved to confirmed by the server, from received to put in place, or the reason it stopped.
+  It goes back several days within a fixed size, and the oldest goes first. There is nothing
+  to switch on.
+- **PR-PROJECT-1.6** A report that is shared begins with what is wrong now and with the saves
+  that did not arrive, each with its game, its emulator, its last step and the reason. When
+  nothing is wrong it says so. Beside the logs the app names the last problem and its time, or
+  that there was none.
+- **PR-PROJECT-1.7** Routine lines, such as those on game files that were read, never push out
+  the way of a save, an error or a crash. A line that cannot be written stops no sync.
+- **PR-PROJECT-1.8** Nothing of it leaves the device before the user presses Share
+  beside the logs in Help (PR-SCREEN-5.6). The
+  server's address, the sign-in and whatever identifies the device are taken out. The names of
+  games and saves stay.
 
 #### PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
 **Requirement.** PixelRelay Helper copies games between a Windows PC, a handheld and the server,

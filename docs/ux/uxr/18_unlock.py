@@ -33,10 +33,10 @@ CHAPTERS = [
   ('UX-UNL-22', 'Disko keeps the line of UX-UNL-21 for every row. When all four rows are ticked he says "Unlocked."', 'PR-DISKO-3', ''),
  ]),
  ('Where it opens from, and what it hands on', [
-  ('UX-UNL-23', 'The page opens from "Unlock" in the strip of Your saves (UX-SSAV-17), from "Unlock" on the bottom card (UX-HOME-20) and at Disko (UX-DEMU-41), from "Access" in an emulator\'s settings (UX-ESET-10), and while app storage is locked, from "App storage" in Settings (UX-SET-12).', 'PR-SETUP-2', ''),
+  ('UX-UNL-23', 'The page opens from "Unlock" in the strip of Saves (UX-SSAV-17), from "Unlock" on the bottom card (UX-HOME-20) and at Disko (UX-DEMU-41), from "Access" in an emulator\'s settings (UX-ESET-10), and while app storage is locked, from "App storage" in Settings (UX-SET-12).', 'PR-SETUP-2', ''),
   ('UX-UNL-24', 'Unlock is done once. It opens every emulator that keeps its saves in its own app storage, all together.', 'PR-SETUP-2.1', ''),
   ('UX-UNL-25', 'Unlock can be passed over. The emulators that wait for it stay named where it is offered.', 'PR-SETUP-1', ''),
-  ('UX-UNL-26', 'A row\'s words stand under its name. Under the four rows, in full on both screens, stands a strip headed "Unlock is used for". It names everything the app uses Unlock for: "Reading and writing the emulators\' saves", "Seeing which emulator runs, and restarting it", "Keeping PixelRelay running once closed". Nothing in it can be pressed, and the highlight never stands on it.', 'PR-SETUP-2.3', ''),
+  ('UX-UNL-26', 'A row\'s words stand under its name. Under the four rows, in full on both screens, stands a strip headed "Used for". It names everything the app uses Unlock for: "Reading and writing the emulators\' saves", "Emulator detection and restart", "Background operation". Nothing in it can be pressed, and the highlight never stands on it.', 'PR-SETUP-2.3', ''),
   ('UX-UNL-31', 'The strip is the last thing on the page. Where the rows fill the screen, the page scrolls down to it (UX-ALL-06).', '', ''),
  ], [('setup', 'Ud', 'What Unlock is used for')]),
  ('What is not on it', [

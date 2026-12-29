@@ -2,34 +2,34 @@
 CHAPTERS = [
 ('uxr-setup-server', 'Setup: Server', [('Setup', 'setup'), ('the controller', 'controller')], [
  ('The first page (drawing 3.1)', [
-  ('UX-SSRV-01', 'Server is the third step. The heading is "ROMM SERVER" in setup, the line under it is "Where your saves and games are kept", and the counter says "3 of 6".', 'PR-SETUP-1', ''),
-  ('UX-SSRV-02', 'Two cards stand side by side. The left one: "I HAVE A SERVER", "Enter the server address", with the button "Type".', 'PR-SETUP-1.2', ''),
-  ('UX-SSRV-03', 'The right one: "I NEED A SERVER", "On your Windows PC", with the button "Set up".', 'PR-SETUP-1.3, PR-SETUP-4', ''),
+  ('UX-SSRV-01', 'Server is the third step. The heading is "ROMM SERVER" in setup, the line under it is "Storage for saves and games", and the counter says "3 of 6".', 'PR-SETUP-1', ''),
+  ('UX-SSRV-02', 'Two cards stand side by side. The left one: "EXISTING SERVER", "Enter address", with the button "Type".', 'PR-SETUP-1.2', ''),
+  ('UX-SSRV-03', 'The right one: "NEW SERVER", "Setup on a Windows PC", with the button "Set up".', 'PR-SETUP-1.3, PR-SETUP-4', ''),
   ('UX-SSRV-04', 'Under the cards a strip says "Searching the network", with its bar. The search starts by itself when the page opens. Nothing is pressed for it.', 'PR-SCREEN-2.5', ''),
   ('UX-SSRV-05', 'Disko says "Where\'s your server?"', 'PR-DISKO-3', ''),
   ('UX-SSRV-06', 'The main button is "Next". It is dim.', 'PR-SETUP-1.7', ''),
-  ('UX-SSRV-07', 'While no server is found, the highlight starts on "I HAVE A SERVER".', 'PR-SCREEN-7', ''),
+  ('UX-SSRV-07', 'While no server is found, the highlight starts on "EXISTING SERVER".', 'PR-SCREEN-7', ''),
  ], [('setup', '3.1', 'Searching the network')]),
  ('A server is found (drawing 3.2)', [
-  ('UX-SSRV-08', 'A server on the network is found by itself. A row appears above the two cards: "Found on your network", the server\'s address and version, as in "192.0.2.10:8080 · RomM 5.5.2", and the button "Connect".', 'PR-SETUP-1.2', ''),
+  ('UX-SSRV-08', 'A server on the network is found by itself. A row appears above the two cards: "Found on network", the server\'s address and version, as in "192.0.2.10:8080 · RomM 5.5.2", and the button "Connect".', 'PR-SETUP-1.2', ''),
   ('UX-SSRV-09', 'The highlight moves to that row. Disko says "Found it."', 'PR-SCREEN-7', ''),
   ('UX-SSRV-10', 'The two cards stay under the row. "Next" stays dim.', '', ''),
   ('UX-SSRV-11', 'While the search still runs, the strip stays "Searching the network" with its bar, also with a server already listed (drawing 3.2). When the search has ended it says how many were found, as in "Found 1 server" (drawing 3.7), with no bar.', 'PR-SCREEN-2.5', ''),
  ], [('setup', '3.2a', 'A server found, with Connect'), ('setup', '3.7', 'Search ended: one server found')]),
  ('No server, several servers, a server with no account (drawings 3.10 to 3.12)', [
-  ('UX-SSRV-12', 'When the search has ended and no server was found, the strip says "No server found", with no bar. The two cards stay, with the highlight on "I HAVE A SERVER". Disko keeps "Where\'s your server?"', '', ''),
+  ('UX-SSRV-12', 'When the search has ended and no server was found, the strip says "No server found", with no bar. The two cards stay, with the highlight on "EXISTING SERVER". Disko keeps "Where\'s your server?"', '', ''),
   ('UX-SSRV-13', 'Each server found has a row of its own above the two cards, with its own "Connect", the newest first. The highlight is on "Connect" in the first row. The strip says how many were found, as in "Found 2 servers".', '', ''),
-  ('UX-SSRV-14', 'A new server that has no account yet has its row with "Make your account on the PC" and no button. The highlight does not stand on it. When the account exists, the row has "Connect" and the highlight moves to it.', 'PR-SETUP-4', ''),
-  ('UX-SSRV-56', 'The row of a server with no account yet keeps its address and version. "Make your account on the PC" stands under them, in red. The strip counts that server, as in "Found 1 server". The highlight is on "I HAVE A SERVER", and Disko says "Found it."', 'PR-SETUP-4', ''),
+  ('UX-SSRV-14', 'A new server that has no account yet has its row with "Account required · Create on PC" and no button. The highlight does not stand on it. When the account exists, the row has "Connect" and the highlight moves to it.', 'PR-SETUP-4', ''),
+  ('UX-SSRV-56', 'The row of a server with no account yet keeps its address and version. "Account required · Create on PC" stands under them, in red. The strip counts that server, as in "Found 1 server". The highlight is on "EXISTING SERVER", and Disko says "Found it."', 'PR-SETUP-4', ''),
  ], [('setup', '3.10', 'Search ended: no server found'), ('setup', '3.11', 'Two servers found, each with Connect'), ('setup', '3.12', 'A new server with no account yet')]),
- ('I have a server: typing the address', [
-  ('UX-SSRV-15', 'A, or a tap, on "I HAVE A SERVER": the player types the server\'s address. A server typed in is treated like one that was found: Connect, the code, connected.', 'PR-SETUP-1.2', ''),
+ ('Existing server: typing the address', [
+  ('UX-SSRV-15', 'A, or a tap, on "EXISTING SERVER": the player types the server\'s address. A server typed in is treated like one that was found: Connect, the code, connected.', 'PR-SETUP-1.2', ''),
   ('UX-SSRV-16', 'A on "Type" keeps the player on this page. One field for the address stands in place of the two cards, and the handheld\'s on-screen keyboard opens. The main button is "Connect". It is dim while the field is empty. B closes the keyboard and brings the two cards back.', 'PR-SCREEN-7', ''),
   ('UX-SSRV-17', 'When nothing answers at the typed address, "Server not found" stands under the field. The field keeps what was typed, and "Connect" can be pressed again.', '', ''),
   ('UX-SSRV-55', 'The field is one row, "Server address", with what was typed, and the highlight is on it (drawing 3.8). The keyboard stands under the field. The strip of the search is not shown while the address is typed. Disko keeps "Where\'s your server?" Back stays in its place.', 'PR-SCREEN-7', ''),
  ], [('setup', '3.8', 'Typing the address, with the keyboard'), ('setup', '3.9', 'Nothing answers: "Server not found"')]),
  ('Connect, the code, connected (drawing 3.2)', [
-  ('UX-SSRV-18', 'A on "Connect": the page shows two rows in place of the cards and the strip. The first: "Server" with the address. The second: "Approve this code" with the code in large letters, as in "K7QM-2XPA", and the button "Open".', 'PR-SETUP-1.2', ''),
+  ('UX-SSRV-18', 'A on "Connect": the page shows two rows in place of the cards and the strip. The first: "Server" with the address. The second: "Code for approval" with the code in large letters, as in "K7QM-2XPA", and the button "Open".', 'PR-SETUP-1.2', ''),
   ('UX-SSRV-19', 'The highlight is on the code\'s row. Disko says "Approve this code." "Next" is dim.', 'PR-SCREEN-7', ''),
   ('UX-SSRV-20', 'A on "Open": the server\'s own page opens in the browser, where the code is approved. The app shows no page of the server inside itself.', 'PR-SETUP-3.13', ''),
   ('UX-SSRV-21', 'The app asks for no user name and no password. The handheld is let in by the code alone.', '', ''),
@@ -39,13 +39,13 @@ CHAPTERS = [
   ('UX-SSRV-25', 'B on the code\'s page: back to the first page of the step.', 'PR-SCREEN-7', ''),
   ('UX-SSRV-26', 'In setup a connected server is not changed: the "Connected" row has no button. Another server is connected from Settings, with "Use another" on the same row (UX-SSRV-58).', 'PR-SETUP-5.4', ''),
   ('UX-SSRV-57', 'A code\'s row that reads "Code refused" or "Code expired" carries a red mark and shows no code (drawing 3.13). The "Server" row stays above it, the highlight is on "Try again", and "Next" stays dim. Disko says "Refused. Try again?", or "Too late. Try again?" when the code ran out.', '', ''),
- ], [('setup', '3.2b', 'Approve this code'), ('setup', '3.2c', 'Connected, Next lit'), ('setup', '3.13', 'The code was refused')]),
+ ], [('setup', '3.2b', 'Code for approval'), ('setup', '3.2c', 'Connected, Next lit'), ('setup', '3.13', 'The code was refused')]),
  ('The main button', [
   ('UX-SSRV-27', 'The step is left forward by "Next" alone, and "Next" is dim until a server is connected. Setup does not go on without one.', 'PR-SETUP-1.7', ''),
   ('UX-SSRV-28', 'A on a lit "Next": opens Set up game library.', 'PR-SETUP-1', ''),
  ]),
- ('I need a server: PixelRelay Helper (drawings 3.3 to 3.6 and 3.16)', [
-  ('UX-SSRV-29', 'A, or a tap, on "I NEED A SERVER" opens one page: PixelRelay Helper, and how to get it to the PC. The heading stays "ROMM SERVER", and "SERVER" when the page was opened from Settings. The line under it is "Setup on a Windows PC".', 'PR-SETUP-4', ''),
+ ('New server: PixelRelay Helper (drawings 3.3 to 3.6 and 3.16)', [
+  ('UX-SSRV-29', 'A, or a tap, on "NEW SERVER" opens one page: PixelRelay Helper, and how to get it to the PC. The heading stays "ROMM SERVER", and "SERVER" when the page was opened from Settings. The line under it is "Setup on a Windows PC".', 'PR-SETUP-4', ''),
   ('UX-SSRV-30', 'The page\'s main button is "Continue". It is dim until the server is found and has an account.', 'PR-SCREEN-2.6', ''),
   ('UX-SSRV-31', 'At the top is its card, named "PixelRelay Helper". The line in it has one of three states.', 'PR-SETUP-4', ''),
   ('UX-SSRV-32', 'First state, as in drawing 3.3: "Downloading", with a bar. When the page opens the app fetches the newest helper from the project\'s page and puts it in the handheld\'s storage. Disko says "One moment."', 'PR-SETUP-4.4', ''),

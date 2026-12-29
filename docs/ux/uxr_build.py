@@ -24,7 +24,7 @@ SC = {'uxr-all': ['controller', 'bottom-card', 'reach'], 'uxr-home': ['home', 'h
       'uxr-setup-library': ['setup#p=4'], 'uxr-setup-appearance': ['setup#p=5'], 'uxr-setup-saves': ['setup#p=6'], 'uxr-unlock': ['setup#p=7']}
 TODO = ["An emulator's page", "A game's page", "An emulator's settings", "The folder browser", "Activity", "Settings",
         "Disko in a game", "Disko in an emulator", "Notifications outside the app", "Setup: Welcome", "Setup: Access",
-        "Setup: Server", "Setup: Set up game library", "Setup: Appearance", "Setup: Your saves", "The Unlock page"]
+        "Setup: Server", "Setup: Set up game library", "Setup: Appearance", "Setup: Saves", "The Unlock page"]
 
 e = html.escape
 def clean(t):

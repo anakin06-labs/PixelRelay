@@ -45,9 +45,9 @@ CHAPTERS = [
   ('UX-GAME-32', 'For a held save the second tile is the save last synced: its day and time, and "Last synced" in the place of the device.', 'PR-SAFE-3', ''),
   ('UX-GAME-33', 'After the choice both saves stay in the list.', 'PR-SAFE-2.2', ''),
   ('UX-GAME-34', 'A disc is downloading. The card shows the game, the disc and its size, such as "Disc 2 · 560 MB", then "Downloading" with a bar. To press: "Cancel".', 'PR-GAME-4', ''),
-  ('UX-GAME-35', 'A restore that cannot start because the game is running. "Game still open", "Close it to restore". Nothing to press.', 'PR-SAFE-5', ''),
-  ('UX-GAME-36', 'The server cannot be reached. "Server not reached", "Saves sync when it is back". Nothing to press.', 'PR-SYNC-4', ''),
-  ('UX-GAME-37', 'A sync did not go through. "Sync failed", "Trying again by itself". Nothing to press.', 'PR-SYNC-5', ''),
+  ('UX-GAME-35', 'A restore that cannot start because the game is running. "Game still open", "Close game to restore". Nothing to press.', 'PR-SAFE-5', ''),
+  ('UX-GAME-36', 'The server gave no answer. "Server not reachable", "Sync paused · Resumes automatically". Nothing to press. When the server answered with an error, the same card says "Server error" in the place of "Server not reachable".', 'PR-SYNC-4', ''),
+  ('UX-GAME-37', 'A sync did not go through, and it was not the server that failed. "Sync failed", "Trying again by itself". Nothing to press.', 'PR-SYNC-5', ''),
   ('UX-GAME-38', 'In the three stops the card shows the game on its left.', 'PR-SCREEN-5', ''),
   ('UX-GAME-39', 'A download that failed comes up in the card: the game with its console and size, such as "PS2 · 3.1 GB", then "Not downloaded" and the one reason, such as "Not enough room". To press: "Retry".', 'PR-GAME-4.3', ''),
   ('UX-GAME-40', 'When several apply, they come one at a time in the order of UX-ALL-37, kept to this game and its emulator.', 'PR-SCREEN-2', ''),
@@ -63,8 +63,8 @@ CHAPTERS = [
  ('Warnings', [
   ('UX-GAME-45', '"Delete" brings up the same warning as on the emulator\'s page (UX-EMU-66 to UX-EMU-69).', 'PR-GAME-6', ''),
   ('UX-GAME-46', '"Restore" does not ask before it acts. The save it replaces is kept and can be restored in turn.', 'PR-SAFE-5.2', ''),
-  ('UX-GAME-47', 'A restore that failed comes up in the bottom card: the game, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press there. The row shows "Restore" again and never "Restored".', 'PR-SAFE-5.3', ''),
-  ('UX-GAME-58', 'A "Delete" that is refused comes up in the bottom card: the game with its console and size, such as "PS2 · 1.9 GB", then "Not deleted" and the one reason, such as "The server does not have this game". Nothing to press. The game stays (UX-EMU-69).', 'PR-GAME-6.2', ''),
+  ('UX-GAME-47', 'A restore that failed comes up in the bottom card: the game, "Not restored" and the one reason, such as "Saves folder not reachable". Nothing to press there. The row shows "Restore" again and never "Restored".', 'PR-SAFE-5.3', ''),
+  ('UX-GAME-58', 'A "Delete" that is refused comes up in the bottom card: the game with its console and size, such as "PS2 · 1.9 GB", then "Not deleted" and the one reason, such as "Missing on server", "Server not reachable" or "Server error". Nothing to press. The game stays (UX-EMU-69).', 'PR-GAME-6.2', ''),
   ('UX-GAME-59', 'Each of the three cards "Not downloaded", "Not restored" and "Not deleted" carries a red mark that shows what failed: the download, the restore or the delete.', 'PR-SCREEN-3', ''),
  ], [('game', '8b', 'A restore that failed'), ('game', '8c', 'A Delete that was refused')]),
  ('What is not on this page', [
@@ -77,7 +77,7 @@ CHAPTERS = [
  ('Empty and first moments', [
   ('UX-GAME-53', 'For a game with no save and no save state yet, the place of the saves shows the one line "No saves yet". It is said only once the server has answered too.', 'PR-SCREEN-2.10', ''),
   ('UX-GAME-64', 'A game that is not supported says "Not supported" with the gray crossed-out cloud under its name, and has no line "Saves" and no line "States". In the place of the saves stands the one line "Saves stay on this device". The highlight is on "Delete".', 'PR-FIND-8', ''),
-  ('UX-GAME-60', 'A save or a save state on this device is listed at once, and what the server holds joins it. While none is listed and the server is still being asked, the place of the saves shows "Reading the saves" with the moving bar (UX-ALL-66). When the server cannot be asked, it shows "Server not reached". The right side of the list view does the same.', 'PR-SCREEN-2.10', ''),
+  ('UX-GAME-60', 'A save or a save state on this device is listed at once, and what the server holds joins it. While none is listed and the server is still being asked, the place of the saves shows "Reading the saves" with the moving bar (UX-ALL-66). When the server gave no answer it shows "Server not reachable", and when it answered with an error, "Server error". The right side of the list view does the same.', 'PR-SCREEN-2.10', ''),
   ('UX-GAME-55', 'A game the server has no cover for shows its console\'s small picture (UX-EMU-12).', 'PR-GAME-5.2', ''),
  ], [('game', '7', 'A game with no save yet'), ('game', '12', 'A game that is not supported'), ('game', '11', 'The saves are still being read')]),
 ]),

@@ -83,13 +83,13 @@ All notable changes to this project are documented here. The format follows
 - **It takes the place of the server setup file and the game organizer script.** One download
   for the PC does it all.
 
-### Changed: "I need a server" and "Use helper"
+### Changed: "New server" and "Use helper"
 
 - **"Use helper" has one page for every way games can go.** You choose the way and the consoles
   on the PC. The ticks in "Set up game library" are for the download.
 - **The page says how it stands:** the helper sees this handheld, works with another one, copies,
   is complete, stopped, or could not copy some games. Setup goes on whenever you like.
-- **"I need a server" says when the account is still missing** on the new server.
+- **"New server" says when the account is still missing** on the new server.
 - **Short labels in place of sentences** on both pages and in PixelRelay Helper.
 
 ### Added: the bottom card
@@ -185,14 +185,14 @@ All notable changes to this project are documented here. The format follows
 ### Changed: setup, and Unlock
 
 - **Setup has six steps:** Welcome, Access, Server, Set up game library, Appearance and
-  Your saves.
+  Saves.
 - **A page never moves on by itself.** When what you waited for has happened, a button
   lights up.
 - **Setup remembers.** Going back and forward repeats no work, and setup opened again
   from Settings shows what is already known.
 - **The last step starts nothing by itself.** It lists the emulators found, and the first
   sync begins with Sync.
-- **"I need a server"** fetches PixelRelay Helper and waits until the new server is found on
+- **"New server"** fetches PixelRelay Helper and waits until the new server is found on
   the network.
 - **The Unlock page has four numbered steps,** each ticked as Android reports it, and
   says what Unlock is used for.

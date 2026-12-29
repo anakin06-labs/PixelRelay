@@ -2,7 +2,7 @@
 CHAPTERS = [
 ('uxr-setup-appearance', 'Setup: Appearance', [('Setup', 'setup'), ('the controller', 'controller')], [
  ('What is on it', [
-  ('UX-SAPP-01', 'Appearance is the fifth step. The heading is "APPEARANCE", the line under it is "Both can be changed later in Settings", and the counter says "5 of 6".', 'PR-SETUP-1', ''),
+  ('UX-SAPP-01', 'Appearance is the fifth step. The heading is "APPEARANCE", the line under it is "Available later in Settings", and the counter says "5 of 6".', 'PR-SETUP-1', ''),
   ('UX-SAPP-02', 'The first row is "Theme". At its right end one control holds two choices, "Dark" and "Light", and the chosen one is marked.', 'PR-SCREEN-6', ''),
   ('UX-SAPP-03', 'The second row is "Color". It holds eight round colors side by side, and the chosen one is marked.', 'PR-SCREEN-6', ''),
   ('UX-SAPP-04', 'Disko says "Pick my colors."', 'PR-DISKO-3', ''),
@@ -18,7 +18,7 @@ CHAPTERS = [
  ('The main button', [
   ('UX-SAPP-11', 'The main button is "Next". It is lit from the moment the page opens: the step asks for nothing, and both rows can be left as they are.', 'PR-SETUP-1.10', ''),
   ('UX-SAPP-12', 'When the page opens, the highlight is on "Next". There is one highlight (UX-ALL-12), and the step asks for nothing.', 'PR-SCREEN-7', ''),
-  ('UX-SAPP-13', 'A on "Next": opens Your saves.', 'PR-SETUP-1', ''),
+  ('UX-SAPP-13', 'A on "Next": opens Saves.', 'PR-SETUP-1', ''),
  ]),
  ('What it hands on, and what is not on it', [
   ('UX-SAPP-14', 'The theme and the color picked here are the look of the whole app from then on. Both can be changed in Settings.', 'PR-SCREEN-6', ''),
@@ -26,9 +26,9 @@ CHAPTERS = [
   ('UX-SAPP-16', 'The step needs no internet and no server, and it has no other setting on it.', '', ''),
  ]),
 ]),
-('uxr-setup-saves', 'Setup: Your saves', [('Setup', 'setup'), ('the controller', 'controller')], [
+('uxr-setup-saves', 'Setup: Saves', [('Setup', 'setup'), ('the controller', 'controller')], [
  ('What is on it', [
-  ('UX-SSAV-01', 'Your saves is the sixth step. The heading is "YOUR SAVES" and the counter says "6 of 6".', 'PR-SETUP-1', ''),
+  ('UX-SSAV-01', 'Saves is the sixth step. The heading is "SAVES" and the counter says "6 of 6".', 'PR-SETUP-1', ''),
   ('UX-SSAV-02', 'The page is about one thing: the emulators, and whether their saves are synced. It has one strip that says where things stand, the emulators as cards, and the main button. Nothing else.', 'PR-SETUP-1', ''),
   ('UX-SSAV-03', 'An emulator\'s card is the same card as on Home: its logo, its name, its mark (UX-HOME-02). It is lower than there, so that two rows stand on the page. Four stand in a row on the wide screen and three on the nearly square one.', 'PR-SCREEN-3', ''),
   ('UX-SSAV-04', 'The layout never changes. Only the strip, the marks, Disko\'s line and the main button do.', 'PR-SCREEN-2', ''),
@@ -44,8 +44,8 @@ CHAPTERS = [
   ('UX-SSAV-10', 'The strip names the emulator in hand and which one it is of how many, as in "Azahar", "6 of 10", with the bar.', 'PR-SETUP-3', ''),
   ('UX-SSAV-11', 'Each card gains its mark as it is done: a green tick, a gray mark where the emulator has no save yet, or a red lock where Android locks its saves. The card in hand shows a turning mark. The cards not reached yet are dimmed and have no mark.', 'PR-SETUP-3, PR-SCREEN-3', ''),
   ('UX-SSAV-12', 'The main button reads "Syncing" and is dim. Disko says "Finding your saves."', 'PR-SCREEN-2', ''),
-  ('UX-SSAV-13', 'When the server cannot be reached during the sync, the strip says "Server not reached", with no bar, and the main button is "Sync" again, lit, with the highlight on it (drawing 6.5). The cards keep the marks they have; the emulator that was in hand is dimmed with the ones not reached. Back is lit again. Disko says "I can\'t reach your server." A on "Sync" carries on with the emulators not done yet.', '', ''),
- ], [('setup', '6.2', 'Syncing, one emulator after the other'), ('setup', '6.5', 'Server not reached, with Sync')]),
+  ('UX-SSAV-13', 'When the server cannot be reached during the sync, the strip says "Server not reachable", with no bar, and the main button is "Sync" again, lit, with the highlight on it (drawing 6.5). The cards keep the marks they have; the emulator that was in hand is dimmed with the ones not reached. Back is lit again. Disko says "I can\'t reach your server." A on "Sync" carries on with the emulators not done yet.', '', ''),
+ ], [('setup', '6.2', 'Syncing, one emulator after the other'), ('setup', '6.5', 'Server not reachable, with Sync')]),
  ('Ended, with emulators locked (drawing 6.3)', [
   ('UX-SSAV-14', 'Android locks the saves of every emulator that keeps them in its own app storage, all together. So it is said once, in the strip, as in "41 saves synced · 4 emulators locked by Android", with one button, "Unlock", for all of them.', 'PR-SETUP-2.1, PR-SETUP-1', ''),
   ('UX-SSAV-15', 'The locked emulators\' cards carry the red lock and cannot be pressed. The other cards carry their tick.', 'PR-SETUP-2.2, PR-SCREEN-3', ''),

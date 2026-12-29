@@ -74,6 +74,15 @@ object HomePage {
     }
 
     /** The game played last, on the one card with box art. */
+    /** The game last played as it is kept on the device, so that its card stands on Home from the first moment. How its save stands is never kept: that is decided anew. */
+    data class KeptLast(val key: String, val route: String, val title: String, val system: String, val at: Long, val emulator: String?) {
+        fun text(): String = listOf(key, route, title, system, at.toString(), emulator.orEmpty()).joinToString("\t") { it.replace('\t', ' ') }
+
+        companion object {
+            fun read(text: String?): KeptLast? = text?.split('\t')?.takeIf { it.size == 6 }?.let { KeptLast(it[0], it[1], it[2], it[3], it[4].toLongOrNull() ?: return null, it[5].ifEmpty { null }) }
+        }
+    }
+
     data class Last(val key: String, val route: String, val title: String, val system: String, val line: String, /** None while its emulator's sync is off. */ val sign: Sign?)
 
     /** How many emulator cards stand in a row: four on a wide screen, three on a nearly square one. */
@@ -181,7 +190,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     LaunchedEffect(shownNow) { while (shownNow) { delay(6_000); tick++ } }
     val stateStatuses by engine.states.collectAsState()
     // Null until the games have been read once: an app that has only just opened has not found "nothing".
-    val games by produceState(keptHome, entries, tick / 5, stateStatuses) { value = withContext(Dispatchers.IO) { engine.homeGames(entries) }.also { keptHome = it } }
+    val games by produceState(keptHome, entries, tick / 5, stateStatuses, library.read) { if (library.read || engine.library.romsRoots.isEmpty()) value = withContext(Dispatchers.IO) { engine.homeGames(entries) }.also { keptHome = it } }
     // The cards are worked out off the screen's own thread: it means looking at folders. Null until they are (PR-SCREEN-2).
     // A save that was written this moment, and one on its way: with two screens this page is in view beside the emulator.
     val writes by engine.writes.collectAsState()
@@ -194,10 +203,15 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val left = cards.orEmpty().filter { it.gone }.map { it.id }
     val grayIcons by produceState(emptyMap<String, ImageBitmap?>(), left) { value = withContext(Dispatchers.IO) { left.associateWith(engine::lastIconOf) } }
     val cardFacts = LocalCardFacts.current
-    val last by produceState(keptLast, games, snapshot, cardFacts.locked, cardFacts.choose, writes to moving) {
+    // The one shown last is known from the first moment: nothing is put before the cards once they stand there. Its save is being checked until the games are read.
+    val before = remember { keptLast ?: HomePage.KeptLast.read(store.text(LAST_KEPT))?.let { HomePage.Last(it.key, it.route, it.title, it.system, HomePage.lastLine(it.at, ::savedLong, ::savedDay), if (it.emulator != null && engine.skipped(it.emulator)) null else Sign.CHECKING) } }
+    val last by produceState(before, games, snapshot, cardFacts.locked, cardFacts.choose, writes to moving) {
         // Read again only once the games are known: until then the card shown last stays.
         if (games != null) value = withContext(Dispatchers.IO) {
-            games.orEmpty().filter { it.at > 0 }.maxByOrNull { it.at }?.let { game ->
+            val newest = games.orEmpty().filter { it.at > 0 }.maxByOrNull { it.at }
+            val kept = newest?.let { HomePage.KeptLast(it.key, gamePage(it.key, engine.library.pageOwner(it)), shortTitle(it.title), it.system, it.at, it.lastIn(engine.library)).text() }.orEmpty()
+            if (store.text(LAST_KEPT).orEmpty() != kept) store.setText(LAST_KEPT, kept)
+            newest?.let { game ->
                 val emulator = game.lastIn(engine.library)
                 HomePage.Last(
                     game.key, gamePage(game.key, engine.library.pageOwner(game)), shortTitle(game.title), game.system,
@@ -270,6 +284,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
 /** The game "Last played" stands for, kept for its cover. */
 private var lastGame: Game? = null
 private var keptLast: HomePage.Last? = null
+private const val LAST_KEPT = "home:last"
 
 /** The grid (PR-SCREEN-5): "Last played", as wide as two cards, then the emulators. It scrolls up and down, below the bar and under the bottom card. */
 @Composable
@@ -409,9 +424,12 @@ private fun HomeCarousel(
     val stops = (if (last != null) 1 else 0) + cards.size
     if (stops == 0) return
     var at by rememberSaveable { mutableIntStateOf(0) }
+    // "Last played" came before the others, or went: the card in the middle stays the one it was.
+    var led by rememberSaveable { mutableStateOf(last != null) }
+    if (led != (last != null)) { if (at > 0) at += if (last != null) 1 else -1; led = last != null }
     val here = at.coerceIn(0, stops - 1)
     // The highlight's own spring: a press that comes while the cards are on their way bends the movement and never starts it anew.
-    val slid = animateFloatAsState(here.toFloat(), androidx.compose.animation.core.spring(stiffness = GLIDE_STIFFNESS, visibilityThreshold = 0.001f), label = "carousel")
+    val slid = androidx.compose.runtime.key(last != null) { animateFloatAsState(here.toFloat(), androidx.compose.animation.core.spring(stiffness = GLIDE_STIFFNESS, visibilityThreshold = 0.001f), label = "carousel") }
     fun open() { if (last != null && here == 0) openLast() else openCard(cards[here - if (last != null) 1 else 0]) }
     Box(Modifier.fillMaxSize().padding(top = ContentTop)) {
         Box(

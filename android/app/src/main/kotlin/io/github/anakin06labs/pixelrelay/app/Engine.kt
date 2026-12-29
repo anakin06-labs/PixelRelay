@@ -1464,6 +1464,85 @@ class Engine private constructor(private val context: Context) {
         return true
     }
 
+    /**
+     * A folder that was picked for one game inside an emulator before this app came (PR-FIND-2.6), and whose game is not known: Android's own
+     * record says that it was given to the emulator, the emulator keeps its mark beside it, and it holds a save. [mark]: since when, by that
+     * mark. [left]: the game it was picked for saves in the emulator's own folder again.
+     */
+    internal data class Picked(val folder: String, val mark: Long, val left: Boolean = false)
+    internal fun pickedOf(id: String): List<Picked> {
+        val known = homesOf(id) + gameHomes(id).values
+        return store.text("picked:$id").orEmpty().split('\n').mapNotNull { row -> row.split('\t').takeIf { it.size == 3 }?.let { Picked(it[0], it[1].toLongOrNull() ?: 0L, it[2] == "1") } }
+            .filter { one -> known.none { sameFolder(it, one.folder) || one.folder.startsWith("$it/") } }
+    }
+    private fun notePicked(id: String, all: List<Picked>) = store.setText("picked:$id", all.joinToString("\n") { it.folder + "\t" + it.mark + "\t" + if (it.left) "1" else "0" })
+
+    /** Looks which folders were picked for one game each. True when one is there that was not known. What Android does not say now stays as it was. */
+    private fun lookForPicked(id: String, packages: List<String>): Boolean {
+        val source = SaveSources.under(id).firstOrNull() ?: return false; val ending = source.beside ?: return false
+        if (!chosen(id) || skipped(id) || waiting(id)) return false
+        val given = grantedNow(packages) ?: return false
+        val before = store.text("picked:$id").orEmpty(); val were = pickedOf(id).associateBy { it.folder }
+        val now = given.map { it.trimEnd('/') }.distinct().filter { !locked(it) && source.finder(File(it).name + "/x") == null }.mapNotNull { folder ->
+            val mark = File(folder + ending).takeIf { it.exists() }?.lastModified() ?: return@mapNotNull null
+            if (File(folder).walkTopDown().maxDepth(4).none { it.isFile }) return@mapNotNull null
+            were[folder]?.let { it.copy(mark = minOf(it.mark, mark)) } ?: Picked(folder, mark)
+        }
+        notePicked(id, now)
+        return pickedOf(id).any { it.folder !in were } || before.isNotEmpty() && now.isEmpty()
+    }
+
+    /** The content of these folders as it was when no game was found for it: asked about again once it is another. */
+    private val nobodys = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * Whose the picked folders are, by what is in them and nothing else (PR-FIND-2.6): the save there is one of the versions known of exactly
+     * one game, here or on the server. From then on it is that game's folder, and a save that differs from the server's is asked about.
+     */
+    private fun tiePicked(source: SaveSource) {
+        val id = source.emulator; if (source.beside == null || onlyGame != null) return
+        val open = pickedOf(id).filterNot { it.left }.ifEmpty { return }
+        // What its own files say of the games that were saved there since a folder was picked. Only in app storage nobody else writes.
+        val own = given(id); val homes = source.tree(this) as? io.github.anakin06labs.pixelrelay.core.HomesTree ?: return
+        if (own != null && locked(own)) homes.wroteAfter(open.minOf { it.mark }, own)
+        val titles = firstTitles(source); val tied = gameHomes(id).keys
+        val games = keysOf(source).filterKeys { (titles[it] ?: it) == it && it !in tied }
+        val found = mutableMapOf<String, MutableList<Picked>>()
+        for (one in open) {
+            val tree = source.treeIn(this, one.folder) ?: continue; val files = runCatching { tree.files() }.getOrNull()?.ifEmpty { null } ?: continue
+            val stamp = files.toSortedMap().toString() + games.keys.sorted(); if (nobodys[one.folder] == stamp) continue
+            val data = runCatching { files.keys.associateWith(tree::read) }.getOrNull() ?: continue
+            if (data.values.all { io.github.anakin06labs.pixelrelay.core.Suspicion.hasNoData(it) }) { nobodys[one.folder] = stamp; continue }
+            val bundles = games.keys.associateWith { key -> io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(data.mapKeys { "$key/${it.key}" }) }
+            var asked = true
+            val whose = bundles.filter { (key, bundle) ->
+                // One answer missing, and nothing is tied now: the others are not asked for.
+                if (!asked) return@filter false
+                // As a look ties them: the list of games may not have been put together yet, at the first look of all.
+                val tie = games.getValue(key).local?.let { library.ties.of(it) }; if (tie == null || tie == io.github.anakin06labs.pixelrelay.core.Tie.Unknown) asked = false
+                val rom = (tie as? io.github.anakin06labs.pixelrelay.core.Tie.Same)?.rom?.id ?: return@filter false
+                ledger.knows("${source.id}:$rom", bundle) || runCatching { client().allVersions(rom, deviceNames, store.deviceId) }.onFailure { asked = false }.getOrDefault(emptyList()).any { it.md5.equals(io.github.anakin06labs.pixelrelay.core.RommClient.md5(bundle), ignoreCase = true) }
+            }.keys
+            // Without every answer it is not known that no other game has it.
+            if (!asked) continue
+            whose.singleOrNull()?.let { found.getOrPut(it) { mutableListOf() } += one } ?: run { nobodys[one.folder] = stamp; Diag.detail("$id: a folder picked for one game holds a save of ${whose.size} known games") }
+        }
+        for ((key, folders) in found) {
+            // Picked twice: which of the two it is now is not known before it saves.
+            val one = folders.singleOrNull() ?: continue
+            if (homes.sawAt(key) > maxOf(one.mark, newestIn(one.folder))) { notePicked(id, pickedOf(id).map { if (it.folder == one.folder) it.copy(left = true) else it }); continue }
+            addGameHome(id, key, one.folder); homeBook(source.id).use(key, one.folder)
+            // A save of its own, not the next version of the one in the emulator's folder: what differs is asked about.
+            store.setText("apart:${source.id}", (store.text("apart:${source.id}").orEmpty().split('\n').filter { it.isNotEmpty() } + key).distinct().joinToString("\n"))
+            activity.add("${Emulators.nameOf(id)}: the save of ${games.getValue(key).title} is in ${shortPlace(one.folder)}, where the game saved it. It is synced from there.")
+        }
+    }
+    private fun newestIn(folder: String): Long = File(folder).walkTopDown().maxDepth(4).filter { it.isFile }.maxOfOrNull { it.lastModified() } ?: 0L
+
+    /** Whether a game may be the one that a folder of an unknown game was picked for: it was not seen to be saved in the emulator's own since. */
+    private fun mayBePicked(source: SaveSource, homes: io.github.anakin06labs.pixelrelay.core.HomesTree, key: String): Boolean =
+        source.beside != null && key !in gameHomes(source.emulator) && pickedOf(source.emulator).any { !it.left && homes.sawAt(key) <= it.mark }
+
     private fun addHome(emulatorId: String, folder: String) = store.setText("homes:$emulatorId", (homesOf(emulatorId).drop(1) + folder).distinct().joinToString("\n"))
 
     private val homeBooks = java.util.concurrent.ConcurrentHashMap<String, io.github.anakin06labs.pixelrelay.core.HomeBook>()
@@ -1783,6 +1862,8 @@ class Engine private constructor(private val context: Context) {
         if (!asOpened.containsKey(id) && store.paired && Emulators.synced(id) && id != RETROARCH && !skipped(id)) runCatching { filesOf(id, found) }.onSuccess { asOpened[id] = it; noteAlike(id, it.keys) }
         // Disko's switch is about Disko alone: the emulator is looked at all the same, and the light is null (PR-SYNC-1).
         if (waiting(id) && store.paired && store.firstSyncDone && !store.pausedAll) askThereFor(id)
+        // A folder was picked for one of its games since: what is said of its saves is looked at anew.
+        if (store.paired && store.firstSyncDone && runCatching { lookForPicked(id, listOf(found.packageName)) }.getOrDefault(false)) { sync("opened", setOf(id)); return light(found) }
         if (!asksAtOpen(id)) return light(found)
         val mark = runCatching { savesThere(client()) }.onFailure { hears(LookEnd.of(it)) }.getOrNull() ?: return light(found)
         // Nothing has changed on the server since the last whole look, and nothing of this emulator's is waiting: said at once.
@@ -2262,8 +2343,10 @@ class Engine private constructor(private val context: Context) {
     @Volatile internal var grantsForTest: ((List<String>) -> List<String>)? = null
 
     /** The folders the user gave these apps to write in, in Android's own folder picker (PR-FIND-1). Empty when that cannot be asked now. */
-    private fun grantedTo(packages: List<String>): List<String> = grantsForTest?.invoke(packages) ?: if (!ProtectedAccess.paired(context)) emptyList()
-        else runCatching { ProtectedAccess.withDevice(context) { adb -> Grants.written(adb.shell("dumpsys activity permissions").output, packages) } }.getOrNull().orEmpty()
+    private fun grantedTo(packages: List<String>): List<String> = grantedNow(packages).orEmpty()
+    /** The same, or null when it cannot be asked now. */
+    private fun grantedNow(packages: List<String>): List<String>? = grantsForTest?.invoke(packages) ?: if (!ProtectedAccess.paired(context)) null
+        else runCatching { ProtectedAccess.withDevice(context) { adb -> Grants.written(adb.shell("dumpsys activity permissions").output, packages) } }.getOrNull()
 
     /** Every folder the user gave these apps in that picker, to write in or only to read: their games' too. */
     private fun givenTo(packages: List<String>): List<String> = grantsForTest?.invoke(packages) ?: if (!ProtectedAccess.paired(context)) emptyList()
@@ -3181,7 +3264,8 @@ class Engine private constructor(private val context: Context) {
         // Emulators are looked for before anything else: with none found yet, this is what finds the first (PR-FIND-1).
         // What RetroArch's settings say is known before anything is searched for: where it keeps its saves decides what a look-alike may be (PR-FIND-1).
         if (store.paired && only == null && hasAllFilesAccess()) runCatching { followRetroArch() }
-        if (store.paired && only == null) { readGrants(); runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) } }
+        if (store.paired && only == null) { readGrants(); runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) }
+            runCatching { for (found in installedHere()) lookForPicked(found.emulator.id, listOf(found.packageName)) }.onFailure { Diag.error("folders picked for one game", it) } }
         // An emulator that was left without a save where it is known to save may have been pointed at another folder: it is
         // looked for now, by the look at it alone, not at the next look at everything (PR-FIND-2). Only what is owed is searched.
         else if (store.paired && only != null && store.textsStarting("due:").any { (id, since) -> (since.toLongOrNull() ?: -1) >= 0 && Emulators.familyOf(id) in only })
@@ -3872,6 +3956,7 @@ class Engine private constructor(private val context: Context) {
 
     /** One pass over one emulator's saves. Null when it is not looked after or its saves cannot be found. */
     private fun syncSource(source: SaveSource, roms: List<RemoteRom>): List<GameStatus>? {
+        if (chosen(source.emulator)) runCatching { tiePicked(source) }.onFailure { Diag.error("folders picked for one game", it) }
         val stage = stageOf(source) ?: return null
         // Which file each game uses is seen before anything is read (PR-FIND-2). One now in another file has a save of its own there.
         fun apart() = store.text("apart:${source.id}").orEmpty().split('\n').filter { it.isNotEmpty() }.toSet()
@@ -3918,7 +4003,7 @@ class Engine private constructor(private val context: Context) {
             return one.copy(state = GameState.WAITING_FOR_EMULATOR, detail = if (ready) "A newer save is on the server. Close ${source.name} to put it in place." else "${source.name} has to create this save first. Start the game once.")
         }
         val homes = stage.homes ?: return one
-        return if (status.seen == false) one else one.copy(seen = if (homes.seen(key)) true else if (homes.doubled(key)) false else null)
+        return if (status.seen == false) one else one.copy(seen = if (mayBePicked(source, homes, key)) false else if (homes.seen(key)) true else if (homes.doubled(key)) false else null)
     }
 
     /** The file a save's status stands for, wherever its emulator keeps it. */

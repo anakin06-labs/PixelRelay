@@ -1,5 +1,6 @@
 # Once a week: does PixelRelay still work with the newest RomM? A run that fails is what GitHub tells the owner about.
-# What the Windows helper installs is server/romm-version.txt, which is changed by hand once a newer version has passed here.
+# What PixelRelay Helper installs is server/romm-version.txt with the settings in server/windows/helper/romm-settings.yml, and those are
+# tried here. The version is changed by hand once a newer version has passed here.
 name: Newest RomM
 
 on:
@@ -34,4 +35,4 @@ jobs:
       - name: Say how it stands
         if: always()
         run: |
-          { grep "^RomM" try.txt; echo; echo "The Windows helper installs RomM $(cat server/romm-version.txt)."; } >> "$GITHUB_STEP_SUMMARY"
+          { grep "^RomM" try.txt; echo; echo "PixelRelay Helper installs RomM $(cat server/romm-version.txt)."; } >> "$GITHUB_STEP_SUMMARY"

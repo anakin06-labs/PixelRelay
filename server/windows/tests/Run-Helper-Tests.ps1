@@ -11,7 +11,7 @@ $work = Join-Path ([IO.Path]::GetTempPath()) ('PixelRelay-Helper-Tests-' + [Guid
 New-Item -ItemType Directory -Path $work | Out-Null
 $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $parts = @(Get-ChildItem -LiteralPath $helper -Filter *.cs | Where-Object { $_.Name -notin 'Program.cs', 'Machine.cs' } | ForEach-Object { $_.FullName })
-$uses = @('/reference:System.Web.Extensions.dll', '/reference:System.IO.Compression.dll', "/win32icon:$helper\helper.ico") + @('Roboto-Regular.ttf', 'Roboto-Bold.ttf' | ForEach-Object { "/resource:$helper\fonts\$_,$_" })
+$uses = @('/reference:System.Web.Extensions.dll', '/reference:System.IO.Compression.dll', "/win32icon:$helper\helper.ico") + @('Roboto-Regular.ttf', 'Roboto-Bold.ttf' | ForEach-Object { "/resource:$helper\fonts\$_,$_" }) + @("/resource:$helper\romm-settings.yml,romm-settings.yml", "/resource:$(Join-Path $here '..\..\romm-version.txt'),romm-version.txt")
 $code = 0
 function Test-Part([string]$name, $with, $options) {
     & $csc /nologo /target:exe /warn:4 "/main:$name" "/out:$work\$name.exe" $uses $parts ($with | ForEach-Object { Join-Path $here $_ }) | Out-Host

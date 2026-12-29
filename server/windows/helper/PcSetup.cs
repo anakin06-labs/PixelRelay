@@ -93,7 +93,9 @@ namespace PixelRelayHelper
 
     public sealed class PcSetup : ISetupPc
     {
-        const string DefaultVersion = "5.5.2", Versions = "https://raw.githubusercontent.com/anakin06-labs/PixelRelay/main/server/romm-version.txt", Usual = "pixelrelay-romm";
+        /// <summary>The version of RomM that was tested when this program was built.</summary>
+        internal static readonly string DefaultVersion = ServerFile.Carried("romm-version.txt").Trim();
+        const string Versions = "https://raw.githubusercontent.com/anakin06-labs/PixelRelay/main/server/romm-version.txt", Usual = "pixelrelay-romm";
         /// <summary>The app looks for a server at these by itself.</summary>
         static readonly int[] Ports = { 8080, 3000, 80, 8081, 8082 };
         /// <summary>The oldest Windows 10 and 11 that Docker takes. When Docker takes less, its own installer says so.</summary>

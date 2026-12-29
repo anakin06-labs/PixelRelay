@@ -1,4 +1,4 @@
-"""Tries a version of RomM with PixelRelay (PR-PROJECT-3): starts it with the settings the server setup writes, and runs the app's
+"""Tries a version of RomM with PixelRelay (PR-PROJECT-3): starts it with the settings PixelRelay Helper writes, and runs the app's
 own server code against it. The server is a throwaway one of its own name and port, and is taken away afterward.
 
     python server/try-romm.py            the newest version RomM has released
@@ -18,12 +18,11 @@ def newest():
 
 
 def settings(version, folder):
-    """The settings file as the server setup writes it, for a server of this check's own."""
-    text = (ROOT / "server/windows/PixelRelay-Server-Setup.cmd").read_text(encoding="utf-8").replace("\r\n", "\n")
-    yaml = re.search(r'\$yaml = @"\n(.*?)\n"@', text, re.S).group(1)
-    values = {"version": version, "name": NAME, "mount": folder.as_posix(), "port": f"127.0.0.1:{PORT}",
-              "dbPassword": secrets.token_hex(24), "rootPassword": secrets.token_hex(24), "authKey": secrets.token_hex(32)}
-    yaml = re.sub(r"\$\{(\w+)\}|\$(\w+)", lambda m: values[m.group(1) or m.group(2)], yaml)
+    """The settings file as PixelRelay Helper writes it, from the same file, for a server of this check's own."""
+    text = (ROOT / "server/windows/helper/romm-settings.yml").read_text(encoding="utf-8")
+    values = {"version": version, "name": NAME, "folder": folder.as_posix().replace("$", "$$"), "port": f"127.0.0.1:{PORT}",
+              "password": secrets.token_hex(24), "root": secrets.token_hex(24), "key": secrets.token_hex(32)}
+    yaml = re.sub(r"\{([a-z]+)\}", lambda m: values[m.group(1)], text)
     # Only started for this check: it does not come back with the computer.
     return yaml.replace("restart: unless-stopped", 'restart: "no"')
 

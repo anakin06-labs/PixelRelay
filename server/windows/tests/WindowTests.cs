@@ -119,7 +119,7 @@ static class WindowTests
             StandIn pocket = new StandIn("Pocket Duo", Path.Combine(home, "pocket")); cable.All.Add(pocket); cable.There.Add(pocket); string sd = Path.Combine(home, "pocket", "SD card", "ROMs"); for (int n = 0; n < 40; n++) Put(sd, "GBA/Own " + n + ".gba", Game(2000000, 100 + n)); cable.Chosen = pocket.Root + "\\SD card\\ROMs";
             Way("Handheld", "Server", pocket.Root); Soon(() => Can("Copy games")); Press("Copy games"); Soon(() => desk.View.Arrived >= 2); Directory.Delete(library); gone(true, "Not found"); Join(library, Path.Combine(home, "its library")); Check("back again it can go on", Soon(() => Can("Copy games")));
             had = desk.View.Arrived; Press("Copy games"); Soon(() => desk.View.Arrived > had); cable.There.Clear(); pocket.Gone = true; gone(false, "Not connected"); pocket.Gone = false; cable.There.Add(pocket); Soon(() => Can("Copy games")); Press("Back");
-            Way("Server", "Handheld", pocket.Root); Soon(() => window.Part("console gba") != null); Press("console gba"); had = desk.View.Arrived; Press("Copy games"); Soon(() => desk.View.Arrived >= 1); Directory.Delete(library); gone(false, "Not found"); Join(library, Path.Combine(home, "its library")); Check("back again it can go on", Soon(() => Can("Copy games")));
+            Way("Server", "Handheld", pocket.Root); Soon(() => window.Part("console gba") != null); Press("console gba"); int begun = 0; pocket.Begins = delegate { if (++begun == 2) Directory.Delete(library); }; Press("Copy games"); gone(false, "Not found"); Join(library, Path.Combine(home, "its library")); Check("back again it can go on", Soon(() => Can("Copy games")));
         });
 
         Case("The keyboard does all of it", delegate

@@ -17,6 +17,8 @@ public sealed class StandIn : IPlace
     /// <summary>What is read comes from its start on, and cannot be gone back in.</summary>
     public bool OnlyOn;
     public long Room = long.MaxValue;
+    /// <summary>Called as each file begins to be written to it: what is to happen in the middle of a run then does, however fast it runs.</summary>
+    public Action Begins = delegate { };
 
     public StandIn(string name, string folder) { this.name = name; this.folder = folder; Directory.CreateDirectory(folder); }
     public string Root { get { return Places.Handheld + name; } }
@@ -30,7 +32,7 @@ public sealed class StandIn : IPlace
     public Stream Read(string file) { string at = At(file); return new Onward(() => new Slow(this, ThisPc.Itself.Read(at)), Files.Size(at)); }
     public byte[] Take(IPlace from, string file, string partial, Action<long> step)
     {
-        if (!partial.Contains(Names.Partial)) throw new InvalidOperationException("written under its own name: " + partial);
+        if (!partial.Contains(Names.Partial)) throw new InvalidOperationException("written under its own name: " + partial); Begins();
         using (Stream read = from.Read(file)) using (FileStream to = new FileStream(@"\\?\" + At(partial), FileMode.CreateNew))
         {
             byte[] block = new byte[1 << 16]; long done = 0;

@@ -1,0 +1,52 @@
+# Written by PixelRelay Helper. RomM server settings.
+# RomM guide: https://docs.romm.app
+volumes:
+  mysql_data:
+  romm_resources:
+  romm_redis_data:
+
+services:
+  romm:
+    image: rommapp/romm:{version}
+    container_name: {name}
+    restart: unless-stopped
+    environment:
+      - DB_HOST=romm-db
+      - DB_NAME=romm
+      - DB_USER=romm-user
+      - DB_PASSWD={password}
+      - ROMM_AUTH_SECRET_KEY={key}
+      - HASHEOUS_API_ENABLED=true
+      - SCAN_WORKERS=4
+      - WEB_SERVER_CONCURRENCY=2
+    volumes:
+      - romm_resources:/romm/resources
+      - romm_redis_data:/redis-data
+      - "{folder}/library:/romm/library"
+      - "{folder}/assets:/romm/assets"
+      - "{folder}/config:/romm/config"
+    ports:
+      - "{port}:8080"
+    depends_on:
+      romm-db:
+        condition: service_healthy
+        restart: true
+
+  romm-db:
+    image: mariadb:latest
+    container_name: {name}-db
+    restart: unless-stopped
+    environment:
+      - MARIADB_ROOT_PASSWORD={root}
+      - MARIADB_DATABASE=romm
+      - MARIADB_USER=romm-user
+      - MARIADB_PASSWORD={password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
+      start_interval: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 5

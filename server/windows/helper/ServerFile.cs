@@ -69,6 +69,12 @@ namespace PixelRelayHelper
 
         // ---- a new one ----
 
+        /// <summary>A text the program carries. The settings of a new server and the tested version of RomM are files beside its source: server/try-romm.py reads the same two.</summary>
+        internal static string Carried(string name)
+        {
+            using (Stream from = typeof(ServerFile).Assembly.GetManifestResourceStream(name)) using (StreamReader read = new StreamReader(from, Encoding.UTF8)) return read.ReadToEnd().Replace("\r\n", "\n");
+        }
+
         /// <summary>Letters and numbers alone, so that nothing in the file has to be written in another way.</summary>
         static string Secret(int length)
         {
@@ -81,16 +87,8 @@ namespace PixelRelayHelper
 
         public static string New(string folder, string name, int port, string version, bool handhelds)
         {
-            string password = Secret(24), root = Secret(24), key = Secret(32), at = Place(folder);
-            string[] lines = {
-                Ours + " Helper. RomM server settings.", "# RomM guide: https://docs.romm.app", "volumes:", "  mysql_data:", "  romm_resources:", "  romm_redis_data:", "",
-                "services:", "  romm:", "    image: rommapp/romm:" + version, "    container_name: " + name, "    restart: unless-stopped", "    environment:", "      - DB_HOST=romm-db", "      - DB_NAME=romm", "      - DB_USER=romm-user", "      - DB_PASSWD=" + password,
-                "      - ROMM_AUTH_SECRET_KEY=" + key, "      - HASHEOUS_API_ENABLED=true", "      - SCAN_WORKERS=4", "      - WEB_SERVER_CONCURRENCY=2", "    volumes:", "      - romm_resources:/romm/resources", "      - romm_redis_data:/redis-data",
-                "      - \"" + at + "/library:/romm/library\"", "      - \"" + at + "/assets:/romm/assets\"", "      - \"" + at + "/config:/romm/config\"", "    ports:", "      - \"" + (handhelds ? "" : "127.0.0.1:") + port + ":8080\"",
-                "    depends_on:", "      romm-db:", "        condition: service_healthy", "        restart: true", "",
-                "  romm-db:", "    image: mariadb:latest", "    container_name: " + name + "-db", "    restart: unless-stopped", "    environment:", "      - MARIADB_ROOT_PASSWORD=" + root, "      - MARIADB_DATABASE=romm", "      - MARIADB_USER=romm-user", "      - MARIADB_PASSWORD=" + password,
-                "    volumes:", "      - mysql_data:/var/lib/mysql", "    healthcheck:", "      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]", "      start_period: 30s", "      start_interval: 10s", "      interval: 10s", "      timeout: 5s", "      retries: 5", "" };
-            return string.Join("\n", lines);
+            Dictionary<string, string> values = new Dictionary<string, string> { { "version", version }, { "name", name }, { "port", (handhelds ? "" : "127.0.0.1:") + port }, { "folder", Place(folder) }, { "password", Secret(24) }, { "root", Secret(24) }, { "key", Secret(32) } };
+            return Regex.Replace(Carried("romm-settings.yml"), @"\{([a-z]+)\}", m => values[m.Groups[1].Value]);
         }
 
         /// <summary>What lies beside the server for whoever looks into its folder.</summary>

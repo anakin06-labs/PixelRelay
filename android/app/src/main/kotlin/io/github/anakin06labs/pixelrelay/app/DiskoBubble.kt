@@ -379,7 +379,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         ?.let { DiskoBubbles.GameFacts("", it.title, "", DiskoBubbles.Stand.MISSING, matter = if (it.say == Engine.Light.Say.NOT_KNOWN) DiskoBubbles.SAY_NOT_KNOWN else DiskoBubbles.SAY_NOT_IN_GAMES) }
     // While its folder is being read it is named too.
     val coming = light?.takeIf { it.game == null }?.let { strayName(id) }?.let { DiskoBubbles.GameFacts("", it, "", DiskoBubbles.Stand.CHECKING) }
-    val inHand = stray ?: coming ?: light?.game?.let { key -> games.firstOrNull { it.key == key } }?.let { game ->
+    val inHand = stray ?: coming ?: light?.game?.let(::gameBy)?.let { game ->
         if (light.missing) return@let DiskoBubbles.GameFacts(game.key, light.title, "", DiskoBubbles.Stand.MISSING, console = Systems.fullName(game.system), disc = Systems.of(game.system)?.disc == true)
         if (light.unsupported) return@let DiskoBubbles.GameFacts(game.key, light.title, "", DiskoBubbles.Stand.UNSUPPORTED, console = Systems.fullName(game.system))
         val status = statusInPlay(id, game.key)
@@ -398,7 +398,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
                 at = light.syncedAt, why = why, status = status,
             )
         }
-    }
+    } ?: light?.game?.let { key -> DiskoBubbles.GameFacts(key, light.title, "", DiskoBubbles.Stand.CHECKING) }
     val needs = mine.mapNotNull { status -> gameOf(status)?.takeIf { it.onServer }?.let { needing(status, it.key, shortTitle(status.title)) } }
         .sortedByDescending { it.status?.let(::savedAt) ?: 0 }
     val saves = mine.filter(::calledSynced).mapNotNull { status ->

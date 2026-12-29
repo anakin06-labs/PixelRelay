@@ -162,6 +162,8 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /** Makes ready for a look at saves: the games here are read if they have not been, and are set beside what the server has now. Not for the main thread. */
     fun readyFor(remote: List<RemoteRom>) {
+        // Being read already, that is waited for and not done twice.
+        if (onDevice == null && linkedRoots.isNotEmpty() && lastRefresh > 0) runCatching { worker.submit {}.get(90, java.util.concurrent.TimeUnit.SECONDS) }
         if (onDevice == null && linkedRoots.isNotEmpty()) refreshNow()
         links.useServer(store.serverUrl)
         ties.list(onDevice, remote)
@@ -308,6 +310,9 @@ class Library(private val context: Context, private val engine: Engine) {
         runCatching { File(context.filesDir, FAILED_FILE).writeText(state.value.failed.joinToString("\n") { one -> listOf(one.key, "down", one.title, one.totalBytes, one.error, one.why.orEmpty()).joinToString("\t") { it.toString().replace(Regex("[\t\n\r]"), " ") } }) }
     }
 
+    /** Tests only: what happens before the games are read, such as a slow card. */
+    @Volatile internal var readForTest: (() -> Unit)? = null
+
     fun refresh() {
         lastRefresh = System.currentTimeMillis()
         worker.execute {
@@ -322,6 +327,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     store.romsAsked = true
                 } }
             }
+            readForTest?.invoke()
             state.update { it.copy(loading = true, romsFolder = store.romsFolder, hereRead = null, readSoFar = 0) }
             // A folder that cannot be read is not an empty one. The count so far is told after each system's folder.
             val chosen = consoles()

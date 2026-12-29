@@ -392,7 +392,7 @@ object OpenDisko {
             if (fresh) windows.addView(frame, at) else windows.updateViewLayout(frame, at)
             window = frame; line = row; params = at
             val what = "${now.kind}|${now.title}|${now.line}" + (if (open) "|open" else "") + (if (away) "|edge" else "")
-            if (what != said) Diag.detail("Disko shows $what")
+            if (what != said) Diag.now("Disko shows $what")
             said = what
             // He is shown: what he has is not a notification as well (PR-DISKO-2).
             if (going == null && !rehearsing && shownOver != emulator) { shownOver = emulator; tell(); runCatching { Notes.needs(app, known.emulator, diskoShows = true) } }

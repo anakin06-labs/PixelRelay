@@ -12,6 +12,7 @@ enum class Because {
     /** The server has not answered for so long that it is said. */ NO_ANSWER,
     FAILED, PAUSED,
     /** The game has several saves here, and which is the one in use is not known. */ UNTOLD,
+    /** Its emulator was installed again, and where it saves now is not known. */ UNPLACED,
     TOO_LARGE, /** On this device alone, for any other reason. */ HERE_ONLY,
     /** The folder was never seen to be written in by its emulator: it may be a copy. The mildest: one save in the game settles it. */ UNSEEN,
 }
@@ -20,6 +21,7 @@ data class Verdict(val stand: Stand, val because: Because)
 
 /** What is known of the emulator a save belongs to, and of the server, at this moment. */
 data class Known(
+    /** It is known where its emulator saves now. */ val placed: Boolean = true,
     /** Its emulator was seen to save where the app looks. */ val trusted: Boolean = true,
     /** Its folder is there and was read. */ val readable: Boolean = true,
     /** The server has been silent for so long that it is said. */ val away: Boolean = false,
@@ -41,6 +43,8 @@ object Standing {
         // The player is asked first, whatever else goes on.
         if (state == GameState.CONFLICT) return Verdict(Stand.NEEDS, Because.TWO)
         if (state == GameState.HELD) return Verdict(Stand.NEEDS, Because.HELD)
+        // What was so of the folder it had before says nothing of the one it uses now (PR-SYNC-5.1).
+        if (!known.placed) return Verdict(Stand.NOT_SYNCED, if (known.away) Because.NO_ANSWER else Because.UNPLACED)
         if (!known.readable) return Verdict(Stand.NOT_SYNCED, Because.UNREAD)
         if (state == GameState.PAUSED) return Verdict(Stand.NOT_SYNCED, Because.PAUSED)
         // It has changed here: whatever was so of it before is over (PR-SYNC-5.5).
@@ -60,6 +64,7 @@ object Standing {
     /** The same for a save state. Null for one that is only on the server, and for an older file beside the one that is the slot's. */
     fun of(state: StateStatus, known: Known): Verdict? {
         if (state.path == null || state.older) return null
+        if (!known.placed) return Verdict(Stand.NOT_SYNCED, if (known.away) Because.NO_ANSWER else Because.UNPLACED)
         if (!known.readable) return Verdict(Stand.NOT_SYNCED, Because.UNREAD)
         if (state.waits == StateWait.TOO_LARGE) return Verdict(Stand.NOT_SYNCED, Because.TOO_LARGE)
         if (known.away) return Verdict(Stand.NOT_SYNCED, Because.NO_ANSWER)

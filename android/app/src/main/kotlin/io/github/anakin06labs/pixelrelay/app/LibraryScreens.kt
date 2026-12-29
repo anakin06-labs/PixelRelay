@@ -176,6 +176,7 @@ internal fun Engine.signOf(game: Game): Sign? = standOf(game)?.let { so ->
         Because.WRITTEN, Because.UPLOADING, Because.DOWNLOADING -> Sign.CHECKING
         Because.NEWER -> Sign.NEWER
         Because.TWO, Because.HELD -> Sign.NEEDS
+        Because.UNPLACED -> Sign.WAITING
         // Not synced, and nothing the player could do about it here: gray (PR-SCREEN-3.4).
         Because.NO_ANSWER, Because.FAILED, Because.UNTOLD, Because.TOO_LARGE, Because.HERE_ONLY, Because.UNREAD -> Sign.AWAY
         Because.PAUSED, Because.UNSEEN -> null

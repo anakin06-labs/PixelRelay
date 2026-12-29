@@ -834,7 +834,7 @@ class Engine private constructor(private val context: Context) {
         // It went up in the look under way, and nothing was written since: the server has it, before the look is over.
         val there = !status.needsUser && justSent[Emulators.familyOf(owner) + "/" + romIdOf(status)]?.let { it >= (wroteIn[Emulators.familyOf(owner)] ?: 0L) } == true
         val now = if (there && status.state in STILL_GOING) status.copy(state = GameState.SENT) else status
-        val so = Standing.of(now, Known(status.seen ?: trusted(owner), !trouble.containsKey(owner) && !outOfReach(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE, !there && written(status, owner), if (there) null else onItsWayNow(owner, romIdOf(status)))) ?: return null
+        val so = Standing.of(now, Known(!unplaced(owner), status.seen ?: trusted(owner), !trouble.containsKey(owner) && !outOfReach(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE, !there && written(status, owner), if (there) null else onItsWayNow(owner, romIdOf(status)))) ?: return null
         return calm.show(calmKey(status), so).also { planShown() }
     }
 
@@ -844,14 +844,14 @@ class Engine private constructor(private val context: Context) {
     /** The same for a save state. */
     fun standOf(one: io.github.anakin06labs.pixelrelay.core.StateStatus): Verdict? {
         val owner = stateOwner(one)
-        val so = Standing.of(one, Known(true, !statesLost(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE)) ?: return null
+        val so = Standing.of(one, Known(!unplaced(owner), true, !statesLost(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE)) ?: return null
         return calm.show(calmKey(one), so).also { planShown() }
     }
 
     /** An emulator as a whole: the one of its saves and save states that matters most. Null with none that says anything. */
     fun standOf(emulatorId: String): Verdict? = Standing.together(everySaveOf(emulatorId).mapNotNull(::standOf) + (if (statesOn) stateList.value.filter { stateOwner(it) == emulatorId && it.romId != null }.mapNotNull(::standOf) else emptyList()))
         // Written, and nothing it is known for: its first save.
-        ?: Verdict(Stand.MOVING, Because.WRITTEN).takeIf { writePending(emulatorId) }
+        ?: Verdict(Stand.MOVING, Because.WRITTEN).takeIf { writePending(emulatorId) } ?: Verdict(Stand.NOT_SYNCED, Because.UNPLACED).takeIf { unplaced(emulatorId) }
 
     /** Whether this save was written since it was last read. Where nothing says which of an emulator's saves it was, none of them is called synced. */
     private fun written(status: GameStatus, owner: String): Boolean {
@@ -1247,7 +1247,7 @@ class Engine private constructor(private val context: Context) {
      * Whether an emulator's saves cannot be got at right now: its folder is gone, or the card it is on was taken out. How they
      * stood at the last look says nothing any more, so nothing of it is called synced (PR-SCREEN-3, PR-SYNC-5).
      */
-    fun outOfReach(emulatorId: String): Boolean = chosen(emulatorId) && !skipped(emulatorId) && !waiting(emulatorId) &&
+    fun outOfReach(emulatorId: String): Boolean = chosen(emulatorId) && !skipped(emulatorId) && !waiting(emulatorId) && !unplaced(emulatorId) &&
         ((emulatorId == RETROARCH && retroArchHeld != null) || given(emulatorId)?.let { !reachable(it) } == true)
 
     /**
@@ -1835,7 +1835,7 @@ class Engine private constructor(private val context: Context) {
         if (skipped(id)) return waits(Light.OFF, Light.Say.OFF)
         if (needsUnlock(id)) return waits(NEEDS_UNLOCK, Light.Say.OTHER)
         if (outOfReach(id) || statesLost(id)) return waits(OUT_OF_REACH, Light.Say.OTHER)
-        if (!waiting(id)) trouble[id]?.let { return waits(it.words, Light.Say.OTHER) }
+        if (!waiting(id) && !unplaced(id)) trouble[id]?.let { return waits(it.words, Light.Say.OTHER) }
         val mine = state.value.statuses.filter { ownedBy(it) == id }
         val inHand = playing(id)?.let { entryOf(it, mine) }
         // A game that is not among the games here is spoken of by its name: he is never silent about the game being played.
@@ -1881,6 +1881,7 @@ class Engine private constructor(private val context: Context) {
                 // Written this moment, and seen to be a save: found, as over its game.
                 Because.WRITTEN, Because.UPLOADING, Because.DOWNLOADING -> if (openIs?.emulator?.id == id && (foundIn[Emulators.familyOf(id)] ?: 0L) > (lookedAtFor[Emulators.familyOf(id)] ?: 0L)) waits(Light.FOUND, Light.Say.FOUND, null) else waits(CHECKING, Light.Say.CHECKING)
                 Because.FAILED -> waits(SYNC_FAILED, Light.Say.FAILED)
+                Because.UNPLACED -> waits("Save once to start syncing", Light.Say.OTHER, null)
                 Because.UNTOLD -> waits("This save file is not synced", Light.Say.OTHER)
                 Because.TOO_LARGE, Because.HERE_ONLY -> waits(STATE_NOT_SYNCED, Light.Say.STATE_NOT_SYNCED)
                 Because.NO_ANSWER -> waits(awayWords(), awaySays(), null)
@@ -1905,6 +1906,7 @@ class Engine private constructor(private val context: Context) {
             // A newer save state is on the server and waits for the emulator to be closed: the game is not called synced (PR-STATE-1, PR-DISKO-1).
             coming -> Light(Light.Kind.NEEDS, title, "Newer save state on the server" + if (load == null) ". Close $name to load" else "", Light.Say.NEWER, at, load, gamePage(game.key, id), game.key)
             // It is tried again by itself: he does not call for the player.
+            so?.because == Because.UNPLACED -> of(Light.Kind.WAITING, "Save once to start syncing", Light.Say.NO_SAVE)
             so?.because == Because.FAILED -> of(Light.Kind.WAITING, SYNC_FAILED, Light.Say.FAILED, Light.Press.OPEN)
             // The game is writing its save: it goes up once it is whole. Until then it is found, and nothing is going up.
             status?.state == GameState.WRITING && standing == LookEnd.FINE -> of(Light.Kind.WAITING, Light.FOUND, Light.Say.FOUND)
@@ -2033,6 +2035,9 @@ class Engine private constructor(private val context: Context) {
 
     /** The folders an emulator's saves were found in, when that is more than one: the next save it writes says which (PR-FIND-1). Empty otherwise. */
     fun severalPlaces(emulatorId: String): List<String> = store.text("several:$emulatorId").orEmpty().split('\n').filter { it.isNotEmpty() }
+
+    /** Installed again since it was last seen, and which folder it uses now is not known (PR-FIND-2.5): the one it had before is not said to be in use. */
+    fun unplaced(emulatorId: String): Boolean = store.flag("again:$emulatorId") && store.chosen(emulatorId) == true && !skipped(emulatorId) && !gone(emulatorId)
 
     /** Whether the app is waiting for an emulator's first save before it knows where it saves (PR-FIND-1). */
     fun waiting(emulatorId: String): Boolean = Emulators.synced(emulatorId) && !skipped(emulatorId) &&
@@ -2602,7 +2607,7 @@ class Engine private constructor(private val context: Context) {
                 skipped(id) -> Tile(id, name(id), null, TileSay.OFF, true)
                 store.pausedAll -> Tile(id, name(id), null, TileSay.PAUSED, true)
                 needsUnlock(id) -> Tile(id, name(id), null, TileSay.LOCKED, true)
-                waiting(id) || !chosen(id) -> Tile(id, name(id), null, TileSay.SAVE_ONCE, true)
+                waiting(id) || !chosen(id) || unplaced(id) && standOf(id)?.because == Because.UNPLACED -> Tile(id, name(id), null, TileSay.SAVE_ONCE, true)
                 outOfReach(id) || statesLost(id) -> Tile(id, name(id), null, if (outOfReach(id)) TileSay.UNREACHABLE else TileSay.STATES_UNREACHABLE, true)
                 trouble.containsKey(id) -> Tile(id, name(id), null, trouble.getValue(id), true)
                 needs > 0 -> Tile(id, name(id), Mark.NEEDS, TileSay.DECISION, false, words = if (needs == 1) "1 game needs your decision" else "$needs games need your decision")
@@ -2626,6 +2631,7 @@ class Engine private constructor(private val context: Context) {
                     Because.NO_ANSWER -> Tile(id, name(id), null, TileSay.NO_ANSWER, true)
                     Because.FAILED -> Tile(id, name(id), null, TileSay.FAILED, true)
                     Because.PAUSED -> Tile(id, name(id), null, TileSay.PAUSED, true)
+                    Because.UNPLACED -> Tile(id, name(id), null, TileSay.SAVE_ONCE, true)
                     Because.UNTOLD -> Tile(id, name(id), null, TileSay.UNTOLD, true)
                     Because.TOO_LARGE, Because.HERE_ONLY -> Tile(id, name(id), null, TileSay.TROUBLE, true)
                     // Every save agrees with the server, but the folder has not been seen written to.

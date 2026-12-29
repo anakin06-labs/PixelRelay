@@ -814,6 +814,29 @@ class EngineRulesTest {
         } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
     }
 
+    /** What Home, the games, Disko and the settings say of PPSSPP, each asked for itself. */
+    private fun pspSays(psp: InstalledEmulator): Map<String, String> {
+        val tile = engine.tiles().single { it.id == "ppsspp" }; val games = engine.games(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), "ppsspp").filter { it.played }
+        val light = engine.light(psp)!!; val facts = engine.settingsFacts(RuntimeEnvironment.getApplication(), engine.snapshot.value, psp)
+        return mapOf("tile" to HomePage.sign(tile).name, "words" to tile.words, "games" to games.map { engine.signOf(it)?.name }.distinct().joinToString(), "Disko" to light.kind.name, "folder" to (facts.folder?.let { File(it).parentFile.parentFile.name } ?: "none"), "row" to EmulatorSettings.rows(facts).single { it.id == "saves" }.thing.let { if (it == EmulatorSettings.WAITING) it else "a folder" })
+    }
+
+    @Test
+    fun `an emulator installed again and not opened yet waits for its first save at every place, however sure its old folder was, and its settings name no folder`() {
+        for (left in listOf(true, false)) {
+            val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+            try {
+                server.games.removeAll { it.id == 24L }; server.saves.clear(); pspUnknown(); val byte = if (left) 3 else 13; val psp = pspHere(root, byte)
+                // It was seen to save there itself.
+                engine.atOpen(psp); pspSave(root, "old", byte + 1, ago = 20_000); repeat(2) { engine.sync() }; assertTrue(engine.live("ppsspp"))
+                assertEquals(mapOf("tile" to "SYNCED", "words" to "All synced", "games" to "SYNCED", "Disko" to "SAFE", "folder" to "old", "row" to "a folder"), pspSays(psp))
+                engine.installedAtForTest = { System.currentTimeMillis() - 1_000 }; engine.grantsForTest = { emptyList() }; if (!left) File(root, "old").deleteRecursively()
+                repeat(3) { engine.sync(); assertEquals(mapOf("tile" to "WAITING", "words" to "Save once to start", "games" to "WAITING", "Disko" to "WAITING", "folder" to "none", "row" to EmulatorSettings.WAITING), pspSays(psp), "old folder left: $left") }
+                assertNull(engine.needOf("ppsspp")); if (!left) assertFalse(File(root, "old/PSP").exists(), "a save was put into a folder that is gone")
+            } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
+        }
+    }
+
     /** What the player picks for PPSSPP, and where its saves are then: it makes "PSP" in the folder picked, unless that is called so itself. */
     private val picked = listOf("card/Emulation" to "card/Emulation/PSP", "card/PSP" to "card/PSP", "card/psp" to "card/psp")
 

@@ -15,14 +15,14 @@ class StandingTest {
     fun `a save is synced with proof alone, whatever else is so of it`() {
         // Every state there is, under everything that can be known: "Synced" comes out only where the server's word is there and nothing speaks against it.
         val flags = listOf(true, false)
-        for (state in GameState.entries) for (trusted in flags) for (readable in flags) for (away in flags) for (written in flags) for (up in listOf(null, true, false)) for (untold in flags) for (seen in listOf(null, false)) {
-            val known = Known(trusted, readable, away, written, up); val so = Standing.of(save(state, untold, seen), known)
-            val proven = state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) && trusted && readable && !away && !written && up == null && seen == null
+        for (state in GameState.entries) for (trusted in flags) for (readable in flags) for (away in flags) for (written in flags) for (up in listOf(null, true, false)) for (untold in flags) for (placed in flags) for (seen in listOf(null, false)) {
+            val known = Known(placed, trusted, readable, away, written, up); val so = Standing.of(save(state, untold, seen), known)
+            val proven = state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) && placed && trusted && readable && !away && !written && up == null && seen == null
             assertEquals(proven, so?.stand == Stand.SYNCED, "$state $known untold=$untold seen=$seen: $so")
         }
-        for (outcome in StateOutcome.entries) for (waits in listOf(null) + StateWait.entries) for (readable in flags) for (away in flags) for (up in listOf(null, true, false)) {
-            val known = Known(readable = readable, away = away, up = up); val so = Standing.of(state(outcome, waits), known)
-            val proven = outcome in setOf(StateOutcome.IN_SYNC, StateOutcome.SENT, StateOutcome.RECEIVED) && waits != StateWait.TOO_LARGE && readable && !away && up == null
+        for (outcome in StateOutcome.entries) for (waits in listOf(null) + StateWait.entries) for (placed in flags) for (readable in flags) for (away in flags) for (up in listOf(null, true, false)) {
+            val known = Known(placed = placed, readable = readable, away = away, up = up); val so = Standing.of(state(outcome, waits), known)
+            val proven = outcome in setOf(StateOutcome.IN_SYNC, StateOutcome.SENT, StateOutcome.RECEIVED) && waits != StateWait.TOO_LARGE && placed && readable && !away && up == null
             assertEquals(proven, so?.stand == Stand.SYNCED, "$outcome $waits $known: $so")
         }
     }

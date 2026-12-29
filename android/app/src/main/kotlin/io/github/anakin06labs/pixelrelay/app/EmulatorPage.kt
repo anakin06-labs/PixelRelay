@@ -1,6 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
 import androidx.compose.ui.draw.drawWithContent
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
@@ -564,6 +565,9 @@ private fun MarkLine(item: EmulatorPage.Item, line: EmulatorPage.Line, mark: Boo
 private fun spoken(item: EmulatorPage.Item, line: EmulatorPage.Line): String =
     listOfNotNull(item.name, item.sign?.spoken, line.text.ifEmpty { null }, if (line.bar != null) "Downloading" else null).joinToString(": ")
 
+/** The game the highlight is on its way to in the grid, by its place in the list, while its card is not made yet. */
+private class OnTheWay { var to: Int? = null; var job: kotlinx.coroutines.Job? = null }
+
 /**
  * The grid view (PR-SCREEN-6): one card for each game. Five stand in a row on the wide screen and four on the nearly square
  * one, as on Home. Right from the last card of a row leads to the letters.
@@ -577,6 +581,7 @@ private fun GamesGrid(
     // Kept while a page opened from this one is on top: come back to, the grid is where it was left.
     val state = rememberLazyGridState()
     val scope = rememberCoroutineScope()
+    val going = remember(shown) { OnTheWay() }
     val halfCard = with(androidx.compose.ui.platform.LocalDensity.current) { 100.dp.roundToPx() }
     val to = jump.value
     LaunchedEffect(to) { if (to != null) { shown.indexOfFirst { it.key == to }.let { if (it >= 0) state.scrollToItem(it) }; place?.ask = "game:$to"; jump.value = null } }
@@ -594,17 +599,32 @@ private fun GamesGrid(
                 GridCells.Fixed(across),
                 Modifier.fillMaxSize().onPreviewKeyEvent { event ->
                     if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
-                        // A game missing on the server stands right above or below: the highlight goes over it and all that follow, however many, and
-                        // stays in its column while that holds another game. After the last game that can be stood on it stays where it is.
-                        val down = event.key == Key.DirectionDown; val at = shown.indexOfFirst { "game:" + it.key == place?.last?.value }
-                        if (at < 0 || shown.getOrNull(if (down) at + across else at - across)?.missing != true) return@onPreviewKeyEvent false
+                        // To a card that is on the screen the highlight goes by itself. One that is not made yet, or that lies behind games missing on
+                        // the server, is gone to by its place in the list: whatever is made first as the list scrolls, the highlight stays in its column.
+                        // Pressed again before it is there, it goes on from where it was going (PR-SCREEN-5).
+                        val down = event.key == Key.DirectionDown; val at = going.to ?: shown.indexOfFirst { "game:" + it.key == place?.last?.value }
+                        if (at < 0) return@onPreviewKeyEvent false
+                        val next = if (down) at + across else at - across
+                        fun there(index: Int) = state.layoutInfo.let { info -> info.visibleItemsInfo.any { it.index == index } }
                         val over = EmulatorPage.over(shown.map { it.missing }, at, across, down)
-                        if (over != null && event.type == KeyEventType.KeyDown) scope.launch {
-                            // The list scrolls only so far that the card left and the card gone to are both on the screen, where they fit; else to that card.
-                            fun there() = state.layoutInfo.visibleItemsInfo.any { it.index == over }
-                            if (!there()) state.animateScrollToItem(minOf(at, over) / across * across, halfCard)
-                            if (!there()) state.animateScrollToItem(over / across * across)
-                            place?.ask = "game:" + shown[over].key
+                        if (going.to == null && (over == null && shown.getOrNull(next)?.missing != true || over == next && there(next))) return@onPreviewKeyEvent false
+                        if (over != null && event.type == KeyEventType.KeyDown) {
+                            going.to = over
+                            if (going.job?.isActive != true) going.job = scope.launch {
+                                try {
+                                    while (true) {
+                                        val to = going.to ?: break; val from = shown.indexOfFirst { "game:" + it.key == place?.last?.value }.coerceAtLeast(0)
+                                        // The list scrolls only so far that the card left and the card gone to are both on the screen, where they fit; else to that card.
+                                        if (!there(to)) state.animateScrollToItem(minOf(from, to) / across * across, halfCard)
+                                        if (!there(to)) state.animateScrollToItem(to / across * across)
+                                        if (going.to != to) continue
+                                        val id = "game:" + (shown.getOrNull(to) ?: break).key; place?.ask = id
+                                        // Asked for, it is there within a few frames. One that does not come is not waited for.
+                                        kotlinx.coroutines.withTimeoutOrNull(300) { androidx.compose.runtime.snapshotFlow { place?.last?.value }.first { it == id } }
+                                        if (going.to == to) break
+                                    }
+                                } finally { going.to = null }
+                            }
                         }
                         return@onPreviewKeyEvent true
                     }

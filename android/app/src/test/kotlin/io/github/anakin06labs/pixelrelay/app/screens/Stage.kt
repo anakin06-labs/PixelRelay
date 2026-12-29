@@ -573,6 +573,9 @@ class Stage(private val rule: ComposeTestRule) {
         }
     }
 
+    /** The same button pressed [times] without waiting for the page, one press every [every] ms, as with a quick thumb; then the page comes to rest. */
+    fun rapid(key: Key, times: Int, every: Long) { repeat(times) { send(key, between = { step(every / 2) }); step(every - every / 2) }; settle(600) }
+
     /** The keys that move or press, by which Android knows the player holds a controller: at one of them it leaves the mode a finger put it in. */
     private val moving = setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_TAB)
 

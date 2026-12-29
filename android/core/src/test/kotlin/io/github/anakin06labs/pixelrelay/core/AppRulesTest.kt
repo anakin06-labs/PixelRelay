@@ -106,26 +106,23 @@ class AppRulesTest {
 
     @Test
     fun `the server setup brings the server back after a restart`() {
-        val helper = File(root, "server/windows/PixelRelay-Server-Setup.cmd").readText()
-        fun part(name: String) = helper.substringAfter("function $name", "").substringBefore("\nfunction ")
-        // It registers itself to run at sign-in, under its own name, and asks first.
-        assertTrue("CurrentVersion\\Run' -Name 'PixelRelayServer'" in part("Set-StartAtSignIn"), "nothing starts the server at sign-in")
-        assertTrue("Start RomM when you sign in to Windows?" in helper, "starting at sign-in is not asked about")
-        // Run that way it only starts: no administrator rights, no questions, nothing installed.
-        assertTrue("'^-Start$'" in helper && part("Start-Server").isNotEmpty(), "there is no way to only start the server")
-        assertTrue("Ask-Yes" !in part("Start-Server") && "Test-Admin" !in part("Start-Server"), "starting alone asks for something")
+        val machine = File(root, "server/windows/helper/Machine.cs").readText(); val setup = File(root, "server/windows/helper/PcSetup.cs").readText(); val pages = File(root, "server/windows/helper/Setup.cs").readText()
+        // It registers itself to run at sign-in, for this person alone and under its own name, and the player decides.
+        assertTrue("Registry.CurrentUser.CreateSubKey(RunKey)" in machine && "run.SetValue(Entry, " in machine && "-Start -Root" in machine, "nothing starts the server at sign-in")
+        assertTrue(".Switch(\"Start with Windows\"" in pages, "starting at sign-in cannot be turned off")
+        // Run that way it only starts: no administrator rights and no page.
+        val quiet = setup.substringAfter("public Answer StartQuietly", "").substringBefore("\n        }")
+        assertTrue("Docker(with, write)" in quiet && "RomM(with, write)" in quiet, "there is no way to only start the server")
+        assertTrue("Rights" !in quiet && "Permission" !in quiet && "m.Show" !in quiet, "starting alone asks for something")
         // Docker Desktop is found wherever it was installed, for every user or for one.
-        assertTrue("Programs\\DockerDesktop" in part("Find-DockerDesktop"), "Docker Desktop installed for one user is not found")
-        assertTrue("which starts when you sign in to Windows" !in helper, "the notes still promise what Docker's own setting may not do")
+        assertTrue("Programs\\DockerDesktop" in setup && "Docker\\Docker\\resources" in setup, "Docker Desktop installed for one user is not found")
     }
 
     @Test
     fun `the server setup leaves the console folders and the games to RomM`() {
-        val helper = File(root, "server/windows/PixelRelay-Server-Setup.cmd").readText()
         // The one place it makes folders: RomM's own three, and nothing inside the games folder.
-        val made = helper.lines().filter { "-ItemType Directory" in it && "library" in it }
-        assertTrue(made.size == 1 && "@('library\\roms', 'assets', 'config')" in made.single(), "it makes other folders: $made")
-        assertTrue("-ItemType Directory" !in helper.lines().filter { "\$games" in it }.joinToString("\n"), "it makes folders among the games")
+        val made = File(root, "server/windows/helper/PcSetup.cs").readLines().filter { "m.MakeFolder(" in it }
+        assertTrue(made.size == 1 && "{ @\"library\\roms\", \"assets\", \"config\" }" in made.single(), "it makes other folders: $made")
         // The README points to RomM's own guide for the layout.
         assertTrue("https://docs.romm.app/latest/getting-started/folder-structure/" in File(root, "README.md").readText(), "the README does not point to RomM's guide")
     }

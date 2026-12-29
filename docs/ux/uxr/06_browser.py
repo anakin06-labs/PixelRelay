@@ -59,7 +59,7 @@ CHAPTERS = [
   ('UX-BROW-34', 'Saves are in this folder. The card shows the count and "in this folder", with the tick. To press: "Select", and nothing else.', 'PR-FIND-1', ''),
   ('UX-BROW-35', 'No saves are found here or below. The card shows "No saves here". Opened for save states, it shows "No save states here". To press: "Select".', '', ''),
   ('UX-BROW-36', 'The folder is an added save states folder. The card shows the count and "in this folder", such as "3 save states". To press: "Remove" and "Select".', 'PR-STATE-2', ''),
-  ('UX-BROW-37', 'A place cannot be opened. The card shows the place and the emulator, such as "App storage" and "PPSSPP", then "No access" and "Connect to Wi-Fi once". Nothing to press.', 'PR-SETUP-2', ''),
+  ('UX-BROW-37', 'A place cannot be opened. The card shows the place and the emulator, such as "App storage" and "PPSSPP", then "Cannot be opened" and "Connect to Wi-Fi once". Nothing to press.', 'PR-SETUP-2', ''),
   ('UX-BROW-38', 'The card of another matter does not take the place of the folder\'s card. It comes up on the page the player goes back to.', 'PR-SCREEN-2', ''),
  ], [('browser', '5a', 'No saves in this folder'), ('browser', '5b', 'An added save states folder, with Remove'), ('browser', '5c', 'A place that cannot be opened'), ('browser', '8', 'No save states in this folder')]),
  ('States and marks', [

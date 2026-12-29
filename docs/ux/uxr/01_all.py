@@ -49,8 +49,8 @@ CHAPTERS = [
   ('UX-ALL-27', 'An emulator opens from its card, and closes back to it, by a cross-fade.', '', ''),
   ('UX-ALL-28', 'A page never moves on, swaps or jumps by itself. When what the player waited for has happened, one line changes and a button lights up; the player presses it.', 'PR-SCREEN-2.6', ''),
   ('UX-ALL-29', 'A page that is doing work shows it: the button that started it turns, and what is being looked at says that it is being checked.', 'PR-SCREEN-2.5', ''),
-  ('UX-ALL-66', 'Every page loads in one way. What is known is shown at once. Where nothing is known yet, one sign stands in the place of what will come: what is being read, such as "Reading games", and a moving bar. It comes up only after a quarter of a second, so a page that is read quickly shows no sign at all.', 'PR-SCREEN-2.10', ''),
-  ('UX-ALL-67', 'That there is nothing, such as "No saves yet", "No games found", "0 games" or "No results", is said only once it is known. When the server gave no answer, the page says "Server not reachable", and when it answered with an error, "Server error", never that there is none.', 'PR-SCREEN-2.10', ''),
+  ('UX-ALL-66', 'Every page loads in one way. What is known is shown at once. Where nothing is known yet, one sign stands in the place of what will come: what is being read, such as "Reading your games", and a moving bar. It comes up only after a quarter of a second, so a page that is read quickly shows no sign at all.', 'PR-SCREEN-2.10', ''),
+  ('UX-ALL-67', 'That there is nothing, such as "No saves yet", "No games found", "0 games" or "No results", is said only once it is known. When the server cannot be asked, the page says "Server not reached", never that there is none.', 'PR-SCREEN-2.10', ''),
  ]),
  ('States and marks', [
   ('UX-ALL-30', 'How a save stands is one of four things: checking; moving (uploading or downloading); synced; not synced, with the one reason.', 'PR-SCREEN-2.8', ''),

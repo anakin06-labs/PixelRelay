@@ -16,8 +16,8 @@ CHAPTERS = [
  ('RetroArch', [
   ('UX-ESET-11', 'For RetroArch, "Saves" and "Save states" show the folder and a second line, "Set in RetroArch". They have no button.', 'PR-FIND-2.4', ''),
   ('UX-ESET-12', 'Each core of RetroArch that keeps its own folder has a row under "Save states", indented: the core\'s name with "core", its folder and how many saves, such as "PPSSPP core" with "RetroArch/saves/PPSSPP · 6 saves". These rows have no button.', 'PR-FIND-1', ''),
-  ('UX-ESET-56', 'A RetroArch folder row that needs the player keeps its folder and shows the reason in the place of "Set in RetroArch", as in "RetroArch/saves" with "Not reachable" under it. The bottom card then shows "RetroArch", "Saves not reachable" and the red mark, then "Not synced" and "Saves folder required". To press: "Choose".', 'PR-FIND-2', ''),
-  ('UX-ESET-13', 'A core\'s row whose folder cannot be reached shows the folder, under it "Not reachable", and the red mark. It has no button (UX-ESET-25).', '', ''),
+  ('UX-ESET-56', 'A RetroArch folder row that needs the player keeps its folder and shows the reason in the place of "Set in RetroArch", as in "RetroArch/saves" with "Cannot be reached" under it. The bottom card then shows "RetroArch", "Saves cannot be reached" and the red mark, then "Not synced" and "Choose its save folder". To press: "Choose".', 'PR-FIND-2', ''),
+  ('UX-ESET-13', 'A core\'s row whose folder cannot be reached shows the folder, under it "Cannot be reached", and the red mark. It has no button (UX-ESET-25).', '', ''),
  ], [('settings-emulator', '2', 'RetroArch\'s settings, with its cores'), ('settings-emulator', '9', 'RetroArch with a folder that needs you')]),
  ('The states of a folder row', [
   ('UX-ESET-14', 'A folder row is in one of three states and no other: found, waiting, needs you.', '', ''),
@@ -25,12 +25,12 @@ CHAPTERS = [
   ('UX-ESET-16', 'Waiting: "Waiting for a first save". Button "Choose". No mark. Nothing is wrong and nothing is asked: the app finds the folder at the first save.', 'PR-FIND-1.5', ''),
   ('UX-ESET-17', 'Needs you, locked: "Locked by Android" with the red lock. Button "Unlock".', 'PR-SETUP-2.2', ''),
   ('UX-ESET-18', 'Needs you, several folders: "Found in 2 folders", with the number of folders, and the red mark. Button "Choose".', 'PR-FIND-1', ''),
-  ('UX-ESET-19', 'Needs you, out of reach: the folder, and under it "Not reachable", with the red mark. Button "Choose".', 'PR-SAFE-4.3', ''),
+  ('UX-ESET-19', 'Needs you, out of reach: the folder, and under it "Cannot be reached", with the red mark. Button "Choose".', 'PR-SAFE-4.3', ''),
   ('UX-ESET-20', 'Needs you, no new saves: the folder, and under it "No new saves here", with the red mark. Button "Choose".', 'PR-FIND-7', ''),
   ('UX-ESET-21', '"No new saves here" is shown once the emulator was opened five times, each at least twelve hours after the one before, and no save changed. Nothing is shown before that. The app never says that it noticed something.', 'PR-FIND-7', ''),
   ('UX-ESET-22', 'A row in the state "Needs you" has at most one button, and it is one of two: "Unlock" or "Choose".', 'PR-FIND-7', ''),
   ('UX-ESET-23', 'A mark appears only on a row that needs the player.', 'PR-SCREEN-3', ''),
-  ('UX-ESET-24', 'RetroArch\'s folder that cannot be reached and RetroArch\'s settings that cannot be read both show "Not reachable".', '', ''),
+  ('UX-ESET-24', 'RetroArch\'s folder that cannot be reached and RetroArch\'s settings that cannot be read both show "Cannot be reached".', '', ''),
   ('UX-ESET-25', 'A RetroArch folder row that needs the player says the reason, carries the red mark and has no button, since its folders are set in RetroArch. The one button, "Unlock" or "Choose", is on the bottom card.', 'PR-FIND-2', ''),
  ], [('settings-emulator', '4', 'A folder row: found'), ('settings-emulator', '5', 'A folder row: waiting'), ('settings-emulator', '6', 'A folder row: needs you')]),
  ('Scrolling', [
@@ -50,7 +50,7 @@ CHAPTERS = [
  ]),
  ('The bottom card on this page', [
   ('UX-ESET-37', 'When a row needs the player, the bottom card comes up with the same reason and the same button as the row. For RetroArch, whose folder rows have no button, the button is on the card alone.', 'PR-FIND-7.2', ''),
-  ('UX-ESET-38', 'Locked by Android. The card shows the emulator, "Saves locked by Android" and the red lock, then "Not synced" and "Unlock required for sync". To press: "Unlock".', 'PR-SETUP-2.2', ''),
+  ('UX-ESET-38', 'Locked by Android. The card shows the emulator, "Saves locked by Android" and the red lock, then "Not synced" and "Unlock to sync its saves". To press: "Unlock".', 'PR-SETUP-2.2', ''),
   ('UX-ESET-39', 'For the three "Choose" reasons the card shows the emulator, the red mark and "Not synced". To press: "Choose". It is the same card as on the emulator\'s page (UX-EMU-51).', 'PR-FIND-7', ''),
   ('UX-ESET-40', 'When two rows need the player at once, one card is up (UX-ALL-37). "Unlock" comes before "Choose". When the first is settled, the card for the next comes up.', 'PR-SCREEN-2', ''),
   ('UX-ESET-41', 'When no row needs the player, no card is there for this emulator.', 'PR-SCREEN-5', ''),

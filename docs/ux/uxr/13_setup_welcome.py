@@ -6,7 +6,7 @@ CHAPTERS = [
   ('UX-SWEL-02', 'At the top stands the app\'s name, "PIXELRELAY", and under it the line "Your save follows you."', 'PR-SCREEN-1', ''),
   ('UX-SWEL-03', 'Under them is one scene, from left to right: a handheld, Disko, a server, a second handheld.', '', ''),
   ('UX-SWEL-04', 'Disko says "I\'m Disko."', 'PR-DISKO-3', ''),
-  ('UX-SWEL-05', 'Under the scene stand three numbered labels: 1 "SAVE", 2 "SYNC", 3 "CONTINUE".', 'PR-SCREEN-1', ''),
+  ('UX-SWEL-05', 'Under the scene stand three numbered labels: 1 "YOU SAVE", 2 "IT\'S KEPT SAFE", 3 "READY WHEN YOU ARE".', 'PR-SCREEN-1', ''),
   ('UX-SWEL-06', 'Bottom left the counter says "1 of 6" (UX-SUP-02).', 'PR-SETUP-1', ''),
   ('UX-SWEL-07', 'Bottom right stands the main button, "Start".', '', ''),
  ], [('setup', '1', 'Welcome')]),

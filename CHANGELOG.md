@@ -46,6 +46,18 @@ All notable changes to this project are documented here. The format follows
 - **PixelRelay finds a newer version of itself.** Home and About say so, and "Update"
   downloads and installs it. A file that is not the project's own is never installed.
 
+### Added: Help, and the way of each save
+
+- **Settings has Help:** questions and answers, which open in the browser, and the logs with
+  Share. About has the version and the license.
+- **The app always keeps the way of each save:** noticed, sent, confirmed by the server,
+  received, put in place, or why it stopped. There is nothing to switch on, and it stays on the
+  handheld until you press Share.
+- **What you share begins with a summary** and with the saves whose last step was not an
+  arrival.
+- **The address of a server you were connected to earlier** is taken out of what you share, as
+  that of the one you use now is.
+
 ### Added: "Not supported"
 
 - **A game whose saves cannot be synced says "Not supported"** in its emulator's list, on its
@@ -83,13 +95,13 @@ All notable changes to this project are documented here. The format follows
 - **It takes the place of the server setup file and the game organizer script.** One download
   for the PC does it all.
 
-### Changed: "New server" and "Use helper"
+### Changed: "I need a server" and "Use helper"
 
 - **"Use helper" has one page for every way games can go.** You choose the way and the consoles
   on the PC. The ticks in "Set up game library" are for the download.
 - **The page says how it stands:** the helper sees this handheld, works with another one, copies,
   is complete, stopped, or could not copy some games. Setup goes on whenever you like.
-- **"New server" says when the account is still missing** on the new server.
+- **"I need a server" says when the account is still missing** on the new server.
 - **Short labels in place of sentences** on both pages and in PixelRelay Helper.
 
 ### Added: the bottom card
@@ -185,14 +197,14 @@ All notable changes to this project are documented here. The format follows
 ### Changed: setup, and Unlock
 
 - **Setup has six steps:** Welcome, Access, Server, Set up game library, Appearance and
-  Saves.
+  Your saves.
 - **A page never moves on by itself.** When what you waited for has happened, a button
   lights up.
 - **Setup remembers.** Going back and forward repeats no work, and setup opened again
   from Settings shows what is already known.
 - **The last step starts nothing by itself.** It lists the emulators found, and the first
   sync begins with Sync.
-- **"New server"** fetches PixelRelay Helper and waits until the new server is found on
+- **"I need a server"** fetches PixelRelay Helper and waits until the new server is found on
   the network.
 - **The Unlock page has four numbered steps,** each ticked as Android reports it, and
   says what Unlock is used for.
@@ -222,7 +234,7 @@ All notable changes to this project are documented here. The format follows
 - **The status line, the list of latest moves and the Sync button on Home.**
 - **"Lock" on the Unlock page.** Reset app forgets Unlock.
 - **The QR code on the server step's code page.**
-- **Developer tools** are no longer in the app users get. The logs stay, under About.
+- **Developer tools** are no longer in the app users get. The logs stay, under Help.
 
 ### Fixed
 

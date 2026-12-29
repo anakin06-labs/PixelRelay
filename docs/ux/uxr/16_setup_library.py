@@ -2,7 +2,7 @@
 CHAPTERS = [
 ('uxr-setup-library', 'Setup: Set up game library', [('Setup', 'setup'), ('the controller', 'controller')], [
  ('The step as a whole', [
-  ('UX-SLIB-01', 'Set up game library is the fourth step. The heading is "SET UP GAME LIBRARY", the line under it is "Optional · Available later in Settings", and the counter says "4 of 6".', 'PR-SETUP-1, PR-SETUP-3.17', ''),
+  ('UX-SLIB-01', 'Set up game library is the fourth step. The heading is "SET UP GAME LIBRARY", the line under it is "Optional. You can also do this later.", and the counter says "4 of 6".', 'PR-SETUP-1, PR-SETUP-3.17', ''),
   ('UX-SLIB-02', 'The page goes in this order: it reads the games on the handheld, compares them with the server, then shows the consoles on the server as tiles to tick and, under them, the consoles whose games are missing on the server.', 'PR-SETUP-3', ''),
   ('UX-SLIB-03', 'The step finds the games on the handheld by itself. No page before it asks for a games folder.', 'PR-SETUP-1.4', ''),
   ('UX-SLIB-04', 'The step can be passed with nothing downloaded and nothing moved.', 'PR-SETUP-3.10', ''),
@@ -15,19 +15,19 @@ CHAPTERS = [
   ('UX-SLIB-08', 'Disko says "Reading your games." The main button, "Next", is dim.', 'PR-SCREEN-2', ''),
  ], [('setup', '4.1', 'Reading the games')]),
  ('A folder whose console is not known (drawing 4.2)', [
-  ('UX-SLIB-14', 'When the app cannot tell which console a folder\'s games are for, the strip says how many games were found and how many folders need their console, as in "2,214 games found · 1 folder: console required".', 'PR-PROJECT-2.2', ''),
+  ('UX-SLIB-14', 'When the app cannot tell which console a folder\'s games are for, the strip says how many games were found and how many folders need their console, as in "2,214 games found · 1 folder needs its console".', 'PR-PROJECT-2.2', ''),
   ('UX-SLIB-15', 'The games folder has its row with its count, as in "SD card/ROMs · 2,200 games, 14 consoles", and "Change". The folder in question has a row of its own, as in "ROMs/misc", "14 games · console not known", with a red mark and "Choose". The highlight is on it and Disko says "Which console are these for?"', 'PR-PROJECT-2.2', ''),
   ('UX-SLIB-16', '"Choose" on that row opens a list of consoles, and one press answers it. The row can be left as it is: "Next" is lit.', 'PR-PROJECT-2.2', ''),
  ], [('setup', '4.2', 'A folder whose console is not known')]),
  ('Comparing with the server (drawings 4.3 and 4.4)', [
   ('UX-SLIB-17', 'When the games are read, the page compares them with the server. The same strip carries on: it says the number of games, as in "2,214 games on this handheld", then the number compared so far, as in "1,310", and the bar.', 'PR-SETUP-3.2', ''),
   ('UX-SLIB-18', 'Disko says "Comparing with your server." "Next" is dim. Nothing is shown under the strip.', 'PR-SCREEN-2', ''),
-  ('UX-SLIB-19', 'When the server cannot be reached while the page compares, the strip says "Server not reachable", with no count and no bar (drawing 4.4). The strip carries the button "Retry", which compares again. The main button is "Next", lit, and goes on to Appearance with nothing compared and nothing downloaded. Back goes back to the Server step. Disko says "I can\'t reach your server."', '', ''),
- ], [('setup', '4.3', 'Comparing with the server'), ('setup', '4.4', 'Server not reachable, with Retry')]),
+  ('UX-SLIB-19', 'When the server cannot be reached while the page compares, the strip says "Server not reached", with no count and no bar (drawing 4.4). The strip carries the button "Retry", which compares again. The main button is "Next", lit, and goes on to Appearance with nothing compared and nothing downloaded. Back goes back to the Server step. Disko says "I can\'t reach your server."', '', ''),
+ ], [('setup', '4.3', 'Comparing with the server'), ('setup', '4.4', 'Server not reached, with Retry')]),
  ('The page: the consoles on your server (drawing 4.5)', [
-  ('UX-SLIB-20', 'When the comparing has ended, the page shows two groups of tiles, each under its label: "On server" and, under it, "Missing on server". Disko says "Pick what you want here."', 'PR-SETUP-3.2', ''),
-  ('UX-SLIB-25', '"On server" has one tile for each console the server has games for. A tile has a tick box and says the console\'s name, the number of its games that this handheld lacks, and their size, as in "Game Boy Advance", "212 games · 3.1 GB".', 'PR-SETUP-3.4', ''),
-  ('UX-SLIB-21', 'At the right of the label "On server" stand where the games go and the room there, as in "SD card · 203 GB free", then a bar that shows how full that storage is, then the button "Change".', 'PR-SETUP-3.6', ''),
+  ('UX-SLIB-20', 'When the comparing has ended, the page shows two groups of tiles, each under its label: "On your server" and, under it, "Missing on server". Disko says "Pick what you want here."', 'PR-SETUP-3.2', ''),
+  ('UX-SLIB-25', '"On your server" has one tile for each console the server has games for. A tile has a tick box and says the console\'s name, the number of its games that this handheld lacks, and their size, as in "Game Boy Advance", "212 games · 3.1 GB".', 'PR-SETUP-3.4', ''),
+  ('UX-SLIB-21', 'At the right of the label "On your server" stand where the games go and the room there, as in "SD card · 203 GB free", then a bar that shows how full that storage is, then the button "Change".', 'PR-SETUP-3.6', ''),
   ('UX-SLIB-22', 'A on "Change" opens the folder browser, for a player whose games are somewhere else.', 'PR-SETUP-1', ''),
   ('UX-SLIB-23', 'After another folder was chosen, the page reads and compares again, as from drawing 4.1, and nothing is ticked.', '', ''),
   ('UX-SLIB-26', 'When the page opens nothing is ticked and the highlight is on the first tile. The main button is "Next", lit, and it goes on with nothing downloaded.', 'PR-SETUP-3.10', ''),
@@ -56,13 +56,13 @@ CHAPTERS = [
  ('A new handheld with no games folder (drawing 4.10)', [
   ('UX-SLIB-09', 'When no games folder is found, the place of the folder and its room says "No games folder".', 'PR-SETUP-1.4', ''),
   ('UX-SLIB-10', 'Beside it stands the button "Create", in the place of "Change". The highlight is on it.', 'PR-SETUP-3.20', ''),
-  ('UX-SLIB-83', 'While there is no games folder, every tile under "On server" is dim and cannot be ticked.', 'PR-SETUP-3.20', ''),
+  ('UX-SLIB-83', 'While there is no games folder, every tile under "On your server" is dim and cannot be ticked.', 'PR-SETUP-3.20', ''),
   ('UX-SLIB-11', 'Disko says "Where should games go?" "Next" is lit, without the highlight.', '', ''),
   ('UX-SLIB-12', 'A on "Create" makes a folder named "ROMs" on the SD card, or on internal storage when there is no card. The page then says where the games go and the room there, with "Change", and the tiles can be ticked.', 'PR-SETUP-3.20', ''),
   ('UX-SLIB-13', 'A player who wants no games now goes on with "Next". It opens Appearance. No folder is made and nothing is downloaded.', 'PR-SETUP-3.10', ''),
  ], [('setup', '4.10', 'No games folder, with Create')]),
  ('A server with no games (drawing 4.11)', [
-  ('UX-SLIB-84', 'When the server has no games, one outlined line stands in the place of the tiles and says "No games on server".', 'PR-SETUP-3.2', ''),
+  ('UX-SLIB-84', 'When the server has no games, one outlined line stands in the place of the tiles and says "No games on your server yet".', 'PR-SETUP-3.2', ''),
   ('UX-SLIB-117', 'On such a server "Use helper" has the highlight, and Disko says "Games on your PC? My helper copies them." "Next" is lit. When this handheld has no games the server lacks either, the group "Missing on server" is not shown.', 'PR-SETUP-3.25', ''),
   ('UX-SLIB-85', 'When the server has games, some are missing on it and none is to be downloaded, the highlight starts on "Use helper". Disko says "Your server needs these." "Next" is lit.', 'PR-SCREEN-7', ''),
  ], [('setup', '4.11', 'No games on the server: the highlight is on Use helper')]),
@@ -112,12 +112,12 @@ CHAPTERS = [
   ('UX-SLIB-59', 'The server shows the games that were copied to it once it has looked through its library again, and the app asks it to. The saves of those games then start to sync.', 'PR-PROJECT-2.12, PR-GAME-3.4', ''),
  ], [('setup', '4.15', 'Games are being copied'), ('setup', '4.16', 'Every game has arrived'), ('setup', '4.26', 'Some games were not copied'), ('setup', '4.17', 'Stopped early')]),
  ('Everything in place (drawing 4.18)', [
-  ('UX-SLIB-92', 'When every game is in both places, every tile under "On server" is green with its tick, "Missing on server" says "None", "Use helper" is lit for more games from the PC, and the highlight is on "Next". Disko says "All in place."', 'PR-SETUP-3.3', ''),
+  ('UX-SLIB-92', 'When every game is in both places, every tile under "On your server" is green with its tick, "Missing on server" says "None", "Use helper" is lit for more games from the PC, and the highlight is on "Next". Disko says "All in place."', 'PR-SETUP-3.3', ''),
  ], [('setup', '4.18', 'Every tile ticked, nothing missing')]),
  ('The same page from Settings (drawing 4.19)', [
   ('UX-SLIB-62', 'After setup the same page opens from Settings, by itself, whenever the player wants more games. It is not tied to the steps before it.', 'PR-SETUP-3.12', ''),
   ('UX-SLIB-63', 'Opened from Settings, the page has no step counter and no "Next". Back returns to Settings. With something ticked, "Download" stands where "Next" was. "Use helper" stands at the foot as in setup. On the helper\'s page the main button is "Continue".', 'PR-SETUP-3.12', ''),
-  ('UX-SLIB-73', 'Opened from Settings, the page keeps its two columns, Disko with his line, the heading and the tiles as in setup. The line under the heading is "Games by console". With nothing ticked, Back and "Use helper" are the two buttons at the foot.', '', ''),
+  ('UX-SLIB-73', 'Opened from Settings, the page keeps its two columns, Disko with his line, the heading and the tiles as in setup. The line under the heading is "Your games, by console". With nothing ticked, Back and "Use helper" are the two buttons at the foot.', '', ''),
   ('UX-SLIB-93', 'Opened from Settings while the server has games this handheld lacks, Disko says "Your server has more games."', 'PR-DISKO-3', ''),
  ], [('setup', '4.19', 'Opened from Settings: no counter, no Next')]),
  ('What it hands on, and memory', [

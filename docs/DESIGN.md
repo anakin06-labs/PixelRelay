@@ -80,7 +80,7 @@ that works without one: the Server step has "Next" lit only once a server is con
 
 **Six steps.** Setup is the same on a first device and an added one (`Onboarding` in
 `Setup.kt`). The steps and their order are in `SetupSteps`: Welcome, Access, Server, Set
-up game library, Appearance, Saves. The counter says "N of 6". What each page says
+up game library, Appearance, Your saves. The counter says "N of 6". What each page says
 is in an object of its own in `SetupSteps.kt`: `WelcomeStep`, `AccessStep`, `ServerStep`,
 `HelperPage`, `LibraryStep`, `LibraryTiles`, `LookStep`, `SavesStep`. Each gives the rows,
 the one strip under them (`Strip`: where things stand, a count, a bar while work goes
@@ -92,10 +92,10 @@ frame of the app's: it keeps Disko's scene (`Stage.kt`).
 | --- | --- | --- |
 | Welcome | Nothing | Start |
 | Access | Files and Background are required; Notifications, Over other apps and Usage access are recommended | Next, lit when both required rows are ticked |
-| Server | A server found on the network, an address typed, or "New server" | Next, lit when a server is connected |
+| Server | A server found on the network, an address typed, or "I need a server" | Next, lit when a server is connected |
 | Set up game library | Nothing has to be ticked (PR-SETUP-3) | Next, or Download when a console is ticked |
 | Appearance | Nothing: the theme and the accent color | Next |
-| Saves | A press of Sync | Sync, then Done |
+| Your saves | A press of Sync | Sync, then Done |
 
 **Access.** Each row says what it is for before Android's own screen opens. A row that
 is allowed has its tick and nothing to press. The highlight opens on the first row
@@ -103,13 +103,13 @@ still open and moves to the next open row as one ticks itself.
 
 **Server.** The page is one of five (`ServerStep.Page`): the first page with the servers
 found on the network, typing an address, the code to approve, connected, or the page of
-"New server". A code that was refused or ran out is said on its row, and a new one is
+"I need a server". A code that was refused or ran out is said on its row, and a new one is
 asked for only by its button. The code's button opens RomM's own page in the browser.
 
 **A page never moves on by itself.** When what the player waited for has happened, a
 line changes and the main button lights up (`Main.lit`); the player presses it.
 
-**Saves.** The step starts nothing by itself (`SavesStep.phase`): it lists the
+**Your saves.** The step starts nothing by itself (`SavesStep.phase`): it lists the
 emulators found, on the same card Home uses (`HomePage.Card`, drawn still), with no
 mark. Sync starts the first look. While it runs, the emulator in hand has the turning
 mark, those done have their mark, and the others wait, dimmed. The strip then says how
@@ -239,7 +239,7 @@ such file, "No room on this handheld", or "Download failed". The file is written
 temporary name and renamed once whole. The four numbered steps for the PC appear only once
 the file is in storage.
 
-**The app does not follow the helper's work.** On "New server" it waits for a
+**The app does not follow the helper's work.** On "I need a server" it waits for a
 server to appear on the network (`ServerLink.watch`), says "Server found", and lights
 "Continue". A server that answers and has no account yet is said to need one, and
 "Continue" stays dim.
@@ -543,7 +543,7 @@ stands in the way of an emulator's saves, the most pressing first
 | --- | --- | --- |
 | Its saves are in app storage and the device is locked | Locked by Android | Unlock |
 | Its saves were found in several folders | Found in N folders | Choose |
-| Its folder, or for RetroArch the folder its settings name, cannot be reached | Not reachable | Choose |
+| Its folder, or for RetroArch the folder its settings name, cannot be reached | Cannot be reached | Choose |
 | It was flagged by the check above | No new saves here | Choose |
 
 An emulator whose sync is off has none. The settings row, the bottom card, the dot on
@@ -762,9 +762,7 @@ Save states go the same way. Without the server or a network the save goes on wa
 
 **Away from the server, the app says so in seconds.** A server that cannot be reached is
 found out in seconds, once, and the look ends there: it does not wait on each thing it
-would have asked. The pages say "Server not reachable". That is said only when no answer came:
-a server that answered with an error is "Server error", and a fault of the app itself is "Sync
-failed" (PR-SYNC-4.4).
+would have asked. The pages say "Server not reached".
 
 ## PR-SYNC-5 "Synced" is only said when it is true
 
@@ -1575,6 +1573,36 @@ on the server, a synced save's card, Disko.
 key is ever committed. Notes, device data and logs live in the git-ignored `private/`
 folder.
 
+**The way of each save is recorded** (`Recorder`), always and in every build. There is one line
+for each step (`Step`): a file was seen to be written, and no new save was found in it; a save
+was noticed, sent, confirmed by the server; received, put in place; or it stopped, or is not
+looked after any more, with the reason. A line has the time, the emulator, the game, and a tie:
+the beginning of the save's fingerprint and the server's number of it. The server's number is
+the same on every device, so the records of two handhelds can be read against each other. What a
+look finds is compared with what the record last said, not with the list on the screen: a save
+that stands as it stood writes nothing, also after a restart. The record says what happened, and
+does not judge it.
+
+**Lines are added, never written anew** (`RollingLog`). A record is two files of one size: the
+one written to, and the full one before it. When the first is full it takes the place of the
+second, so the oldest lines go first and the size stays fixed. Before they go, the last step of
+every save whose way is not over is written to a small file of its own, and so it stays known. A
+last line that was cut off is taken away before the next is added. A line that cannot be written
+is lost, and no sync waits for it.
+
+**Errors and routine are apart** (`Diag`). Errors, crashes and what is rare have one record, what
+an ordinary hour is made of has another, and the way of the saves a third, each with a size of
+its own. So no number of routine lines pushes out an error or a step. Routine lines are gathered
+and written together.
+
+**No server address is written.** Lines go through `Diag.scrub` before they are written: a
+server's address, its name, the token and the device's identifier are taken out. Activity's file
+names a server by a tag, and its row on the screen puts the address in its place. What is shared
+is gone through once more, for the servers that lines of earlier versions name and for the name
+of the card. `Diag.parts` puts the summary first, with the saves whose last step was not an
+arrival, then the record, how the app stands, the last crash, the errors, the routine and
+Activity. Nothing is put together before Share is pressed.
+
 ## PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
 
 **One program with two features.** `server/windows/helper` is one window: "Set up server"
@@ -1666,7 +1694,7 @@ the device:
 - its version is higher than the one that runs;
 - it is signed with the same certificate as the app that runs.
 
-If one of them does not hold, the file is deleted, the card says "File not verified", and
+If one of them does not hold, the file is deleted, the card says "The file is not genuine", and
 there is no way to try that file again.
 
 **How it is installed.** With Android's `PackageInstaller`. The app asks Android to do it

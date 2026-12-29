@@ -230,7 +230,7 @@ SET = ('Disko, over an emulator', [
   ('?', 'Why is the folder in doubt?', [
    ('five openings, no new save seen', 'This bubble comes, with the folder under the name. The openings are at least twelve hours apart. Before that nothing is shown', None),
    ('saves found in 2 folders', 'The same bubble with Choose. The line under the name is "Found in 2 folders", and his line is "Its saves are in more than one folder."', 'dn4'),
-   ('folder cannot be reached', 'The same bubble with Choose. The line under the name is "Not reachable", and his line is "I can\'t reach this folder."', 'dn5')]),
+   ('folder cannot be reached', 'The same bubble with Choose. The line under the name is "Cannot be reached", and his line is "I can\'t reach this folder."', 'dn5')]),
   ('?', 'Folder chosen in PixelRelay?', [
    ('yes', 'The red badge goes when the check after the answer finds nothing left to ask', 'd1a'),
    ('no', 'The red badge stays', None)]),
@@ -252,7 +252,7 @@ SET = ('Disko, over an emulator', [
   ('?', 'How does the save stand otherwise?', [
    ('held back', 'His badge is red. The bubble has the same tiles as two different saves, and the line that names what looks wrong', 'dn6'),
    ('being checked', 'The line is "Checking"', 'dn7'),
-   ('waiting for the server, or server not reached', 'The line is "Not synced · Server not reachable", or "Not synced · Server error" when the server answered with an error. Disko rests, and the reason is in the app\'s bottom card', 'dn8'),
+   ('waiting for the server, or server not reached', 'The line is "Not synced · Server not reached". Disko rests, and the reason is in the app\'s bottom card', 'dn8'),
    ('the sync failed', 'The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app\'s bottom card', 'dn10'),
    ('the game has no save yet', 'The bubble shows the game\'s cover and name and the line "No save yet"', 'dn9')]),
   ('?', 'Way to the game\'s earlier saves?', [
@@ -268,7 +268,7 @@ SET = ('Disko, over an emulator', [
   (None, 0, 'Taps the moving bar', 'Nothing. He is at work already', None),
   ('?', 'What follows?', [
    ('the save goes up', 'The line says "Uploading", and the mark is the arrow', 'dg2'),
-   ('server not reached', 'The line is "Not synced · Server not reachable", or "Not synced · Server error" when the server answered with an error, and Sync is back', 'dn8'),
+   ('server not reached', 'The line is "Not synced · Server not reached", and Sync is back', 'dn8'),
    ('the save looks wrong', 'His badge is red, and the bubble asks for a pick, naming what looks wrong', 'dn6'),
    ('another device has a different one', 'His badge is red, and the bubble asks for a pick', 'dg4')])]),
  ('dg2', 'A game: a save is moving', 'disko', '3', [
@@ -276,7 +276,7 @@ SET = ('Disko, over an emulator', [
   ('?', 'Save reached the server?', [
    ('yes', 'The line says Synced, with the time. The mark is the tick, and Sync is back', 'dg1'),
    ('not yet', 'The line stays "Uploading" or "Downloading", with the arrow, and the bar goes on moving', None),
-   ('server not reached', 'The line is "Not synced · Server not reachable", or "Not synced · Server error" when the server answered with an error. Disko rests, and the reason is in the app\'s bottom card', 'dn8'),
+   ('server not reached', 'The line is "Not synced · Server not reached". Disko rests, and the reason is in the app\'s bottom card', 'dn8'),
    ('sync failed', 'The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app\'s bottom card', 'dn10')]),
   ('?', 'Emulator left while it moves?', [
    ('yes', 'With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between', None),
@@ -425,7 +425,7 @@ SET = ('Disko, over an emulator', [
    ('a newer save from elsewhere', 'His badge is red, and the bubble asks for Restart', 'dg3'),
    ('two different saves', 'His badge is red, and the bubble asks for a pick', 'dg4'),
    ('a save that looks wrong', 'His badge is red, and the bubble asks for a pick, naming what looks wrong', 'dn6'),
-   ('the server is not reached', 'The line is "Not synced · Server not reachable", or "Not synced · Server error" when the server answered with an error', 'dn8'),
+   ('the server is not reached', 'The line is "Not synced · Server not reached"', 'dn8'),
    ('the sync fails', 'The line is "Not synced · Sync failed"', 'dn10'),
    ('no save of this game', 'The line is "No save yet"', 'dn9')]),
   ('?', 'Emulator left?', [
@@ -471,8 +471,8 @@ SET = ('Disko, over an emulator', [
    ('yes, and the save goes up', 'The line says "Uploading", and the moving bar stands in the place of Sync', 'dg2'),
    ('yes, and it failed again', 'The line stays. Nothing in the bubble is red', None),
    ('not yet', 'The line stays. Disko rests, and the reason is in the app\'s bottom card', None)]),
-  ('?', 'Server not reachable any more?', [
-   ('yes', 'The line is "Not synced · Server not reachable", or "Not synced · Server error" when the server answered with an error', 'dn8'),
+  ('?', 'Server not reached any more?', [
+   ('yes', 'The line is "Not synced · Server not reached"', 'dn8'),
    ('no', 'The line is as drawn', None)]),
   ('?', 'Emulator writes a save meanwhile?', [
    ('yes', 'The save stays on this device and goes up when a sync goes through. Nothing is lost', None),

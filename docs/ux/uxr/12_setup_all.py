@@ -2,7 +2,7 @@
 CHAPTERS = [
 ('uxr-setup', 'Setup: every step', [('Setup', 'setup'), ('the controller', 'controller')], [
  ('The steps', [
-  ('UX-SUP-01', 'Setup has six steps, in this order: Welcome, Access, Server, Set up game library, Appearance, Saves.', 'PR-SETUP-1', ''),
+  ('UX-SUP-01', 'Setup has six steps, in this order: Welcome, Access, Server, Set up game library, Appearance, Your saves.', 'PR-SETUP-1', ''),
   ('UX-SUP-02', 'The counter stands bottom left on every step. It says the step as "N of 6", from "1 of 6" to "6 of 6", beside six dots: the steps passed, the step in hand, the steps to come.', 'PR-SETUP-1', ''),
   ('UX-SUP-03', 'Setup does not finish without a server: the Server step\'s main button stays dim until a server is connected (UX-SSRV-27).', 'PR-SETUP-1.7', ''),
   ('UX-SUP-04', 'Setup asks nothing about emulators and picks no folder for saves.', 'PR-SETUP-1.6', ''),
@@ -14,8 +14,8 @@ CHAPTERS = [
   ('UX-SUP-08', 'The right column holds the step\'s heading in capitals, one line under it, then the step\'s cards, rows or tiles.', 'PR-SCREEN-1', ''),
   ('UX-SUP-09', 'Bottom left stands the step counter. Bottom right stand Back and the main button.', '', ''),
   ('UX-SUP-10', 'Every page of a step carries the step\'s heading. Only the line under it changes from page to page. The helper\'s page of step 4 has the helper\'s name as its heading (UX-SLIB-43).', '', ''),
-  ('UX-SUP-11', 'Every page of a step has the line under the heading. On Access and Saves the line is empty.', '', ''),
-  ('UX-SUP-12', 'Where a step reads, compares or waits, one strip on the right says where things stand, with a bar while work goes on. It is the same strip on Server, Set up game library and Saves.', 'PR-SCREEN-2.5', ''),
+  ('UX-SUP-11', 'Every page of a step has the line under the heading. On Access and Your saves the line is empty.', '', ''),
+  ('UX-SUP-12', 'Where a step reads, compares or waits, one strip on the right says where things stand, with a bar while work goes on. It is the same strip on Server, Set up game library and Your saves.', 'PR-SCREEN-2.5', ''),
   ('UX-SUP-13', 'Inside a step the layout stays as it is. What changes is Disko\'s line, the line under the heading, the strip, the marks and the main button.', 'PR-SCREEN-2', ''),
   ('UX-SUP-14', 'The bar (UX-ALL-01) and the bottom card (UX-ALL-34) are not on a setup page. Nothing floats in setup.', '', ''),
   ('UX-SUP-15', 'On the nearly square screen (UX-ALL-49) a setup page has the same two columns, as in drawing 2.2. The left column is narrower, and the words in a row wrap onto a second line. Nothing is left out and nothing changes place.', 'PR-SCREEN-6.1', ''),
@@ -48,14 +48,14 @@ CHAPTERS = [
   ('UX-SUP-34', 'A step that is already settled opens in its finished state, with the highlight on the main button.', 'PR-SETUP-1.15', ''),
   ('UX-SUP-35', 'Going back and forward between steps repeats no work. What a step found or settled stays found and settled.', 'PR-SETUP-1.15', ''),
   ('UX-SUP-36', 'Opened again from Settings, setup shows at once what is known: the server, the permissions, the games folder, the emulators and their saves. It looks again only at what has changed since.', 'PR-SETUP-1.15', ''),
-  ('UX-SUP-37', 'Opened again from Settings, setup begins at Welcome and goes through the six steps, each in its finished state (UX-SUP-34). "Done" on Saves leads to Home.', '', ''),
+  ('UX-SUP-37', 'Opened again from Settings, setup begins at Welcome and goes through the six steps, each in its finished state (UX-SUP-34). "Done" on Your saves leads to Home.', '', ''),
  ]),
  ('Disko in setup', [
   ('UX-SUP-38', 'Disko says one line at a time. The line belongs to the state of the page, and on Access to the row that is highlighted (UX-SACC-12).', 'PR-DISKO-3', ''),
   ('UX-SUP-39', 'Whatever Disko says is also said on the right, by a row, a card or the strip. The page can be read without him.', 'PR-DISKO-3.2', ''),
   ('UX-SUP-40', 'Disko speaks informally. Every other word on the page is formal (UX-ALL-46).', 'PR-SCREEN-4.1', ''),
   ('UX-SUP-41', 'When the cable is no longer needed the page says so: when the new server is found (UX-SSRV-40).', 'PR-SETUP-4', ''),
-  ('UX-SUP-42', 'Disko\'s scene shows one object beside him. It is the step\'s own picture and does not change within a step: a battery on Access, a server on Server, a row of books on Set up game library, a palette on Appearance, a floppy disk on Saves, a padlock on the Unlock page.', '', ''),
+  ('UX-SUP-42', 'Disko\'s scene shows one object beside him. It is the step\'s own picture and does not change within a step: a battery on Access, a server on Server, a row of books on Set up game library, a palette on Appearance, a floppy disk on Your saves, a padlock on the Unlock page.', '', ''),
   ('UX-SUP-43', 'Pressing Disko does nothing in setup. The highlight never stands on him.', 'PR-DISKO-3', ''),
  ]),
  ('What is not in setup', [

@@ -618,10 +618,6 @@ server.
   so once.
 - **PR-SYNC-4.2** Saves are recorded and go when it is back.
 - **PR-SYNC-4.3** An answer that cannot be understood is never taken for an empty server.
-- **PR-SYNC-4.4** The app says that the server is not reachable only when it gave no answer. A
-  server that answered with an error, a fault of the app itself and a device the server no
-  longer accepts are each told apart from that, and it says that syncing goes on by itself only
-  where it does.
 
 #### PR-SYNC-5 "Synced" is only said when it is true
 **Requirement.** The app calls a save synced only when that exact save, for that
@@ -1159,8 +1155,8 @@ there is to show comes up in one card at the foot of the page and moves nothing.
 - **PR-SCREEN-5.5** From a game the player gets to the same game in another emulator that has
   a save of it, in the same view, with that game marked there, and back.
 - **PR-SCREEN-5.6** Help is a part of Settings, one press from its first page. It holds the
-  questions with their answers, which open in the browser, and the logs, with the last problem
-  and Share. What cannot be opened or made says so on its own row.
+  questions with their answers, which open in the browser, and the logs with Share. What
+  cannot be opened or made says so on its own row.
 
 #### PR-SCREEN-6 One look
 **Requirement.** Every page has the same look, the same card for a game and an
@@ -1212,8 +1208,8 @@ ever published.
 
 **Description.** Private details do not leave through the repository, the built app
 or a log that is shared. The README names what the app connects to. What the app keeps
-about the way of a save stays on the device until the user shares it, and then tells why a
-save did not arrive.
+about the way of a save stays on the device until the user shares it, and then shows how
+far each save came.
 
 **Details.**
 - **PR-PROJECT-1.1** No serial number, email address, Windows user name, token or key is
@@ -1230,19 +1226,18 @@ save did not arrive.
   for anything that belongs to development. A debug or test build is never published, and the
   developer tools are in a development build only.
 - **PR-PROJECT-1.5** The app always keeps the way of each save on the device: each step from
-  saved to confirmed by the server, from received to put in place, or the reason it stopped.
-  It goes back several days within a fixed size, and the oldest goes first. There is nothing
-  to switch on.
-- **PR-PROJECT-1.6** A report that is shared begins with what is wrong now and with the saves
-  that did not arrive, each with its game, its emulator, its last step and the reason. When
-  nothing is wrong it says so. Beside the logs the app names the last problem and its time, or
-  that there was none.
+  noticed to confirmed by the server, from received to put in place, or the reason it stopped.
+  It goes back several days within a fixed size, and the oldest goes first. The last step of a
+  save whose way is not over stays known all the same. There is nothing to switch on.
+- **PR-PROJECT-1.6** A report that is shared begins with a summary, and with the saves whose
+  last step was not an arrival, each with its game, its emulator, that step and the reason. It
+  says what happened and judges nothing.
 - **PR-PROJECT-1.7** Routine lines, such as those on game files that were read, never push out
   the way of a save, an error or a crash. A line that cannot be written stops no sync.
 - **PR-PROJECT-1.8** Nothing of it leaves the device before the user presses Share
-  beside the logs in Help (PR-SCREEN-5.6). The
-  server's address, the sign-in and whatever identifies the device are taken out. The names of
-  games and saves stay.
+  beside the logs in Help (PR-SCREEN-5.6). The server's address, also that of a server
+  connected earlier, the sign-in and whatever identifies the device are taken out. The names
+  of games and saves stay.
 
 #### PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
 **Requirement.** PixelRelay Helper copies games between a Windows PC, a handheld and the server,

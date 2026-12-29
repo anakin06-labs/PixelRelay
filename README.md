@@ -206,7 +206,7 @@ says the one thing that needs you, and has one button at most.
 | Games chosen under On server | **Download** |
 | Downloading | **Cancel** |
 | Not downloaded | **Retry** |
-| Server not reachable, Server error, or a save uploading or downloading | None |
+| Server not reached, or a save uploading or downloading | None |
 | Update ready: a newer version of PixelRelay | **Update** |
 
 When several things wait, the most pressing one is shown first. The card never
@@ -520,13 +520,13 @@ steps:
    and **Usage access**.
 3. **Server.** The app looks for your server on your network; you can also
    type its address. It shows a code, and **Open** opens RomM's page in the
-   browser, where you sign in and approve the code. With no server yet, **New server** fetches
+   browser, where you sign in and approve the code. With no server yet, **I need a server** fetches
    [PixelRelay Helper](#set-up-the-server) and waits until the new server is found.
 4. **Set up game library.** The app reads the games on the handheld, compares
    them with the server, and shows [your consoles](#the-game-library). Tick
    the ones you want here. The step is optional, and can be done later.
 5. **Appearance.** The theme and the accent color. Both can be changed later.
-6. **Saves.** The emulators found on the handheld. Press **Sync**: the
+6. **Your saves.** The emulators found on the handheld. Press **Sync**: the
    app finds each emulator's saves and syncs them. Where Android locks an
    emulator's saves, **Unlock** is offered here, once for all of them.
 
@@ -558,7 +558,7 @@ behind one silent notification.
 **Set up game library** is a step of setup, and opens later from **Settings**,
 **Games**. It has two groups, by console:
 
-- **On server:** the games this handheld lacks. Tick the consoles you want.
+- **On your server:** the games this handheld lacks. Tick the consoles you want.
   Their size is shown against the room there is, and what does not fit cannot be
   downloaded.
 - **Missing on server:** the games only this handheld has. Their saves do not sync

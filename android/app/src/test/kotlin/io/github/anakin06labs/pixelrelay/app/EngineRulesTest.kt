@@ -2483,6 +2483,23 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `the time beside Synced is that of the save in use, also after an earlier one was put back`() {
+        val app = retroArchOpen(); roms("Game"); val file = File(saves, "mGBA/Game.srm"); Thread.sleep(1_100); save(saves, "mGBA/Game.srm", 9); engine.sync(); until("it is sent") { server.uploads == 3 && !engine.snapshot.value.running }
+        fun status() = engine.snapshot.value.statuses.single { it.title == "Game" }
+        val newest = historyNow().single { it.current }; val earlier = historyNow().first { !it.current && it.localHash != null }
+        assertTrue(earlier.at < newest.at)
+        fun agrees(row: HistoryRow, case: String) {
+            assertEquals(row.at, engine.usedAt(status()), case); assertEquals(row.at, GamePage.timeOf(historyNow(), null, 99), case); assertEquals(row.at, GamePage.timeOf(emptyList(), engine.usedAt(status()), 99), "$case, before its saves are listed")
+            Foreground.frontForTest = { retroArchApp }; engine.atOpen(app); assertEquals(row.at, engine.diskoFacts(app, engine.light(app)).synced.single { it.name == "Game" }.at, "$case, at Disko over the menu")
+            started("Game"); engine.light(app)!!.let { assertEquals(Engine.Light.Say.SYNCED, it.say, case); assertEquals(row.at, it.syncedAt, "$case, at Disko over the game") }; engine.play.clear(); Foreground.frontForTest = { "home" }
+        }
+        agrees(newest, "as it was saved")
+        val done = engine.restoreEnd(earlier); assertTrue(done is RestoreEnd.Done, done.toString()); until("it is synced") { engine.sync(); engine.calledSynced(status()) }
+        val used = historyNow().single { it.current }; assertEquals(earlier.at, used.at); assertTrue(file.isFile); agrees(used, "after a restore")
+        assertEquals(99, GamePage.timeOf(emptyList(), null, 99))
+    }
+
+    @Test
     fun `a game saved in another emulator as well says so in one line, and nothing of it can be restored from here`() {
         savedInTwo()
         // Each page names the other emulator, once, and has no row of it: so nothing of it is in use or put back from here.

@@ -1959,7 +1959,7 @@ class Engine private constructor(private val context: Context) {
         val game = entry.game!!
         val title = shortTitle(entry.gameName)
         val status = entry.status
-        val at = status?.let { one -> runCatching { ledger.look(one.key)?.takeIf { it.uploadedHash != null }?.syncedAtMillis }.getOrNull() }
+        val at = status?.let { one -> runCatching { ledger.look(one.key)?.takeIf { it.uploadedHash != null } }.getOrNull()?.let { _ -> usedAt(one) } }
         fun of(kind: Light.Kind, line: String, say: Light.Say, press: Light.Press? = null) = Light(kind, title, line, say, at, press, gamePage(game.key, id), game.key)
         val states = states.value.filter { it.path != null && stateOwner(it) == id && it.of(game) }
         val badState = states.any { one -> standOf(one).let { it != null && it.stand != Stand.SYNCED } }

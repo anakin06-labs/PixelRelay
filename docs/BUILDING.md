@@ -55,7 +55,7 @@ cd android
 | `android/app/src/test` | Checks of the app's engine, run on a PC. |
 | `android/qa` | Checks run on a real device, the one-command runner and the ship report. |
 | `docs/REQUIREMENTS.md` | What the app has to do. |
-| `docs/TEST-PLAN.md` | The Master Test Plan: the test cases that prove each requirement. |
+| `docs/TEST-PLAN.md` | The test register: for each requirement, the test cases that prove it. |
 | `docs/DESIGN.md` | How each requirement is built, and why that way. |
 | `docs/HELP.md` | Questions and answers for users. The app's Help opens it. |
 | `docs/ux` | The UX flow and the UXR guide: every page, drawn and described. |

@@ -25,7 +25,7 @@ CHAPTERS = [
   ('UX-ESET-16', 'Waiting: "Waiting for a first save". Button "Choose". No mark. Nothing is wrong and nothing is asked: the app finds the folder at the first save.', 'PR-FIND-1.5', ''),
   ('UX-ESET-17', 'Needs you, locked: "Locked by Android" with the red lock. Button "Unlock".', 'PR-SETUP-2.2', ''),
   ('UX-ESET-18', 'Needs you, several folders: "Found in 2 folders", with the number of folders, and the red mark. Button "Choose".', 'PR-FIND-1', ''),
-  ('UX-ESET-19', 'Needs you, out of reach: the folder, and under it "Cannot be reached", with the red mark. Button "Choose".', 'PR-SAFE-4.3', ''),
+  ('UX-ESET-19', 'Needs you, out of reach: the folder, and under it "Cannot be reached", with the red mark. Button "Choose". While the SD card is out the row says "SD card not found", and after a restart without Wi-Fi "Locked after a restart", each with the gray hourglass and without "Choose" (UX-ALL-81, UX-ALL-82).', 'PR-SAFE-4.3', ''),
   ('UX-ESET-20', 'Needs you, no new saves: the folder, and under it "No new saves here", with the red mark. Button "Choose".', 'PR-FIND-7', ''),
   ('UX-ESET-21', '"No new saves here" is shown once the emulator was opened five times, each at least twelve hours after the one before, and no save changed. Nothing is shown before that. The app never says that it noticed something.', 'PR-FIND-7', ''),
   ('UX-ESET-22', 'A row in the state "Needs you" has at most one button, and it is one of two: "Unlock" or "Choose".', 'PR-FIND-7', ''),

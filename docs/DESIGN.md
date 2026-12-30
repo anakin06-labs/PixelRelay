@@ -124,7 +124,7 @@ With the server away the main button is Sync, or Done where a sync went through 
 
 **Setup remembers.** `SetupSession` is kept above the steps. It holds what setup has
 found and settled since it was opened: the servers found, whether the games were read
-and compared and for which folders, the systems ticked to move, the run of a move and
+and compared and for which folder, the systems ticked to move, the run of a move and
 what moved, and the emulators' marks. Going back and forward repeats no work. The game
 library page reads and compares again only when it was not compared yet or another
 games folder was chosen since (`LibraryStep.looksAgain`). What lasts longer is kept by
@@ -164,15 +164,20 @@ read and written through the unlock, for every emulator alike, RetroArch include
 
 ## PR-SETUP-3 Games are brought over by console, in setup
 
+**The games folder comes first.** The step begins with the page "Games folder" (PR-GAME-1), one
+page for setup, for Settings and for a card's "Choose".
+
 **The step.** "Set up game library" reads the games on the handheld, compares them with
 the server, and shows two tabs by console: what the server has and the handheld lacks,
 and what only this handheld has. One is open at a time, so neither is taken for the other.
 The page goes by console and knows nothing of emulators: one console can have several, or none.
-Where downloads go stands at the right in the row of the tabs (`StorageButton`): it says the room,
-chooses the folder, and makes one where there is none. What stands at the foot is worked out in one
+Where downloads go stands as plain text at the right of the tabs, with the room there. It is
+nothing to press: the folder is picked on the page before. Only where none was picked a button
+stands in its place, which makes one. What stands at the foot is worked out in one
 place (`LibraryStep.foot`): one button is what comes next, and "Skip" is beside it while there is
 something to skip. While the consoles are shown, the server is asked to look through its folders
-every two minutes (`SetupSession.lookAgain`), so games copied on the PC come onto the page. A folder whose console cannot be told
+every two minutes (`SetupSession.lookAgain`), so games copied on the PC come onto the page.
+A folder whose console cannot be told
 (`RomFolders.unknown`) is asked about first, with a list of consoles, and can be left as
 it is.
 
@@ -513,14 +518,14 @@ read any more, RetroArch alone waits, keeps the folder it had, and that is said.
 folder is ever tried in its place. Settings that were never readable here, or that name no
 folder for the saves, leave the folder that is held. Settings that put the save states'
 folder at "default" hold the states alone until the player chooses their folder
-(PR-STATE-2.3). Where they say that each save is kept beside its game, the games folders
-are the place, and only files of RetroArch's own ending (`.srm`) are its saves there.
+(PR-STATE-2.3). Where they say that each save is kept beside its game, the games folder
+is the place, and only files of RetroArch's own ending (`.srm`) are its saves there.
 RetroArch sorts them there as it does anywhere, by the games folder's name and by the
 core, starting from the game's own folder. A folder another emulator saves in is that
 emulator's, beside the games too.
 
 **Save states beside the games** are a setting of their own in RetroArch, apart from the one
-for saves, with a sorting of their own. The games folders are then one tree, named and
+for saves, with a sorting of their own. The games folder is then one tree, named and
 walked as for saves, and only a file named as RetroArch names a state is one (PR-STATE-2.4).
 The console's folder a game is in says nothing to another device, so a state is sent with
 the core that made it, also where RetroArch does not sort by core. One that arrives goes
@@ -530,7 +535,7 @@ and stays on the server, shown as waiting, while nothing tells which that is. A 
 the game in whose folder it is, and never of one that only has the same name. When the
 setting is changed, what was recorded of the states in the former place is let go of, so none
 is taken for deleted. The folders of the games on the device are watched, and those a state
-was found in; no folder is walked for that. With a games folder out of reach the look at
+was found in; no folder is walked for that. With the games folder out of reach the look at
 states ends before anything is compared (PR-STATE-2.5).
 
 **A save is followed where its emulator writes it, game by game.** An emulator does not
@@ -708,8 +713,8 @@ goes up, one that is only there comes down, and two different ones are asked abo
 
 ## PR-MATCH-1 A game is known by its signature, never by its name
 
-**Games are listed from the folders the user gives.** The games on a device are the
-files in its games folders. A save or a save state kept beside a game is not a game:
+**Games are listed from the folder the user picks.** The games on a device are the
+files in its games folder. A save or a save state kept beside a game is not a game:
 whatever name the app knows one by, it does not list.
 
 **What a signature is.** A file is the same game as one on the server when its contents
@@ -728,8 +733,8 @@ the app is tied by that transfer, and nothing is compared. What was found is
 kept with the file's size and time, and found again when either has changed.
 
 **A renamed file** is known by its contents, so its record goes on. The save in use is copied to the
-new name, whatever its state, and the old file is no longer looked at. While one of the games
-folders cannot be read, a game that is seen under its new name counts as here. Which of two saves
+new name, whatever its state, and the old file is no longer looked at. While the games
+folder cannot be read, a game that is seen under its new name counts as here. Which of two saves
 is the later one is told by the order in which the server had them (`BackupLedger.wasSince`).
 
 **What a page shows before that.** A list of games with nothing compared yet pairs files
@@ -778,7 +783,7 @@ without it.
 **A save arrives only for a game that is here.** A save is brought to a device only when
 that game's file is on the device.
 
-**When the games cannot be read, nothing is concluded.** While a games folder cannot be
+**When the games cannot be read, nothing is concluded.** While the games folder cannot be
 reached, such as on a card that is out, a game that is not seen is not taken to be gone:
 no save arrives, and none is put away.
 
@@ -1180,28 +1185,32 @@ like one with a save (PR-GAME-3): its states stay on the device.
 What has been through a real device, and what has not, is said in the README. Peanuts
 Native has no save states, so there are none to sync.
 
-## PR-GAME-1 Games are the files in the games folders
+## PR-GAME-1 Games are the files in the games folder
 
-**Games folders are looked for, and the user can add one.** A folder the user adds always
-counts, also while the app is still looking. The folders are read again as a page of games
-is opened, so a game put in or taken out since is seen without a press.
+**There is one games folder, and the player picks it.** The app looks through the SD card and
+the internal storage, two folders deep, and lists every folder that holds folders of consoles
+with games in them (`RomFolders.everywhere`), and a storage itself when they lie at its top.
+A saves or BIOS folder is none, and one folder has one row, however its name is spelled. A
+folder found alone is picked already; of several none is, because the app cannot know which one
+is meant. Nothing else ever adds or changes the folder: not a look through the storage, not what
+RetroArch or Android know, and not a game that is played from elsewhere. So a download from any
+page has one place to go to.
 
-**Folders nobody named are found** (`Engine.findGamesFolders`). Android's record of the
-folders given to apps names those any app was given, a front end as well as an emulator; it
-is read through the unlock. A look through the storage, two folders deep, finds those that
-hold folders of consoles with games in them. RetroArch's list names the folder a game was
-started from. A saves or BIOS folder is none, and nothing inside a folder that is linked
-already is linked again. Each folder is added once and said in Activity ("Folder added");
-one the user takes out is remembered and not added again. Nothing in it is moved or changed.
+**A pick is put right.** One above the games folder leads to the one inside it, and one
+of a single console to the folder above. With several inside, the player picks among them. An
+empty folder can be picked. While its storage is out the pick stays, and a download waits. When
+another folder is picked while games come down, those begin anew there, and no part of them is
+left behind. The folder is read again as a page of games is opened, so a game put in or taken
+out since is seen without a press, also in a console's folder that was not there before.
 
-**The same file in two folders is one game** in the lists: both are the server's same game
-and of one size (`Library.entries`).
+**The same file in two places of the folder is one game** in the lists: both are the server's same
+game and of one size (`Library.entries`).
 
 **Whose a console's games are** (`Library.owner`). The emulator that is looked after comes
 first, then an installed one that is synced, then RetroArch for the systems its cores run. An
 emulator that is not synced has no page, so it is never one of them.
 
-**A downloaded game goes where games of its system are.** Downloads go to one main games
+**A downloaded game goes where games of its system are.** Downloads go to the games
 folder, and the app finds the system's folder in it: the same for every front end and
 emulator, and none is asked for. It is the folder that holds this system's games,
 however its name is written: short (`gba`), in full (`Game Boy Advance`), with its maker
@@ -1209,11 +1218,8 @@ however its name is written: short (`gba`), in full (`Game Boy Advance`), with i
 is named or treated apart, so one nobody has heard of works the same. When several
 folders do, the one with the most; when none does, the one with the common name. Only
 when there is no folder for the system is one made, under the short name in widest use
-(`gc`, not `ngc`). A device with no games is a normal start, not a fault. System folders
-made ahead by a front end are found while they are still empty: three or more of them
-side by side, with nothing in them but lists and notes, and only when no games were
-found at all. With no folder at all, a new one is offered on each storage with its free
-space, the card first.
+(`gc`, not `ngc`). A device with no games is a normal start, not a fault. With no games
+folder at all, "Create folder" makes one named ROMs, on the card first.
 
 **A folder that names no system.** Games are also kept in folders of the user's own
 naming ("Pokemon"), or straight in the games folder. There a file is a game when its
@@ -1364,7 +1370,7 @@ while he works.
 | A turning mark | A save was found and has not left yet, or Sync was pressed |
 | An arrow, up or down, moving | A save or save state of this emulator moves |
 | A tick, for three seconds | A save has arrived |
-| A gray mark | The game being played cannot be synced: missing on the server, in a folder taken out, or not recognized. Or a save just made is not on the server yet, because the server is out of reach or the sending failed |
+| A gray mark | The game being played cannot be synced: missing on the server, outside the games folder, or not recognized. Or a save just made is not on the server yet, because the server is out of reach or the sending failed |
 | Red | The bubble he opens has something to press |
 
 Pushed to the edge he is a see-through strip, and a red one when something needs the
@@ -1432,8 +1438,8 @@ and until its file is opened, a second or two, the menu's words stand.
 RetroArch writes down how long a game was played as it closes it: with no game started since, it
 is at its menu, and the closed game is not named any more. Where it is set to keep no such
 notes, that cannot be told. Other games' saves are listed only over a menu (`Engine.atItsMenu`).
-A game RetroArch started from a folder the player took out is named by its file, with "Not in
-your games folders". Only the open emulator's own games are among his facts. Of a game that is
+A game RetroArch started from outside the games folder is named by its file, with "Not in
+your games folder". Only the open emulator's own games are among his facts. Of a game that is
 missing on the server (PR-GAME-3) he knows only that: he says so while it is played, and it is
 never among the cards of the list.
 
@@ -1446,7 +1452,7 @@ bubble has his one line and what is to be pressed.
 | --- | --- | --- |
 | The emulator's own | The emulator needs the player (`Engine.needOf`) | The emulator's card with the reason, his line, and one button: Unlock or Choose |
 | The game's, status | A game is known and its save needs nothing | The game's card: cover, name, how the save stands and when it synced. Sync, or the moving bar |
-| The game's, not recognized or not in the games folders | A game runs that is none of the games here | The card with "Unknown game" or the name of its file, a gray cartridge and the gray mark, and his line that says which of the two it is. Nothing to press |
+| The game's, not recognized or not in the games folder | A game runs that is none of the games here | The card with "Unknown game" or the name of its file, a gray cartridge and the gray mark, and his line that says which of the two it is. Nothing to press |
 | The game's, missing | The game being played is missing on the server | The game's card with a gray disc or cartridge in the place of the cover, its console and the gray mark, and his line that says so. Nothing to press |
 | The game's, not supported | The game being played is one whose saves cannot be synced (PR-FIND-8) | The game's card with its cover, its console and the gray mark, and his line that says so. Nothing to press |
 | The game's, action | The game's save needs the player | The card, his line, and the save tiles |
@@ -1744,9 +1750,9 @@ are gone back to, so that pages do not pile up. With several, it says how many a
 next one (`GamePage.others`).
 
 **Activity** (`ActivityRows`). The record of what the app did, as rows by day, the newest first.
-A row is about a game, an emulator, a games folder or the server, and is one of a fixed set of
+A row is about a game, an emulator or the server, and is one of a fixed set of
 kinds: Uploaded, Downloaded, Restored, Game downloaded, Game deleted, Not downloaded, Folder
-chosen, Folder followed, Folder added, Sync off, Sync on, Connected, Not synced. Nothing else
+chosen, Folder followed, Sync off, Sync on, Connected, Not synced. Nothing else
 the app does makes a row. The same thing several times on end is one row with how often. Each
 row has a name of its own that stays the same for as long as it stands there, so a row that
 arrives moves the highlight nowhere. Filter, in the bar, opens a menu of three choices that
@@ -1755,7 +1761,7 @@ each sentence, the server's number of the game and the emulator it was about
 (`ActivityRows.About`): a sentence about a game or an emulator without them makes no row, and
 nothing is looked up by a name. A row opens what it is about (`ActivityRows.route`): the game's
 page in that emulator, or, for a game that is not here, the emulator's "On server"; the
-emulator; or a part of Settings, for the server and for a games folder. B leads back to it.
+emulator; or a part of Settings, for the server. B leads back to it.
 Thirty days are kept.
 
 **Settings** (`SettingsParts`). The first page has seven rows, one for each part: Server,

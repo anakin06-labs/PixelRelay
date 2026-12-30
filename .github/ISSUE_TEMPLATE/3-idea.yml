@@ -1,0 +1,15 @@
+name: An idea
+description: Something PixelRelay could do, or do better
+labels: [new, idea]
+body:
+  - type: textarea
+    id: when
+    attributes:
+      label: When do you run into it?
+      placeholder: "I play on two handhelds, and each time I ..."
+    validations: { required: true }
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you like to happen?
+    validations: { required: true }

@@ -8,7 +8,7 @@
     else if (el.tagName === 'DIV' && el.offsetHeight > 40) { if (!base) { capn++; base = String(capn); } count[base] = (count[base] || 0) + 1; el.dataset.b = base; all.push(el); }
   });
   var seen = {};
-  all.forEach(function (el) { var b = el.dataset.b; seen[b] = (seen[b] || 0) + 1; el.dataset.d = count[b] > 1 ? b + 'abcdefgh'[seen[b] - 1] : b; });
+  all.forEach(function (el) { var b = el.dataset.b; seen[b] = (seen[b] || 0) + 1; el.dataset.d = count[b] > 1 ? b + 'abcdefghijklmnop'[seen[b] - 1] : b; });
   if (location.hash.indexOf('#p=') === 0) {
     var want = parseInt(location.hash.slice(3), 10), part = 0;
     kids.forEach(function (k) {

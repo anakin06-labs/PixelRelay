@@ -27,7 +27,7 @@ CHAPTERS = [
   ('UX-SET-17', 'One emulator\'s own settings (its switch, its folders) are not here. They are in that emulator\'s settings (UX-ALL-21).', 'PR-FIND-6', ''),
  ], [('settings', '2', 'The rows of Emulators'), ('settings', '10', 'Emulators while app storage is locked'), ('settings', '15', 'App storage not needed, and Disko switched off')]),
  ('Disko', [
-  ('UX-SET-77', 'The page "Disko" opens from the row "Disko" of "Emulators". It is a part like the others, with Back and "Settings" on the left and "Disko" on the right. B leads back to that row. It has five rows: "Show Disko", "Side", "Starts as", "Size" and "Transparency".', 'PR-DISKO-1.8', ''),
+  ('UX-SET-77', 'The page "Disko" opens from the row "Disko" of "Emulators". It is a part like the others, with Back and "Emulators" on the left, since it leads there, and "Disko" on the right. B leads back to that row. It has five rows: "Show Disko", "Side", "Starts as", "Size" and "Transparency".', 'PR-DISKO-1.8', ''),
   ('UX-SET-78', '"Show Disko" is a switch, "On" or "Off". Turned off, Disko does not come up over emulators, and syncing goes on.', 'PR-DISKO-1.8', ''),
   ('UX-SET-79', '"Side" is "Left" or "Right". Dragging him to the other side over an emulator changes it.', 'PR-DISKO-1.8', ''),
   ('UX-SET-80', '"Starts as" is "Disko" or "Edge strip", and holds at every opening of an emulator. Moving him to the edge, or out from it, holds until that emulator is left.', 'PR-DISKO-1.8', ''),
@@ -42,14 +42,10 @@ CHAPTERS = [
   ('UX-SET-21', '"Change" on "Address" opens the server page by itself, showing the server that is connected, with "Use another" (UX-SSRV-58). Back leads to "Server", and nothing is changed.', 'PR-SETUP-5.4', ''),
  ], [('settings', '3a', 'The rows of Server')]),
  ('Games', [
-  ('UX-SET-22', 'A games folder has a row named by the folder. Its icon is that of the storage it is on (a card that can be taken out, or the device), and beside the name stands how many games are in it, as in "ROMs" with "4,017 games". Its button is "Change", which opens the folder browser in that folder (UX-BROW-60).', 'PR-GAME-1', ''),
-  ('UX-SET-23', 'With several games folders, "Games" holds one such row for each. The row "Games" among the seven then says the number of folders and the games of all of them, as in "2 folders · 4,229 games".', 'PR-GAME-1', ''),
-  ('UX-SET-74', 'Until a games folder has been read, "reading" stands in the place of its number of games, as in "ROMs" with "reading", on its row and on the row "Games" among the seven. "0 games" is said only once it is known. A folder that is read again keeps the number it had.', 'PR-SCREEN-2.10', ''),
-  ('UX-SET-57', 'Under the folders stands the row "Add folder" with the button "Choose". It opens the folder browser, and "Select" there adds the folder (UX-BROW-53).', 'PR-GAME-1.1', ''),
-  ('UX-SET-58', 'A games folder is taken away in the folder browser: "Change" on its row, and then "Remove" on the card of that folder (UX-BROW-54). No row of "Games" has a button that removes.', 'PR-GAME-1', ''),
-  ('UX-SET-76', 'A games folder the app found by itself has its row here like any other. One that was taken away is not added again by the app. Only the player can add it again.', 'PR-GAME-1.1', ''),
-  ('UX-SET-55', 'Under the folders, and under "Add folder" when it is there, stands the row "Set up game library". Its button is "Open". It opens the game library page of setup (UX-SLIB-62), by itself, and leaving that page leads back to "Games".', 'PR-SETUP-3.12', ''),
- ], [('settings', '3b', 'The rows of Games'), ('settings', '5', 'Games with several games folders')]),
+  ('UX-SET-22', 'The first row is "Games folder": the icon of its storage, the full path beside the name, as in "/storage/1A2B-3C4D/ROMs", and "Change", which opens Games folder (UX-GFOL-48).', 'PR-GAME-1.1', ''),
+  ('UX-SET-74', 'Until the games folder has been read, "reading" stands in the place of its number of games on the row "Games" among the seven. "0 games" is said only once it is known. A folder that is read again keeps the number it had.', 'PR-SCREEN-2.10', ''),
+  ('UX-SET-55', 'Under it stands the row "Set up game library", "Your games, by console". Its button is "Open". It opens the game library page of setup (UX-SLIB-62), by itself, and leaving that page leads back to "Games".', 'PR-SETUP-3.12', ''),
+ ], [('settings', '3b', 'The rows of Games'), ('settings', '5', 'With no games folder')]),
  ('Appearance', [
   ('UX-SET-24', '"Theme" is two choices side by side: "Dark" and "Light". The chosen one is marked.', 'PR-SCREEN-6', ''),
   ('UX-SET-25', '"Color" is eight colors in a row. The chosen one is marked.', 'PR-SCREEN-6', ''),
@@ -80,7 +76,7 @@ CHAPTERS = [
   ('UX-SET-61', 'B on About goes back to "More", with the highlight on "About" (UX-ALL-16, UX-ALL-23).', 'PR-SCREEN-7', ''),
  ], [('settings', '3e', 'The rows of More'), ('settings', '6', 'About'), ('settings', '16', 'About with a newer version'), ('settings', '14', 'More with no server connected')]),
  ('Developer tools, in a development build', [
-  ('UX-SET-64', 'Only a development build has this page. It opens as a part like the others, with Back and "Settings", and "Developer tools" on the right. It holds seven rows: "Disko at the edge", "Detailed logging", "No new save: openings", "No new save: hours apart", "Mascot", "Setup" and "Test crash".', 'PR-PROJECT-1.4', ''),
+  ('UX-SET-64', 'Only a development build has this page. It opens as a part like the others, with Back and "About", and "Developer tools" on the right. It holds seven rows: "Disko at the edge", "Detailed logging", "No new save: openings", "No new save: hours apart", "Mascot", "Setup" and "Test crash".', 'PR-PROJECT-1.4', ''),
   ('UX-SET-65', '"Detailed logging" is a switch. Off, the row says "Off · for an hour". Switched on, the app also writes into its logs how long the parts of a look take, for one hour, the row says "On" and the minutes left, such as "On · 42 min left", and after the hour the switch is off again by itself.', '', ''),
   ('UX-SET-66', '"No new save: openings" is the number of openings without a new save after which an emulator is "Not synced" (UX-EMU-51). It says "5 in a row" and is changed with minus and plus, one at a time, between 1 and 20. At 1 minus is dimmed, and at 20 plus is dimmed. At any number but 5 the row adds the usual one, as in "3 in a row · usually 5".', 'PR-FIND-7.1', ''),
   ('UX-SET-67', '"No new save: hours apart" is the time that has to lie between two such openings. It says "12 hours" and is changed with minus and plus among 0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 36, 48 and 72 hours. At 0 the row says "Every opening" and minus is dimmed, at 1 it says "1 hour", and at 72 plus is dimmed. At any number but 12 the row adds the usual one, as in "4 hours · usually 12".', 'PR-FIND-7.1', ''),
@@ -120,7 +116,7 @@ CHAPTERS = [
  ('Empty and first moments', [
   ('UX-SET-53', 'While no server is connected, "Server" says "Not connected" and carries the red mark. Inside it, "Address" says the same, carries the red mark and has the button "Connect", which opens the server step of setup. "Server website" and "Devices" are not shown.', '', ''),
   ('UX-SET-63', 'While no server is connected, "Sign out" in "More" says "Not connected" and has the button "Connect", which opens the same step.', 'PR-SETUP-1', ''),
-  ('UX-SET-54', 'With no emulator found, "Emulators" says "No emulators found". With no games folder, "Games" says "No games folder", and inside it "Games folder" says the same and has the button "Choose", which opens the folder browser.', '', ''),
+  ('UX-SET-54', 'With no emulator found, "Emulators" says "No emulators found". With no games folder, "Games" says "No games folder", and inside it "Games folder" says the same and has the button "Choose", which opens Games folder.', '', ''),
  ], [('settings', '9', 'Server with no server connected')]),
 ]),
 ]

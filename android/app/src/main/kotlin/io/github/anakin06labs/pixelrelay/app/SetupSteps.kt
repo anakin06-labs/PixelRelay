@@ -539,6 +539,7 @@ object LookStep {
 object SavesStep {
     const val HEADING = "YOUR SAVES"
     const val UNLOCK = "Unlock"
+    const val NOT_REACHED = "Server not reached"
 
     enum class Phase { OPEN, SYNCING, NOT_REACHED, ENDED }
 
@@ -556,14 +557,15 @@ object SavesStep {
     /**
      * The cards. [cards] are Home's own, so Home shows nothing that this step did not (PR-SETUP-3.16). While the sync
      * runs, the emulator [inHand] shows the turning mark, those [done] have their mark, and the others wait, dimmed. Both are
-     * told by the emulator and never by a name two of them may have.
+     * told by the emulator and never by a name two of them may have. An emulator that is [lacking] games on the server, and has no
+     * other save, has no mark: that it has no save yet would not be true.
      */
-    fun cards(cards: List<HomePage.Card>, phase: Phase, inHand: String?, done: Set<String>): List<Card> = cards.map { card ->
+    fun cards(cards: List<HomePage.Card>, phase: Phase, inHand: String?, done: Set<String>, lacking: Set<String> = emptySet()): List<Card> = cards.map { card ->
         val id = Emulators.familyOf(card.id)
         when (phase) {
             Phase.OPEN -> Card(card.id, card.name, null, false)
             // Its mark is Home's: what the strip says of the server and what the cards say come from one place.
-            Phase.ENDED, Phase.NOT_REACHED -> Card(card.id, card.name, card.sign, false)
+            Phase.ENDED, Phase.NOT_REACHED -> Card(card.id, card.name, card.sign.takeIf { it != Sign.WAITING || id !in lacking }, false)
             Phase.SYNCING -> if (id == inHand) Card(card.id, card.name, Sign.CHECKING, false) else if (id in done) Card(card.id, card.name, card.sign, false) else Card(card.id, card.name, null, true)
         }
     }
@@ -572,18 +574,21 @@ object SavesStep {
     fun saves(n: Int): String = if (n == 1) "1 save synced" else "%,d saves synced".format(n)
     fun locked(n: Int): String = if (n == 1) "1 emulator locked by Android" else "$n emulators locked by Android"
     fun waiting(n: Int): String = if (n == 1) "1 save not synced" else "%,d saves not synced".format(n)
+    fun missing(n: Int, synced: Int): String = if (synced == 0) LibraryStep.games(n) + " · Missing on server" else saves(synced) + " · " + LibraryStep.games(n) + " missing on server"
 
     /**
      * The strip. [emulators]: how many were found; [synced]: the saves that are synced; [locked]: the emulators Android
      * locks; [needs]: the saves that need a decision, which is asked about on Home, right after; [passed]: the other saves that
-     * are not synced, null when saves were passed over and it is not known how many.
+     * are not synced, null when saves were passed over and it is not known how many; [missing]: the games here that the server lacks,
+     * which the helper brings there. Unlock comes before them, and they come before what is settled on Home or goes by itself.
      */
-    fun strip(phase: Phase, emulators: Int, inHand: String?, step: Int?, of: Int?, synced: Int, locked: Int, needs: Int, passed: Int? = 0): Strip = when {
+    fun strip(phase: Phase, emulators: Int, inHand: String?, step: Int?, of: Int?, synced: Int, locked: Int, needs: Int, passed: Int? = 0, missing: Int = 0): Strip = when {
         emulators == 0 -> Strip(emulators(0))
         phase == Phase.OPEN -> Strip(emulators(emulators))
         phase == Phase.SYNCING -> if (inHand == null || step == null || of == null) Strip(emulators(emulators), bar = true) else Strip(inHand, count = "$step of $of", bar = true)
-        phase == Phase.NOT_REACHED -> Strip("Server not reached")
+        phase == Phase.NOT_REACHED -> Strip(NOT_REACHED)
         locked > 0 -> Strip(saves(synced) + " · " + locked(locked), button = UNLOCK)
+        missing > 0 -> Strip(missing(missing, synced), sign = Sign.AWAY, button = LibraryStep.HELPER)
         needs > 0 -> Strip(saves(synced) + " · " + waiting(needs + (passed ?: 0)), sign = Sign.NEEDS)
         // The app tries these again by itself: gray, and nothing is asked.
         passed == null -> Strip(saves(synced), sign = Sign.AWAY)
@@ -599,18 +604,16 @@ object SavesStep {
         else -> Main("Done", true)
     }
 
-    /** The highlight is on "Unlock" when emulators are locked, and on the main button otherwise. It never stands on a card. */
-    fun onUnlock(phase: Phase, emulators: Int, locked: Int): Boolean = emulators > 0 && phase == Phase.ENDED && locked > 0
-
     /** While the first sync runs, B does nothing and Back is dim. */
     fun backLit(phase: Phase): Boolean = phase != Phase.SYNCING
 
-    fun disko(phase: Phase, emulators: Int, locked: Int, needs: Int, passed: Int? = 0): Pair<Mood, String> = when {
+    fun disko(phase: Phase, emulators: Int, locked: Int, needs: Int, passed: Int? = 0, missing: Int = 0): Pair<Mood, String> = when {
         emulators == 0 -> Mood.ASLEEP to "No emulators here yet."
         phase == Phase.OPEN -> Mood.CARRY to "Ready when you are."
         phase == Phase.SYNCING -> Mood.WORKING to "Finding your saves."
         phase == Phase.NOT_REACHED -> Mood.ALERT to "I can't reach your server."
         locked > 0 -> Mood.ALERT to "Android locks some saves. Unlock them?"
+        missing > 0 -> Mood.ALERT to "Your server needs these games."
         needs == 1 -> Mood.ALERT to "One save needs you. I'll show you on Home."
         needs > 1 -> Mood.ALERT to "$needs saves need you. I'll show you on Home."
         passed != 0 -> Mood.DONE to "Saves sync by themselves now."

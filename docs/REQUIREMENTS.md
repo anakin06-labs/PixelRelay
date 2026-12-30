@@ -72,8 +72,10 @@ saves stand, so the player starts from what is true.
   be chosen or left as they are.
 - **PR-SETUP-1.11** Its last step says what is ready: for each emulator found on the device,
   that its saves were found, that it starts at its first save, or that it needs Unlock. It
-  counts the saves that were synced and those that were passed over, and says that all is set
-  only when none was. Games missing on the server are not counted.
+  counts the saves that were synced, those that were passed over, and the games on this
+  handheld that the server lacks, and offers the helper for those games. It says that all is
+  set only when no save was passed over and no game is missing on the server. Where emulators
+  are locked, Unlock comes first. Once the server has more of the games, Sync is offered again.
 - **PR-SETUP-1.12** It shows nothing the user cannot settle there: a save that needs a
   decision is asked about on the home page, right after.
 - **PR-SETUP-1.13** The last step starts nothing by itself: it shows the emulators found,

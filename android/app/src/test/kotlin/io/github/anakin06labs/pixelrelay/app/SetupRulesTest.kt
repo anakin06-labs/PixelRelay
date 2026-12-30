@@ -220,7 +220,7 @@ class SetupRulesTest {
         assertEquals(listOf(null, null, null), SavesStep.cards(home, SavesStep.Phase.OPEN, null, emptySet()).map { it.sign })
         assertTrue(SavesStep.cards(home, SavesStep.Phase.OPEN, null, emptySet()).none { it.dim })
         assertEquals(Strip("10 emulators found"), SavesStep.strip(SavesStep.Phase.OPEN, 10, null, null, null, 0, 0, 0)); assertEquals(Strip("1 emulator found"), SavesStep.strip(SavesStep.Phase.OPEN, 1, null, null, null, 0, 0, 0))
-        assertEquals(Main("Sync", true), SavesStep.main(SavesStep.Phase.OPEN, 10)); assertFalse(SavesStep.onUnlock(SavesStep.Phase.OPEN, 10, 4))
+        assertEquals(Main("Sync", true), SavesStep.main(SavesStep.Phase.OPEN, 10))
         assertEquals("Ready when you are.", SavesStep.disko(SavesStep.Phase.OPEN, 10, 0, 0).second)
         // No emulator found: said, with no cards, and "Done".
         assertEquals(Strip("No emulators found"), SavesStep.strip(SavesStep.Phase.OPEN, 0, null, null, null, 0, 0, 0)); assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.OPEN, 0))
@@ -231,7 +231,7 @@ class SetupRulesTest {
         assertTrue(again.trimStart().startsWith("while (phase == SavesStep.Phase.NOT_REACHED) {") && "if (session.pressed) session.sync() else" in again, again)
         val page = whole.replace(again, "")
         assertEquals(1, Regex("session\\.sync\\(\\)").findAll(page).count())
-        assertTrue("onMain = { if (main.text == \"Sync\") session.sync() else finish() }" in page)
+        assertTrue("val go = { if (main.text == \"Sync\") session.sync() else finish() }" in page)
         assertFalse("engine.sync(" in page, "the page syncs by itself")
         val setup = source("Setup.kt").replace(again, "")
         assertEquals(1, Regex("engine\\.sync\\(").findAll(setup).count(), "something else in setup starts a sync")
@@ -270,12 +270,12 @@ class SetupRulesTest {
         assertEquals(SavesStep.Phase.ENDED, SavesStep.phase(running = false, notReached = false, synced = true))
         // Nothing locked: the result, with a green tick, and "Done" with the highlight on it.
         assertEquals(Strip("85 saves synced", sign = Sign.SYNCED), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 85, 0, 0)); assertEquals(Strip("1 save synced", sign = Sign.SYNCED), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 1, 0, 0))
-        assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.ENDED, 10)); assertFalse(SavesStep.onUnlock(SavesStep.Phase.ENDED, 10, 0))
+        assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.ENDED, 10))
         assertEquals("All set. Saves sync by themselves now.", SavesStep.disko(SavesStep.Phase.ENDED, 10, 0, 0).second)
         // Emulators locked: said once, in the strip, with one button for all of them. The highlight is on it, and "Done" works without it.
         assertEquals(Strip("41 saves synced · 4 emulators locked by Android", button = "Unlock"), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 41, 4, 0))
         assertEquals(Strip("3 saves synced · 1 emulator locked by Android", button = "Unlock"), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 3, 1, 0))
-        assertTrue(SavesStep.onUnlock(SavesStep.Phase.ENDED, 10, 4)); assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.ENDED, 10))
+        assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.ENDED, 10))
         assertEquals("Android locks some saves. Unlock them?", SavesStep.disko(SavesStep.Phase.ENDED, 10, 4, 0).second)
         // A save that needs a decision is not asked about here: the strip says how it ended, with the red mark, and the button is "Done".
         assertEquals(Strip("84 saves synced · 1 save not synced", sign = Sign.NEEDS), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 84, 0, 1))
@@ -288,7 +288,7 @@ class SetupRulesTest {
         assertEquals(home.map { it.sign }, ended.map { it.sign }); assertTrue(ended.none { it.dim })
         assertTrue("HomePage.cards(tiles.orEmpty(), Emulators.known.map { it.id })" in page)
         // "Unlock" opens the Unlock page; "Done" ends setup. Unlock is asked once, for all, in the strip and nowhere on a card.
-        assertTrue("SetupStrip(strip, " in page && "onClick = unlock)" in page); assertEquals(1, Regex("unlock").findAll(page.substringAfter("SetupPage(")).count())
+        assertTrue("onClick = if (strip.button == SavesStep.UNLOCK) unlock else ({ session.useHelper() })" in page); assertEquals(1, Regex("unlock").findAll(page.substringAfter("SetupPage(")).count())
     }
 
     // ---- PR-SCREEN-7, the controller in setup ----
@@ -312,9 +312,9 @@ class SetupRulesTest {
         assertTrue("focus = mainFocus" in foot)
         // They are the app's own buttons. Back carries the letter B while it can be pressed, and no other button of setup carries a letter.
         assertTrue("key = PadKey.B.takeIf { back && enabled }" in part("Setup.kt", "private fun FootButton(")); assertEquals(1, Regex("back = true").findAll(foot).count()); assertFalse("KeyCap(" in source("Setup.kt"))
-        // The last page: on "Sync" as it opens, on "Unlock" when emulators are locked, on "Done" otherwise.
+        // The last page: on "Sync" as it opens, on what the strip asks for when it does, on "Done" otherwise. The strip's button has the accent then, and "Done" has none.
         val saves = part("Setup.kt", "private fun SavesPage(")
-        assertTrue("if (main.lit && !onUnlock) main.text + phase else null" in saves && "focus = if (onUnlock) phase else null" in saves)
+        assertTrue("back, main.takeIf { !asks }, if (main.lit) main.text + phase else null" in saves && "focus = if (asks) strip.button + phase else null" in saves && "second = main.takeIf { asks }" in saves)
     }
 
     @Test

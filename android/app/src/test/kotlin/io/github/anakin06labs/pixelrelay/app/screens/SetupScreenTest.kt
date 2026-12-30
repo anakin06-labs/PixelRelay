@@ -2,10 +2,15 @@ package io.github.anakin06labs.pixelrelay.app.screens
 
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import io.github.anakin06labs.pixelrelay.app.Discovery
+import io.github.anakin06labs.pixelrelay.app.FakeServer
 import io.github.anakin06labs.pixelrelay.app.FoundServer
+import io.github.anakin06labs.pixelrelay.app.GameMover
+import io.github.anakin06labs.pixelrelay.app.GamePackage
 import io.github.anakin06labs.pixelrelay.app.HelperFetch
 import io.github.anakin06labs.pixelrelay.app.HelperPage
+import io.github.anakin06labs.pixelrelay.app.LibraryStep
 import io.github.anakin06labs.pixelrelay.app.LocalWeb
+import io.github.anakin06labs.pixelrelay.app.MoveState
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Rule
@@ -225,6 +230,33 @@ class SetupScreenTest {
         val end = System.currentTimeMillis() + 60_000
         while (button("Done")?.dimmed != false && System.currentTimeMillis() < end) { stage.step(1_000); Thread.sleep(50) }
         stays("YOUR SAVES", "Done"); assertFalse(stage.engine.store.setupDone, "setup ended by itself")
+    }
+
+    /** A stand-in for the talk with the helper. */
+    private class Helper : GameMover {
+        override val state = MutableStateFlow(MoveState()); override val name = "Made-up Handheld"
+        override fun prepare() = GamePackage.Run(GamePackage.Content(emptyList(), emptyList()))
+        override fun open(run: GamePackage.Run) { state.value = MoveState(MoveState.Stage.WAITING, run) }
+        override fun again() { state.value = MoveState(MoveState.Stage.WAITING, state.value.run) }
+        override fun leave() { state.value = MoveState() }
+    }
+
+    @Test
+    fun `the last step names the games the server lacks, Use helper leads to the helper and back, and once they are there Sync ends it with all set`() {
+        LibraryStep.mover = Helper()
+        try {
+            stage.library(); stage.saveFile(Stage.MISSING).writeBytes(ByteArray(400) { 55 }); stage.saveFile(Stage.MISSING).setLastModified(System.currentTimeMillis() - 600_000)
+            fun sync() { stage.press(Key.A); stage.until("the sync is over") { stage.step(1_000); button("Done")?.dimmed == false }; stage.settle() }
+            step(6); assertEquals("Sync", stage.highlighted()?.name, stage.describe()); sync(); stage.picture("missing")
+            val strip = stage.things().firstOrNull { it.pressable && it.words.contains("1 game missing on server") }; assertTrue(strip != null && strip.highlighted, stage.describe())
+            assertTrue(heading("Your server needs these games.") && stage.words().none { "All set" in it.text }, stage.describe()); assertEquals(emptyList(), LayoutChecks.all(stage))
+            stage.press(Key.A); stage.until("the helper's page is there") { stage.settle(200); heading("PIXELRELAY HELPER") }; assertTrue(heading("6 of 6"), stage.describe())
+            // Nothing came of it: the page stands as it was.
+            stage.press(Key.B); stage.settle(1_500); assertTrue(heading("YOUR SAVES") && heading("Your server needs these games."), stage.describe()); assertTrue(stage.highlighted()?.words.orEmpty().contains("1 game missing on server"), stage.describe())
+            stage.press(Key.A); stage.until("the helper's page is there") { stage.settle(200); heading("PIXELRELAY HELPER") }; stage.server.games += FakeServer.Game(400, "gba", Stage.MISSING)
+            stage.press(Key.B); stage.until("Sync is offered again") { stage.settle(200); button("Sync") != null }; assertEquals("Sync", stage.highlighted()?.name, stage.describe()); sync(); stage.picture("missing-over")
+            assertTrue(heading("All set. Saves sync by themselves now."), stage.describe()); assertEquals("Done", stage.highlighted()?.name)
+        } finally { LibraryStep.mover = null }
     }
 
     @Test

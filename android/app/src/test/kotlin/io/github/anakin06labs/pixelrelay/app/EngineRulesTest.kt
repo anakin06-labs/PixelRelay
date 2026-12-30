@@ -7363,15 +7363,15 @@ class EngineRulesTest {
     private fun sentSince(before: Int) = server.saves.drop(before).map { it.romId }.sorted()
 
     @Test
-    fun `setup counts the saves that were passed over, and none of a game the server lacks`() {
+    fun `setup counts the saves that were passed over, and by themselves the games here that the server lacks`() {
         val (gba, _, ds) = three(); engine.sync(); until("all are synced") { !engine.snapshot.value.running }; assertEquals(Engine.SavesCounted(3, 0, 0), engine.savesCounted())
         // A save that could not go, and a game that is only here.
         play(gba); server.trouble = { if (it.startsWith("POST /api/saves?rom_id=5&")) answer(500) else null }; engine.sync(); until("the look is over") { !engine.snapshot.value.running }
         assertEquals(Engine.SavesCounted(2, 0, 1), engine.savesCounted(), soFar()); server.trouble = { null }; engine.sync(); until("it went") { !engine.snapshot.value.running }; assertEquals(Engine.SavesCounted(3, 0, 0), engine.savesCounted())
-        save(games, "gba/Mine alone.gba", 41); engine.library.refreshNow(); save(saves, "mGBA/Mine alone.srm", 12); engine.sync(); until("the look is over") { !engine.snapshot.value.running }; assertEquals(Engine.SavesCounted(3, 0, 0), engine.savesCounted(), soFar())
+        save(shelf, "gba/Mine alone.gba", 41); engine.library.refreshNow(); save(saves, "mGBA/Mine alone.srm", 12); engine.sync(); until("the look is over") { !engine.snapshot.value.running }; assertEquals(Engine.SavesCounted(3, 0, 0, missing = 1), engine.savesCounted(), soFar())
         // An emulator that failed: what was found of it before is not called synced.
         val out = File(ds.parentFile.path + "-out"); assertTrue(ds.parentFile.renameTo(out)); engine.sync(); until("the look is over") { !engine.snapshot.value.running }
-        assertEquals(Engine.SavesCounted(2, 0, 1), engine.savesCounted(), soFar()); assertTrue(out.renameTo(ds.parentFile))
+        assertEquals(Engine.SavesCounted(2, 0, 1, missing = 1), engine.savesCounted(), soFar()); assertTrue(out.renameTo(ds.parentFile))
     }
 
     @Test

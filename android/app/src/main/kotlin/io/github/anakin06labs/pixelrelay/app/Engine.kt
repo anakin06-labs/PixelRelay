@@ -3145,8 +3145,8 @@ class Engine private constructor(private val context: Context) {
     private fun everySaveOf(emulatorId: String) = state.value.statuses.filter { ownedBy(it) == emulatorId }
 
     /** The saves here as setup counts them: synced, needing a decision, and passed over; the last is null when an emulator failed before its saves were known. */
-    data class SavesCounted(val synced: Int, val needs: Int, val passed: Int?)
-    /** Of a game missing on the server nothing is counted, nor of an emulator with no save yet (PR-SETUP-1). */
+    data class SavesCounted(val synced: Int, val needs: Int, val passed: Int?, /** The games here that the server lacks. */ val missing: Int = 0, /** The emulators whose games here are all missing there, by their family. */ val lacking: Set<String> = emptySet())
+    /** Nothing is counted of an emulator with no save yet (PR-SETUP-1). */
     fun savesCounted(): SavesCounted {
         // What was found before says nothing of an emulator the last look could not see to.
         val failed = store.chosenIds().filter { !skipped(it) && !needsUnlock(it) && (outOfReach(it) || trouble.containsKey(it)) }.map(Emulators::familyOf).toSet()
@@ -3159,7 +3159,13 @@ class Engine private constructor(private val context: Context) {
             else if (good && family !in failed) synced++
             else if ((good || waits) && (status.uncompared || romIdOf(status) != null)) { passed++; seen += family }
         }
-        return SavesCounted(synced, needs, passed.takeIf { it > 0 || (failed - seen).isEmpty() })
+        // What the server lacks is known only of games that were compared with it: until then it is not said that nothing was left out.
+        val games = library.flow.value; val compared = games.comparedWith != null && games.comparedWith == store.serverUrl
+        val here = if (compared) games.games.filter { it.here } else emptyList(); val there = here.filter { it.onServer }.map { it.system }.toSet(); val lacks = here.map { it.system }.toSet()
+        return SavesCounted(
+            synced, needs, passed.takeIf { compared && (it > 0 || (failed - seen).isEmpty()) }, here.count { !it.onServer },
+            Emulators.known.filter { one -> one.plays.any { it in lacks } && one.plays.none { it in there } }.map { Emulators.familyOf(it.id) }.toSet(),
+        )
     }
 
     /** The saves of one emulator, as the last look left them. */

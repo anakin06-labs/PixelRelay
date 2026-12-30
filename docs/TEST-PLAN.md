@@ -109,8 +109,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1723 | app | PR-SETUP-1.13 | while setup is open nothing goes up before its Sync is pressed, also when it is run again with another server, and a device that was synced goes on |
 | TC-SETUP-1724 | app | PR-SETUP-1.14 | Setup opened again is a page and not a state of the app - sync goes on, B leads back, and closed there the app opens on Home |
 | TC-SETUP-1725 | app | PR-SETUP-1.13 | another server connected in setup waits for Sync there, one connected from Settings does not, and nothing else in the app undoes setup |
-| TC-SETUP-2027 | app | PR-SETUP-1.11 | setup counts the saves that were passed over, and none of a game the server lacks |
+| TC-SETUP-2027 | app | PR-SETUP-1.11 | setup counts the saves that were passed over, and by themselves the games here that the server lacks |
 | TC-SETUP-2028 | app | PR-SETUP-1.11 | where saves were passed over, the last step does not say that all is set |
+| TC-SETUP-2058 | app | PR-SETUP-1.11 | where the server lacks games of this handheld, the last step names them and offers the helper, and never says that all is set |
+| TC-SETUP-2059 | app | PR-SETUP-1.11 | the last step names the games the server lacks, Use helper leads to the helper and back, and once they are there Sync ends it with all set |
 
 #### TS-SETUP-1.2 By hand
 

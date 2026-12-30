@@ -125,7 +125,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     /** Reads the games on this handheld and compares them with the server. Once at a time. */
     fun compare() {
         if (asked) return
-        asked = true; reading = true; notPrepared = false; readAfter = LibraryStep.helped
+        asked = true; reading = true; notPrepared = false; cameBack = false; readAfter = LibraryStep.helped
         scope.launch {
             val watch = launch { engine.library.flow.dropWhile { !(it.loading && it.hereRead == null) }.first { it.hereRead != null }; reading = false }
             // Beside it, and not before it: a server that does not answer holds nothing up.
@@ -206,7 +206,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
         val mover = LibraryStep.mover ?: return
         mover.state.value.let { now -> if (now.moving) { now.run?.let(mover::open); helped(); return } }
         if (preparing) return
-        preparing = true
+        preparing = true; notPrepared = false
         scope.launch {
             val run = withContext(Dispatchers.IO) { mover.prepare() }
             preparing = false
@@ -214,7 +214,10 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
         }
     }
 
-    private fun helped() { LibraryStep.helped++; helping = true }
+    private fun helped() { LibraryStep.helped++; helping = true; cameBack = true }
+    /** The helper's page was opened, and the games were not read and compared since. */
+    var cameBack = false
+        private set
     /** Up to which opening of the helper's page the games were read again: it brings them in ways the app is not told of, from the PC to the server and by cable. */
     var readAfter = 0
         private set
@@ -223,6 +226,13 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     var running by mutableStateOf(false)
     /** "Sync" was pressed here: when the server has answered to everything since, the step has its result. */
     var pressed by mutableStateOf(false)
+    val games get() = engine.library.flow
+    /** The games here that the server lacked at the last sync, or as a step first saw them, by their files. */
+    private var lacked by mutableStateOf<Set<String>?>(null)
+    /** Notes them, once they were compared with the server. */
+    fun note(anew: Boolean = false) { games.value.let { now -> if ((anew || lacked == null) && now.comparedWith != null) lacked = now.games.filter { it.here && !it.onServer }.mapNotNull { it.local?.path }.toSet() } }
+    /** Whether the server has one of them now: its saves can go, and "Sync" is offered again (PR-SETUP-1.11). */
+    fun more(now: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>): Boolean = lacked?.let { was -> now.any { it.onServer && it.local?.path in was } } == true
     /** The emulator in hand, which one it is, and of how many. Two versions of one emulator are one to a look. */
     var inHand by mutableStateOf<Engine.Progress?>(null)
     var step by mutableStateOf<Int?>(null)
@@ -257,7 +267,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
             watch.cancel()
             val now = withContext(Dispatchers.IO) { engine.tiles() }
             tiles = now
-            inHand = null; through(); running = false
+            note(anew = true); inHand = null; through(); running = false
         }
     }
 
@@ -430,9 +440,9 @@ internal fun SetupPage(
     }
 }
 
-/** How a button looks inside a row or a strip. It is pressed with its row: the highlight is on the row. */
+/** How a button looks inside a row or a strip. It is pressed with its row: the highlight is on the row. [next]: it is what comes next on its page. */
 @Composable
-internal fun ButtonLook(text: String) = RowButton(text)
+internal fun ButtonLook(text: String, next: Boolean = false) = RowButton(text, next = next)
 
 /**
  * A row of a setup page (PR-SCREEN-1): its icon or number, its name, what it is for, and at its right end a mark or a
@@ -485,7 +495,7 @@ internal fun SetupRow(
  * a mark when it has ended. With a button it is pressed as a whole, like a row.
  */
 @Composable
-internal fun SetupStrip(strip: Strip, fraction: Float? = null, focus: Any? = null, onClick: (() -> Unit)? = null) {
+internal fun SetupStrip(strip: Strip, fraction: Float? = null, focus: Any? = null, /** Its button is what comes next on the page. */ next: Boolean = false, onClick: (() -> Unit)? = null) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val press = if (strip.button != null && onClick != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick) else Modifier
@@ -497,7 +507,7 @@ internal fun SetupStrip(strip: Strip, fraction: Float? = null, focus: Any? = nul
         if (strip.count.isNotEmpty()) Text(strip.count, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, maxLines = 1)
         if (strip.bar) { if (fraction != null) PixelBar(fraction, Modifier.width(83.dp)) else WorkingBar(Modifier.width(83.dp)) }
         strip.sign?.let { SignMark(it, 19.5.dp) }
-        strip.button?.let { ButtonLook(it) }
+        strip.button?.let { ButtonLook(it, next) }
     }
 }
 
@@ -942,7 +952,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val roots = remember(library) { engine.library.romsRoots.map { it.path } }
     val compared = library.read && server != null && library.comparedWith == server
     // Compared once, that it is not any more means that the server has not answered since: it is said, and not that the games are being read.
-    LaunchedEffect(compared) { if (compared) session.tried = true }
+    LaunchedEffect(compared) { if (compared) { session.tried = true; session.note() } }
     LaunchedEffect(Unit) {
         // Also when the games are being read this moment, as after another folder was chosen: the page waits for that, and shows it.
         // While games move their tiles are shown as they come, and the library is read at the end of the run.
@@ -1103,6 +1113,10 @@ private fun LookPage(engine: Engine, back: () -> Unit, next: () -> Unit) {
  */
 @Composable
 private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, unlock: () -> Unit, finish: () -> Unit) {
+    if (session.helping) return MoveHelperPage(session, SetupSteps.SAVES)
+    // Back from there the games are read and compared, and the page shows what has come of it.
+    LaunchedEffect(Unit) { if (session.cameBack) session.compare() else session.note() }
+    val games = session.games.collectAsState().value.games
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(3_000); tick++ } }
     val snapshot by engine.snapshot.collectAsState()
@@ -1113,7 +1127,8 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     val icons = remember(installed) { installed.associate { it.emulator.id to it.icon } }
     val home = remember(tiles) { HomePage.cards(tiles.orEmpty(), Emulators.known.map { it.id }) }
     androidx.compose.runtime.SideEffect { if (!session.running) session.through() }
-    val synced = engine.store.text(SetupSession.SYNCED_WITH).let { it != null && it == engine.store.serverUrl }
+    val before = engine.store.text(SetupSession.SYNCED_WITH).let { it != null && it == engine.store.serverUrl }
+    val synced = before && !session.more(games)
     // Once it was synced here, or "Sync" was pressed, the line, Disko and the cards all go by how the server stands now.
     val phase = SavesStep.phase(session.running, (session.pressed || synced) && snapshot.standing != LookEnd.FINE, synced)
     // The service that asks the server again runs only once setup is done: until then this page does, and goes on by itself (PR-SETUP-3.28).
@@ -1124,21 +1139,25 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
             if (session.pressed) session.sync() else withContext(Dispatchers.IO) { runCatching { engine.sync() } }
         }
     }
-    val cards = SavesStep.cards(home, phase, session.inHand?.id, session.done)
-    val (saves, needs, passed) = remember(snapshot, tiles) { engine.savesCounted() }
+    val (saves, needs, passed, missing, lacking) = remember(snapshot, tiles, games) { engine.savesCounted() }
+    val cards = SavesStep.cards(home, phase, session.inHand?.id, session.done, lacking)
     val locked = home.count { it.sign == Sign.LOCKED }
     // While the first sync runs, B does nothing and Back is dim.
     BackHandler(enabled = !SavesStep.backLit(phase)) { }
     val known = tiles != null
-    val main = SavesStep.main(phase, home.size, synced).let { if (known) it else it.copy(lit = false) }
-    val onUnlock = known && SavesStep.onUnlock(phase, home.size, locked)
-    val strip = if (known) SavesStep.strip(phase, home.size, session.inHand?.name, session.step, session.of, saves, locked, needs, passed) else Strip("")
+    val main = SavesStep.main(phase, home.size, before).let { if (known) it else it.copy(lit = false) }
+    val strip = if (known) SavesStep.strip(phase, home.size, session.inHand?.name, session.step, session.of, saves, locked, needs, passed, missing).let { if (session.notPrepared && it.button == LibraryStep.HELPER) it.copy(text = SavesStep.NOT_REACHED) else it } else Strip("")
+    // What the strip asks for comes next, and has the accent and the highlight: "Done" is plain beside it.
+    val asks = strip.button != null
+    val go = { if (main.text == "Sync") session.sync() else finish() }
     SetupPage(
-        SavesStep.disko(phase, if (known) home.size else 1, locked, needs, passed), Prop.FLOPPY, SavesStep.HEADING, "", SetupSteps.SAVES,
-        back, main, if (main.lit && !onUnlock) main.text + phase else null,
-        onMain = { if (main.text == "Sync") session.sync() else finish() }, backLit = SavesStep.backLit(phase),
+        SavesStep.disko(phase, if (known) home.size else 1, locked, needs, passed, missing), Prop.FLOPPY, SavesStep.HEADING, "", SetupSteps.SAVES,
+        back, main.takeIf { !asks }, if (main.lit) main.text + phase else null, onMain = go, backLit = SavesStep.backLit(phase), second = main.takeIf { asks }, onSecond = go,
     ) {
-        SetupStrip(strip, fraction = session.step?.let { at -> session.of?.let { of -> at.toFloat() / (of + 1) } }, focus = if (onUnlock) phase else null, onClick = unlock)
+        SetupStrip(
+            if (session.preparing) Strip(LibraryStep.PREPARING, bar = true) else strip, fraction = session.step?.let { at -> session.of?.let { of -> at.toFloat() / (of + 1) } },
+            focus = if (asks) strip.button + phase else null, next = true, onClick = if (strip.button == SavesStep.UNLOCK) unlock else ({ session.useHelper() }),
+        )
         // The same card as on Home: its logo, its name, its mark. None can be pressed, and the highlight never stands on one.
         // As many stand in a row as on Home.
         val screen = androidx.compose.ui.platform.LocalConfiguration.current

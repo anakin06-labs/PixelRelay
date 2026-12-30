@@ -71,7 +71,7 @@ class HelperMover(
         @Volatile var socket: Socket? = null
         /** The server has other games than the lists say: they are made anew. */
         @Volatile var renew = false
-        /** How many games the server had once it had looked through its library for the first time, and when it was last counted. */
+        /** How many games the server had before it was asked to look through its library, and when it was last counted. */
         @Volatile var first: Int? = null
         @Volatile var had: Int? = null
         /** The number the lists were last made for. */
@@ -142,14 +142,16 @@ class HelperMover(
         fun idle(millis: Long) { val until = System.currentTimeMillis() + millis; while (!mine.over && System.currentTimeMillis() < until) Thread.sleep(minOf(apart, 200)) }
         fun waits() = !mine.over && !now.value.moving
         while (!mine.over) {
-            val n = if (waits()) synchronized(scans) { CableLink.listed(engine, ::waits, ::idle) } else null
+            // What it lists before the first look is what new games are told from (UX-SLIB-121).
+            if (mine.first == null && waits()) CableLink.total(engine)?.let { counted(mine, it) }
+            val n = if (waits() && mine.first != null) synchronized(scans) { CableLink.listed(engine, ::waits, ::idle) } else null
             if (n != null && waits()) counted(mine, n)
             idle(if (n == null) minOf(every, LibraryStep.LOOKS_SOON_MILLIS) else every)
         }
     }
 
     /**
-     * The first count is what the server had, with what lay there unlisted before the page was opened: none of that is new. After it a number
+     * The first count is what the server listed as the page was opened: none of that is new. After it a number
      * that differs from the one before means that games are still coming, and nothing is said. One that has stood still for a whole look is said.
      */
     private fun counted(mine: Turn, n: Int) {

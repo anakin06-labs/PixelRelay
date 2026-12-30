@@ -262,9 +262,7 @@ class HelperTalkTest {
     @Test
     fun `games copied from the PC to the server are said by their own number once no more are coming, never those that were there before, and the helper then has the new lists`() {
         val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 100)
-        // Lying in the server's folder before the page was opened, and not listed yet: the first look lists it, and it is no news.
-        server.copiedOnPc("snes", "Unlisted.sfc")
-        mover.open(mover.prepare()!!); until("it is connected") { mover.state.value.stage == MoveState.Stage.CONNECTED }; until("the server has looked") { server.games.any { it.fileName == "Unlisted.sfc" } }
+        mover.open(mover.prepare()!!); until("it is connected") { mover.state.value.stage == MoveState.Stage.CONNECTED }; until("the server has looked") { server.asked.any { it == "POST /api/tasks/scan" } }
         Thread.sleep(600); assertNull(mover.state.value.newGames, "games are said to be new that were there before")
         // While games are being copied every look finds more, and nothing is said. Once one look has found no more, they are, by their own number.
         val said = java.util.concurrent.CopyOnWriteArrayList<Int>(); val watch = CoroutineScope(Dispatchers.IO).launch { mover.state.collect { it.newGames?.let(said::add) } }
@@ -273,6 +271,12 @@ class HelperTalkTest {
         // Read, and back at the steps: the next ones are counted from here.
         mover.again(); assertNull(mover.state.value.newGames); assertEquals(MoveState.Stage.CONNECTED, mover.state.value.stage); server.copiedOnPc("gba", "One more.gba"); until("the next one is said") { mover.state.value.newGames == 1 }
         until("the helper has the new list") { helper.hello!!.getJSONArray("down").toString().contains("From the PC 60.gba") }; mover.leave(); Thread.sleep(500); val asked = server.asked.size; Thread.sleep(400); assertEquals(asked, server.asked.size, "the server is asked on without the page")
+    }
+
+    @Test
+    fun `games copied just before the page was opened, and not listed by the server yet, are new`() {
+        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 60)
+        server.copiedOnPc("snes", "Unlisted.sfc"); mover.open(mover.prepare()!!); until("it is said") { mover.state.value.newGames == 1 }; mover.leave()
     }
 
     @Test

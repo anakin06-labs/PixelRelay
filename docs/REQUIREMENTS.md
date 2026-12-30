@@ -177,7 +177,7 @@ unless the player asked for it.
 - **PR-SETUP-3.25** The helper's page is the same for every way, also for a player whose
   games are in folders on the PC. While it is open the app asks the server again and again to
   look through its library, and says how many new games have come: only once their number has
-  stood still, never in the middle of a copy, and not counting games that lay on the server
+  stood still, never in the middle of a copy, and not counting games that the server listed
   before the page was opened.
 - **PR-SETUP-3.23** When the copying stops early, both sides keep the games that arrived
   whole, no game is left half written under its own name, and the next run copies what is

@@ -61,6 +61,8 @@ private class StandInHelper(private val library: Map<String, ByteArray>, private
         to.getOutputStream().run { write(java.nio.ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array()); flush() }
     }
 
+    fun left(): Set<String> = hello!!.getJSONArray("left").let { all -> (0 until all.length()).map(all::getString).toSet() }
+
     private fun name(list: String, at: Int): String = hello!!.getJSONArray(list).getJSONObject(at).let { it.getString("console") + "/" + it.getString("name") }
 
     private fun talk(line: Socket) {
@@ -145,7 +147,7 @@ class HelperTalkTest {
     private fun mover(helper: StandInHelper) = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 0)
 
     @Test
-    fun `with Copy games pressed on the PC the games go the way that was chosen, and before it nothing moves`() {
+    fun `with Upload or Download pressed on the PC the games go that way, and before it nothing moves`() {
         val helper = helper(); val mover = mover(helper)
         val run = assertNotNull(mover.prepare()); mover.open(run)
         until("the helper knows this handheld") { helper.hello != null }; Thread.sleep(300)
@@ -214,7 +216,7 @@ class HelperTalkTest {
     }
 
     @Test
-    fun `leaving the page before Copy games ends the looking, and once games move they go on without it`() {
+    fun `leaving the page before games move ends the looking, and once they move they go on without it`() {
         val helper = helper(); val mover = mover(helper)
         mover.open(mover.prepare()!!); until("it is found") { helper.hello != null }
         mover.leave(); helper.started = true; Thread.sleep(300)
@@ -231,7 +233,12 @@ class HelperTalkTest {
         server.games += FakeServer.Game(14, "psx", "In Pieces", "In Pieces").apply { files += Triple(1L, "a.chd", bytes(3)) }; engine.library.refreshNow(); server.trouble = { if (it == "GET /api/roms/14") io.github.anakin06labs.pixelrelay.core.HttpResponse(500, ByteArray(0)) else null }
         val helper = helper(); val mover = mover(helper); mover.open(assertNotNull(mover.prepare(), "one game that cannot be read closes the page")); until("the helper knows this handheld") { helper.free.size > 2 }
         val down = helper.hello!!.getJSONArray("down").let { all -> (0 until all.length()).map { all.getJSONObject(it).getString("name") } }
-        assertEquals(setOf("Third.sfc", "Fourth.sfc", "Disc.chd"), down.toSet()); assertTrue(helper.free.all { it > 1_000_000 }, "the free room is not said: ${helper.free}"); mover.leave()
+        assertEquals(setOf("Third.sfc", "Fourth.sfc", "Disc.chd"), down.toSet()); assertTrue(helper.free.all { it > 1_000_000 }, "the free room is not said: ${helper.free}")
+        // What the helper's page says beside the two ways: how many are on both, and the games that stay since they are several files. An earlier helper reads neither.
+        assertEquals(0, helper.hello!!.getInt("both")); assertEquals(setOf("In Pieces"), helper.left()); mover.leave()
+        there(21, "gba", "Mine (USA) [!]", "Mine (USA) [!].gba", bytes(3)); here("psx/Quest.cue", "FILE \"Quest.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n".toByteArray()); here("psx/Quest.bin", bytes(13)); engine.library.refreshNow()
+        val had = helper.hellos; mover.open(mover.prepare()!!); until("the helper has the new lists") { helper.hellos > had }
+        assertEquals(1, helper.hello!!.getInt("both"), "a game that is here and on the server"); assertEquals(setOf("In Pieces", "Quest.cue"), helper.left()); assertFalse(helper.hello!!.getJSONArray("up").toString().contains("Quest"), "a disc of two files is offered"); mover.leave()
         for (root in engine.library.romsRoots.map { it.path }) engine.library.removeFolder(root); engine.library.refreshNow()
         assertEquals(0, assertNotNull(mover.prepare()).content.download.size)
     }
@@ -266,7 +273,7 @@ class HelperTalkTest {
         until("the helper has the handheld again") { helper.hellos == 2 }; assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage); assertEquals(1, mover.state.value.arrived)
         assertEquals(2, helper.hello!!.getJSONArray("down").length(), "the list is the one from before the run")
         helper.stopAfter = Int.MAX_VALUE; helper.started = true; until("the rest is over") { mover.state.value.stage == MoveState.Stage.DONE }; assertEquals(3, mover.state.value.arrived); assertEquals(1, mover.state.value.here["snes"])
-        // After a run that went to its end as well: "Copy more" finds it.
+        // After a run that went to its end as well: the next way finds it.
         until("it is back once more") { helper.hellos == 3 }; assertEquals(MoveState.Stage.DONE, mover.state.value.stage)
         // The page is left: nobody looks any more.
         mover.leave(); assertEquals(MoveState.Stage.NONE, mover.state.value.stage); Thread.sleep(400); assertEquals(3, helper.hellos)

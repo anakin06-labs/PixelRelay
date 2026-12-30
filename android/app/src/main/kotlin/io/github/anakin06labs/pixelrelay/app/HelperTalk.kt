@@ -166,7 +166,7 @@ class HelperMover(
             }
             if (moved.began) {
                 end(mine, run, moved, end)
-                // The page is open still: the player may go on at the PC, with "Copy more" or with what is left. The page keeps what this run came to until then.
+                // The page is open still: the player may go on at the PC, with the other way or with what is left. The page keeps what this run came to until then.
                 do { if (!open || mine.over) return; runCatching { Thread.sleep(apart) }; val next = prepare(); if (next != null) run = next } while (next == null)
                 continue
             }
@@ -238,6 +238,8 @@ class HelperMover(
                     if (game.parts.isEmpty()) one.put("bytes", game.bytes) else one.put("parts", JSONArray(game.parts.map { JSONObject().put("path", it.path).put("bytes", it.sizeBytes) }))
                 }
             }))
+            // An earlier helper passes over these two.
+            .put("both", content.both).put("left", JSONArray(content.left))
 
         /** Whether what is to come has room here. */
         private fun room(content: GamePackage.Content): Boolean = content.download.isEmpty() || (engine.library.freeBytes() ?: 0) > content.downBytes + SPARE

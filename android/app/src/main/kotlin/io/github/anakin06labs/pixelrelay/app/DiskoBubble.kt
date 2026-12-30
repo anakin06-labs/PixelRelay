@@ -134,11 +134,10 @@ object DiskoBubbles {
     const val NO_SAVES = "No saves yet"
     const val NEWER = "Newer save found"
     const val TWO = "Two different saves"
-    const val SAY_NEWER = "Found a newer save. Restart to load it."
     /** Of two different saves, and of one that is held back. */
     const val SAY_PICK = "Pick the one to play. Both are kept."
-    /** The same with Restart, which closes the emulator. */
-    fun sayNewer(emulator: String): String = "Found a newer save. Restart closes ${shortTitle(emulator)} to load it."
+    /** Restart closes the emulator. Where the app cannot restart it, there is none, and the player closes it. */
+    fun sayNewer(emulator: String, restart: Boolean): String = "Found a newer save. " + (if (restart) "Restart closes ${shortTitle(emulator)} to load it" else BottomCards.closeToLoad(emulator)) + "."
     /** Said after what he asks wherever the press closes the emulator: what was not saved in the game is gone then (PR-DISKO-1.5). */
     fun closes(emulator: String): String = " $THIS_CLOSES ${shortTitle(emulator)}."
     const val THIS_CLOSES = "This closes"
@@ -220,7 +219,7 @@ object DiskoBubbles {
     fun tile(save: BottomCards.SaveTile, button: String? = null, pick: Boolean = true): Tile =
         Tile(day(save.time), SaveWords.second(save.from, save.size), button, save.choice.takeIf { pick })
 
-    private fun say(game: GameFacts, emulator: Emulator): String = if (game.stand == Stand.NEWER) (if (game.restart) sayNewer(emulator.name) else SAY_NEWER) else SAY_PICK + if (game.restart) closes(emulator.name) else ""
+    private fun say(game: GameFacts, emulator: Emulator): String = if (game.stand == Stand.NEWER) sayNewer(emulator.name, game.restart) else SAY_PICK + if (game.restart) closes(emulator.name) else ""
 
     /** A newer save is one tile with "Restart", and only the button is pressed. Two saves are two tiles with no button: a tap on a tile picks it. */
     private fun tiles(game: GameFacts): List<Tile> =

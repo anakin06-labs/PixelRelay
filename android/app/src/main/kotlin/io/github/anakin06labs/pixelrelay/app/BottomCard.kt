@@ -176,6 +176,8 @@ object BottomCards {
 
     /** Restart closes the emulator the save waits for: said before it is pressed, as what was not saved in the game is gone then (PR-DISKO-1.5). */
     fun closesToLoad(emulator: String): String = "Closes ${shortTitle(emulator)} to load it"
+    /** Where the app cannot restart it, there is no Restart: the save is put in place once the player has closed the emulator. */
+    fun closeToLoad(emulator: String): String = "Close ${shortTitle(emulator)} to load it"
 
     const val NOT_SYNCED = "Not synced"
     const val LOCKED_BY_ANDROID = "Saves locked by Android"
@@ -221,7 +223,7 @@ object BottomCards {
         }
         // A newer save waits for its emulator to be closed and opened again: the save itself is shown, and Restart does both.
         for (one in facts.newer.filter { mine(it.emulator) && ofGame(it.status) }) add(Card(
-            Kind.NEWER, Picture.GAME, shortTitle(one.status.title), "", Sign.NEWER, "Newer save found", if (one.restart) closesToLoad(Emulators.nameOf(one.emulator)) else "Restart to load it",
+            Kind.NEWER, Picture.GAME, shortTitle(one.status.title), "", Sign.NEWER, "Newer save found", if (one.restart) closesToLoad(Emulators.nameOf(one.emulator)) else closeToLoad(Emulators.nameOf(one.emulator)),
             button = "Restart".takeIf { one.restart }, emulator = one.emulator, status = one.status, shown = one.tile,
         ))
         if (!facts.server) add(Card(Kind.NO_SERVER, Picture.SERVER, "Server", "Not connected", Sign.NEEDS, NOT_SYNCED, "Connect your server", button = "Connect"))

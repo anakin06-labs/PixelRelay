@@ -105,6 +105,8 @@ class DiskoBubblesTest {
             assertEquals(listOf(matter), lines(held.cards.single())); assertEquals("Pick the one to play. Both are kept. This closes RetroArch.", held.say)
             assertEquals(listOf("This device · 8 KB", "Last synced · 8 KB"), held.tiles.map { it.second }); assertEquals(listOf(Choice.SEND, Choice.PUT_BACK), held.tiles.map { it.choice })
         }
+        // Where the app cannot restart the emulator there is no Restart, and he does not speak of one.
+        bubble(Facts(retroArch, game(Stand.NEWER, tiles = listOf(there)).copy(restart = false))).let { closed -> assertEquals("Found a newer save. Close RetroArch to load it.", closed.say); assertTrue(closed.tiles.none { it.button != null }) }
         // Where the app does not close the emulator for it, he does not say so.
         for ((stand, line) in listOf(Stand.TWO to "Pick the one to play. Both are kept.", Stand.HELD to "Pick the one to play. Both are kept.")) assertEquals(line, bubble(Facts(retroArch, game(stand, tiles = listOf(here, there)).copy(restart = false))).say)
         // In none of them is Sync there, and nothing deletes a save or leads to a game's earlier saves.

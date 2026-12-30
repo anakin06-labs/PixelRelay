@@ -248,6 +248,13 @@ class GameScreenTest {
     }
 
     @Test
+    fun `without Unlock a newer save says to close the emulator, never speaks of a restart, and has nothing to press`() {
+        val wrong = mutableListOf<String>()
+        wrong += newer(unlocked = false) { where, said -> if (!said.containsAll(listOf("Newer save found", "Close RetroArch to load it")) || said.any { "Restart" in it }) wrong += "$where: the card says $said" }
+        none(wrong)
+    }
+
+    @Test
     fun `of two different saves from a device with a long name both sizes stay in sight, on both screens`() {
         stage.server.names["another"] = "The handheld that lives in the living room"; stage.library(); conflict(); val wrong = mutableListOf<String>()
         for (size in Size.entries) {

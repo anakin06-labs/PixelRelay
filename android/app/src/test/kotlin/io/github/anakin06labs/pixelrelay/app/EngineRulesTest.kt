@@ -4394,8 +4394,8 @@ class EngineRulesTest {
         val newer = one(K.NEWER)
         assertEquals(listOf("Metroid", "", "Newer save found", "Closes RetroArch to load it", "Restart"), said(newer)); assertEquals(nova, newer.shown); assertTrue(newer.saves.isEmpty())
         assertEquals(Sign.NEWER, newer.sign); assertEquals(BottomCards.Act.Restart("retroarch"), BottomCards.act(newer))
-        // Where the app cannot restart the emulator itself the card has no button, and says the same.
-        one(K.NEWER, other).let { assertEquals(listOf("Theirs", "", "Newer save found", "Restart to load it", null), said(it)); assertNull(it.shown); assertNull(BottomCards.act(it)) }
+        // Where the app cannot restart the emulator itself the card has no button, and says what loads it then.
+        one(K.NEWER, other).let { assertEquals(listOf("Theirs", "", "Newer save found", "Close PPSSPP to load it", null), said(it)); assertNull(it.shown); assertNull(BottomCards.act(it)) }
         // A sync that did not go through: nothing to press.
         assertEquals(listOf("Tetris", "", "Sync failed", "Trying again by itself", null), said(one(K.SYNC_FAILED)))
         // Sync switched off: the emulator, the gray pause mark, and "Turn on". It stays up for as long as no other card applies, and is the last.

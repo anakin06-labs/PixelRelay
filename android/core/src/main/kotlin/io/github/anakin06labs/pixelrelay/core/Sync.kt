@@ -36,8 +36,6 @@ enum class GameState {
 
 /** The run of an emulator that may be going on, where the device does not say which one it is, or whether it still is. */
 const val RUN_NOT_TOLD = "?"
-/** Whether an emulator may be in the run it was in. Not once it is known to be closed, then or now. */
-private fun sameRun(then: String?, now: String?) = then != null && now != null && (then == now || then == RUN_NOT_TOLD || now == RUN_NOT_TOLD)
 
 /** What a sync, a choice or a restore was stopped by. A screen goes by this, and never by the words of the detail. */
 enum class Stop {
@@ -157,8 +155,10 @@ class SyncRunner(
     private val mayWrite: (File) -> Boolean = { true },
     /** The run of the emulator going on now, whether or not it is on screen; null when it is not running. */
     private val running: () -> String? = { null },
-    /** Whether a game was started here since a moment. */
-    private val startedSince: (RemoteRom, Long) -> Boolean = { _, _ -> false },
+    /** Whether a game was started here between two moments. */
+    private val startedIn: (RemoteRom, LongRange) -> Boolean = { _, _ -> false },
+    /** When the run of the emulator going on now began. Null when that is not told. */
+    private val began: () -> Long? = { null },
     private val log: (String) -> Unit = {},
     /** Told when the server did not say what saves it has, with the error. */
     private val unanswered: (Throwable) -> Unit = { log("The server could not be reached: ${it.message}") },
@@ -633,9 +633,8 @@ class SyncRunner(
                 else -> Suspicion.suspects(ledger.readVersion(key, record.uploadedHash!!), captured.data, settings)
             }.ifEmpty { if (!chosen && record.backTo == captured.hash && record.replacedHash != captured.hash) listOf(Suspect(Doubt.OLDER, "the save went back to an earlier version")) else emptyList() }
             // A save was put in place while its emulator was running behind another app, and that same run has now written one that is
-            // closer to what was replaced: the game was still open and has saved its old progress over the new (PR-SYNC-2). An emulator that
-            // was closed then, or closed since, or a game started since, has opened the new save: what it writes goes on from it.
-            val replaced = record.replacedHash?.takeIf { sameRun(record.replacedRun, running()) && !startedSince(rom, record.replacedAtMillis ?: 0) }
+            // closer to what was replaced: the game was still open and has saved its old progress over the new (PR-SAFE-2.7).
+            val replaced = record.replacedHash?.takeIf { wroteFromBefore(rom, record.replacedRun, (record.replacedAtMillis ?: 0)..save.file.lastModified()) }
             if (!chosen && reasons.isEmpty() && replaced != null && record.uploadedHash != null) {
                 val old = runCatching { ledger.readVersion(key, replaced) }.getOrNull()
                 val fetched = runCatching { ledger.readVersion(key, record.uploadedHash!!) }.getOrNull()
@@ -687,6 +686,18 @@ class SyncRunner(
         if (base != null && replaced != null && Suspicion.rewritten(replaced, data).first < Suspicion.rewritten(base, data).first) return false
         val file = File(savesRoot, record.sourcePath!!)
         return send(rom, local(savesRoot, record, file), key, Captured(hash, data, false), overwrite = false) { state, detail -> statusOf(rom, key, record, state, detail) }.state == GameState.SENT
+    }
+
+    /**
+     * Whether a save may have been written by the emulator's run [then], which had the save before in memory as another was put in its place.
+     * [between] is from that moment to the writing. Not when the emulator was closed as the save came, nor when it or the game was started in
+     * between: that opened the new save. That it is closed now says nothing: many write only as they quit.
+     */
+    private fun wroteFromBefore(rom: RemoteRom, then: String?, between: LongRange): Boolean {
+        if (then == null || startedIn(rom, between)) return false
+        val now = running() ?: return true
+        val another = then != RUN_NOT_TOLD && now != RUN_NOT_TOLD && then != now
+        return !(another && began()?.let { it in between } == true)
     }
 
     // ---- one game, save no longer on the device ----

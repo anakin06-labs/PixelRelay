@@ -2466,7 +2466,9 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SYNC-019 | pc | PR-SYNC-2.5 | a file still being written is left alone |
 | TC-SYNC-020 | pc | PR-SYNC-2.5 | a card that is still being written is left alone |
-| TC-SYNC-021 | pc | PR-SYNC-2 | after a fetch, a save is only a clash when its emulator ran all the while and the game was not started since |
+| TC-SYNC-021 | pc | PR-SYNC-2 | old progress written after a fetch is asked about unless the emulator was closed then, or it or the game was started before the write |
+| TC-SYNC-2091 | pc | PR-SAFE-2.7 | progress made from the save that was put in place is never asked about, however the emulator was closed |
+| TC-SYNC-2092 | app | PR-SAFE-2.7 | a game left open behind a newer save that writes its old progress only as it quits is asked about, and the newer save stays on the server |
 | TC-SYNC-022 | pc | PR-SYNC-2.6 | a save is not written while its emulator is open, and is written once it closes |
 | TC-SYNC-023 | pc | PR-SYNC-2 | a game that saves its old progress over a save fetched under it is a conflict, not progress |
 | TC-SYNC-2090 | pc | PR-SYNC-2 | old progress over a save fetched under a game that may still be open is a conflict, where the device does not say whether it is |

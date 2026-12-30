@@ -4286,6 +4286,17 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game left open behind a newer save that writes its old progress only as it quits is asked about, and the newer save stays on the server`() {
+        val open = retroArchOpen(); val file = File(saves, "mGBA/Game.srm"); val old = file.readBytes(); var says = openNow(open.packageName); engine.runningForTest = { says }; Foreground.frontForTest = { "home" }
+        // It lies behind the home screen as the other handheld's save comes.
+        val newer = old.copyOf().also { for (i in 0 until 200) it[i] = (it[i] + 5).toByte() }; server.hold(5, "pixelrelay@mGBA", "Game.srm", newer); until("it is put in place") { engine.sync(); file.readBytes().contentEquals(newer) }
+        // Gone back to, played on, and quit: only now it is written, from what was in memory.
+        Thread.sleep(1_100); val sent = server.uploads; file.writeBytes(old.copyOf().also { for (i in 0 until 20) it[i] = (it[i] + 1).toByte() }); says = closedNow.first(); engine.closedAt = System.currentTimeMillis()
+        until("it was looked at") { engine.sync(); statesOf()["Game"] !in setOf(GameState.WRITING, GameState.RECEIVED, GameState.IN_SYNC) }
+        assertEquals(GameState.CONFLICT, statesOf()["Game"], soFar()); assertEquals(sent, server.uploads); assertTrue(server.saves.last { it.romId == 5L }.data.contentEquals(newer)); assertEquals(1, engine.snapshot.value.needUser.size)
+    }
+
+    @Test
     fun `an answer that does not say whether an emulator runs is neither a new run of it nor its end`() {
         // Running before the app watched its games: which one is on was not seen, and that stays so until it is known to be closed.
         val app = RuntimeEnvironment.getApplication(); retroArchOpen(); roms("Game", "Third")

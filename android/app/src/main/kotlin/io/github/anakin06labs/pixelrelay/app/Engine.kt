@@ -640,7 +640,7 @@ class Engine private constructor(private val context: Context) {
         val games = retroArchGames(played, systems = { it !in cores })
         return SyncRunner(
             ledger, roms, watched(RETROARCH, retroArchSaves(client()), all, "rom:"), games,
-            mayWrite = { !mayHold(RETROARCH_PACKAGES) }, running = { runNow(RETROARCH_PACKAGES) }, startedSince = ::startedSince,
+            mayWrite = { !mayHold(RETROARCH_PACKAGES) }, running = { runNow(RETROARCH_PACKAGES) }, startedIn = ::startedIn, began = { began(RETROARCH_PACKAGES) },
             log = activity::add, unanswered = ::unanswered, moved = movedOf(RETROARCH) { "rom:$it" },
             playsFrom = io.github.anakin06labs.pixelrelay.core.RetroArchPlaces(root, played, RetroArchRecord.sorting(context, closedAt),
                 library.onDevice.orEmpty().filter { it.system !in cores }.flatMap { game -> (listOf(game) + game.discs).map { it.stem to it.system } },
@@ -1799,8 +1799,10 @@ class Engine private constructor(private val context: Context) {
         return answers.firstNotNullOfOrNull { (app, answer) -> answer?.let { Running.run(app, it) } }
             ?: io.github.anakin06labs.pixelrelay.core.RUN_NOT_TOLD.takeIf { answers.any { (app, answer) -> if (answer == null) Foreground.mayBeRunning(context, setOf(app)) else Running.hasScreen(app, answer) } }
     }
-    /** Whether a game was started here since a moment: its file was opened. It then loaded the save that was in place. */
-    private fun startedSince(rom: RemoteRom, since: Long): Boolean = library.flow.value.games.any { it.rom?.id == rom.id && play.openedSince(it.key, since) }
+    /** Whether a game was started here between two moments: its file was opened. It then loaded the save that was in place. */
+    private fun startedIn(rom: RemoteRom, time: LongRange): Boolean = library.flow.value.games.any { it.rom?.id == rom.id && play.openedIn(it.key, time) }
+    /** When the run of an emulator going on now began. Null when it is closed, and where that is not told. */
+    private fun began(packages: Set<String>): Long? = packages.firstOrNull { runOf(it) != null }?.let(::ranFrom)
     /** The game files this app has open itself, as far as the watch was told. */
     private val openedByUs: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
@@ -4359,7 +4361,7 @@ class Engine private constructor(private val context: Context) {
     private fun sourceRunner(source: SaveSource, roms: List<RemoteRom>, /** Null for one whose files are gone. */ stage: io.github.anakin06labs.pixelrelay.core.BundleStaging?): SyncRunner {
         return SyncRunner(
             ledger, roms.filter { source.platforms == null || io.github.anakin06labs.pixelrelay.core.Systems.canon(it.platform) in source.platforms }, watched(source.emulator, server(slotOf(source)), roms, "${source.id}:"), gamesOf(source, stage),
-            mayWrite = { !mayHold(source.packages) }, running = { runNow(source.packages) }, startedSince = ::startedSince,
+            mayWrite = { !mayHold(source.packages) }, running = { runNow(source.packages) }, startedIn = ::startedIn, began = { began(source.packages) },
             log = activity::add, unanswered = ::unanswered, moved = movedOf(source.emulator),
             // Bundles are this app's own files, one folder, each named after its game.
             emptyLayout = io.github.anakin06labs.pixelrelay.core.SaveLayout.FLAT,

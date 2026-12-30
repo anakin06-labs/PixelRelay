@@ -931,10 +931,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2014 | pc | PR-SETUP-4.15 | PixelRelay Helper - The address is shown at the end and each time Set up server is chosen |
 | TC-SETUP-2015 | pc | PR-SETUP-4.16 | PixelRelay Helper - Stop asks first and says what stays |
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
-| TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of PixelRelay Helper, and no page hands one over from its own files |
 | TC-SETUP-618 | app | PR-SETUP-4.7 | the page for a player without a server waits for the server and its account, and Continue lights up only then |
-| TC-SETUP-913 | app | PR-SETUP-4.4 | PixelRelay Helper is fetched from the project's page into the handheld's storage, kept when it is the newest, and without a whole one the page goes no further than Retry |
-| TC-SETUP-1040 | app | PR-SETUP-4.4 | PixelRelay Helper is fetched from somewhere else only by a debug build, and only from this handheld itself |
 | TC-SETUP-1005 | app | PR-SETUP-4.7 | a server newly set up, with no account yet, is told from one that has one |
 | TC-SETUP-1009 | app | PR-SETUP-4.7 | every address on the network is asked on each of RomM's ports, the usual one twice when nothing was found |
 | TC-SETUP-1010 | app | PR-SETUP-4.7 | the two usual home ranges are asked as well, on the usual ports only, for a server on the router behind a mesh |
@@ -943,7 +940,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1017 | app | PR-SETUP-4.7 | a server that still waits for its first account is not asked for a code |
 | TC-SETUP-1026 | app | PR-SETUP-4.7 | while a page is open a known server is asked again, so the one whose account was made since gets its button |
 | TC-SETUP-1027 | app | PR-SETUP-4.7 | with no server known the network is searched again and again while a page is open, and one that is switched on later is listed |
-| TC-SETUP-1039 | app | PR-SETUP-4.5 | with no internet and no whole file the helper's card says so and has Retry, and nothing is said that is not true yet |
 | TC-SETUP-1737 | app | PR-SETUP-4.4 | the page for a player without a server shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost |
 
 #### TS-SETUP-4.2 By hand
@@ -954,9 +950,6 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SETUP-066 | manual | PR-SETUP-4.2 | Set up server runs on the PC alone, and nothing passes between it and the app while it runs |
 | TC-SETUP-067 | manual | PR-SETUP-4.3 | A restart loses nothing, in the middle of the setup and after it |
-| TC-SETUP-068 | manual | PR-SETUP-4.4 | The app fetches the newest PixelRelay Helper, puts it in the handheld's storage and says where it is |
-| TC-SETUP-069 | manual | PR-SETUP-4.5 | With no internet on the handheld the app says so and offers to try again |
-| TC-SETUP-2016 | manual | PR-SETUP-4.6 | Without internet the app uses the helper it fetched earlier, if it is whole |
 | TC-SETUP-070 | manual | PR-SETUP-4.7 | The app waits for the server to appear on the network and says when it has, and when its account is missing |
 | TC-SETUP-071 | manual | PR-SETUP-4.8 | What Windows and Docker ask is answered on the PC, and the helper says when it waits |
 | TC-SETUP-2001 | manual | PR-SETUP-4.9 | Everything is asked before it begins, and each step and option says why |
@@ -996,46 +989,6 @@ for the build at hand. Results are not kept in this document.
 5. Restart the PC once more, sign in, and copy a game to the server with "Transfer games".
 
 **Expected result.** Without a restart, and after shutting down, the page for the restart stands there again. After the restart the helper does not open by itself. Opened, it goes on with Docker, with the folder and the option as they were set, and without asking for them again. After the last restart the server is running and the game is copied.
-
-**TC-SETUP-068.** The app fetches the newest PixelRelay Helper, puts it in the handheld's storage and says where it is.
-
-**Precondition.** PixelRelay is in setup at the Server step. The handheld has internet. Note the size of the newest PixelRelay-Helper.exe on the project's page from another device. The folder PixelRelay of the handheld has a file "PixelRelay-Server-Setup.cmd" and a file of the tester's own.
-
-**Steps.**
-
-1. Press Set up on I NEED A SERVER.
-2. Wait until the card shows a green tick, and read where it says the file is.
-3. Connect the handheld to the PC with File transfer and open it in File Explorer.
-4. Copy the file to the PC and open it.
-
-**Expected result.** The app downloads the helper without opening a website. The file is in the folder the card names, "Internal storage › PixelRelay". It is the newest one, and it opens on the PC. The .cmd file is gone, and the tester's own file is as it was.
-
-**TC-SETUP-069.** With no internet on the handheld the app says so and offers to try again.
-
-**Precondition.** PixelRelay is in setup at the Server step and has fetched no file before. The handheld's Wi-Fi has no internet.
-
-**Steps.**
-
-1. Press Set up on I NEED A SERVER.
-2. Read the card.
-3. Press Retry while there is still no internet.
-4. Give the handheld internet, press Retry, and cut the connection to the project's page in the middle.
-5. Press Retry once more.
-
-**Expected result.** The card says "No internet connection" with the button Retry, and no steps stand under it. A download that broke off says "Download failed" in the same place. Afterward Retry fetches the helper and the card shows where the file is.
-
-**TC-SETUP-2016.** Without internet the app uses the helper it fetched earlier, if it is whole.
-
-**Precondition.** PixelRelay is in setup at the Server step and has fetched PixelRelay Helper once. The handheld's Wi-Fi has no internet.
-
-**Steps.**
-
-1. Open the page of "I need a server" and read the card.
-2. Connect the handheld to a PC, copy the file and open it.
-3. Cut the file on the handheld short, and open the page again.
-4. Give the handheld internet and press Retry.
-
-**Expected result.** Without internet the card says where the file is, and the file opens on the PC. The file that was cut short is not used: the card says "No internet connection" with Retry. With internet a whole one is fetched.
 
 **TC-SETUP-070.** The app waits for the server to appear on the network and says when it has, and when its account is missing.
 
@@ -5978,6 +5931,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-1311 | app | PR-PROJECT-4.2 | a newer version is offered on Home once a day after everything that needs the player, goes when the player goes on, and About offers it too |
 | TC-PROJECT-1312 | app | PR-PROJECT-4.6 | the file is handed over only when no emulator is open and no save moves, however long that takes, and when the emulator is closed it goes on by itself |
 | TC-PROJECT-1313 | app | PR-PROJECT-4.5 | when Android's question is left open the version is offered as before once the app is looked at again, and a late answer does no harm |
+| TC-PROJECT-2150 | app | PR-PROJECT-4 | a newer version of the app is asked for somewhere else only by a debug build, and only on this handheld itself |
 
 ## The screens
 

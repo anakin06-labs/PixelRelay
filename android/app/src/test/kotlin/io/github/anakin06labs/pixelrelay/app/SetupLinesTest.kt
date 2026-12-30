@@ -22,7 +22,6 @@ class SetupLinesTest {
     private val either = listOf(false, true)
     private val libraryPhases = LibraryStep.Phase.values().toList()
     private val savesPhases = SavesStep.Phase.values().toList()
-    private val fetches = listOf(null, HelperFetch.State.Fetching, HelperFetch.State.NoInternet, HelperFetch.State.Failed("No room on this handheld"), HelperFetch.State.Fetched)
 
     private fun here(system: String, name: String, bytes: Long = 1L shl 20) = LibraryGame(system, name, LocalGame(system, "$name.bin", "/storage/emulated/0/ROMs/$system/$name.bin", bytes), null)
     private fun both(system: String, name: String) = LibraryGame(system, name, LocalGame(system, "$name.bin", "/storage/emulated/0/ROMs/$system/$name.bin", 1L shl 20), RemoteRom(name.hashCode().toLong(), system, name, "$name.bin", 1L shl 20))
@@ -126,24 +125,6 @@ class SetupLinesTest {
         for (phase in savesPhases) assertEquals(home.map { it.id to it.name }, SavesStep.cards(home, phase, "dolphin", setOf("retroarch")).map { it.id to it.name })
     }
 
-    // ---- PR-SETUP-4 ----
-
-    @Test
-    fun `with no internet and no whole file the helper's card says so and has Retry, and nothing is said that is not true yet`() {
-        assertEquals(HelperPage.Card("No internet connection", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
-        assertEquals(HelperPage.Card("No room on this handheld", button = "Retry"), HelperPage.card(HelperFetch.State.Failed("No room on this handheld")))
-        for (state in listOf(HelperFetch.State.NoInternet, HelperFetch.State.Failed("Download failed"))) {
-            // No steps to follow with a file that is not there, and nothing is waited for.
-            assertTrue(HelperPage.steps(state).isEmpty()); assertNull(HelperPage.strip(state, HelperPage.Server.NONE))
-            // The reason stands on the card; Disko says what goes on.
-            assertEquals("I'll try again.", HelperPage.disko(state, HelperPage.Server.NONE).second)
-            assertEquals(Main("Continue", false), HelperPage.main(HelperPage.Server.NONE))
-        }
-        // Retry is on the card only then.
-        assertEquals(listOf(HelperFetch.State.NoInternet, HelperFetch.State.Failed("No room on this handheld")), fetches.filter { HelperPage.card(it).button != null })
-        assertTrue(fetches.all { HelperPage.card(it).button in setOf(null, "Retry") })
-    }
-
     // ---- PR-SCREEN-1, PR-SCREEN-2 ----
 
     @Test
@@ -186,9 +167,8 @@ class SetupLinesTest {
         for (phase in savesPhases) for (inHand in listOf(null, "RetroArch")) assertEquals(phase == SavesStep.Phase.SYNCING, SavesStep.strip(phase, 4, inHand, 1, 4, synced = 3, locked = 0, needs = 0).bar, "$phase")
         // With no server found the search goes on, also in the pause between two of them.
         for (found in 0..3) { assertTrue(ServerStep.strip(searching = true, found = found).bar); assertEquals(found == 0, ServerStep.strip(searching = false, found = found).bar) }
-        assertEquals(listOf(false, true, false, false, false), fetches.map { HelperPage.card(it).bar })
         // The helper's page waits with the bar until the server is found.
-        for (server in HelperPage.Server.entries) assertEquals(server != HelperPage.Server.THERE, HelperPage.strip(HelperFetch.State.Fetched, server)!!.bar)
+        for (server in HelperPage.Server.entries) assertEquals(server != HelperPage.Server.THERE, HelperPage.strip(server).bar)
         // And the main button is not lit while the work it waits for goes on.
         assertFalse(SavesStep.main(SavesStep.Phase.SYNCING, 4).lit); assertFalse(SavesStep.backLit(SavesStep.Phase.SYNCING))
     }

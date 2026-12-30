@@ -243,21 +243,9 @@ by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
 
 ## PR-SETUP-4 A server can be set up without knowing how
 
-**PixelRelay Helper does it.** "Set up server" is one of the three things it does (PR-PROJECT-2). It
-reaches the PC by the cable, because at that moment there is no server and so no address the
-app could call.
-
-**The app fetches it.** `HelperFetcher` downloads the newest one from the latest release on
-the project's page into the folder `PixelRelay` of the handheld's internal storage and says
-where it is. A file `PixelRelay-Server-Setup.cmd` in that folder is deleted, by its exact
-name, once the helper is there whole. The app carries no copy. With no internet a file that
-was fetched earlier is used when it is whole. A file that is the newest already is kept: the
-page's own mark of the file (its ETag or date, and its length) is remembered. The card says
-the one reason a fetch did not go through, and offers "Retry": "No internet connection" when
-the page did not answer and no whole file is there, "File not found" when the page has no
-such file, "Not enough storage", or "Download failed". The file is written under the
-temporary name and renamed once whole. The four numbered steps for the PC appear only once
-the file is in storage.
+**PixelRelay Helper does it.** "Set up server" is one of the three things it does (PR-PROJECT-2).
+It is got on the PC, from the latest release on the project's page. The app names that address,
+fetches nothing and carries no copy.
 
 **The app does not follow the helper's work.** On "I need a server" it waits for a
 server to appear on the network (`ServerLink.watch`), says "Server found", and lights

@@ -76,8 +76,6 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && engine.store.flag(Engine.OPEN_MORE)) wanted.value = "settings"
         // What fetches PixelRelay Helper, and what copies games with it (PR-SETUP-3.8, PR-SETUP-4.4).
         val given = switches(intent)
-        // `--es helperFrom http://127.0.0.1:PORT/PixelRelay-Helper.exe` fetches it from there, `--es helperFrom ""` from the project's page again.
-        given.getStringExtra("helperFrom")?.let { engine.store.setText(CableLink.TRIAL, it) }
         // `--es updateFrom http://127.0.0.1:PORT/latest.json` asks there for a newer version of the app, `--es updateFrom ""` the project's page again.
         given.getStringExtra("updateFrom")?.let { engine.store.setText(Updates.TRIAL, it) }
         CableLink.install(this, engine)

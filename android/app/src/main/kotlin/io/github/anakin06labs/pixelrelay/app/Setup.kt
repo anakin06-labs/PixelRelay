@@ -788,7 +788,6 @@ internal object PendingCode {
 
 /** Where the installer for a server is fetched, as the page says it. The address is the project's own page, which does not change. */
 object ServerGuideWords {
-    const val GET = "Download on PC: "
     const val ADDRESS = "github.com/anakin06-labs/PixelRelay"
 }
 
@@ -846,8 +845,6 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     }
     BackHandler(enabled = within) { up() }
     val servers = ServerStep.ordered(link.found)
-    val fetch = HelperPage.fetch
-    val fetched = fetch?.state?.collectAsState()?.value
     val seen = HelperPage.server(servers); val found = seen == HelperPage.Server.THERE
     val main = when {
         page == ServerStep.Page.HELPER -> HelperPage.main(seen, link.busy)
@@ -857,7 +854,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     }
     // While the keyboard is open the field has the highlight, and "Connect" is given it as the keyboard closes on an address.
     var typed by remember(page) { mutableStateOf<Any?>(null) }
-    val disko = if (page == ServerStep.Page.HELPER) HelperPage.disko(fetched, seen) else ServerStep.disko(page, servers.size, link.lapsed)
+    val disko = if (page == ServerStep.Page.HELPER) HelperPage.disko(seen) else ServerStep.disko(page, servers.size, link.lapsed)
     SetupPage(
         disko, if (page == ServerStep.Page.HELPER) HelperPage.prop(seen) else Prop.SERVER_ON, if (step == null) ServerStep.ALONE else ServerStep.HEADING, if (page == ServerStep.Page.HELPER) HelperPage.LINE else ServerStep.LINE, step,
         up, main, if (page == ServerStep.Page.TYPING) typed.takeIf { main?.lit == true } else if (main?.lit == true) page.name + found else null, field = page == ServerStep.Page.TYPING,
@@ -900,18 +897,9 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 Trouble(ServerStep.typed(link.busy, link.message))
             }
             ServerStep.Page.HELPER -> {
-                LaunchedEffect(Unit) { fetch?.fetch() }
-                val card = HelperPage.card(fetched)
-                // One that failed is tried again by itself too, for as long as the page is open.
-                LaunchedEffect(card.button) { while (card.button != null) { delay(15_000); fetch?.again() } }
-                HelperCard(HelperPage.CARD, card.line, lead = { PixelIcon(PxIcon.Pc, 26.dp, Px.Dim) }, focus = card.button, onClick = if (card.button != null) ({ fetch?.fetch(); Unit }) else null) {
-                    if (card.bar) WorkingBar(Modifier.width(83.dp))
-                    card.sign?.let { SignMark(it, 19.5.dp) }
-                    card.button?.let { ButtonLook(it) }
-                }
                 // Words only: the app does not see what is done on the PC, and none is ticked.
-                for ((at, one) in HelperPage.steps(fetched).withIndex()) HelperStepCard(at + 1, one)
-                HelperPage.strip(fetched, seen)?.let { HelperStrip(if (link.busy) it.copy(bar = true, sign = null) else it) }
+                for ((at, one) in HelperPage.STEPS.withIndex()) HelperStepCard(at + 1, one)
+                HelperPage.strip(seen).let { HelperStrip(if (link.busy) it.copy(bar = true, sign = null) else it) }
                 Trouble(link.message)
             }
             ServerStep.Page.FIRST -> {

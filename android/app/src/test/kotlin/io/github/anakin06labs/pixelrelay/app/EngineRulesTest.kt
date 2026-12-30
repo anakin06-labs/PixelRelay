@@ -4226,21 +4226,6 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the app carries no copy of PixelRelay Helper, and no page hands one over from its own files`() {
-        // The newest helper is always the one on the project's page: that is where the app fetches it from (PR-SETUP-4.4).
-        assertEquals("github.com/anakin06-labs/PixelRelay", ServerGuideWords.ADDRESS)
-        assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe", HelperFetcher.address(ServerGuideWords.ADDRESS))
-        // Nothing of it is packed into the app: the build takes none in, and none is among the app's own files.
-        val build = java.io.File("build.gradle.kts").readText()
-        for (name in listOf("PixelRelay-Server-Setup", "PixelRelay-Game-Organizer", "PixelRelay-Helper")) assertFalse(name in build, "the build takes in $name")
-        val packed = java.io.File("src/main").walkTopDown().filter { it.isFile && (it.extension.lowercase() in setOf("cmd", "bat", "ps1", "exe", "msi") || it.name.startsWith("PixelRelay-")) }.map { it.path }.toList()
-        assertTrue(packed.isEmpty(), "the app carries: $packed")
-        // No page offers to copy one off the handheld by hand: the file is the one the app has just fetched.
-        val setup = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText()
-        assertFalse("copyHelper" in setup || "by USB" in setup, "a page still hands the installer over from the handheld")
-    }
-
-    @Test
     fun `a game's card and page say where it is - the storage by an icon, the folder in words, and two of one title by their folders`() {
         // A card that can be taken out, or the device's own storage.
         assertEquals(PxIcon.Card, TilePlace.icon("/storage/1A2B-3C4D/saves/mGBA")); assertEquals(PxIcon.Handheld, TilePlace.icon("/storage/emulated/0/RetroArch/saves"))

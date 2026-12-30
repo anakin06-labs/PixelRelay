@@ -6,7 +6,6 @@ import io.github.anakin06labs.pixelrelay.app.FakeServer
 import io.github.anakin06labs.pixelrelay.app.FoundServer
 import io.github.anakin06labs.pixelrelay.app.GameMover
 import io.github.anakin06labs.pixelrelay.app.GamePackage
-import io.github.anakin06labs.pixelrelay.app.HelperFetch
 import io.github.anakin06labs.pixelrelay.app.HelperPage
 import io.github.anakin06labs.pixelrelay.app.LibraryStep
 import io.github.anakin06labs.pixelrelay.app.LocalWeb
@@ -131,51 +130,43 @@ class SetupScreenTest {
         val there = java.util.concurrent.atomic.AtomicBoolean()
         Discovery.neighborsForTest = { listOf("192.0.2.5") }
         Discovery.lookForTest = { url, _ -> if (there.get() && url == "http://192.0.2.5:8080") FoundServer(url, "5.5.2", fresh = false) else null }
-        HelperPage.fetch = object : HelperFetch { override val state = MutableStateFlow<HelperFetch.State>(HelperFetch.State.Fetched); override fun fetch() = Unit }
         try {
             stage.setUp(); stage.engine.disconnect(); step(3)
             stage.tap(stage.begins("I NEED A SERVER")!!); waits("ROMM SERVER", "Continue"); assertTrue(heading("Waiting for server"), stage.describe())
             there.set(true)
             repeat(40) { if (!heading("Server found")) { stage.step(1_000); Thread.sleep(50) } }
             stays("ROMM SERVER", "Continue"); assertTrue(heading("Server found"), stage.describe())
-        } finally { HelperPage.fetch = null; Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+        } finally { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
     }
 
     @Test
     fun `the page for a player without a server shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost`() {
-        val state = MutableStateFlow<HelperFetch.State>(HelperFetch.State.Fetching); val server = java.util.concurrent.atomic.AtomicReference<FoundServer?>(null); val again = java.util.concurrent.atomic.AtomicInteger(); val wrong = mutableListOf<String>()
+        val server = java.util.concurrent.atomic.AtomicReference<FoundServer?>(null); val wrong = mutableListOf<String>(); val url = "http://192.0.2.5:8080"
         Discovery.neighborsForTest = { listOf("192.0.2.5") }; Discovery.lookForTest = { url, _ -> server.get()?.takeIf { it.url == url } }
-        HelperPage.fetch = object : HelperFetch { override val state = state; override fun fetch() = Unit; override fun again() { again.incrementAndGet() } }
-        val steps = listOf("Connect handheld to PC", "USB mode: File transfer", "Open handheld in File Explorer", "Copy PixelRelay-Helper to PC", "Open PixelRelay-Helper", "Select: Set up server")
-        class Shown(val name: String, val fetched: HelperFetch.State, val server: FoundServer?, val disko: String, val lines: List<String>, val lit: Boolean = false)
-        val whole = "Internal storage › PixelRelay"; val url = "http://192.0.2.5:8080"
+        val steps = listOf("Open PixelRelay Helper on your Windows PC", "Get it: github.com/anakin06-labs/PixelRelay", "Select Set up server", "The app finds the server by itself")
+        class Shown(val name: String, val server: FoundServer?, val disko: String, val lines: List<String>, val lit: Boolean = false)
         val states = listOf(
-            Shown("downloading", HelperFetch.State.Fetching, null, "One moment.", listOf("Downloading")), Shown("no-internet", HelperFetch.State.NoInternet, null, "I'll try again.", listOf("No internet connection", "Retry")),
-            Shown("failed", HelperFetch.State.Failed("Download failed"), null, "I'll try again.", listOf("Download failed", "Retry")), Shown("no-room", HelperFetch.State.Failed("Not enough storage"), null, "I'll try again.", listOf("Not enough storage", "Retry")),
-            Shown("steps", HelperFetch.State.Fetched, null, "Let's set one up.", steps + whole + "Waiting for server" + "Same Wi-Fi network required"),
-            Shown("account", HelperFetch.State.Fetched, FoundServer(url, "5.5.2", fresh = true), "Almost there.", steps + whole + "Account required" + "Create in PixelRelay Helper on PC"),
-            Shown("found", HelperFetch.State.Fetched, FoundServer(url, "5.5.2"), "There it is!", steps + whole + "Server found" + "Cable no longer needed", lit = true),
+            Shown("steps", null, "Let's set one up.", steps + "Waiting for server"),
+            Shown("account", FoundServer(url, "5.5.2", fresh = true), "Almost there.", steps + "Account required" + "Create in PixelRelay Helper on PC"),
+            Shown("found", FoundServer(url, "5.5.2"), "There it is!", steps + "Server found", lit = true),
         )
         try {
             stage.setUp(); stage.engine.disconnect()
             for (text in listOf(1f, 1.3f)) for (size in Size.entries) for (setup in listOf(true, false)) {
                 if (!setup && text > 1f) continue
-                org.robolectric.RuntimeEnvironment.setFontScale(text); state.value = HelperFetch.State.Fetching; server.set(null)
+                org.robolectric.RuntimeEnvironment.setFontScale(text); server.set(null)
                 stage.engine.store.setupDone = !setup; if (setup) stage.open("home", size) { putExtra("setupPage", 2) } else stage.open("server", size); stage.settle(1_500); stage.tap(stage.begins("I NEED A SERVER")!!); stage.settle(500)
                 for (one in states) {
-                    val how = "$size, x$text, ${if (setup) "setup" else "Settings"}, ${one.name}"; state.value = one.fetched; server.set(one.server); var most = 40
+                    val how = "$size, x$text, ${if (setup) "setup" else "Settings"}, ${one.name}"; server.set(one.server); var most = 40
                     while (most-- > 0 && stage.words().none { it.text == one.disko && one.lines.all { want -> stage.words().any { word -> word.text == want } } }) { stage.step(1_000); Thread.sleep(30) }
                     stage.settle(400); val said = stage.words().filter { it.seen.height >= it.bounds.height - 1 }.map { it.text }; stage.picture("need-${one.name}" + (if (setup) "-setup" else "") + if (text > 1f) "-x$text" else "")
-                    for (want in one.lines + one.disko + listOf("Setup on a Windows PC", "PixelRelay Helper", if (setup) "ROMM SERVER" else "SERVER")) if (want !in said) wrong += "$how: '$want' is not to be seen in $said"
-                    if (one.lines.size < 4 && steps.any { it in said }) wrong += "$how: steps are shown for a file that is not there"
+                    for (want in one.lines + one.disko + listOf("Setup on a Windows PC", if (setup) "ROMM SERVER" else "SERVER")) if (want !in said) wrong += "$how: '$want' is not to be seen in $said"
                     if (setup != ("3 of 6" in said)) wrong += "$how: the counter"
                     if (button("Continue")?.let { it.pressable && !it.dimmed } != one.lit) wrong += "$how: Continue is " + (if (one.lit) "dim" else "lit")
                     if (text == 1f) wrong += LayoutChecks.all(stage, highlights = stage.things().count { it.highlighted }).map { "$how: $it" }
                 }
             }
-            // Without internet it is tried again by itself, as Disko says.
-            state.value = HelperFetch.State.NoInternet; val before = again.get(); stage.step(40_000); assertTrue(again.get() > before, "nothing is tried again")
-        } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f); HelperPage.fetch = null; Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+        } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f); Discovery.neighborsForTest = null; Discovery.lookForTest = null }
         assertTrue(wrong.isEmpty(), wrong.distinct().joinToString("\n"))
     }
 
@@ -321,7 +312,7 @@ class SetupScreenTest {
     /** The server step of a handheld with no server, on a made-up network where [there] answers. */
     private fun serverStep(there: java.util.concurrent.atomic.AtomicReference<FoundServer?>, act: () -> Unit) {
         Discovery.neighborsForTest = { listOf("192.0.2.5") }; Discovery.lookForTest = { url, _ -> there.get()?.takeIf { it.url == url } }
-        try { stage.setUp(); stage.engine.disconnect(); step(3); act() } finally { HelperPage.fetch = null; Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+        try { stage.setUp(); stage.engine.disconnect(); step(3); act() } finally { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
     }
 
     @Test
@@ -361,9 +352,7 @@ class SetupScreenTest {
         LocalWeb { _, address, _ ->
             if (address.endsWith("/api/auth/device/init")) 201 to """{"device_code":"secret","user_code":"WXYZ-2468","verification_path_complete":"/pair?user_code=WXYZ-2468","expires_in":600,"interval":5}""" else 400 to """{"detail":"authorization_pending"}"""
         }.forEveryAddress().use { web ->
-            HelperPage.fetch = object : HelperFetch { override val state = MutableStateFlow<HelperFetch.State>(HelperFetch.State.Fetched); override fun fetch() = Unit }
             serverStep(java.util.concurrent.atomic.AtomicReference(found)) {
-                HelperPage.fetch = object : HelperFetch { override val state = MutableStateFlow<HelperFetch.State>(HelperFetch.State.Fetched); override fun fetch() = Unit }
                 stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (!heading("Server found") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
                 stage.tap(button("Continue")!!); most = 30; while (!heading("WXYZ-2468") && most-- > 0) { stage.step(200); Thread.sleep(40) }
                 assertTrue(heading("WXYZ-2468"), "it does not lead to the code: " + stage.describe()); assertTrue(web.asked.any { it == "POST http://192.0.2.5:8080/api/auth/device/init" }, web.asked.toString())

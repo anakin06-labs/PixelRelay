@@ -44,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.io.File
 
 /*
  * The parts of Set up game library, drawn (PR-SETUP-3): the consoles as tiles, the room where games go, a console's
@@ -52,26 +51,11 @@ import java.io.File
  * SetupSteps.kt and GameMove.kt.
  */
 
-/** What ties the pages to the handheld itself: where a PC finds the server setup, and Android's index of files. */
+/** What ties the pages to PixelRelay Helper and to the server's look through its folders. */
 object CableLink {
-    /** The folder in internal shared storage that a PC shows: the server setup lies in it. */
-    fun folder(): File = File(android.os.Environment.getExternalStorageDirectory(), GamePackage.FOLDER)
-
-    /** Hands files to Android's index at once, so that a PC sees the folder as it is. */
-    fun show(context: Context, files: List<File>) {
-        runCatching { android.media.MediaScannerConnection.scanFile(context.applicationContext, files.map { it.path }.toTypedArray(), null, null) }
-    }
-
-    /** Given once, as the app starts: what fetches the server setup, and what moves games with PixelRelay Helper. */
+    /** Given once, as the app starts: what moves games with PixelRelay Helper. */
     fun install(context: Context, engine: Engine) {
-        val app = context.applicationContext
-        if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(
-            HelperFetcher.trial(engine.store.text(TRIAL), app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
-                ?: HelperFetcher.address(ServerGuideWords.ADDRESS),
-            folder(), File(app.cacheDir, GamePackage.HELPER),
-            known = { engine.store.text(FETCHED) }, remember = { engine.store.setText(FETCHED, it) }, visible = { show(app, listOf(it)) },
-        )
-        if (LibraryStep.mover == null) LibraryStep.mover = HelperMover(engine, android.os.Build.MODEL.orEmpty(), hold = HelperMover.holder(app))
+        if (LibraryStep.mover == null) LibraryStep.mover = HelperMover(engine, android.os.Build.MODEL.orEmpty(), hold = HelperMover.holder(context.applicationContext))
     }
 
     /** The server is asked to look through the folders the games went to, or through all of them when one is new to it. */
@@ -91,10 +75,6 @@ object CableLink {
         runCatching { val asked = engine.client().startScan(emptyList()); var turns = 900; while (on() && turns-- > 0 && !runCatching { engine.client().taskEnded(asked) }.getOrDefault(false)) pause(2_000) }
         return if (!on()) null else runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()?.toInt()
     }
-
-    private const val FETCHED = "helper:fetched"
-    /** A debug build's own address for the server setup, for trying the fetch. */
-    const val TRIAL = "helper:trial"
 }
 
 /** A tick box in a tile: filled with its tick, or green for a console whose games are all here. */

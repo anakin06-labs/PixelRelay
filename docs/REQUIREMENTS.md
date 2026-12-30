@@ -55,8 +55,8 @@ saves stand, so the player starts from what is true.
 - **PR-SETUP-1.2** A player who has a server connects to it over the network. The app searches
   for it for as long as the page is open and none is found, so a server that is switched on
   meanwhile appears by itself.
-- **PR-SETUP-1.3** A player who needs one gets PixelRelay Helper from the app, and copies it to
-  the PC with the handheld plugged in (PR-SETUP-4).
+- **PR-SETUP-1.3** A player who needs one sets it up with PixelRelay Helper on a Windows PC
+  (PR-SETUP-4).
 - **PR-SETUP-1.4** The game library page finds the games on the handheld by itself, states
   the folder it found with its count, and asks only when it found none.
 - **PR-SETUP-1.5** A page never moves on by itself: when what the player waited for has
@@ -221,14 +221,8 @@ player who has one connects the helper to it. What is there already is left as i
   opens the helper again and chooses "Set up server", and it goes on at the step it was at.
   The same holds after it was closed or stopped at any step. A restart of the PC between
   setting up the server and transferring games loses nothing.
-- **PR-SETUP-4.4** When it is needed, the app fetches the newest PixelRelay Helper, puts it
-  in the folder PixelRelay of the handheld's internal storage and says so; the player
-  connects the handheld in "File transfer" mode, copies that one file to the PC and opens
-  it. The player does not go to a website for it.
-- **PR-SETUP-4.5** With no internet on the handheld, and no whole file from an earlier
-  fetch, the app says so and offers to try again.
-- **PR-SETUP-4.6** The app carries no copy of its own and uses the newest file it can get.
-  With no internet that is the one it fetched earlier, if it is whole.
+- **PR-SETUP-4.4** The app says where PixelRelay Helper is got and what to choose in it. It is
+  got on the PC: nothing is fetched to the handheld, and no cable is used.
 - **PR-SETUP-4.7** The app does not follow the helper's work: it waits for the server to
   appear on the network, says when its account is still missing and when it is ready, and
   "Continue" then goes on to the code of that server. Where the network has several, the

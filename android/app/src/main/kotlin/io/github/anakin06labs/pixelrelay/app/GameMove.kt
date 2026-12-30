@@ -136,7 +136,7 @@ object MovePage {
             MoveState.Stage.MOVING -> Said("Copying", count, bar = true)
             MoveState.Stage.READING -> Said("Updating server library", copied(now.arrived), bar = true)
             MoveState.Stage.DONE -> Said("Complete", copied(now.arrived), sign = Sign.SYNCED)
-            MoveState.Stage.SOME -> Said("%,d failed · Details on PC".format(now.total - now.arrived), "$count copied")
+            MoveState.Stage.SOME -> Said("%,d failed".format(now.total - now.arrived), "$count copied")
             MoveState.Stage.STOPPED -> Said("Stopped", "$count copied")
             else -> if (fromPc(now)) Said("Server library updated", LibraryStep.games(now.onServer!!), sign = Sign.SYNCED) else when (now.stage) {
                 MoveState.Stage.CONNECTED -> Said("Helper connected", where = HELPER, path = "$name › ", press = "Select", sign = Sign.SYNCED)

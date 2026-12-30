@@ -1789,6 +1789,19 @@ class Engine private constructor(private val context: Context) {
     /** Whether the open emulator shows the screen it plays games on: a game runs, also while it is not known which (PR-DISKO-1.7). */
     internal fun onGameScreen(emulatorId: String): Boolean = openIs?.takeIf { it.emulator.id == emulatorId }?.let { Foreground.plays(context, it.packageName) ?: (openedByAnother == emulatorId && !(emulatorId == RETROARCH && retroClosed > openedAt && retroArchIdle())) } == true
 
+    /** How it stands with a game that runs and has not been named: none is known to run, it is still being told, or nothing told it. */
+    enum class GameUnknown { NOT, ASKED, UNKNOWN }
+    /**
+     * A game is named some moments after its screen came up. Where the emulator has one screen for its menu and its games, or Android does not say
+     * since when a screen is up, that is counted from its opening. Only later is the game said to be unknown (PR-DISKO-1.13).
+     */
+    internal fun unknownGame(emulatorId: String): GameUnknown {
+        val open = openIs?.takeIf { it.emulator.id == emulatorId } ?: return GameUnknown.NOT
+        if (!onGameScreen(emulatorId)) return GameUnknown.NOT
+        val up = if (Foreground.plays(context, open.packageName) == true) Foreground.screenSince(context, open.packageName) else null
+        return if (System.currentTimeMillis() - maxOf(openedAt, up ?: 0L) > TOLD_WITHIN) GameUnknown.UNKNOWN else GameUnknown.ASKED
+    }
+
     /** The game RetroArch started last is in no linked folder: it may be the one that runs now, and Android tells the app nothing of it. */
     @Volatile private var listElsewhere = false
     @Volatile private var listRead = 0L
@@ -2208,7 +2221,11 @@ class Engine private constructor(private val context: Context) {
             val states = this.states.value.filter { stateOwner(it) == id && it.waitsForEmulator }
             if (states.isNotEmpty()) return Light(Light.Kind.NEEDS, states.map { it.title }.distinct().singleOrNull()?.takeIf { menu }?.let(::shortTitle) ?: name, (if (states.size > 1) "Newer save states on the server" else "Newer save state on the server") + if (load == null) ". Close $name to load" else "", Light.Say.NEWER, press = load, page = page)
             // A game runs and nothing has said which: that is said, and never that the emulator is synced. The first moments are the watch's.
-            if (onGameScreen(id) && System.currentTimeMillis() - openedAt > 4_000) return if (id == RETROARCH && System.currentTimeMillis() - openedAt < LIST_WRITTEN + 2_000) waits(CHECKING, Light.Say.CHECKING, null) else Light(Light.Kind.WAITING, Light.UNKNOWN_GAME, Light.NOT_KNOWN, Light.Say.NOT_KNOWN, page = page)
+            when (unknownGame(id)) {
+                GameUnknown.ASKED -> return waits(CHECKING, Light.Say.CHECKING, null)
+                GameUnknown.UNKNOWN -> return Light(Light.Kind.WAITING, Light.UNKNOWN_GAME, Light.NOT_KNOWN, Light.Say.NOT_KNOWN, page = page)
+                GameUnknown.NOT -> {}
+            }
             if (standing != LookEnd.FINE) return waits(awayWords(), awaySays(), null)
             // One of its games waits for the player: the emulator is not called synced (PR-SYNC-5).
             if (menu) mine.firstOrNull { it.needsUser }?.let { return Light(Light.Kind.NEEDS, shortTitle(it.title), headline(it), Light.Say.DECISION, press = Light.Press.REVIEW, page = page) }
@@ -4980,6 +4997,8 @@ class Engine private constructor(private val context: Context) {
         private const val LOOK_FOR_FOLDERS = 6 * 3_600_000L
         /** By then RetroArch has written the game it was opened with at the top of its list. */
         private const val LIST_WRITTEN = 8_000L
+        /** After this nothing names a game any more but its save: a file tells it within one or two seconds, a list an emulator writes as it starts one within [LIST_WRITTEN]. */
+        private const val TOLD_WITHIN = LIST_WRITTEN + 2_000
         /** How often it is asked whether RetroArch closed its game. */
         internal var CLOSED_AGAIN = 4_000L
 

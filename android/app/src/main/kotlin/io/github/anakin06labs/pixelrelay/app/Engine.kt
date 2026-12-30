@@ -885,6 +885,25 @@ class Engine private constructor(private val context: Context) {
      */
     internal fun unseenEmulators(): Set<String> = if (Foreground.frontForTest != null || Foreground.allowed(context)) emptySet() else store.chosenIds().filter { !skipped(it) && !needsUnlock(it) && unwatched(it).isNotEmpty() }.toSet()
 
+    /** How often the files of such an emulator were asked for. For the notes and the tests. */
+    @Volatile internal var unseenAsked = 0
+    private val unseenTimes = java.util.concurrent.ConcurrentHashMap<String, Map<String, Long>>()
+    /**
+     * Those of them that have written a save or a save state since they were looked at, told by the times of their files alone (PR-SYNC-2).
+     * One behind the unlock is asked only while the connection stands: nothing is switched on for it.
+     */
+    fun changedUnseen(): Set<String> {
+        if (!store.setupDone || !store.paired || store.pausedAll) return emptySet()
+        val stands by lazy { ProtectedAccess.standing(context) }
+        return unseenEmulators().filter { id ->
+            if (unwatched(id).any(::locked) && !stands) return@filter false
+            unseenAsked++
+            val now = runCatching { behindUnlock(id) }.getOrNull() ?: return@filter false
+            val before = unseenTimes.put(id, now); val seen = lookedAtFor[Emulators.familyOf(id)] ?: 0L
+            now.any { (path, at) -> before?.get(path) != at && at + 1_000 > seen && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }
+        }.toSet()
+    }
+
     /** The app was opened: those emulators are looked at now, and are not called synced before that look is over (PR-SYNC-2, PR-SYNC-5.1). */
     fun appOpened() {
         if (!store.setupDone || !store.paired || store.pausedAll) return

@@ -52,6 +52,18 @@ class SyncService : Service() {
     private var observedRoot: String? = null
     private var nudges: Nudge.Listener? = null
 
+    /** Without Usage access nobody says that an emulator Android tells nothing of was played: the times of its files are asked for, and it is looked at when one changed (PR-SYNC-2). */
+    private fun askUnseen(awake: Boolean) {
+        // The player saved and pressed the power button: kept awake for the question, and for the look by the look's own means.
+        val lock = if (awake) getSystemService(android.os.PowerManager::class.java).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "PixelRelay:unseen").apply { acquire(UNSEEN_AWAKE_MILLIS) } else null
+        scope.launch(Dispatchers.IO) {
+            try {
+                val changed = runCatching { engine.changedUnseen() }.onFailure { Diag.error("emulators nothing tells of", it) }.getOrDefault(emptySet())
+                if (changed.isNotEmpty()) { Diag.detail("written, asked about: " + changed.joinToString()); sleep.wrote(); request(0, changed) }
+            } finally { runCatching { if (lock?.isHeld == true) lock.release() } }
+        }
+    }
+
     private val syncNow = Runnable {
         dueAt = 0L; sleep.look { engine.syncAsked() }; watchFolder()
         // A whole look that made way for a save is made again in a while.
@@ -60,7 +72,7 @@ class SyncService : Service() {
 
     private val wake = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF) { slept = true; engine.screen(on = false); return sleep.off() }
+            if (intent.action == Intent.ACTION_SCREEN_OFF) { slept = true; engine.screen(on = false); sleep.off(); return askUnseen(awake = true) }
             woke = true; engine.screen(on = true)
             sleep.on()
             lookIfNews("screen on")
@@ -171,6 +183,10 @@ class SyncService : Service() {
                 kotlinx.coroutines.delay(listMillis)
                 if (power.isInteractive && engine.serverMoved()) request(0, engine.movedIn)
             }
+        }
+        scope.launch(Dispatchers.IO) {
+            val power = getSystemService(android.os.PowerManager::class.java)
+            while (true) { kotlinx.coroutines.delay(unseenMillis); if (power.isInteractive) askUnseen(awake = false) }
         }
         engine.awayNews = { OpenDisko.refresh(this, engine) }
         // A question had no answer: it is asked again soon, and nothing is said before the break has lasted (PR-SYNC-4.1).
@@ -435,6 +451,9 @@ class SyncService : Service() {
         private const val FALLBACK_MILLIS = 15 * 60_000L
         /** How often the server's list is asked about while the screen is on. A test asks sooner. */
         @Volatile internal var listMillis = 30_000L
+        /** How often the emulators nothing tells of are asked about while the screen is on. A test asks sooner. */
+        @Volatile internal var unseenMillis = 120_000L
+        private const val UNSEEN_AWAKE_MILLIS = 20_000L
         const val ACTION_SYNC = "io.github.anakin06labs.pixelrelay.SYNC"
         const val ACTION_PAUSE = "io.github.anakin06labs.pixelrelay.PAUSE"
         const val ACTION_RESUME = "io.github.anakin06labs.pixelrelay.RESUME"

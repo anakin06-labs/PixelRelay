@@ -1023,8 +1023,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                 else -> next?.invoke()
             }
         },
-        // "Skip", or "Next" once there is nothing to skip: both go on.
-        second = foot.second, onSecond = { next?.invoke() },
+        // "Skip" and "Next" go on, "Use helper" opens its page, also while it is at work.
+        second = foot.second, onSecond = { if (foot.second?.text == LibraryStep.HELPER) session.useHelper() else next?.invoke() },
         // One row under the heading: the two tabs, and at its right where downloads go, which is about the first tab alone.
         pinned = if (phase != LibraryStep.Phase.TILES) null else ({
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (LocalTight.current) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {

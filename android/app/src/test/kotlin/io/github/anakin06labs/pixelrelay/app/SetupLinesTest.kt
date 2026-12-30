@@ -186,7 +186,10 @@ class SetupLinesTest {
         fun foot(page: LibraryTiles.Page, side: Int = 0, begun: Boolean = false) = LibraryStep.foot(LibraryStep.Phase.TILES, page, side, begun, helper = true, inSetup = true).let { listOfNotNull(it.second?.text, it.main?.let { main -> if (main.lit) main.text else "(${main.text})" }) }
         val (open, ticked, large, going, more) = pages; val (whole, partly, empty) = pages.drop(5)
         assertEquals(listOf("Skip", "Use helper"), foot(open)); assertEquals(listOf("Skip", "Download"), foot(ticked)); assertEquals(listOf("Skip", "(Download)"), foot(large)); assertEquals(listOf("Skip", "Use helper"), foot(empty)); assertEquals(listOf("Skip", "Use helper"), foot(partly))
-        assertEquals(listOf("Next"), foot(going)); assertEquals(listOf("Next"), foot(whole)); assertEquals(listOf("Next"), foot(open, begun = true)); assertEquals(listOf("Next", "Download"), foot(more))
+        assertEquals(listOf("Next"), foot(whole))
+        // Games on their way are no reason to take the helper away: it is plain beside "Next", on both tabs.
+        for (side in 0..1) { assertEquals(listOf("Use helper", "Next"), foot(going, side)); assertEquals(listOf("Use helper", "Next"), foot(open, side, begun = true)) }
+        assertEquals(listOf("Next", "Download"), foot(more))
         // The other tab has the helper, whatever is ticked on the first.
         for (page in listOf(open, ticked, large)) assertEquals(listOf("Skip", "Use helper"), foot(page, side = 1))
         // One at the most has the accent. Nothing holds the player there but the reading and the comparing, while "Next" is dim.

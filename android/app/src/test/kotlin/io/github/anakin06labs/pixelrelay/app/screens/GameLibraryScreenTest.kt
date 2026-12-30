@@ -279,7 +279,7 @@ class GameLibraryScreenTest {
     private fun orange(name: String) = stage.colorIn(stage.thing(name).bounds, across = 0.12f, down = 0.25f).let { (red, green, blue) -> red > 200 && green in 80..170 && blue < 80 }
 
     @Test
-    fun `in setup the foot has Skip and one orange button, Use helper or Download, and once games are on their way Next alone`() {
+    fun `in setup the foot has Skip and one orange button, Use helper or Download, and once games are on their way Next with Use helper beside it`() {
         LibraryStep.mover = Mover(); stage.library()
         for (size in Size.entries) {
             setup(size); stage.picture("skip"); val found = faults(1).toMutableList()
@@ -294,7 +294,7 @@ class GameLibraryScreenTest {
             assertEquals(emptyList(), found.distinct())
         }
         stage.tap("Download"); stage.until("the games are here") { Stage.THERE.all { title -> File(stage.games, "gba/$title.gba").isFile } }; stage.settle(); stage.picture("skip-next")
-        assertEquals(listOf("B Back", "Next"), atFoot()); assertTrue(orange("Next"))
+        assertEquals(listOf("B Back", "Use helper", "Next"), atFoot()); assertTrue(orange("Next") && !orange("Use helper")); assertEquals(emptyList(), faults())
         // Opened from Settings there is nothing to pass by.
         stage.engine.store.setupDone = true; stage.open("library"); stage.settle(1_500); assertEquals(listOf("B Back", "Use helper"), atFoot())
     }

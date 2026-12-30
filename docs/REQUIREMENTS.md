@@ -154,8 +154,9 @@ unless the player asked for it.
 - **PR-SETUP-3.15** Where saves are locked, Unlock is offered there, once for all emulators.
 - **PR-SETUP-3.16** The home page that follows shows nothing that this step did not.
 - **PR-SETUP-3.17** The step can be passed: "Skip" stands beside the one thing to do next, for
-  as long as nothing is on its way and not every game is in place. The same page opens from
-  Settings later. Single games are downloaded on an emulator's page (PR-GAME-5).
+  as long as nothing is on its way and not every game is in place. Once games are on their way
+  "Next" is what comes next, with "Use helper" beside it. The same page opens from Settings
+  later. Single games are downloaded on an emulator's page (PR-GAME-5).
 - **PR-SETUP-3.18** Downloads started in this step go on while the player goes on with
   setup, and the downloads of one console can be stopped on their own.
 - **PR-SETUP-3.19** Games are brought over by console, whether an emulator on this handheld

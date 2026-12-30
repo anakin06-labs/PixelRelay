@@ -336,8 +336,8 @@ object LibraryStep {
     /**
      * The step is skipped, or done with the helper or with "Download" (PR-SETUP-3.17). What comes next has the accent: "Download"
      * with consoles ticked on the first tab, dim while they do not fit, else "Use helper". Once games are on their way or were downloaded
-     * from here ([begun]), or every one is in place, there is nothing to skip and "Next" stands alone. Opened from Settings the page has
-     * neither: Back leaves it.
+     * from here ([begun]) there is nothing to skip: "Next" comes next, with "Use helper" plain beside it. With every game in place it
+     * stands alone. Opened from Settings the page has neither "Skip" nor "Next": Back leaves it.
      */
     fun foot(phase: Phase, page: LibraryTiles.Page?, side: Int, begun: Boolean, helper: Boolean, inSetup: Boolean): Foot {
         // While it reads and compares there is nothing to do or to skip yet. A folder whose console is not known is left as it is with "Next", and the tiles follow.
@@ -346,7 +346,7 @@ object LibraryStep {
         val on = Main(if (settled) NEXT else SKIP, true, next = false).takeIf { inSetup }
         return when {
             side == 0 && page.ticked.isNotEmpty() -> Foot(Main(DOWNLOAD, page.fits), on)
-            settled && inSetup -> Foot(Main(NEXT, true))
+            settled && inSetup -> Foot(Main(NEXT, true), Main(HELPER, helper, next = false).takeIf { !page.allHere })
             // Without a games folder "Create folder" comes first.
             else -> Foot(Main(HELPER, helper, next = page.folder), on)
         }

@@ -159,6 +159,24 @@ class SyncServiceTest {
     }
 
     @Test
+    fun `a locked emulator is asked about while it is open and its save goes up during the game, and not while the server is away`() {
+        val own = Files.createTempDirectory("poke").toFile(); val file = File(own, "Other.sav"); fun writes(seed: Int) { file.writeBytes(ByteArray(400) { (it * seed % 250 + 1).toByte() }); file.setLastModified(System.currentTimeMillis() - 3_000) }; writes(3)
+        val name = Emulators.known.first { it.id == "pokedaisy" }.packages.first(); val folder = "/storage/emulated/0/Android/data/$name/files/saves"; val asked = java.util.concurrent.atomic.AtomicInteger()
+        shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = name; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = name; this.name = "PokeDaisy"; flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED } }); Emulators.forgetForTest(app)
+        engine.pairedForTest = true; engine.treeForTest = { if (it.startsWith(folder)) { asked.incrementAndGet(); io.github.anakin06labs.pixelrelay.core.FileTree(own) } else null }; engine.store.setFlag("openOff", true)
+        engine.give("pokedaisy", folder, "PokeDaisy"); engine.giveStatesOf("pokedaisy", Files.createTempDirectory("states").toFile().path); Foreground.frontForTest = { "a.launcher" }; start(); until("the save that waited is sent") { server.uploads == 1 && !engine.snapshot.value.running && engine.store.firstSyncDone }; quiet()
+        fun pass(seconds: Int) { val end = System.currentTimeMillis() + seconds * 1_000L; while (System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); Thread.sleep(40) } }
+        // At home: noticed while it is open, and up within seconds.
+        running!!.destroy(); running = null; Foreground.frontForTest = { name }; start(); pass(6); assertTrue(ProtectedAccess.kept); val began = System.currentTimeMillis(); writes(5)
+        until("it goes during the game") { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 2 }; val took = System.currentTimeMillis() - began; assertTrue(took < 12_000, "$took ms")
+        // Away, still in the game: known at the next question to the server. Nothing is kept open, and its folder is not asked about.
+        server.down = true; engine.serverMoved(); assertTrue(engine.away); pass(4); assertFalse(ProtectedAccess.kept, "debugging stays on through the game"); val from = asked.get(); writes(7); pass(8); assertEquals(from, asked.get(), "its folder was asked about with nowhere to send a save")
+        // The server is back in the middle of the game: asked about as before, and what was saved meanwhile goes.
+        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); SyncService.listMillis = 300; running!!.destroy(); running = null; start()
+        until("it goes as the server is back", 40) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 3 }; pass(4); assertTrue(ProtectedAccess.kept)
+    }
+
+    @Test
     fun `without Usage access an emulator nobody tells of is asked about now and then and as the screen goes off, and looked at alone when it saved`() {
         val poke = Files.createTempDirectory("poke").toFile(); val file = File(poke, "Other.sav"); fun writes(seed: Int) { file.writeBytes(ByteArray(400) { (it * seed % 250 + 1).toByte() }); file.setLastModified(System.currentTimeMillis() - 3_000) }
         fun usage(mode: Int) = shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), app.packageName, mode)

@@ -1723,10 +1723,37 @@ class EngineRulesTest {
         }
     }
 
+    @Test
+    fun `away from the server a locked emulator is left alone, and home again its newest save goes up by itself`() {
+        twoEmulators(); var opened = 0; inAppStorage { opened++; pokeFile.parentFile }; engine.pairedForTest = true; repeat(2) { lookNow() }; fun tile() = engine.tiles().single { it.id == "pokedaisy" }
+        assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); val stood = ofPoke().map { it.state to it.path }
+        // Away: the first look finds that out. From then on its folder is not opened, and the other emulator is looked at as ever.
+        server.down = true; lookNow(); opened = 0
+        for (seed in 81..83) { pokeFile.writeBytes(ByteArray(400) { seed.toByte() }); pokeFile.setLastModified(System.currentTimeMillis() - 90_000); save(saves, "mGBA/Game.srm", seed); lookNow() }
+        assertEquals(0, opened, "its folder was opened with nowhere to send a save"); assertEquals(GameState.WAITING_FOR_SERVER, engine.snapshot.value.statuses.single { it.source == null }.state)
+        // It says what everything says then, and not that it is locked, empty, or cannot be reached.
+        engine.calm.silentForThePlayer(); engine.pressed = true; lookNow(); assertTrue(engine.standing.away)
+        assertEquals(engine.tiles().single { it.id == Engine.RETROARCH }.say, tile().say); assertNull(tile().mark); assertFalse(engine.needsUnlock("pokedaisy") || engine.outOfReach("pokedaisy") || engine.allInSync("pokedaisy") || ProtectedAccess.shut); assertEquals(stood, ofPoke().map { it.state to it.path })
+        assertFalse(engine.unsettled(), "it would be looked at again and again"); assertEquals(0, opened)
+        // Home, the emulator closed long ago: the question asked every half minute says that a look is due, and that is all it takes.
+        val sent = server.uploads; server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); assertTrue(engine.serverMoved()); lookNow()
+        assertEquals(1, pokeThere(ByteArray(400) { 83 }), soFar()); assertEquals(0, pokeThere(ByteArray(400) { 82 }), "one made in between was recorded after all"); assertTrue(server.uploads > sent); lookNow(); assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); assertTrue(engine.snapshot.value.needUser.isEmpty())
+    }
+
+    @Test
+    fun `a locked emulator played on both handhelds while this one was away is asked about at home`() {
+        twoEmulators(); inAppStorage { pokeFile.parentFile }; engine.pairedForTest = true; repeat(2) { lookNow() }
+        server.down = true; lookNow(); pokeFile.writeBytes(ByteArray(400) { 81 }); pokeFile.setLastModified(System.currentTimeMillis() - 90_000); lookNow()
+        val line = server.saves.last { "pokedaisy" in it.slot }; server.hold(5, line.slot, line.fileName, io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf("Game.sav" to ByteArray(400) { 55 })))
+        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); lookNow(); assertEquals(GameState.CONFLICT, ofPoke().single().state, soFar()); assertEquals(81, pokeFile.readBytes()[0].toInt()); assertEquals(0, pokeThere(ByteArray(400) { 81 }))
+    }
+
     /** PokeDaisy is taken off with its own storage, and with a last save of [last] in it that was read and has not gone up. */
     private fun goneUnsent(last: ByteArray = ByteArray(400) { 99 }) {
         server.saves.clear(); server.down = false; twoEmulators(); inAppStorage { pokeFile.parentFile }; engine.pairedForTest = true; lookNow(); lookNow(); assertTrue(engine.calledSynced(ofPoke().single()), soFar())
-        server.down = true; pokeFile.writeBytes(last); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); lookNow(); pokeFile.parentFile.deleteRecursively(); uninstall("pokedaisy")
+        // It is read while the server is there, and the way to it breaks before it is up.
+        pokeFile.writeBytes(last); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); server.trouble = { asked -> if (asked.startsWith("POST /api/saves")) throw java.io.IOException("broke off") else null }; lookNow()
+        server.trouble = { null }; server.down = true; lookNow(); pokeFile.parentFile.deleteRecursively(); uninstall("pokedaisy")
     }
     private fun pokeThere(last: ByteArray) = server.saves.count { it.romId == 5L && "pokedaisy" in it.slot && String(it.data, Charsets.ISO_8859_1).contains(String(last, Charsets.ISO_8859_1)) }
 

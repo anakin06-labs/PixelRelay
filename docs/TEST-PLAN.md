@@ -2680,6 +2680,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-054 | pc | PR-SYNC-4.2 | a save is captured on the device even when the upload cannot reach the server |
 | TC-SYNC-055 | pc | PR-SYNC-4.2 | a save made away from the server is recorded and sent later |
 | TC-SYNC-056 | pc | PR-SYNC-4.2 | a save changed away from the server and then missing comes back as it was played, not as the server has it |
+| TC-SYNC-2093 | app | PR-SYNC-4.4 | away from the server a locked emulator is left alone, and home again its newest save goes up by itself |
+| TC-SYNC-2094 | app | PR-SYNC-4.4 | a locked emulator played on both handhelds while this one was away is asked about at home |
+| TC-SYNC-2095 | app | PR-SYNC-4.4 | a locked emulator is asked about while it is open and its save goes up during the game, and not while the server is away |
 | TC-SYNC-057 | pc | PR-SYNC-4.3 | an answer that is not a list is trouble, never an empty server |
 | TC-SYNC-1000 | pc | PR-SYNC-4 | a call that needs a paired device is not made without one |
 | TC-SYNC-1001 | pc | PR-SYNC-4.3 | a refused question is an error with the server's number and reason, and never the token |

@@ -735,8 +735,13 @@ server.
   break that lasts is said once, everywhere together, and so is its end. While the server is
   known to be away, a new save says so from the beginning. A press on Sync has its answer as
   soon as its own tries are over.
-- **PR-SYNC-4.2** Saves are recorded and go when it is back.
+- **PR-SYNC-4.2** Saves are recorded and go when it is back. Of an emulator behind Unlock the
+  last save goes: those made in between are not recorded one by one.
 - **PR-SYNC-4.3** An answer that cannot be understood is never taken for an empty server.
+- **PR-SYNC-4.4** While the server is known to be away, the app does not look into the folders
+  behind Unlock by itself, and keeps nothing open for that through a game. How those emulators
+  stood is kept, and they say what every other says then. As the server answers again a look
+  follows by itself: the newest save goes up, or the user is asked (PR-SAFE-2).
 
 #### PR-SYNC-5 "Synced" is only said when it is true
 **Requirement.** The app calls a save synced only when that exact save, for that

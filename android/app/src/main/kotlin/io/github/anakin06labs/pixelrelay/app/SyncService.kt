@@ -109,15 +109,16 @@ class SyncService : Service() {
     /**
      * App storage that no connection reaches is tried for again. Where that changes what is to be said, a look follows (PR-SETUP-2.5). Not while
      * the player is at Unlock: a try switches Wireless debugging on and off, and their code would go with it. Nor while an emulator is on the
-     * screen: Android may ask about the network then, over the game. It is made up for as the emulator is left.
+     * screen: Android may ask about the network then, over the game. Nor while the server is away (PR-SYNC-4.4). It is made up for as the
+     * emulator is left and the server answers.
      */
     private fun askUnlock(now: Boolean = false) {
         if (engine.store.pausedAll || !ProtectedAccess.outOfReach(this)) return
         if (PairingService.stage.value.let { it !is PairingService.Stage.Idle && it !is PairingService.Stage.Done && it !is PairingService.Stage.Failed }) return
-        if (Foreground.onScreen(this, Engine.EMULATOR_PACKAGES)) { unlockOwed = now || unlockOwed == true; return }
+        if (engine.away || Foreground.onScreen(this, Engine.EMULATOR_PACKAGES)) { unlockOwed = now || unlockOwed == true; return }
         if (runCatching { ProtectedAccess.again(this, now) }.getOrDefault(false)) request(0)
     }
-    /** A try that was left out over an emulator, and whether it was one for a network that came back. Null for none. */
+    /** A try that was left out, and whether it was one for a network that came back. Null for none. */
     @Volatile private var unlockOwed: Boolean? = null
 
     /** An app was installed or taken off this device. One that is only updated is neither. */
@@ -223,6 +224,7 @@ class SyncService : Service() {
             private var peekedAt = 0L
             private val peeking = java.util.concurrent.atomic.AtomicBoolean(false)
             private var keeping = false
+            private var peekedAny = false
             private var ranAt = 0L
             private var notedAt = 0L
             @Volatile private var askingList = false
@@ -231,10 +233,13 @@ class SyncService : Service() {
             /** Android cannot tell the app of a save behind the unlock: the open emulator, and no other, is asked about every few seconds (PR-SYNC-5). */
             private fun peek(now: Long) {
                 val open = opened
-                if (open == null) { if (keeping) { keeping = false; scope.launch(Dispatchers.IO) { ProtectedAccess.keep(this@SyncService, false); engine.peekOver() } }; return }
+                // With the server away there is nowhere to send a save: nothing is kept open for it through the game (PR-SYNC-4.4).
+                if (keeping && (open == null || engine.away)) { keeping = false; scope.launch(Dispatchers.IO) { ProtectedAccess.keep(this@SyncService, false) } }
+                if (open == null) { if (peekedAny) { peekedAny = false; engine.peekOver() }; return }
                 if (now - peekedAt < PEEK_MILLIS || !peeking.compareAndSet(false, true)) return
                 peekedAt = now
-                if (!keeping) { keeping = true; ProtectedAccess.keep(this@SyncService, true) }
+                peekedAny = true
+                if (!keeping && !engine.away) { keeping = true; ProtectedAccess.keep(this@SyncService, true) }
                 scope.launch(Dispatchers.IO) {
                     try {
                         val id = Emulators.installed(this@SyncService).firstOrNull { it.packageName == open }?.emulator?.id ?: return@launch
@@ -304,7 +309,7 @@ class SyncService : Service() {
                     request(500, runCatching { Emulators.installed(this@SyncService).filter { it.packageName in left }.map { it.emulator.id }.toSet() }.getOrNull()?.ifEmpty { null })
                 }
                 wasFree = gone
-                unlockOwed?.let { owed -> if (!Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) { unlockOwed = null; scope.launch(Dispatchers.IO) { askUnlock(owed) } } }
+                unlockOwed?.let { owed -> if (!engine.away && !Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) { unlockOwed = null; scope.launch(Dispatchers.IO) { askUnlock(owed) } } }
                 watching.postDelayed(this, 1_000)
             }
         }, 1_000)

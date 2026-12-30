@@ -200,7 +200,9 @@ object ProtectedAccess {
         way.shell(port, "echo ok", 1_500, 4_000).trim() == "ok"
     }.getOrDefault(false)
 
-    @Volatile private var kept = false
+    /** Wireless debugging stays on between two questions, see [keep]. */
+    @Volatile internal var kept = false
+        private set
     @Volatile private var keptPort: Int? = null
 
     /**

@@ -364,20 +364,25 @@ class HomeScreenTest {
         val wrong = mutableListOf<String>()
         for (size in Size.entries) {
             stage.library(); stage.engine.store.setFlag("home:carousel", false); stage.engine.store.pausedAll = true
+            // One whose own sync is switched off goes on saying so.
+            stage.engine.remove("ppsspp", "PPSSPP")
             stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }
             fun said() = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }
             for (page in listOf("home", "history", "settings", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"), "link|retroarch", "about")) {
                 stage.open(page, size); stage.settle(1_500); stage.picture("paused")
                 if (said() != listOf("PixelRelay", "Paused", "X", "Resume")) wrong += "$size, $page: the card says ${said()}"
-                if (stage.words().any { it.text == "Sync off" }) wrong += "$size, $page says that a sync is off"
+                // Home says it of the one that is off, and Activity keeps when it was switched off.
+                if (page !in setOf("home", "history") && stage.words().any { it.text == "Sync off" }) wrong += "$size, $page says that a sync is off"
                 wrong += LayoutChecks.laidOut(stage).map { "$size, $page: $it" }
             }
             stage.open("home", size); stage.settle(1_500)
-            if (stage.begins("RetroArch: ")?.name != "RetroArch: Paused") wrong += "$size: Home says '${stage.begins("RetroArch: ")?.name}'"
+            for (one in listOf("RetroArch: Paused", "PokeDaisy: Paused", "PPSSPP: Sync off")) if (!stage.has(one)) wrong += "$size: Home does not say '$one':\n" + stage.describe()
             stage.press(Key.X); stage.settle(1_000)
             if (stage.engine.store.pausedAll || "Paused" in said()) wrong += "$size: X did not end the pause: ${said()}"
+            // From the press on, and before any look: they are being checked, and none is paused or off any more.
+            for (one in listOf("RetroArch: Checking", "PokeDaisy: Checking", "PPSSPP: Sync off")) if (!stage.has(one)) wrong += "$size: right after Resume Home does not say '$one':\n" + stage.describe()
             stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }; stage.settle(1_500)
-            if (stage.words().any { it.text == "Paused" }) wrong += "$size: resumed, and Home still says Paused"
+            if (stage.begins("RetroArch: ")?.name != "RetroArch: Synced") wrong += "$size: resumed and looked at, Home says '${stage.begins("RetroArch: ")?.name}'"
             stage.close()
         }
         none(wrong)

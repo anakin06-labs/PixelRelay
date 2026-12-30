@@ -864,11 +864,14 @@ class Engine private constructor(private val context: Context) {
         picked[pickOf(status)]?.let { up -> return calm.show(calmKey(status), Verdict(Stand.MOVING, if (up) Because.UPLOADING else Because.DOWNLOADING)).also { planShown() } }
         // It went up in the look under way, and nothing was written since: the server has it, before the look is over.
         val there = !status.needsUser && justSent[Emulators.familyOf(owner) + "/" + romIdOf(status)]?.let { it >= (wroteIn[Emulators.familyOf(owner)] ?: 0L) } == true
-        val now = if (there && status.state in STILL_GOING) status.copy(state = GameState.SENT) else status
+        val now = if (there && status.state in STILL_GOING) status.copy(state = GameState.SENT)
+            // Found while it was paused, which is over: it is being checked until the look that follows has reached it (PR-SYNC-1.4).
+            else if (resumed(status)) status.copy(state = GameState.WRITING) else status
         val so = Standing.of(now, Known(library.flow.value.loading, !unplaced(owner), status.seen ?: trusted(owner), !trouble.containsKey(owner) && !outOfReach(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE, !there && written(status, owner), if (there) null else onItsWayNow(owner, romIdOf(status)))) ?: return null
         return calm.show(calmKey(status), so).also { planShown() }
     }
 
+    private fun resumed(status: GameStatus): Boolean = status.state == GameState.PAUSED && !store.pausedAll && !skipped(ownedBy(status))
     private fun calmKey(status: GameStatus) = "save " + status.key + " " + status.source.orEmpty()
     private fun calmKey(one: io.github.anakin06labs.pixelrelay.core.StateStatus) = "state " + stateOwner(one) + " " + one.romId + "/" + one.slot
 
@@ -2334,6 +2337,7 @@ class Engine private constructor(private val context: Context) {
             // On its way, also in a short break of the connection and between two tries.
             so?.stand == Stand.MOVING && so.because == Because.DOWNLOADING -> of(Light.Kind.DOWN, "Downloading", Light.Say.MOVING)
             so?.stand == Stand.MOVING && so.because == Because.UPLOADING -> of(Light.Kind.UP, "Uploading", Light.Say.MOVING)
+            status != null && resumed(status) -> of(Light.Kind.WAITING, CHECKING, Light.Say.CHECKING, null)
             status?.state == GameState.PAUSED -> of(Light.Kind.WAITING, Light.OFF, Light.Say.OFF, Light.Press.OPEN)
             status?.state == GameState.OTHER_COPY || status?.state == GameState.NO_GAME -> of(Light.Kind.WAITING, "This save file is not synced", Light.Say.OTHER, Light.Press.OPEN)
             badState -> of(Light.Kind.WAITING, STATE_NOT_SYNCED, Light.Say.STATE_NOT_SYNCED, Light.Press.OPEN)

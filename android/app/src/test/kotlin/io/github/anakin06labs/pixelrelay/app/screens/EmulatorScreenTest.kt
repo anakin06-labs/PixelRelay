@@ -220,7 +220,7 @@ class EmulatorScreenTest {
     private fun came() = Stage.THERE.filter { File(stage.games, "gba/$it.gba").isFile }
 
     @Test
-    fun `a tick under On server is gone with its card once the player leaves the tab, the grid or the page, and in the list X downloads the game that is shown`() {
+    fun `a tick under On server is gone with its card once the player leaves the tab, the grid or the emulator, and in the list X does nothing of its own`() {
         val wrong = mutableListOf<String>()
         library(); stage.open("emu|retroarch"); stage.press(Key.RB, 2)
         fun tick(where: String) { stage.press(Key.A); if (stage.card()?.name?.contains("1 game chosen") != true) wrong += "$where: a game could not be ticked: ${stage.card()}" }
@@ -231,12 +231,11 @@ class EmulatorScreenTest {
         // Search is another list: it begins with nothing ticked, and what is ticked in it goes as it closes.
         tick("before Search"); stage.press(Key.Y); none("in Search"); stage.type("tower"); stage.toResults { it.startsWith("Glass Tower") }?.let { wrong += it }; tick("in Search"); stage.press(Key.B); none("with Search closed")
         tick("before Home"); stage.press(Key.B); none("on Home"); stage.open("emu|retroarch")
-        // The list, on another game than the one ticked before: X takes the one whose details are shown.
+        // In the list nothing is ticked, and X is the bottom card's button alone: with no card it downloads nothing.
         stage.press(Key.RB, 2); tick("before the list"); stage.press(Key.SELECT); stage.press(Key.DOWN); stage.settle(1_000)
         if (!on().startsWith("Desert Bloom")) wrong += "the highlight is on '${on()}'"
-        stage.press(Key.X)
-        runCatching { stage.until("the game that is shown is on the handheld", 10) { came().isNotEmpty() && stage.engine.library.flow.value.transfers.all { it.done } } }
-        if (came() != listOf("Desert Bloom")) wrong += "X on Desert Bloom in the list downloaded ${came()}"
+        stage.press(Key.X); stage.settle(1_000)
+        if (came().isNotEmpty() || stage.engine.library.flow.value.transfers.isNotEmpty()) wrong += "X on Desert Bloom in the list downloaded ${came()} ${stage.engine.library.flow.value.transfers.map { it.title }}"
         none(wrong)
     }
 

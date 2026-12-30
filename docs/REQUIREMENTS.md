@@ -1137,8 +1137,7 @@ or takes a whole console at once, and sees the room left on the device.
   Wi-Fi or by cable by PixelRelay Helper on a PC. Single games are downloaded on an
   emulator's page.
 - **PR-GAME-5.4** A tick on a game is there as long as it is seen: it goes, with its card, when
-  the player leaves the tab, the grid, Search or the page. In the list, where nothing is
-  ticked, X downloads the game that is shown, while the bottom card has no button of its own.
+  the player leaves the tab, the grid, Search or the page. In the list nothing is ticked.
 
 #### PR-GAME-6 A game is deleted only when the server holds the same one
 **Requirement.** The app deletes a game from the device's storage only after checking

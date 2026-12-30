@@ -4785,8 +4785,7 @@ class EngineRulesTest {
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText().replace("\r\n", "\n")
         assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "if (!Pad.framed) return true" in main && "Pad.press(key)\n        }\n        return true" in main)
         // X presses the bottom card's button from anywhere, and with two saves to pick from it moves the highlight onto them.
-        // While no card has a button it downloads the game an emulator's list shows (PR-GAME-5.4).
-        assertTrue("{ if (card?.pressable == true) pressCard.value() else PageCards.shown?.invoke() }" in main && "runCatching { saveTiles.requestFocus() }" in main)
+        assertTrue("OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }" in main && "runCatching { saveTiles.requestFocus() }" in main)
     }
 
     @Test

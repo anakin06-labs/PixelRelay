@@ -285,8 +285,6 @@ object PageCards {
     var picks by androidx.compose.runtime.mutableIntStateOf(0)
     private var saidAt = 0L
     @Volatile var download: (() -> Unit)? = null
-    /** The game shown beside the list can be downloaded: what X does while no bottom card has a button. With one, X is that button, as the letter on it says. */
-    var shown by mutableStateOf<(() -> Unit)?>(null)
 
     /** A "Delete" was refused: the card says so until the next press. */
     fun refused(game: BottomCards.GameFile, now: Long = System.currentTimeMillis()) { saidAt = now; notDeleted = game }
@@ -766,16 +764,6 @@ private fun GamesList(
     if (told != null) androidx.compose.runtime.key(told.key) {
         if (told.onServer) ReadServer(engine, model, told, roots, side) else ReadGame(engine, id, told.key, side)
     }
-    // X downloads the game that is shown.
-    val fetches = current?.takeIf { it.onServer && moves[it.key] == null }
-    fun fetch(item: EmulatorPage.Item) {
-        download(listOf(item))
-        // "Download" goes, and the highlight stands on the game's row again.
-        place?.ask = "game:" + item.key
-    }
-    val fetchNow = androidx.compose.runtime.rememberUpdatedState { fetches?.let(::fetch); Unit }
-    val canFetch = shownNow && fetches != null
-    DisposableEffect(canFetch) { val mine = { fetchNow.value() }; if (canFetch) PageCards.shown = mine; onDispose { if (PageCards.shown === mine) PageCards.shown = null } }
     // Right, or A, before the details are the highlighted game's: they are brought at once, and the highlight goes there as they come.
     var going by remember { mutableStateOf(false) }
     LaunchedEffect(current?.key) { going = false }
@@ -842,7 +830,11 @@ private fun GamesList(
                 CompositionLocalProvider(LocalPlace provides if (live) place else null) {
                     Box(Modifier.fillMaxSize().focusProperties { if (!live) onEnter = { cancelFocusChange() } }.focusGroup()) {
                         val view = side.views[key]; val facts = side.server[key]
-                        if (facts != null) ServerDetails(engine, model, facts, moves[key], free) { fetch(facts.item) }
+                        if (facts != null) ServerDetails(engine, model, facts, moves[key], free) {
+                            download(listOf(facts.item))
+                            // "Download" goes, and the highlight stands on the game's row again.
+                            place?.ask = "game:" + facts.item.key
+                        }
                         else if (view != null) DeviceDetails(engine, view, restorings.getOrPut(view.key) { Restoring() }, foot, open)
                     }
                 }

@@ -395,9 +395,10 @@ namespace PixelRelayHelper
                 string folder = null; if (file.Length >= 260) { folder = Path.Combine(Path.GetTempPath(), "PixelRelay-Helper-" + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(folder); string near = Path.Combine(folder, "file"); ThisPc.Itself.Take(from, file, near, step); file = near; }
                 try { cable.On(delegate
                 {
-                    Ear ear = Copy(ItemOf(file), Folder(Up(partial)), Leaf(partial), delegate(double part) { step((long)(part * size)); });
-                    // It has to lie there under this very name.
-                    if (Made(ear, partial) == null) throw new IOException("not under its name"); return 0;
+                    Copy(ItemOf(file), Folder(Up(partial)), Leaf(partial), delegate(double part) { step((long)(part * size)); });
+                    // It has to lie there under this very name. What Windows hands over for it as it is made says 0 bytes for good and cannot be
+                    // deleted, so the folder is asked anew.
+                    if (!Inside(Up(partial), true).ContainsKey(Leaf(partial))) throw new IOException("not under its name"); return 0;
                 }); }
                 // Why it could not, Windows says in many ways. That there is no room is seen from the room there is.
                 catch (IOException error) { if (error is GoneException || Free(partial) >= size) throw; throw new RoomException(); }

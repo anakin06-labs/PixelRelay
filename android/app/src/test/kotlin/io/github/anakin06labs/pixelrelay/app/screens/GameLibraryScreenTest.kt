@@ -110,7 +110,7 @@ class GameLibraryScreenTest {
         // It opens in that folder, under its name, with its card: Remove and Select. B goes up one folder, onto it.
         val inBeta = stage.words().map { it.text }; assertTrue(listOf("Remove", "Select", "SD card").all { it in inBeta } && inBeta.count { it == "Beta" } >= 3, "Change did not open in the folder: $inBeta")
         assertTrue(stage.words().filter { it.text in setOf("in the folders below", "SD card/Beta") }.let { found -> found.size == 2 && found.all { it.layout!!.getLineRight(0) <= it.bounds.width + 1.5f } }, "words on the folder's card are cut")
-        stage.press(Key.B); stage.settle(800); assertTrue(on().startsWith("Beta"), on()); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
+        stage.send(Key.B, between = { stage.live(50) }); stage.live(1_500); assertTrue(on().startsWith("Beta"), on()); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
         assertEquals(listOf(alpha, gamma), roots(), "Change on the second folder did not put the chosen one in its place")
         row("Alpha"); row("Gamma")
         assertEquals(before, files(), "a file was moved or deleted")

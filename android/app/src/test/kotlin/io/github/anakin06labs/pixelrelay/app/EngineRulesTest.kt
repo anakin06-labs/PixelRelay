@@ -7176,7 +7176,8 @@ class EngineRulesTest {
         assertEquals(0, covers())
         server.games.first { it.id == 5L }.cover = png(); engine.library.refreshNow()
         assertNotNull(engine.library.flow.value.games.first { it.title == "Game" }.rom!!.cover)
-        again()
+        // It is fetched beside the screen, and shown as soon as it is here.
+        until("the cover is in the bubble") { again(); covers() > 0 }
         assertEquals(1, covers(), "the cover is on the server and the bubble has none")
     }
 

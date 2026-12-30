@@ -347,6 +347,12 @@ class Stage(private val rule: ComposeTestRule) {
         runCatching { shadowOf(android.os.Looper.getMainLooper()).idle() }
     }
 
+    /**
+     * So long the page's clock goes as the computer's does, as on a handheld. Elsewhere it runs ahead, to save time: what the app reads from the storage
+     * meanwhile then comes later than it ever would for a player.
+     */
+    fun live(millis: Long) { var at = System.currentTimeMillis(); val end = at + millis; while (at < end) { Thread.sleep(16); val now = System.currentTimeMillis(); step(now - at); at = now } }
+
     /** Whether the app is reading something for the page on another thread: what it finds is not on the page yet. */
     private fun busy(): Boolean = Thread.getAllStackTraces().any { (thread, stack) -> thread.name.startsWith("DefaultDispatcher-worker") && stack.isNotEmpty() && stack.none { it.className.endsWith("CoroutineScheduler\$Worker") && it.methodName in setOf("park", "tryPark") } }
 

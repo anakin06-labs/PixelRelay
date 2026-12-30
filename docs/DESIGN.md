@@ -1963,7 +1963,9 @@ way to a device in Android's "File transfer" mode, with no developer setting. Th
 device and its SD card are both there. While the handheld's USB is set to charging only, Windows
 lists no storage, and the handheld is not in the list. Over Wi-Fi the app calls the helper
 (PR-SETUP-3) and says which games the handheld has and lacks; the helper decides what goes, and
-the app knows where its console folders are.
+the app knows where its console folders are. The player chooses one of the two ways first, and the
+page after it has that way alone. The helper opens its port when Wi-Fi is chosen, so Windows asks
+about the network at that moment and never before.
 
 **What came from outside is checked before it is used.** A console is one plain folder name, and no
 name leads out of the games folder. Room is checked where the games go before the first copy;
@@ -1971,9 +1973,11 @@ when the games do not all fit, none is copied.
 
 **The window** has the look of the app's dark theme, with one set of measures (the guide's page on
 the helper). It carries Roboto and its license. The pages of "Set up
-server" have Disko and his server at the left and the words at the right. From what was found
-until the copying is done every page has the same bar: from where, to where, and Disko on the
-line between them with one count. While games are copied he is as far
+server" have Disko and his server at the left and the words at the right. From the choice
+of the source or of the way to a handheld until the copying is done every page has the same bar: from where, to where, and Disko on the
+line between them with one count. The bar has no frame. Under it is one lighter workspace over the
+whole width. It stays, and only its content changes: what comes next slides in from the right, and
+on "Back" from the left. While games are copied he is as far
 along the line as they are, so there is no other progress bar. The icons are the app's own.
 
 **Mouse and keyboard, no controller.** Nothing is marked when a page opens, unlike in the app.

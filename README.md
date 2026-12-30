@@ -182,9 +182,9 @@ the games come from a PC: with **Transfer games** in PixelRelay Helper, or by yo
 
 **Sync with handheld** compares a handheld with the server.
 
-1. Pick your handheld. **By cable:** connect it, unlock it, and choose **File transfer** on it.
-   **Over Wi-Fi:** press **Search**, and open **Use helper** in PixelRelay, under **Settings**,
-   **Games**, **Set up game library**. Wi-Fi works on the PC your server runs on. With a server on
+1. Choose **USB cable** or **Wi-Fi**, and then your handheld. **By cable:** connect it, unlock it,
+   and choose **File transfer** on it. **Over Wi-Fi:** open **Use helper** in PixelRelay, under
+   **Settings**, **Games**, **Set up game library**. Wi-Fi works on the PC your server runs on. With a server on
    a NAS or another PC, use the cable.
 2. Press **Upload** for the games your server lacks, or **Download** for those your handheld lacks.
 

@@ -621,7 +621,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Tick one console in the app and press "Use helper".
-2. In the helper choose "Transfer games" and "Sync with handheld", and press "Search". Compare the name in the list with the name on the handheld's page, and select it.
+2. In the helper choose "Transfer games", "Sync with handheld" and "Wi-Fi". Compare the name in the list with the name on the handheld's page, and select it.
 3. Press "Download", tick two other consoles there, and press "Download".
 4. Leave the handheld as it is. In the helper press "Upload".
 5. Press "Continue" on the handheld, and look at the tiles, at the server's games and at the games folder.
@@ -660,7 +660,7 @@ for the build at hand. Results are not kept in this document.
 
 1. Press "Use helper", with no helper open on the PC.
 2. Wait five minutes and watch the network monitor and the server's games.
-3. Open the helper, choose "Transfer games" and "Sync with handheld", press "Search", select the handheld, and wait one minute. Then press "Upload".
+3. Open the helper, choose "Transfer games", "Sync with handheld" and "Wi-Fi", select the handheld, and wait one minute. Then press "Upload".
 4. Watch the network monitor while games move.
 5. Finish setup.
 
@@ -672,7 +672,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper first, choose "Transfer games" and "Sync with handheld", and press "Search". Wait one minute, then press "Use helper" on the handheld.
+1. Open the helper first, choose "Transfer games", "Sync with handheld" and "Wi-Fi". Wait one minute, then press "Use helper" on the handheld.
 2. Close both. Press "Use helper" first, wait one minute, then do the same in the helper.
 3. Press "Use helper" on the second handheld as well, and read its page.
 4. Lay the first handheld aside for five minutes without touching it.
@@ -3926,7 +3926,7 @@ for the build at hand. Results are not kept in this document.
 1. Leave the handheld on Wi-Fi for 10 minutes, and check the server on the PC for the game.
 2. Open Settings, then "Games", and press "Open" on "Set up game library".
 3. Find the game's console under "Missing on server" and press "Use helper".
-4. Open PixelRelay Helper, choose "Transfer games" and "Sync with handheld", press "Search" and select the handheld. Look for the game in the server's folder on the PC, then press "Upload".
+4. Open PixelRelay Helper, choose "Transfer games", "Sync with handheld" and "Wi-Fi", and select the handheld. Look for the game in the server's folder on the PC, then press "Upload".
 5. When the helper is done, look for the game on the server from the PC.
 
 **Expected result.** Before "Upload" the game never reaches the PC. After the run the server has the game, and its console is no longer under "Missing on server". The app has no button that uploads a game.
@@ -5501,6 +5501,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2018 | manual | PR-PROJECT-2.22 | No sentence in the helper can become untrue when Docker, RomM or Windows change |
 | TC-PROJECT-2026 | manual | PR-PROJECT-2.23, PR-PROJECT-2.24 | A move loses no game, also when it is broken off, and leaves saves and other files |
 | TC-PROJECT-2027 | manual | PR-PROJECT-2.25 | What is missing where adds up on both sides |
+| TC-PROJECT-2028 | manual | PR-PROJECT-2.16, PR-PROJECT-2.21 | Somebody new connects a handheld, by each way, with nobody to ask |
 
 **TC-PROJECT-019.** Before it copies, the helper says how many games it will copy, and passes over those the server has.
 
@@ -5520,12 +5521,12 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Transfer games" and "Sync with handheld", and press "Search". Read the list, then open "Use helper" on the handheld.
+1. Open the helper, choose "Transfer games", "Sync with handheld" and "Wi-Fi". Read the page, then open "Use helper" on the handheld.
 2. Select the handheld. Press "Download", tick one console and press "Download".
 3. Press "Upload".
-4. Connect the helper to a server on another device, and open the list again.
+4. Connect the helper to a server on another device, and choose "Sync with handheld" again.
 
-**Expected result.** The row of the handheld comes by itself with "Wi-Fi", and nothing else changes until it is selected. No folder is asked for. Only the games of the ticked console are on the handheld, in the folders it has for them, and its two games are on the server. No other file was touched. With a server on another device the row for Wi-Fi is paler, says "Use cable", and has no button.
+**Expected result.** The search runs from the choice of "Wi-Fi" on, with nothing more to press, and ends when the row of the handheld comes. Nothing goes on until it is selected. No folder is asked for. Only the games of the ticked console are on the handheld, in the folders it has for them, and its two games are on the server. No other file was touched. With a server on another device the card "Wi-Fi" is paler, says "Not with this server", and cannot be pressed.
 
 **TC-PROJECT-021.** Games in folders on the PC need no handheld, and the player's own files stay where they are.
 
@@ -5582,13 +5583,13 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Transfer games" and "Sync with handheld", and read the list.
+1. Open the helper, choose "Transfer games", "Sync with handheld" and "USB cable", and read the page.
 2. Connect the handheld by cable with its USB set to charging only, and wait. Then choose "File transfer" on it.
 3. Select it and the games folder that was found, read the page, and press "Upload".
 4. Press "Download", tick Game Boy Advance and Neo Geo Pocket and read the count. Look at the handheld's games folder, and press "Download".
 5. Compare the handheld and the server with the record.
 
-**Expected result.** With none connected, and with the USB set to charging only, a dashed row says what the handheld needs. With "File transfer" chosen its row comes by itself, and nothing goes on until it is selected. The two games stand under "Missing on server" before anything is copied, and reach the server, each in its console's folder. For the way back no console is ticked at first and "Download" is dim; the count and the size are those of the two ticked consoles. Only their games are on the handheld, those of the Game Boy Advance in the folder "GBA", with no second folder made, and those of the Neo Geo Pocket in a new folder "ngp", which was not there before. The third console got no folder. Every copy is equal by checksum, and nothing that was there changed.
+**Expected result.** With none connected, and with the USB set to charging only, the page says what to do on the handheld, and no ring turns. With "File transfer" chosen its row comes by itself, and nothing goes on until it is selected. The two games stand under "Missing on server" before anything is copied, and reach the server, each in its console's folder. For the way back no console is ticked at first and "Download" is dim; the count and the size are those of the two ticked consoles. Only their games are on the handheld, those of the Game Boy Advance in the folder "GBA", with no second folder made, and those of the Neo Geo Pocket in a new folder "ngp", which was not there before. The third console got no folder. Every copy is equal by checksum, and nothing that was there changed.
 
 **TC-PROJECT-2003.** A run that was stopped leaves whole games only, and the next one copies the rest.
 
@@ -5620,7 +5621,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Transfer games" and "Sync with handheld", select the handheld and its games folder, and press "Download".
+1. Open the helper, choose "Transfer games", "Sync with handheld" and "USB cable", select the handheld and its games folder, and press "Download".
 2. Read the consoles, the count and "Download".
 3. Tick Game Boy Advance and read the count. Tick a second console, then take its tick off again.
 4. Tick the console that does not fit, read the bar, and take its tick off.
@@ -5634,12 +5635,12 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Transfer games" and "Sync with handheld", press "Search" and read the list.
+1. Open the helper, choose "Transfer games", "Sync with handheld" and "Wi-Fi", and read the page. Go "Back", choose "USB cable" and read that one.
 2. Select the one on the cable and its games folder, and press "Upload".
 3. Press "Download", tick a console and copy its games.
 4. Compare both handhelds with the record.
 
-**Expected result.** Each handheld has a row with its own name and "Cable" or "Wi-Fi". Nothing is picked beforehand. The bar has the name of the one that was selected. Its games went where they should, and nothing on the other was read into the count or changed.
+**Expected result.** Each handheld has a row with its own name, on the page of its way and not on the other. Nothing is picked beforehand. The bar has the name of the one that was selected. Its games went where they should, and nothing on the other was read into the count or changed.
 
 **TC-PROJECT-2009.** The bar shows the server the games go to, wherever it is, and a folder that cannot be used is said.
 
@@ -5709,9 +5710,9 @@ for the build at hand. Results are not kept in this document.
 
 1. Open the helper, choose "Transfer games", "Add to server", and leave the page open.
 2. Connect a USB drive and one handheld by cable, open "Use helper" on the other, and take all three away again.
-3. Then choose "Transfer games" and "Sync with handheld", and do the same.
+3. Then choose "Transfer games" and "Sync with handheld", and do the same on the page with the two cards, under "USB cable" and under "Wi-Fi".
 
-**Expected result.** No page opens, closes or changes by itself, and nothing is selected. Only the lists of drives and handhelds follow what is there.
+**Expected result.** No page opens, closes or changes by itself, and nothing is selected. Only the lists of drives and handhelds and the number on the card "USB cable" follow what is there.
 
 **TC-PROJECT-2018.** No sentence in the helper can become untrue when Docker, RomM or Windows change.
 
@@ -5747,6 +5748,21 @@ for the build at hand. Results are not kept in this document.
 2. Press "Upload", read the rows, then download everything, and read them again.
 
 **Expected result.** "On both" and what the other side lacks add up to the games each side has. The disc counts once, and the game of another name is on both. After each way the numbers follow what was done, and what cannot go is still named with its reason.
+
+**TC-PROJECT-2028.** Somebody new connects a handheld, by each way, with nobody to ask.
+
+**Priority.** A. **Minutes.** 5.
+
+**Precondition.** Somebody presses "Sync with handheld" for the first time, and nothing is connected. The person has never seen the helper. PixelRelay Helper is on the server's PC. Two handhelds lie there, both locked, one of them with PixelRelay. Their USB is set to charging only. A cable lies beside each.
+
+**Steps.**
+
+1. Open the helper, choose "Transfer games" and "Sync with handheld". Say what is to be done now.
+2. Choose "USB cable", and do what the page says until the first handheld can be selected. Connect the second one as well, and wait one minute.
+3. Go "Back", choose "Wi-Fi", and do what the page says until the handheld can be selected.
+4. Select it.
+
+**Expected result.** Does it work: both handhelds get a row by themselves by cable, and the one with PixelRelay over Wi-Fi. Nothing turns or says "Searching" on the page of the cable, and on that of Wi-Fi only until the handheld is there. Each page is about one way alone, and nothing is selected before the person does it. Would a player complain: no. At every page the person says at once what comes next and on which of the two devices, waits for nothing that does not come, and asks nobody.
 
 ### PR-PROJECT-3 What is promised was tested
 
@@ -6365,7 +6381,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-19 | manual | UX-HELP-166 to UX-HELP-170, UX-HELP-195 | Connect server |
 | TC-UX-HELP-20 | manual | UX-HELP-171 to UX-HELP-172, UX-HELP-198, UX-HELP-173 to UX-HELP-174 | The connected server |
 | TC-UX-HELP-21 | manual | UX-HELP-175 to UX-HELP-176 | Transfer games |
-| TC-UX-HELP-22 | manual | UX-HELP-41 to UX-HELP-42, UX-HELP-59, UX-HELP-43 to UX-HELP-44 | The bar of Transfer games |
+| TC-UX-HELP-22 | manual | UX-HELP-41, UX-HELP-203, UX-HELP-42, UX-HELP-59, UX-HELP-43 to UX-HELP-44 | The bar of Transfer games |
 | TC-UX-HELP-23 | manual | UX-HELP-177 to UX-HELP-179, UX-HELP-137 | Add to server: from where |
 | TC-UX-HELP-24 | manual | UX-HELP-60 | Looking through a folder |
 | TC-UX-HELP-25 | manual | UX-HELP-11 to UX-HELP-14, UX-HELP-04 to UX-HELP-06, UX-HELP-15, UX-HELP-61, UX-HELP-66 | What was found |
@@ -6373,7 +6389,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-27 | manual | UX-HELP-16 to UX-HELP-18, UX-HELP-150 to UX-HELP-152, UX-HELP-142, UX-HELP-19 | The folders to check, and the files that are not included |
 | TC-UX-HELP-28 | manual | UX-HELP-28 to UX-HELP-31, UX-HELP-62, UX-HELP-68, UX-HELP-67, UX-HELP-32 | While games go over |
 | TC-UX-HELP-29 | manual | UX-HELP-33, UX-HELP-143, UX-HELP-63, UX-HELP-34 | Copied or moved |
-| TC-UX-HELP-30 | manual | UX-HELP-45 to UX-HELP-46, UX-HELP-183, UX-HELP-24, UX-HELP-184, UX-HELP-140 | Sync with handheld: which one |
+| TC-UX-HELP-30 | manual | UX-HELP-45, UX-HELP-199, UX-HELP-184, UX-HELP-46, UX-HELP-200, UX-HELP-183, UX-HELP-24, UX-HELP-201 to UX-HELP-202, UX-HELP-140 | Sync with handheld: which one |
 | TC-UX-HELP-31 | manual | UX-HELP-139, UX-HELP-185 | Its games folder, by cable |
 | TC-UX-HELP-32 | manual | UX-HELP-186 to UX-HELP-191, UX-HELP-23 | What is missing where |
 | TC-UX-HELP-33 | manual | UX-HELP-192 to UX-HELP-193, UX-HELP-196 | Upload |
@@ -6601,22 +6617,27 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-107 | manual | helper 49 | PixelRelay Helper: folders to check |
 | TC-FLOW-SETUP-108 | manual | helper 50 | PixelRelay Helper: files not included |
 | TC-FLOW-SETUP-109 | manual | helper 51 | PixelRelay Helper: stopped |
-| TC-FLOW-SETUP-110 | manual | helper 52 | PixelRelay Helper: which handheld, none yet |
-| TC-FLOW-SETUP-111 | manual | helper 53 | PixelRelay Helper: a handheld on the cable |
-| TC-FLOW-SETUP-112 | manual | helper 54 | PixelRelay Helper: a handheld on Wi-Fi |
-| TC-FLOW-SETUP-113 | manual | helper 55 | PixelRelay Helper: which handheld, the server on another device |
-| TC-FLOW-SETUP-114 | manual | helper 56 | PixelRelay Helper: its games folder |
-| TC-FLOW-SETUP-115 | manual | helper 57 | PixelRelay Helper: a handheld with no games |
-| TC-FLOW-SETUP-116 | manual | helper 58 | PixelRelay Helper: comparing |
-| TC-FLOW-SETUP-117 | manual | helper 59 | PixelRelay Helper: what is missing where |
-| TC-FLOW-SETUP-118 | manual | helper 60 | PixelRelay Helper: upload |
-| TC-FLOW-SETUP-119 | manual | helper 61 | PixelRelay Helper: uploaded |
-| TC-FLOW-SETUP-120 | manual | helper 62 | PixelRelay Helper: uploaded, over Wi-Fi |
-| TC-FLOW-SETUP-121 | manual | helper 63 | PixelRelay Helper: download, which consoles |
-| TC-FLOW-SETUP-122 | manual | helper 64 | PixelRelay Helper: download |
-| TC-FLOW-SETUP-123 | manual | helper 65 | PixelRelay Helper: downloaded, after an upload by cable |
-| TC-FLOW-SETUP-124 | manual | helper 66 | PixelRelay Helper: downloaded, nothing uploaded |
-| TC-FLOW-SETUP-125 | manual | helper 67 | PixelRelay Helper: cable pulled out |
+| TC-FLOW-SETUP-110 | manual | helper 52 | PixelRelay Helper: cable or Wi-Fi |
+| TC-FLOW-SETUP-111 | manual | helper 53 | PixelRelay Helper: cable or Wi-Fi, handhelds on the cable |
+| TC-FLOW-SETUP-112 | manual | helper 54 | PixelRelay Helper: cable or Wi-Fi, the server on another device |
+| TC-FLOW-SETUP-113 | manual | helper 55 | PixelRelay Helper: cable, which handheld |
+| TC-FLOW-SETUP-114 | manual | helper 56 | PixelRelay Helper: cable, more than three |
+| TC-FLOW-SETUP-115 | manual | helper 57 | PixelRelay Helper: Wi-Fi, searching |
+| TC-FLOW-SETUP-116 | manual | helper 58 | PixelRelay Helper: Wi-Fi, the handheld is there |
+| TC-FLOW-SETUP-117 | manual | helper 59 | PixelRelay Helper: Wi-Fi, blocked by Windows |
+| TC-FLOW-SETUP-118 | manual | helper 60 | PixelRelay Helper: Wi-Fi, the port in use |
+| TC-FLOW-SETUP-119 | manual | helper 61 | PixelRelay Helper: its games folder |
+| TC-FLOW-SETUP-120 | manual | helper 62 | PixelRelay Helper: a handheld with no games |
+| TC-FLOW-SETUP-121 | manual | helper 63 | PixelRelay Helper: comparing |
+| TC-FLOW-SETUP-122 | manual | helper 64 | PixelRelay Helper: what is missing where |
+| TC-FLOW-SETUP-123 | manual | helper 65 | PixelRelay Helper: upload |
+| TC-FLOW-SETUP-124 | manual | helper 66 | PixelRelay Helper: uploaded |
+| TC-FLOW-SETUP-125 | manual | helper 67 | PixelRelay Helper: uploaded, over Wi-Fi |
+| TC-FLOW-SETUP-126 | manual | helper 68 | PixelRelay Helper: download, which consoles |
+| TC-FLOW-SETUP-127 | manual | helper 69 | PixelRelay Helper: download |
+| TC-FLOW-SETUP-128 | manual | helper 70 | PixelRelay Helper: downloaded, after an upload by cable |
+| TC-FLOW-SETUP-129 | manual | helper 71 | PixelRelay Helper: downloaded, nothing uploaded |
+| TC-FLOW-SETUP-130 | manual | helper 72 | PixelRelay Helper: cable pulled out |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -7670,7 +7691,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks the card Add to server: Where the games are. The screen is then "PixelRelay Helper: add to server, from where".
-2. Clicks the card Sync with handheld: Which handheld. The screen is then "PixelRelay Helper: which handheld, none yet".
+2. Clicks the card Sync with handheld: Which handheld. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
 **TC-FLOW-SETUP-095.** PixelRelay Helper: transfer games, no server yet.
@@ -7705,7 +7726,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Browse at This PC: Windows' own window. What is chosen is looked through. The screen is then "PixelRelay Helper: searching".
 2. Clicks Browse at Network: Windows' own window, at the network. The screen is then "PixelRelay Helper: searching".
 3. Clicks Browse at the drive: Windows' own window, at that drive. The screen is then "PixelRelay Helper: searching".
-4. Clicks Open sync: A handheld has a task of its own. The screen is then "PixelRelay Helper: a handheld on the cable".
+4. Clicks Open sync: A handheld has a task of its own. The screen is then "PixelRelay Helper: cable, which handheld".
 5. Clicks Back, or presses Esc: The two ways. The screen is then "PixelRelay Helper: transfer games".
 6. When "Can the folder be used?" is answered "yes": It is looked through. The screen is then "PixelRelay Helper: searching".
 7. When "Can the folder be used?" is answered "no": One line says why.
@@ -7845,97 +7866,152 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Copy, or presses Enter: It goes on with what is left. The screen is then "PixelRelay Helper: games go to the server".
 2. Clicks Back, or presses Esc: The choice of the source. The games that arrived stay. The screen is then "PixelRelay Helper: add to server, from where".
 
-**TC-FLOW-SETUP-110.** PixelRelay Helper: which handheld, none yet.
+**TC-FLOW-SETUP-110.** PixelRelay Helper: cable or Wi-Fi.
 
 **Precondition.** The screen of drawing helper 52 is shown.
 
 **Steps and expected results.**
 
-1. Connects the handheld and chooses File transfer on it: A row with its name comes by itself. The screen is then "PixelRelay Helper: a handheld on the cable".
-2. Clicks Search: The helper listens for a handheld that calls. The screen is then "PixelRelay Helper: a handheld on Wi-Fi".
-3. Clicks Back, or presses Esc: The two ways. The screen is then "PixelRelay Helper: transfer games".
-4. When "What is Windows told about the network?" is answered "allow": The handheld can call.
-5. When "What is Windows told about the network?" is answered "no": The row says that Windows blocks it.
-6. When "Is the server on this PC?" is answered "yes": Search is there.
-7. When "Is the server on this PC?" is answered "no": The row for Wi-Fi is paler. The screen is then "PixelRelay Helper: which handheld, the server on another device".
+1. Clicks the card USB cable: The page of the cable alone.
+2. Clicks the card Wi-Fi: The search begins. Windows may ask about the network. The screen is then "PixelRelay Helper: Wi-Fi, searching".
+3. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
+4. When "Is a handheld on the cable already?" is answered "yes": The first card says how many. The screen is then "PixelRelay Helper: cable or Wi-Fi, handhelds on the cable".
+5. When "Is a handheld on the cable already?" is answered "no": It says "Plug your handheld into this PC".
+6. When "Is the server on this PC?" is answered "yes": Both ways can be taken.
+7. When "Is the server on this PC?" is answered "no": The card Wi-Fi is paler. The screen is then "PixelRelay Helper: cable or Wi-Fi, the server on another device".
 
-**TC-FLOW-SETUP-111.** PixelRelay Helper: a handheld on the cable.
+**TC-FLOW-SETUP-111.** PixelRelay Helper: cable or Wi-Fi, handhelds on the cable.
 
 **Precondition.** The screen of drawing helper 53 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Select at the handheld: Its games folder. The screen is then "PixelRelay Helper: its games folder".
-2. Clicks Search: The helper listens for a handheld that calls. The screen is then "PixelRelay Helper: a handheld on Wi-Fi".
-3. Clicks Back, or presses Esc: The two ways. The screen is then "PixelRelay Helper: transfer games".
-4. When "Has it a games folder?" is answered "yes": It stands on top. The screen is then "PixelRelay Helper: its games folder".
-5. When "Has it a games folder?" is answered "no": A new one is offered for each storage. The screen is then "PixelRelay Helper: a handheld with no games".
+1. Clicks the card USB cable: Their list. The screen is then "PixelRelay Helper: cable, which handheld".
+2. Clicks the card Wi-Fi: The search begins. Windows may ask about the network. The screen is then "PixelRelay Helper: Wi-Fi, searching".
+3. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
 
-**TC-FLOW-SETUP-112.** PixelRelay Helper: a handheld on Wi-Fi.
+**TC-FLOW-SETUP-112.** PixelRelay Helper: cable or Wi-Fi, the server on another device.
 
 **Precondition.** The screen of drawing helper 54 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Select at the handheld: No folder is asked for. The two are compared. The screen is then "PixelRelay Helper: comparing".
-2. Clicks Back, or presses Esc: The two ways. The screen is then "PixelRelay Helper: transfer games".
+1. Clicks the card USB cable: The page of the cable alone.
+2. Clicks the paler card: Nothing.
+3. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
 
-**TC-FLOW-SETUP-113.** PixelRelay Helper: which handheld, the server on another device.
+**TC-FLOW-SETUP-113.** PixelRelay Helper: cable, which handheld.
 
 **Precondition.** The screen of drawing helper 55 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Select at the handheld: Its games folder. The screen is then "PixelRelay Helper: its games folder".
-2. Clicks Back, or presses Esc: The two ways. The screen is then "PixelRelay Helper: transfer games".
+2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
+3. When "Is one more connected?" is answered "yes": It gets a row by itself. From the fourth on there is a scroll bar. The screen is then "PixelRelay Helper: cable, more than three".
+4. When "Is one more connected?" is answered "no": The list stays as it is.
+5. When "Has it a games folder?" is answered "yes": It stands on top. The screen is then "PixelRelay Helper: its games folder".
+6. When "Has it a games folder?" is answered "no": A new one is offered for each storage. The screen is then "PixelRelay Helper: a handheld with no games".
+7. When "Was the last one disconnected?" is answered "yes": The page says again where to press.
+8. When "Was the last one disconnected?" is answered "no": The list stays.
 
-**TC-FLOW-SETUP-114.** PixelRelay Helper: its games folder.
+**TC-FLOW-SETUP-114.** PixelRelay Helper: cable, more than three.
 
 **Precondition.** The screen of drawing helper 56 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Select: The handheld and the server are compared. The screen is then "PixelRelay Helper: comparing".
-2. Clicks Browse: Windows' own window, at the handheld. The screen is then "PixelRelay Helper: comparing".
-3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
+1. Clicks Select at the handheld: Its games folder. The screen is then "PixelRelay Helper: its games folder".
+2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 
-**TC-FLOW-SETUP-115.** PixelRelay Helper: a handheld with no games.
+**TC-FLOW-SETUP-115.** PixelRelay Helper: Wi-Fi, searching.
 
 **Precondition.** The screen of drawing helper 57 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
+2. When "Has the handheld called?" is answered "yes": Its row stands there. The screen is then "PixelRelay Helper: Wi-Fi, the handheld is there".
+3. When "Has the handheld called?" is answered "not yet": The ring goes on turning.
+4. When "May the helper use the network?" is answered "yes": The handheld can call.
+5. When "May the helper use the network?" is answered "Windows was told no": The page says where to allow it. The screen is then "PixelRelay Helper: Wi-Fi, blocked by Windows".
+6. When "May the helper use the network?" is answered "another program has the port": The page says so. The screen is then "PixelRelay Helper: Wi-Fi, the port in use".
+
+**TC-FLOW-SETUP-116.** PixelRelay Helper: Wi-Fi, the handheld is there.
+
+**Precondition.** The screen of drawing helper 58 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Select at the handheld: No folder is asked for. The two are compared. The screen is then "PixelRelay Helper: comparing".
+2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
+
+**TC-FLOW-SETUP-117.** PixelRelay Helper: Wi-Fi, blocked by Windows.
+
+**Precondition.** The screen of drawing helper 59 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
+2. When "Is the helper allowed in the firewall now?" is answered "yes": The search goes on. The screen is then "PixelRelay Helper: Wi-Fi, searching".
+3. When "Is the helper allowed in the firewall now?" is answered "no": The page stays as it is.
+
+**TC-FLOW-SETUP-118.** PixelRelay Helper: Wi-Fi, the port in use.
+
+**Precondition.** The screen of drawing helper 60 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Try again: The helper asks for the port once more. The screen is then "PixelRelay Helper: Wi-Fi, searching".
+2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
+
+**TC-FLOW-SETUP-119.** PixelRelay Helper: its games folder.
+
+**Precondition.** The screen of drawing helper 61 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Select: The handheld and the server are compared. The screen is then "PixelRelay Helper: comparing".
+2. Clicks Browse: Windows' own window, at the handheld. The screen is then "PixelRelay Helper: comparing".
+3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
+
+**TC-FLOW-SETUP-120.** PixelRelay Helper: a handheld with no games.
+
+**Precondition.** The screen of drawing helper 62 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Select at SD card: The two are compared. The folder is made with the first game. The screen is then "PixelRelay Helper: comparing".
 2. Clicks Select at Internal storage: The same, on the internal storage. The screen is then "PixelRelay Helper: comparing".
 3. Clicks Browse: Windows' own window, at the handheld. The screen is then "PixelRelay Helper: comparing".
-4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
+4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-116.** PixelRelay Helper: comparing.
+**TC-FLOW-SETUP-121.** PixelRelay Helper: comparing.
 
-**Precondition.** The screen of drawing helper 58 is shown.
+**Precondition.** The screen of drawing helper 63 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Back, or presses Esc: Which handheld. The comparing ends. The screen is then "PixelRelay Helper: a handheld on the cable".
+1. Clicks Back, or presses Esc: Which handheld. The comparing ends. The screen is then "PixelRelay Helper: cable, which handheld".
 2. When "Done?" is answered "yes": Three rows say what is missing where. The screen is then "PixelRelay Helper: what is missing where".
 3. When "Done?" is answered "not yet": The count goes on.
 
-**TC-FLOW-SETUP-117.** PixelRelay Helper: what is missing where.
+**TC-FLOW-SETUP-122.** PixelRelay Helper: what is missing where.
 
-**Precondition.** The screen of drawing helper 59 is shown.
+**Precondition.** The screen of drawing helper 64 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Upload, or presses Enter: The games the server lacks go to it. The screen is then "PixelRelay Helper: upload".
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
-4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
+4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 5. When "Does every game fit on the server?" is answered "yes": Upload is lit.
 6. When "Does every game fit on the server?" is answered "no": The server's part says "Too full", and Upload is dim.
 
-**TC-FLOW-SETUP-118.** PixelRelay Helper: upload.
+**TC-FLOW-SETUP-123.** PixelRelay Helper: upload.
 
-**Precondition.** The screen of drawing helper 60 is shown.
+**Precondition.** The screen of drawing helper 65 is shown.
 
 **Steps and expected results.**
 
@@ -7946,9 +8022,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 6. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-119.** PixelRelay Helper: uploaded.
+**TC-FLOW-SETUP-124.** PixelRelay Helper: uploaded.
 
-**Precondition.** The screen of drawing helper 61 is shown.
+**Precondition.** The screen of drawing helper 66 is shown.
 
 **Steps and expected results.**
 
@@ -7956,22 +8032,22 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Close: The window closes.
-5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
+5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-120.** PixelRelay Helper: uploaded, over Wi-Fi.
+**TC-FLOW-SETUP-125.** PixelRelay Helper: uploaded, over Wi-Fi.
 
-**Precondition.** The screen of drawing helper 62 is shown.
+**Precondition.** The screen of drawing helper 67 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Close, or presses Enter: The window closes.
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
-4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
+4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-121.** PixelRelay Helper: download, which consoles.
+**TC-FLOW-SETUP-126.** PixelRelay Helper: download, which consoles.
 
-**Precondition.** The screen of drawing helper 63 is shown.
+**Precondition.** The screen of drawing helper 68 is shown.
 
 **Steps and expected results.**
 
@@ -7983,9 +8059,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is a console ticked, and does it fit?" is answered "none is ticked": Download is dim.
 7. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says "Too full", and Download is dim until a tick is taken off.
 
-**TC-FLOW-SETUP-122.** PixelRelay Helper: download.
+**TC-FLOW-SETUP-127.** PixelRelay Helper: download.
 
-**Precondition.** The screen of drawing helper 64 is shown.
+**Precondition.** The screen of drawing helper 69 is shown.
 
 **Steps and expected results.**
 
@@ -7996,9 +8072,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 6. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-123.** PixelRelay Helper: downloaded, after an upload by cable.
+**TC-FLOW-SETUP-128.** PixelRelay Helper: downloaded, after an upload by cable.
 
-**Precondition.** The screen of drawing helper 65 is shown.
+**Precondition.** The screen of drawing helper 70 is shown.
 
 **Steps and expected results.**
 
@@ -8006,26 +8082,26 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Close: The window closes.
-5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
+5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-124.** PixelRelay Helper: downloaded, nothing uploaded.
+**TC-FLOW-SETUP-129.** PixelRelay Helper: downloaded, nothing uploaded.
 
-**Precondition.** The screen of drawing helper 66 is shown.
+**Precondition.** The screen of drawing helper 71 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 2. Clicks Close, or presses Enter: The window closes.
-3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
+3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-125.** PixelRelay Helper: cable pulled out.
+**TC-FLOW-SETUP-130.** PixelRelay Helper: cable pulled out.
 
-**Precondition.** The screen of drawing helper 67 is shown.
+**Precondition.** The screen of drawing helper 72 is shown.
 
 **Steps and expected results.**
 
 1. Connects the cable again: The button is lit, and goes on with what is left. The screen is then "PixelRelay Helper: upload".
-2. Clicks Back, or presses Esc: Which handheld. The games that arrived stay. The screen is then "PixelRelay Helper: a handheld on the cable".
+2. Clicks Back, or presses Esc: Which handheld. The games that arrived stay. The screen is then "PixelRelay Helper: cable, which handheld".
 
 ### The app's pages
 

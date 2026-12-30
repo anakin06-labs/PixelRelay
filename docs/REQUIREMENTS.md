@@ -1491,7 +1491,8 @@ move, once the server has them whole.
   the server runs on this PC, it is also reached over Wi-Fi while "Use helper" is open in the
   app: the app says which games the handheld has and lacks and how much room it has, and puts
   each game that comes into its console's folder itself, so no folder is asked for. With a
-  server on another device games go by cable, and the page says so.
+  server on another device games go by cable, and the page says so. The search over Wi-Fi
+  begins as the player chooses Wi-Fi, and not before.
 - **PR-PROJECT-2.10** No game is copied or moved before the player has pressed the button that
   names it: "Copy", "Move", "Upload" or "Download". "Upload" and "Download" are also the
   permission for the handheld the player picked, and for no other.
@@ -1513,9 +1514,10 @@ move, once the server has them whole.
   games that arrived whole stay, none is left half written under its own name, and the next
   run goes on with what is left.
 - **PR-PROJECT-2.16** By cable a handheld is reached in Android's "File transfer" mode, with
-  no developer setting. The helper lists the handhelds that are there and says how one gets
-  there, and the player picks one, also when there is only one. By cable it offers the games
-  folder it found, and the player selects it or another. For a handheld with none it says
+  no developer setting. The player first chooses the way, cable or Wi-Fi, and from then on the
+  page is about that way alone. While no handheld is there it says what to do on the handheld.
+  Then it lists the handhelds that are there, and the player picks one, also when there is
+  only one. More can be connected at any time. By cable it offers the games folder it found, and the player selects it or another. For a handheld with none it says
   which new folder it would make, and where.
 - **PR-PROJECT-2.17** It is used with the mouse and the keyboard, and everything in it can be
   done with the keyboard alone. Enter never moves games. It answers to no controller.
@@ -1529,7 +1531,8 @@ move, once the server has them whole.
 - **PR-PROJECT-2.20** A game that cannot be copied does not end the run. The others are copied,
   and at the end it says how many were, and of each that was not the one reason.
 - **PR-PROJECT-2.21** What the helper finds by itself, such as a drive or a handheld, fills a
-  list. It opens no page, makes no choice and starts nothing.
+  list. It opens no page, makes no choice and starts nothing. It says "Searching" only while
+  something is searched for that is not there yet.
 - **PR-PROJECT-2.22** Every text in the helper says only what it has measured itself, or
   what stays true when Docker, RomM or Windows change. It names no size, time or price of
   theirs.

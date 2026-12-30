@@ -89,6 +89,7 @@ namespace PixelRelayHelper
             all["3-9-copying"] = Work(Way.PcToServer, With(Of(Stage.Copying, Ten(173), 11, games), v => { v.Now = "Super Mario World"; })); all["3-a-done"] = Work(Way.PcToServer, Lists(Of(Stage.Done, Ten(412), 11, games))); all["3-a-done"].Scan = true;
             Scene check = At(Page.Check, Way.PcToServer, Of(Stage.Ready, Ten(0), 11, games)); check.Asks = new List<Ask> { Asked("misc", "psx", "Track01.bin", "Game.bin", "a", "b", "c", "d"), Asked("new", null, "backup.iso", "untitled.iso", "c") }; check.Asks[0].Files = new List<string> { "Track01.bin", "Game.bin", "Disc.bin", "Data.bin", "Track02.bin", "Rom.bin" };
             Scene stays = At(Page.Check, Way.PcToServer, Of(Stage.Ready, Ten(0), 11, games)); stays.Files = true; all["7-files"] = stays; stays.Stays = new List<Stay> { Stays("Sonic Adventure.chd", "Damaged"), Stays("Mario Pack.zip", "Several games in one file") }; all["7-check"] = check;
+            guide("2-6-waits-for-windows", MadeUpPc.Page(At0.Permission, p => { p.HoldsAllow = true; p.There = new Standing { Server = @"C:\RomM", Virtualization = true, Docker = true, Runs = true, Account = true, AsksForFeatures = false, AsksForNetwork = false, Address = "192.0.2.20:8080", PublicNetwork = "Home Wi-Fi" }; }, "Allow"));
             guide("4-g-kept-out", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.KeptOut = true; }, Install));
             // ---- a handheld and the server ----
             const string wired = "USB cable", wifi = "Wi-Fi"; Func<int, Action<Scene>> several = n => s => { s.By = wired; for (int i = 0; i < n; i++) s.Cable.Add(new Device { Name = new[] { "Pocket Nova", "Pocket Duo", "Pocket Classic", "Pocket Mini" }[i], Root = "" + i }); };
@@ -133,11 +134,12 @@ namespace PixelRelayHelper
         public int Takes;
         /// <summary>For a picture of a step that is over.</summary>
         public int Lingers;
-        public bool Wants { set { } }
+        /// <summary>Whether Allow waits for Windows until it is let go, and whether what Windows is asked for is still wanted.</summary>
+        public bool HoldsAllow, IsWanted = true; public bool Wants { set { IsWanted = value; } }
         public Asking DockerAsks { get; set; }
         public Doing Doing { get; set; }
         public bool? HasAccount() { return Has; }
-        public Answer Allow(Kept with) { Note("Allow"); if (!Goes) return Answer.Failed; There.PublicNetwork = null; There.KeptOut = false; return Answer.Ok; }
+        public Answer Allow(Kept with) { Note("Allow"); if (HoldsAllow) { Free.WaitOne(); if (!IsWanted) return Answer.Failed; } if (!Goes) return Answer.Failed; There.PublicNetwork = null; There.KeptOut = false; return Answer.Ok; }
         public Answer SwitchDocker() { Note("Switch"); Says.Remove(Work.Docker); return Answer.Ok; }
         public bool Open(Thing what) { Note("Open:" + what); return Goes; }
         public bool OpenFolder(string folder) { Note("OpenFolder:" + folder); return Goes; }

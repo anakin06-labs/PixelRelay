@@ -187,7 +187,7 @@ namespace PixelRelayHelper
             { Answer.DownloadBusy, new[] { "Docker download unavailable", "Server busy", "Try again", "I can wait." } },
             { Answer.RommSilent, new[] { "Server not responding", "First start may take longer", "Wait longer", "I can wait." } } };
 
-        readonly object gate = new object(); readonly ISetupPc pc; At at = At.Looking; bool asking, thenClose, details, refusedRestart, refusedAllow, noFolder, opened = true; DateTime began; Answer problem;
+        readonly object gate = new object(); readonly ISetupPc pc; At at = At.Looking; bool asking, thenClose, details, refusedRestart, refusedAllow, allowing, noFolder, opened = true; DateTime began; Answer problem;
         Standing found = new Standing(); Spot spot = new Spot { Folder = "" }; Kept kept = new Kept(); bool wish = true; Work now; readonly HashSet<Work> done = new HashSet<Work>();
         Thread worker; bool stopping, closed, taken, over, starts, two; At optionsOf; bool hadWindows, hadHandhelds; int turn; DateTime copied; readonly List<string> written = new List<string>();
 
@@ -382,7 +382,7 @@ namespace PixelRelayHelper
                     // Windows' question stays on the screen. A Yes that comes later changes nothing.
                     // What the look finds after that is dropped.
                     case At.Looking: if (what == "Back") { turn++; after = Leaves; } break;
-                    case At.Permission: if (what == "Cancel") { stopping = true; TakeBack(); at = At.Next; } break;
+                    case At.Permission: if (what == "Cancel" && allowing) { turn++; allowing = false; pc.Wants = false; at = At.Ready; } else if (what == "Cancel") { stopping = true; TakeBack(); at = At.Next; } break;
                     case At.Building: if (what == "Cancel") asking = true; else if (what == "Show Docker") after = delegate { pc.Open(Thing.Docker); }; break;
                     case At.Restart: if (what == "Later") after = Closes; else after = delegate { Restarts(false); }; break;
                     case At.Bios: if (what == "Back") { pc.Wants = false; at = At.Next; } else after = delegate { kept.SawBios = true; pc.Remembered = kept; Restarts(true); }; break;
@@ -393,12 +393,19 @@ namespace PixelRelayHelper
                     case At.Ready:
                         if (what == "Back") after = Leaves; else if (what == "Try again") after = Again; else if (what == "Options") Options0(); else if (what == "Transfer games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
                         else if (what == "Open folder") after = Shows0();
-                        else if (what == "Public network" || what == "Windows firewall") after = delegate { lock (gate) { refusedAllow = false; pc.Wants = true; } Beside(delegate { Answer said = pc.Allow(kept); Standing all = pc.Look(); lock (gate) { found = all; refusedAllow = said != Answer.Ok; } }); };
+                        else if (what == "Allow") after = Allows;
                         break;
                     case At.Problem: after = Solve(what); break;
                 }
             }
             if (after != null) after();
+        }
+
+        /// <summary>Windows is asked to let handhelds in. Until it was answered the page says that it waits, and the player can take it back.</summary>
+        void Allows()
+        {
+            int mine; lock (gate) { mine = ++turn; refusedAllow = false; allowing = pc.Wants = true; at = At.Permission; }
+            Beside(delegate { Answer said = pc.Allow(kept); Standing all = pc.Look(); lock (gate) { if (mine != turn) return; found = all; allowing = false; refusedAllow = said != Answer.Ok; at = At.Ready; } });
         }
 
         /// <summary>The same server is looked at once more.</summary>
@@ -484,7 +491,7 @@ namespace PixelRelayHelper
                     case At.Already: return Already();
                     case At.Next: return Next0();
                     case At.Options: { Guide g = new Guide { Title = "Options", Under = Its && !found.Ours ? "Recommended: on" : "Recommended: both on", Says = "Good as they are." }.Switch("Start with Windows", "On: server starts at sign-in\nOff: manual start in Set up server", kept.StartWithWindows); if (!Its || found.Ours) g.Switch(Access, "On: devices on the home network\nOff: this PC only", kept.Handhelds); return g.Foot(null, false, "Back"); }
-                    case At.Permission: return new Guide { Title = "Permission required", Under = "Windows security prompt", Says = "Say yes, and I begin." }.Row(Mark.Works, "Waiting for permission", "Prompt may be behind another window").Foot("Cancel", false);
+                    case At.Permission: if (allowing) return Waits(new Guide { Says = "One more door to open.", Lights = 4, Wired = true }); return Waits(new Guide { Says = "Say yes, and I begin." });
                     case At.Building: return Building();
                     case At.Restart: { Guide g = new Guide { Title = "Restart required", Under = problem == Answer.Restart ? "Completes virtualization setup" : "Required by Docker", Says = "I\u2019ll keep my place.", Lights = 1 }.Row("1", "Save open work", "Restart closes all programs").Row("2", "Select Restart", "Shut down is not sufficient").Row("3", "Reopen PixelRelay Helper", "Set up server resumes with Docker"); if (refusedRestart) g.Warn("Restart failed \u00B7 Use the Start menu"); return g.Foot("Restart now", true, "Later"); }
                     case At.Bios: { Guide g = new Guide { Title = kept.SawBios ? "Virtualization still disabled" : "Virtualization disabled", Under = "Change required in BIOS settings", Says = "I\u2019ll wait here." }.Row("1", "Take a photo of this page", "Not available during restart").Row("2", "Select Restart", found.OpensBios ? "Opens BIOS settings" : "Press the key shown at startup \u00B7 Often F2, F10 or Del").Row("3", "Enable virtualization", "Possible names: Intel VT-x, AMD SVM").Row("4", "Save and exit", "Then reopen PixelRelay Helper"); if (refusedRestart) g.Warn("Restart failed \u00B7 Use the Start menu"); else g.Hint("Encrypted PC: recovery key may be required"); return g.Foot("Restart", true, "Back"); }
@@ -495,6 +502,8 @@ namespace PixelRelayHelper
                 }
             }
         }
+
+        static Guide Waits(Guide g) { g.Title = "Permission required"; g.Under = "Windows security prompt"; return g.Row(Mark.Works, "Waiting for permission", "Prompt may be behind another window").Foot("Cancel", false); }
 
         /// <summary>While it is looked how the PC stands. How far that is, nobody knows.</summary>
         internal static Guide Looks0() { return new Guide { Live = "looking", Title = "Set up server", Under = "Looking for a server", Says = "One moment." }.Row(Mark.Works, "Checking this PC", "Docker and existing server").Foot(null, false, "Back"); }
@@ -595,9 +604,13 @@ namespace PixelRelayHelper
         {
             // The app would refuse it, after all the games were copied.
             if (found.TooOld != null) { Guide old = new Guide { Title = Connect.Needed, Under = "RomM " + found.TooOld + " found", Says = "I can wait.", Lights = 4 }.Label("Server location").Field(Where, "Open folder"); if (noFolder) old.Warn("Folder not found"); return old.Foot("Try again", true, "Back"); }
+            // While Windows keeps handhelds out there is one thing to do, and nothing leads past it.
+            if (kept.Handhelds && (found.PublicNetwork != null || found.KeptOut))
+            {
+                Guide shut = new Guide { Title = "Handheld access blocked", Under = "Server ready", Says = "One more door to open.", Lights = 4, Wired = true }.Foot("Allow", true, "Back", "Options");
+                if (found.PublicNetwork != null) shut.Row(Mark.None, "Public network", "\u201C" + found.PublicNetwork + "\u201D \u00B7 Allow only on own network"); else shut.Row(Mark.None, "Windows firewall", "Handhelds blocked"); return refusedAllow ? shut.Warn("Change failed") : shut.Hint("Access on this PC: available");
+            }
             Guide g = new Guide { Title = "Server ready", Says = "Now, your games.", Lights = 4, Wired = true }.Foot("Transfer games", true, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
-            if (kept.Handhelds && found.PublicNetwork != null) { g.Under = "Handheld access blocked"; g.Says = "One more door to open."; g.Choice("Public network", "\u201C" + found.PublicNetwork + "\u201D \u00B7 Allow only on own network", "Allow"); return refusedAllow ? g.Warn("Change failed") : g.Hint("Access on this PC: available"); }
-            if (kept.Handhelds && found.KeptOut) { g.Under = "Handheld access blocked"; g.Says = "One more door to open."; g.Choice("Windows firewall", "Handhelds blocked", "Allow"); return refusedAllow ? g.Warn("Change failed") : g.Hint("Access on this PC: available"); }
             if (!kept.Handhelds) { g.Under = "Access: this PC only"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else if (found.Address == null) { g.Under = "No network connection"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else { g.Under = "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("For PixelRelay on handheld, if not detected"); }

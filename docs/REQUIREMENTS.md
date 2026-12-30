@@ -254,7 +254,9 @@ player who has one connects the helper to it. What is there already is left as i
   the step where it stopped. The player's games are never touched.
 - **PR-SETUP-4.14** With handhelds allowed, devices on the home network reach the server;
   without, only this PC does. A network that Windows treats as public is changed only after
-  the player has allowed it.
+  the player has allowed it. While Windows keeps handhelds out, "Handheld access blocked" is
+  the heading and "Allow" the one way on. After the press the page says that it waits for
+  Windows, and the player can take it back.
 - **PR-SETUP-4.15** At the end it shows the address of the server and the folder it is in,
   which one press opens, also for a server that was there before, and says what has to stay on
   for saves to sync. It shows the current ones each time "Set up server" is chosen. When

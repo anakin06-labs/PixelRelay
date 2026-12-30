@@ -19,8 +19,10 @@ static class SetupTests
     static bool Can(string name) { Pressed one = window.Part(name) as Pressed; return one != null && one.Enabled; }
     static bool Press(string name) { Pressed one = window.Part(name) as Pressed; if (one == null || !one.Enabled) { System.Console.WriteLine("        nothing to press: " + name + " on " + Text("title")); return false; } one.Press(); return true; }
     static bool Title(string title) { return Soon(() => Text("title") == title); }
+    /// <summary>The orange buttons of the page.</summary>
+    static string Lit() { return string.Join(",", window.Every().OfType<Press>().Where(p => p.IsMain).Select(p => p.Name).ToArray()); }
     static string Row(string name) { return Text("row " + name); }
-    const string Terms = "Accept Docker terms", First = "PixelRelay Helper", Stopped0 = "Server stopped", Folder = "Server location", Next = "Installation steps", Building = "Installing server", Ready = "Server ready", Account = "Create RomM account";
+    const string Terms = "Accept Docker terms", First = "PixelRelay Helper", Stopped0 = "Server stopped", Folder = "Server location", Next = "Installation steps", Building = "Installing server", Ready = "Server ready", Account = "Create RomM account", Blocked = "Handheld access blocked";
     static void Open() { Press("Set up server"); Soon(() => window.Setting.Here != At.Looking); }
     static void Install() { Open(); if (Text("title") == Folder) Press("Next"); if (Can(Terms)) Press(Terms); Press("Install"); }
 
@@ -213,7 +215,7 @@ static class SetupTests
                 Field field = Soon(() => window.Part("field Server location") != null) ? (Field)window.Part("field Server location") : null; Check("a server that was there before, for this PC alone: its real folder, " + folder.Length + " letters", field != null && field.AccessibleName == folder && Text("under") == "Access: this PC only" && field.Cut == (folder == deeper));
                 Check("the button is beside it and not over it", field != null && window.Part("Open folder").Right <= field.Right && field.Right - window.Part("Open folder").Left <= field.Aside + 4);
             }
-            Shut(); pc = new MadeUpPc { Has = true }; pc.There.PublicNetwork = "Home Wi-Fi"; Window0(); Install(); Check("while handhelds are kept out there is one thing to do, and no folder", Title(Ready) && Can("Public network") && window.Part("Open folder") == null); Press("Public network"); Check("allowed, it is there", Soon(() => Text("field Server location") == "C:\\RomM"));
+            Shut(); pc = new MadeUpPc { Has = true }; pc.There.PublicNetwork = "Home Wi-Fi"; Window0(); Install(); Check("while handhelds are kept out there is one thing to do, and no folder", Title(Blocked) && Can("Allow") && window.Part("Open folder") == null); Press("Allow"); Check("allowed, it is there", Soon(() => Text("field Server location") == "C:\\RomM"));
         });
 
         Case("What the pages say are labels: no sentence, no question but one, and nobody is addressed but where the player says where the games or the handheld are", null, delegate
@@ -268,9 +270,11 @@ static class SetupTests
 
         Case("Handhelds cannot reach it yet", p => { p.Has = true; p.There.PublicNetwork = "Home Wi-Fi"; }, delegate
         {
-            Install(); Check("why, and what Allow means", Title(Ready) && Text("under") == "Handheld access blocked" && Row("Public network") == "Public network. \u201CHome Wi-Fi\u201D \u00B7 Allow only on own network"); Press("Public network"); Check("allowed, the address is there", Soon(() => Text("field") == "192.0.2.20:8080") && pc.All.EndsWith("Allow"));
-            Shut(); pc = new MadeUpPc { Has = true, Goes = false }; pc.There.PublicNetwork = "Work"; Window0(); Install(); Title(Ready); Press("Public network"); Check("a network the PC's rules keep public: that is said, and the server is there all the same", Soon(() => Text("warn") == "Change failed") && Can("Public network") && Can("Transfer games"));
-            Shut(); pc = new MadeUpPc { Has = true }; pc.There.KeptOut = true; Window0(); Install(); Check("a private network, and the firewall all the same", Title(Ready) && Row("Windows firewall") == "Windows firewall. Handhelds blocked" && Can("Windows firewall"));
+            Install(); Check("why, and what Allow means", Title(Blocked) && Text("under") == "Server ready" && Row("Public network") == "Public network. \u201CHome Wi-Fi\u201D \u00B7 Allow only on own network"); Check("Allow is the one orange button, and Enter's; nothing leads past it", Lit() == "Allow" && window.Part("Transfer games") == null && Can("Back") && Can("Options"));
+            pc.HoldsAllow = true; window.Key(Keys.Enter); Check("pressed, the page says at once that it waits for Windows, and moves", Text("title") == "Permission required" && Row("Waiting for permission") == "Waiting for permission. Prompt may be behind another window At work." && window.Part("Allow") == null); Press("Cancel"); Check("it can be taken back", Text("title") == Blocked && Can("Allow") && !pc.IsWanted); pc.Free.Set(); Watch(200, delegate { }); Check("a Yes that comes later changes nothing", Text("title") == Blocked && Text("warn") == null);
+            pc.HoldsAllow = false; Press("Allow"); Check("allowed, the address is there", Soon(() => Text("field") == "192.0.2.20:8080") && pc.All.EndsWith("Allow"));
+            Shut(); pc = new MadeUpPc { Has = true, Goes = false }; pc.There.PublicNetwork = "Work"; Window0(); Install(); Title(Blocked); Press("Allow"); Check("a network the PC's rules keep public: that is said, and the server is there all the same", Soon(() => Text("warn") == "Change failed") && Text("title") == Blocked && Text("under") == "Server ready" && Can("Allow"));
+            Shut(); pc = new MadeUpPc { Has = true }; pc.There.KeptOut = true; Window0(); Install(); Check("a private network, and the firewall all the same", Title(Blocked) && Row("Windows firewall") == "Windows firewall. Handhelds blocked" && Lit() == "Allow");
             Shut(); pc = new MadeUpPc { Goes = false }; Window0(); Install(); Check("where no browser opens, the address stands there", Soon(() => Text("under") == "Browser not opened \u00B7 Open this address" && Text("field") == "localhost:8080")); window.Setting.Clip = clipped.Add; Press("Copy"); Check("and can be copied", clipped.Last() == "localhost:8080");
             Shut(); pc = new MadeUpPc { Has = true }; pc.There.Guard = "Norton 360"; Window0(); Install(); Check("another security program is named, with the port", Title(Ready) && window.Every().Any(e => e.AccessibleName == "Not detected: allow port 8080 in Norton 360"));
         });

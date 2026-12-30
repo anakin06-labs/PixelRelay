@@ -101,6 +101,7 @@ namespace PixelRelayHelper
     sealed class Press : Pressed
     {
         readonly bool main, small;
+        internal bool IsMain { get { return main; } }
         /// <summary>How large its text is.</summary>
         public float Letter = 16;
         /// <summary>Enter never presses it, also where the keyboard is on it: what it does is not to happen by a key too many.</summary>

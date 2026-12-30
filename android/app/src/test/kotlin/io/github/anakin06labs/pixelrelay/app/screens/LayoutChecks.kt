@@ -28,7 +28,7 @@ object LayoutChecks {
 
     /** Every check but the size for a finger, for pages whose controls are measured by a test of their own. */
     fun laidOut(stage: Stage, within: Thing? = null, highlights: Int = 1, mayBeCut: (Words) -> Boolean = { false }): List<String> =
-        cutWords(stage, within, mayBeCut) + wordsOnWords(stage, within) + offScreenOrCovered(stage, within) + overlapping(stage, within) + highlight(stage, highlights) + unnamed(stage, within)
+        cutWords(stage, within, mayBeCut) + cardWords(stage, mayBeCut) + wordsOnWords(stage, within) + offScreenOrCovered(stage, within) + overlapping(stage, within) + highlight(stage, highlights) + unnamed(stage, within)
 
     private fun things(stage: Stage, within: Thing?) = stage.things().filter { within == null || within.id in it.within }
 
@@ -74,6 +74,17 @@ object LayoutChecks {
             if (words.bounds.left < -SLACK || words.bounds.right > screen.right + SLACK) faults += "$name: outside the screen at the side"
         }
         return faults
+    }
+
+    /** What the bottom card says is whole. Its name, and the saves on their tiles, have one line and may run; nothing else on it may. */
+    fun cardWords(stage: Stage, mayBeCut: (Words) -> Boolean = { false }): List<String> {
+        val card = stage.card() ?: return emptyList()
+        val on = stage.wordsIn(card); val title = on.firstOrNull { card.name.startsWith(it.text) }
+        val tiles = stage.things(merged = false).filter { card.id in it.within && (it.described.contains(", ") || it.pressable) }.map { it.bounds }
+        return on.filter { it !== title && it.runs && it.layout != null && !mayBeCut(it) && tiles.none { tile -> tile.contains(it.bounds.center) } }.mapNotNull { words ->
+            val wider = words.layout!!.size.width - words.seen.width
+            if (wider > SLACK) "'" + words.text.take(60) + "' on the bottom card: " + wider.roundToInt() + " px of it are cut" else null
+        }
     }
 
     /** No words lie on other words. What scrolls may pass under a piece that stays in place: that is not looked at here. */

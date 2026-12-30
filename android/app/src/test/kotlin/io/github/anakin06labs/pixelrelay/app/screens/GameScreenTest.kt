@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -251,6 +252,41 @@ class GameScreenTest {
     fun `without Unlock a newer save says to close the emulator, never speaks of a restart, and has nothing to press`() {
         val wrong = mutableListOf<String>()
         wrong += newer(unlocked = false) { where, said -> if (!said.containsAll(listOf("Newer save found", "Close RetroArch to load it")) || said.any { "Restart" in it }) wrong += "$where: the card says $said" }
+        none(wrong)
+    }
+
+    @Test
+    fun `what the bottom card says is whole for two saves and for a newer one, with the longest name of an emulator and with larger text, on both screens`() {
+        val wrong = mutableListOf<String>(); val long = "Peanuts Native"
+        @Suppress("UNCHECKED_CAST") val labels = io.github.anakin06labs.pixelrelay.app.Emulators.javaClass.getDeclaredField("labels").apply { isAccessible = true }.get(null) as MutableMap<String, String>
+        val app = io.github.anakin06labs.pixelrelay.app.Emulators.known.first { it.id == "retroarch" }.packages.first()
+        fun look(what: String, size: Size, text: Float, vararg says: String) {
+            for (page in listOf("home", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"))) for (carousel in if (page == "home") listOf(false, true) else listOf(false)) {
+                stage.engine.store.setFlag("home:carousel", carousel); stage.open(page, size); stage.settle(1_500)
+                val how = "$what, $size, text x$text, $page" + if (carousel) ", carousel" else ""; val said = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }
+                for (one in says) if (one !in said) wrong += "$how: the card says $said"
+                stage.picture("card-$what" + (if (carousel) "-carousel" else "") + if (text > 1f) "-large" else "")
+                // The cards beside the middle one are cut at the sides, which shows that there is more. With larger text the card alone is looked at.
+                wrong += LayoutChecks.laidOut(stage, within = stage.card().takeIf { text > 1f }, highlights = stage.things().count { it.highlighted }, mayBeCut = { carousel && it.bounds.center.x !in stage.screen.width / 3..stage.screen.width * 2 / 3 && it.bounds.bottom < stage.card()!!.bounds.top }).map { "$how: $it" }
+            }
+        }
+        try {
+            for (text in listOf(1f, 1.3f)) {
+                RuntimeEnvironment.setFontScale(text)
+                for (unlocked in listOf(true, false)) {
+                    stage.server.games.clear(); stage.server.saves.clear(); stage.setUp(unlocked = unlocked, emulators = listOf("retroarch" to long)); labels["retroarch"] = long
+                    // Unlock was never done: nothing of the scene before is left of it.
+                    if (!unlocked) File(RuntimeEnvironment.getApplication().noBackupFilesDir, "bridge-key.pem").delete()
+                    stage.engine.stopForTest = if (unlocked) ({ }) else null; stage.engine.store.setFlag("live:retroarch", true); io.github.anakin06labs.pixelrelay.app.Foreground.frontForTest = { app }
+                    stage.server.hold(5, stage.server.saves.last { it.romId == 5L }.slot, "Game.srm", ByteArray(400) { (it % 7 + 9).toByte() })
+                    stage.until("the newer save waits") { stage.engine.sync(); stage.engine.snapshot.value.statuses.any { it.title == "Game" && it.state == io.github.anakin06labs.pixelrelay.core.GameState.WAITING_FOR_EMULATOR } && !stage.engine.snapshot.value.running }
+                    for (size in Size.entries) look(if (unlocked) "restart" else "close", size, text, "Newer save found", if (unlocked) "Closes $long to load it" else "Close $long to load it")
+                    io.github.anakin06labs.pixelrelay.app.Foreground.frontForTest = null
+                    if (unlocked) { conflict(); for (size in Size.entries) look("two", size, text, "Two different saves", "Pick the one to play · Both are kept") }
+                    stage.close()
+                }
+            }
+        } finally { RuntimeEnvironment.setFontScale(1f); labels.remove("retroarch") }
         none(wrong)
     }
 

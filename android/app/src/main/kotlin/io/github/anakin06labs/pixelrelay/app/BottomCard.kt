@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -490,8 +492,11 @@ fun cardFacts(engine: Engine, refresh: Int): BottomCards.Facts {
     return slow.copy(moving = moving, download = download, failedDownloads = failed, paused = engine.store.pausedAll)
 }
 
-/** How tall the bottom card is, in every case, and the room a list keeps at its foot while the card is up. */
+/** How tall the bottom card is, unless what it says goes on in a further line: it grows for that. */
 val BottomCardHeight = 62.dp
+
+/** How much taller the card on show is than that: the page keeps as much more room at its foot. */
+internal object CardRoom { var more by mutableStateOf(0.dp) }
 /** The room below the card, and what a list keeps at its foot for both, so its last row can be brought clear of it. */
 private val CardBelow = 14.dp
 val BottomCardFoot = BottomCardHeight + CardBelow
@@ -500,6 +505,9 @@ val LocalFoot = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
 /** The room at each side of it. */
 private val CardAside = 30.dp
+
+/** So much of the room beside the picture what is said can take at the most: the name keeps the rest. */
+private const val LARGEST_SHARE = 2.2f
 
 private val SlotWidth = 138.dp
 private val SlotHeight = 42.dp
@@ -554,31 +562,45 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
     // With nothing at the right the name has that room as well: what is said beside it then is short (PR-SCREEN-5).
     val bare = card.button == null && card.other == null && card.shown == null && card.saves.isEmpty()
     val stacked = narrow && (card.saves.isNotEmpty() || card.shown != null)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { CardRoom.more = 0.dp } }
     Row(
-        modifier.fillMaxWidth().height(BottomCardHeight).shadow(8.dp, RoundedCornerShape(Look.Card)).pixelPanel(Px.Card, shadow = false, corner = Look.Card)
+        modifier.fillMaxWidth().heightIn(min = BottomCardHeight).onSizeChanged { CardRoom.more = (with(density) { it.height.toDp() } - BottomCardHeight).coerceAtLeast(0.dp) }.shadow(8.dp, RoundedCornerShape(Look.Card)).pixelPanel(Px.Card, shadow = false, corner = Look.Card)
             .semantics(mergeDescendants = true) { contentDescription = listOf(card.name, card.file, card.first, card.second).filter { it.isNotEmpty() }.joinToString(". ") }
-            .padding(start = 10.dp, end = 12.dp),
+            .padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(if (stacked) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         CardPicture(engine, card)
+        // What is said is never cut: it first takes room from the name, and then goes on in a further line (UX-ALL-43).
         if (stacked) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             OneLine(card.name, false, size = Look.Name)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp, spoken = null); OneLine(card.first, false, size = 12.sp) }
-            if (card.second.isNotEmpty()) OneLine(card.second, false, size = Look.Small, color = Px.Dim, bold = false)
-        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp, spoken = null); Words(card.first, 12.sp, bold = true) }
+            if (card.second.isNotEmpty()) Words(card.second, Look.Small, color = Px.Dim)
+        } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+            val usual = if (bare) 0.75f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f
+            val measure = androidx.compose.ui.text.rememberTextMeasurer(); val room = constraints.maxWidth
+            val share = remember(card.first, card.second, usual, room) {
+                fun wide(words: String, size: androidx.compose.ui.unit.TextUnit, bold: Boolean) = if (words.isEmpty()) 0 else measure.measure(words, androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontSize = size), softWrap = false, maxLines = 1).size.width
+                // The mark and the two gaps stand beside the words.
+                val needs = maxOf(wide(card.first, Look.Line, true), wide(card.second, 12.sp, false)) + with(density) { (18 + 8 + 12 + 2).dp.toPx() }
+                val left = room - needs
+                if (needs <= room * usual / (1 + usual) || left <= 0) usual else (needs / left).coerceAtMost(LARGEST_SHARE)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 OneLine(card.name, false, size = Look.Name)
-                if (card.file.isNotEmpty()) OneLine(card.file, false, size = 12.sp, color = Px.Dim, bold = false)
+                if (card.file.isNotEmpty()) Words(card.file, 12.sp, color = Px.Dim)
             }
             // Its mark, and what is said of it.
-            Row(Modifier.weight(if (bare) 0.75f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(share), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SignMark(card.sign, 18.dp, spoken = null)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    OneLine(card.first, false)
+                    Words(card.first, Look.Line, bold = true)
                     if (card.bar && card.fraction != null) PixelBar(card.fraction, Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 5.dp))
                     else if (card.bar) WorkingBar(Modifier.fillMaxWidth().padding(vertical = 3.dp))
-                    else if (card.second.isNotEmpty()) OneLine(card.second, false, size = 12.sp, color = Px.Dim, bold = false)
+                    else if (card.second.isNotEmpty()) Words(card.second, 12.sp, color = Px.Dim)
                 }
+            }
             }
         }
         // What there is to press, at the right: one button, a button with a plain one beside it, or the two saves of a choice.
@@ -664,7 +686,7 @@ internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
     val card = FolderCards.card
     androidx.compose.runtime.DisposableEffect(Unit) { val me = Any(); Pad.frame(me, true); onDispose { Pad.unframe(me) } }
     OnPad(PadKey.X, enabled = card?.pressable == true) { FolderCards.select?.invoke() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardFoot else 0.dp)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardFoot + CardRoom.more else 0.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             BrowsePage(engine, which, "Setup", back)
             BottomCardHost(engine, card, saves, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { FolderCards.select?.invoke() }, other = { FolderCards.remove?.invoke() }) { }

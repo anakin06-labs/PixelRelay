@@ -318,7 +318,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     FitToScreen { _ ->
         Box(Modifier.fillMaxSize()) {
             // While the card is up, a page keeps as much room at its foot, so that nothing of it is covered.
-            val foot = if (card != null) BottomCardFoot else 0.dp
+            val foot = if (card != null) BottomCardFoot + CardRoom.more else 0.dp
             val around: List<androidx.compose.runtime.ProvidedValue<*>> = listOf(LocalFramed provides true, LocalGo provides goSection, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying), LocalFoot provides foot, LocalCardFacts provides facts)
             // The three tabs stay ready once opened: going from one to another shows a page that is already there, and builds
             // nothing (PR-SCREEN-5). Any other page is on top of them, and the page it was opened from stays ready beneath it:

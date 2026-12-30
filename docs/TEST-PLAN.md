@@ -5097,6 +5097,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-3101 | app | PR-SCREEN-5.1 | with ten emulators and the carousel at its last card, Activity, Settings and its parts are drawn as from the first card, and a tap beside their rows does nothing on Home |
 | TC-SCREEN-3102 | app | PR-SCREEN-5.8 | Back carries the name of the page it leads to or none, and whose game a page is about stays on it |
 | TC-SCREEN-3103 | app | PR-SCREEN-5.8 | the folder browser's Back names the emulator only where it leads to it, and whose folder is chosen stays in the bar |
+| TC-SCREEN-3104 | app | PR-SCREEN-5.1 | what the bottom card says is whole for two saves and for a newer one, with the longest name of an emulator and with larger text, on both screens |
 | TC-SCREEN-2010 | app | PR-SCREEN-5.7 | a game last played that is gone at the next start takes its card with it, and a highlight the player moved stays on its emulator |
 
 #### TS-SCREEN-5.2 By hand

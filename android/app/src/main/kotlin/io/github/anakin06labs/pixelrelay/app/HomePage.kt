@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -441,7 +442,8 @@ private fun HomeCarousel(
     fun open() { if (last != null && here == 0) openLast() else openCard(cards[here - if (last != null) 1 else 0]) }
     Box(Modifier.fillMaxSize().padding(top = ContentTop)) {
         Box(
-            Modifier.fillMaxSize().padding(bottom = Turn.Below).pointerInput(stops) {
+            // Where a taller bottom card leaves less room than the large card has, all of them are drawn a little smaller.
+            Modifier.fillMaxSize().padding(bottom = maxOf(Turn.Below, foot)).graphicsLayer { scaleX = (size.height / (Turn.High + 4.dp).toPx()).coerceAtMost(1f); scaleY = scaleX }.pointerInput(stops) {
                 var dragged = 0f
                 detectHorizontalDragGestures(onDragStart = { dragged = 0f }, onDragEnd = { if (dragged < -40f) at = HomePage.step(at, 1, stops) else if (dragged > 40f) at = HomePage.step(at, -1, stops) }) { _, by -> dragged += by }
             },
@@ -502,7 +504,7 @@ private fun TurnCard(far: () -> Float, /** Where it stands, in dp from the middl
         scaleX = Turn.between(small, 1f, near); scaleY = scaleX
     }
     Box(
-        Modifier.size(Turn.large(wide), Turn.High).graphicsLayer {
+        Modifier.requiredSize(Turn.large(wide), Turn.High).graphicsLayer {
             val near = near()
             translationX = x() * density; translationY = -Turn.Rise.toPx() * (1f - near)
         }.drawBehind {

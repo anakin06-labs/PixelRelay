@@ -567,6 +567,24 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `an emulator nobody tells the app of is looked at as the app is opened, and is not called synced before`() {
+        val folder = Files.createTempDirectory("poke").toFile(); val file = save(folder, "saves/Game.sav", 7); roms("Game"); engine.store.setupDone = true
+        val ops = RuntimeEnvironment.getApplication().getSystemService(android.app.AppOpsManager::class.java)
+        fun usage(mode: Int) = org.robolectric.Shadows.shadowOf(ops).setMode(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), RuntimeEnvironment.getApplication().packageName, mode)
+        val front = Foreground.frontForTest; Foreground.frontForTest = null; Engine.installedForTest = { listOf(app("pokedaisy", "PokeDaisy")) }
+        try {
+            usage(android.app.AppOpsManager.MODE_IGNORED); engine.give("pokedaisy", File(folder, "saves").invariantSeparatorsPath, "PokeDaisy"); engine.sync(); until("it is sent") { server.uploads == 1 && !engine.snapshot.value.running }
+            fun says() = engine.tiles().single { it.id == "pokedaisy" }.words
+            // Played with the app closed: the emulator writes where Android tells nobody of it. Then the app is opened.
+            play(file); engine.sync(); until("it is seen to save there") { server.uploads == 2 && !engine.snapshot.value.running }; assertEquals("All synced", says()); play(file); Thread.sleep(10_500)
+            var during = ""; server.trouble = { if (during.isEmpty()) during = says(); null }; engine.appOpened(); until("the new save goes up by itself") { server.uploads == 3 }; server.trouble = { null }
+            assertTrue(during.isNotEmpty() && during != "All synced", "before it was looked at it says: $during"); until("then it is synced") { says() == "All synced" }
+            // Told by Android which app is in front, nothing is looked at for the opening alone.
+            usage(android.app.AppOpsManager.MODE_ALLOWED); Thread.sleep(10_500); val asked = server.asked.size; engine.appOpened(); Thread.sleep(800); assertEquals(asked, server.asked.size)
+        } finally { Foreground.frontForTest = front }
+    }
+
+    @Test
     fun `Disko says that there is no save only where that is known`() {
         // The server has a save of the game just started, and where the emulator saves is not known yet.
         server.hold(8, "pixelrelay-melonds", "Fourth.prsave", io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf("roms/Fourth.sav" to ByteArray(400) { 5 })))

@@ -877,10 +877,29 @@ class Engine private constructor(private val context: Context) {
         // Written, and nothing it is known for: its first save.
         ?: Verdict(Stand.MOVING, Because.WRITTEN).takeIf { writePending(emulatorId) } ?: Verdict(Stand.NOT_SYNCED, Because.UNPLACED).takeIf { unplaced(emulatorId) }
 
+    /** When the app was last opened with emulators it is not told anything of: what was last found of them says nothing until they were looked at (PR-SYNC-5.1). */
+    @Volatile private var unwatchedSince = 0L
+    /**
+     * The emulators whose saves Android tells the app nothing of, while it is not told either which app is in front: without Usage access
+     * nothing says that one was played, and only the regular look comes to it.
+     */
+    internal fun unseenEmulators(): Set<String> = if (Foreground.frontForTest != null || Foreground.allowed(context)) emptySet() else store.chosenIds().filter { !skipped(it) && !needsUnlock(it) && unwatched(it).isNotEmpty() }.toSet()
+
+    /** The app was opened: those emulators are looked at now, and are not called synced before that look is over (PR-SYNC-2, PR-SYNC-5.1). */
+    fun appOpened() {
+        if (!store.setupDone || !store.paired || store.pausedAll) return
+        val now = System.currentTimeMillis()
+        // Gone to and fro between the app and Android's settings: looked at a moment ago.
+        val unseen = unseenEmulators().filter { now - (lookedAtFor[Emulators.familyOf(it)] ?: 0L) > OPENED_AGAIN }.toSet().ifEmpty { return }
+        unwatchedSince = now; writesNow.value++
+        kotlin.concurrent.thread(name = "opened", isDaemon = true) { runCatching { sync("the app was opened", unseen) }.onFailure { Diag.error("the look as the app was opened", it) } }
+    }
+
     /** The save as it is here is not on the server: written since it was last read, or waiting to go up. One whose game is not known says nothing. */
     fun onlyHere(status: GameStatus): Boolean = written(status, ownedBy(status)) || status.state == GameState.WRITING || status.state == GameState.FAILED || status.state == GameState.WAITING_FOR_SERVER && !status.uncompared
     /** Whether this save was written since it was last read. Where nothing says which of an emulator's saves it was, none of them is called synced. */
     private fun written(status: GameStatus, owner: String): Boolean {
+        if (unwatchedSince.let { it > 0 && it > (lookedAtFor[Emulators.familyOf(owner)] ?: 0L) } && owner in unseenEmulators()) return true
         if (!writePending(owner)) return false
         val family = Emulators.familyOf(owner); val seenTo = lookedAtFor[family] ?: 0L
         val names = writtenNow.entries.filter { it.key.first == family && it.value > seenTo }.map { it.key.second }
@@ -5072,6 +5091,8 @@ class Engine private constructor(private val context: Context) {
         const val PAUSE = 5_000L
         /** A look this long after a save was written finds it quiet. */
         const val SOON_MILLIS = QUICK_QUIET_MILLIS + 300
+        /** The app opened again this soon after a look asks for no other. */
+        private const val OPENED_AGAIN = 10_000L
         /** A look the service was asked for. */
         private const val ASKED = "asked for"
         /** How long a look at everything may be put off for saves just written. A test waits less. */

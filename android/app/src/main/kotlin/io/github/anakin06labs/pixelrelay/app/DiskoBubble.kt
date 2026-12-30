@@ -301,6 +301,9 @@ object DiskoBubbles {
         else -> Look.RESTING
     }
 
+    /** What is not said of a game while its emulator's folder is out of reach: that is said instead. */
+    val WAITS = setOf(Stand.SYNCED, Stand.NO_SAVE, Stand.NOT_SYNCED, Stand.AWAY, Stand.FAILED, Stand.CHECKING, Stand.FOUND)
+
     /** How long the tick is shown, and how long he stays once the emulator is left. */
     const val DONE_MILLIS = 3_000L
     const val STAYS_MILLIS = 5_000L
@@ -367,12 +370,14 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     val mine = snapshot.statuses.filter { ownerOf(it) == id }.map(::shownAs)
     fun gameOf(status: GameStatus) = status.game?.let { path -> games.firstOrNull { it.local?.path == path } } ?: romIdOf(status)?.let { rom -> games.firstOrNull { it.rom?.id == rom && it.here } }
     val looked = chosen(id) && !skipped(id)
+    // The folder is the right one, and waits for Wi-Fi or for its card: he stays gray, and says for what.
+    val held = if (looked && !needsUnlock(id) && severalPlaces(id).isEmpty() && (outOfReach(id) || statesLost(id))) outWaits(id, states = !outOfReach(id)) else null
     val matter = when {
         needsUnlock(id) -> DiskoBubbles.Matter.LOCKED
         looked && severalPlaces(id).isNotEmpty() -> DiskoBubbles.Matter.SEVERAL
-        looked && (outOfReach(id) || statesLost(id)) -> DiskoBubbles.Matter.UNREACHABLE
+        held == null && looked && (outOfReach(id) || statesLost(id)) -> DiskoBubbles.Matter.UNREACHABLE
         // Opened again and again with no new save: its saves are somewhere else (PR-FIND-7).
-        looked && useOf(id).flagged -> DiskoBubbles.Matter.NO_NEW_SAVES
+        held == null && looked && useOf(id).flagged -> DiskoBubbles.Matter.NO_NEW_SAVES
         else -> null
     }
     val emulator = DiskoBubbles.Emulator(id, found.label, matter, given(id)?.let(::shortPlace).orEmpty(), severalPlaces(id).size, states = !outOfReach(id) && statesLost(id))
@@ -397,7 +402,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         val status = statusInPlay(id, game.key)
         val name = light.title
         val conflict = status?.let { runCatching { ledger.look(it.key)?.conflict != null && !decided(it) }.getOrDefault(false) } == true
-        val (stand, why) = DiskoBubbles.stand(light, status?.state, conflict, snapshot.standing)
+        val (stand, why) = DiskoBubbles.stand(light, status?.state, conflict, snapshot.standing).let { so -> if (held != null && so.first in DiskoBubbles.WAITS) DiskoBubbles.Stand.NOT_SYNCED to held.then else so }
         val asked = status?.takeIf { stand == DiskoBubbles.Stand.TWO || stand == DiskoBubbles.Stand.HELD }?.let { if (it.needsUser) it else it.copy(state = if (conflict) GameState.CONFLICT else GameState.HELD) }
         when {
             asked != null -> needing(asked, game.key, name)
@@ -430,6 +435,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     val why = when {
         skipped(id) -> "Sync off"
         store.pausedAll -> "Paused"
+        held != null -> held.then
         snapshot.standing != LookEnd.FINE -> snapshot.standing.words
         here.any { it.state == GameState.IN_SYNC || it.state == GameState.SENT || it.state == GameState.RECEIVED } -> DiskoBubbles.SAVE_ONCE
         here.isNotEmpty() -> ""

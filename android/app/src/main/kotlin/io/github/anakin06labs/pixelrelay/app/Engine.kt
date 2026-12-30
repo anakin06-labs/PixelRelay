@@ -2399,8 +2399,8 @@ class Engine private constructor(private val context: Context) {
         library.entries(library.flow.value.games, listOf(one.first)).filter { it.status === one.first }.let { of -> of.firstOrNull { it.game?.local?.path == one.first.game } ?: of.firstOrNull() }?.game?.key?.let { play.saved(it, one.second) }
     }
 
-    /** Whether the app can close an emulator and open it again by itself: it does that through the unlock. */
-    fun canRestart(): Boolean = stopForTest != null || ProtectedAccess.paired(context)
+    /** Whether the app can close an emulator and open it again by itself: it does that through the unlock, while a connection to this device opens. */
+    fun canRestart(): Boolean = stopForTest != null || ProtectedAccess.paired(context) && !ProtectedAccess.shut
     /** Tests only: closes an emulator in place of the unlock. */
     @Volatile internal var stopForTest: ((String) -> Unit)? = null
 
@@ -3108,7 +3108,7 @@ class Engine private constructor(private val context: Context) {
     /** What the status page says of an emulator, as a kind and in words. */
     enum class TileSay(val words: String) {
         /** Not known yet: the games here have not been read. */ UNREAD(""), GONE(NOT_INSTALLED), OFF("Off"), PAUSED("Paused"), LOCKED(NEEDS_UNLOCK), SAVE_ONCE("Save once to start"),
-        UNREACHABLE(OUT_OF_REACH), STATES_UNREACHABLE(OUT_OF_REACH), TROUBLE(NOT_SYNCED), DECISION(""),
+        UNREACHABLE(OUT_OF_REACH), STATES_UNREACHABLE(OUT_OF_REACH), /** Out of reach until Wi-Fi was on after a restart, or its card is back. */ WAITS(OUT_OF_REACH), TROUBLE(NOT_SYNCED), DECISION(""),
         NO_ANSWER(AWAY), REFUSED("Connect to the server again"), FAILED(LookEnd.FAILED.words), NO_FILES(LookEnd.NO_FILES.words),
         USAGE(NEEDS_USAGE), SYNCING("Syncing"), /** The same, on its way down. */ COMING("Syncing"), CHECKING(Engine.CHECKING), NEWER(NEWER_WAITS), NO_SAVES("No saves yet"), SYNCED("All synced"), LAST_SAVE(Engine.LAST_SAVE),
         /** A game of it has several saves and none is known to be the one in use: that game does not sync. */ UNTOLD("This save file is not synced");
@@ -3183,6 +3183,7 @@ class Engine private constructor(private val context: Context) {
     fun tiles(installed: List<InstalledEmulator> = installedHere()): List<Tile> {
         val ids = (installed.map { it.emulator.id } + store.chosenIds() + store.skippedIds().filter(::gone)).distinct().filter { Emulators.synced(it) && presence(it) != Presence.HIDDEN }
         fun name(id: String) = installed.firstOrNull { it.emulator.id == id }?.label ?: nameHere(id)
+        fun out(id: String, say: TileSay) = if ((say == TileSay.UNREACHABLE || say == TileSay.STATES_UNREACHABLE) && outWaits(id, say == TileSay.STATES_UNREACHABLE) != null) TileSay.WAITS else say
         // The games here have not been read yet: which emulators there are is known, and how they stand is not (PR-SCREEN-2).
         if (!library.flow.value.read && library.romsRoots.isNotEmpty()) return ids.map { Tile(it, name(it), null, TileSay.UNREAD, false) }
         val tiles = ids.map { id ->
@@ -3196,8 +3197,8 @@ class Engine private constructor(private val context: Context) {
                 store.pausedAll -> Tile(id, name(id), null, TileSay.PAUSED, true)
                 needsUnlock(id) -> Tile(id, name(id), null, TileSay.LOCKED, true)
                 waiting(id) || !chosen(id) || unplaced(id) && standOf(id)?.because == Because.UNPLACED -> Tile(id, name(id), null, TileSay.SAVE_ONCE, true)
-                outOfReach(id) || statesLost(id) -> Tile(id, name(id), null, if (outOfReach(id)) TileSay.UNREACHABLE else TileSay.STATES_UNREACHABLE, true)
-                trouble.containsKey(id) -> Tile(id, name(id), null, trouble.getValue(id), true)
+                outOfReach(id) || statesLost(id) -> Tile(id, name(id), null, out(id, if (outOfReach(id)) TileSay.UNREACHABLE else TileSay.STATES_UNREACHABLE), true)
+                trouble.containsKey(id) -> Tile(id, name(id), null, out(id, trouble.getValue(id)), true)
                 needs > 0 -> Tile(id, name(id), Mark.NEEDS, TileSay.DECISION, false, words = if (needs == 1) "1 game needs your decision" else "$needs games need your decision")
                 // How they stood before says nothing of what the server has now (PR-SYNC-5).
                 standing != LookEnd.FINE -> Tile(id, name(id), null, TileSay.of(if (standing == LookEnd.REFUSED && !refused) LookEnd.NO_ANSWER else standing), true)
@@ -3215,7 +3216,7 @@ class Engine private constructor(private val context: Context) {
                     Because.DOWNLOADING -> Tile(id, name(id), Mark.GOING, TileSay.COMING, false)
                     Because.NEWER -> Tile(id, name(id), Mark.GOING, TileSay.NEWER, false)
                     Because.TWO, Because.HELD -> Tile(id, name(id), Mark.NEEDS, TileSay.DECISION, false, words = "1 game needs your decision")
-                    Because.UNREAD -> Tile(id, name(id), null, TileSay.UNREACHABLE, true)
+                    Because.UNREAD -> Tile(id, name(id), null, out(id, TileSay.UNREACHABLE), true)
                     Because.NO_ANSWER -> Tile(id, name(id), null, TileSay.NO_ANSWER, true)
                     Because.FAILED -> Tile(id, name(id), null, TileSay.FAILED, true)
                     Because.PAUSED -> Tile(id, name(id), null, TileSay.PAUSED, true)

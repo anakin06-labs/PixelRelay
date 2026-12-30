@@ -224,10 +224,14 @@ class EmulatorScreenTest {
         val wrong = mutableListOf<String>()
         library(); stage.open("emu|retroarch"); stage.press(Key.RB, 2)
         fun tick(where: String) { stage.press(Key.A); if (stage.card()?.name?.contains("1 game chosen") != true) wrong += "$where: a game could not be ticked: ${stage.card()}" }
-        fun none(where: String) { stage.settle(600); if (stage.card()?.name?.contains("chosen") == true) wrong += "$where the card of the ticked games is still up"; if (stage.engine.library.picked.value.isNotEmpty()) wrong += "$where a game is still ticked" }
-        for ((where, away, back) in listOf(Triple("on another tab", Key.LB, Key.RB), Triple("in the list", Key.SELECT, Key.SELECT), Triple("in the emulator's settings", Key.START, Key.B))) {
+        fun none(where: String) { stage.settle(600); if (stage.card()?.name?.contains("chosen") == true) wrong += "$where the card of the ticked games is still up" }
+        for ((where, away, back) in listOf(Triple("on another tab", Key.LB, Key.RB), Triple("in the list", Key.SELECT, Key.SELECT))) {
             tick(where); stage.press(away); none(where); stage.press(back); if (tab() != "On server") { wrong += "$where: back is on ${tab()}"; return none(wrong) }; none("come back from $where,")
         }
+        // A page opened on top is no leaving: come back to, this one is as it was left. The card is not that page's.
+        tick("before the settings"); stage.press(Key.START); stage.settle(600); if (stage.card()?.name?.contains("chosen") == true) wrong += "the card of the ticked games is over the emulator's settings"
+        stage.press(Key.B); stage.settle(1_000); if (stage.card()?.name?.contains("1 game chosen") != true) wrong += "back from the settings the tick is gone: ${stage.card()?.name}"
+        stage.press(Key.A); none("taken back,")
         // Search is another list: it begins with nothing ticked, and what is ticked in it goes as it closes.
         tick("before Search"); stage.press(Key.Y); none("in Search"); stage.type("tower"); stage.toResults { it.startsWith("Glass Tower") }?.let { wrong += it }; tick("in Search"); stage.press(Key.B); none("with Search closed")
         tick("before Home"); stage.press(Key.B); none("on Home"); stage.open("emu|retroarch")
@@ -456,7 +460,6 @@ class EmulatorScreenTest {
             // Where the highlight is while words are typed is looked at by the test of Search.
             wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$size, search: $it" }
             stage.press(Key.B)
-            stage.engine.library.toggle(stage.engine.library.picked.value.toList(), false)
         }
         none(wrong)
     }

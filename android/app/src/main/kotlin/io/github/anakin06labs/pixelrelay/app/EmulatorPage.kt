@@ -338,7 +338,6 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val scope = rememberCoroutineScope()
     val library by engine.library.flow.collectAsState()
     val entries = rememberEntries(engine)
-    val picked by engine.library.picked.collectAsState()
     val stateStatuses by engine.states.collectAsState()
     val facts = LocalCardFacts.current
     val found = remember { Emulators.installed(context).firstOrNull { it.emulator.id == id } }
@@ -357,6 +356,9 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
 
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    // The games ticked, and the list they were ticked in. They are the page's own: it keeps them under a page opened on top, and they go with it.
+    var picks by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var picksOf by rememberSaveable { mutableStateOf("") }
     val tabKept = remember(id) { sticky("emu:$id:games", EmulatorPage.Tab.PLAYED.id) }
     var tab by remember { mutableStateOf(EmulatorPage.Tab.kept(tabKept.value)) }
     LaunchedEffect(tab) { tabKept.value = tab.id }
@@ -414,12 +416,13 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val roots = remember(library.games, library.romsFolder) { engine.library.romsRoots }
     val shownNow = LocalShown.current
     // The games ticked under "On server": the bottom card has their count, their size and Download. Out of sight there are none.
-    val ticks = shownNow && EmulatorPage.ticks(tab, list, searchOpen)
-    val ticked = remember(items, picked, moves, ticks) { if (ticks) EmulatorPage.ticked(items, picked, moves) else emptyList() }
-    LaunchedEffect(tab, list, searchOpen, shownNow) { engine.library.picked.value = emptySet() }
+    val inView = listOf(tab.id, list, searchOpen).joinToString()
+    LaunchedEffect(inView) { if (picksOf != inView) { picks = emptyList(); picksOf = inView } }
+    val picked = remember(picks, picksOf, inView) { if (picksOf == inView && EmulatorPage.ticks(tab, list, searchOpen)) picks.toSet() else emptySet() }
+    val ticked = remember(items, picked, moves) { EmulatorPage.ticked(items, picked, moves) }
     val download: (List<EmulatorPage.Item>) -> Unit = { which ->
         val games = which.mapNotNull { model?.files?.get(it.key) }
-        engine.library.toggle(which.map { it.key }, false)
+        picks = picks - which.map { it.key }.toSet()
         if (games.isNotEmpty()) engine.library.download(games)
     }
     LaunchedEffect(ticked, free, roots, shownNow) {
@@ -429,10 +432,10 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         PageCards.ticked = if (roots.isEmpty()) null else EmulatorPage.chosen(ticked, free, shortPlace(roots.first().path))
         PageCards.download = { download(ticked) }
     }
-    DisposableEffect(Unit) { onDispose { PageCards.ticked = null; PageCards.download = null; engine.library.picked.value = emptySet() } }
+    DisposableEffect(Unit) { onDispose { PageCards.ticked = null; PageCards.download = null } }
 
     val openGame: (EmulatorPage.Item) -> Unit = { item -> open(gamePage(item.key, id)) }
-    val tick: (EmulatorPage.Item) -> Unit = { item -> engine.library.toggle(listOf(item.key), item.key !in picked) }
+    val tick: (EmulatorPage.Item) -> Unit = { item -> picks = if (item.key in picks) picks - item.key else picks + item.key }
     // The day it was last saved, such as "25 Dec".
     val day: (Long) -> String = remember { { at: Long -> savedDay(at) } }
 

@@ -139,11 +139,6 @@ class Library(private val context: Context, private val engine: Engine) {
     // An earlier version uploaded games and kept lists of them. They are cleared once: no game is uploaded (PR-GAME-3).
     init { SameName.learn(emptyList()); runCatching { OLD_UPLOAD_FILES.forEach { File(context.filesDir, it).deleteRecursively() } } }
 
-    /** The games the user has ticked to download or remove, by key. Kept while they move between systems. */
-    val picked = MutableStateFlow<Set<String>>(emptySet())
-
-    fun toggle(keys: Collection<String>, on: Boolean) { picked.value = if (on) picked.value + keys else picked.value - keys.toSet() }
-
     /** Which of the server's games each file here is, told by its contents (PR-MATCH-1), kept from one look to the next. */
     private val links = io.github.anakin06labs.pixelrelay.core.LinkLedger(File(context.filesDir, "links.json"))
     val ties = io.github.anakin06labs.pixelrelay.core.Ties(links, io.github.anakin06labs.pixelrelay.core.SignatureBook(File(context.filesDir, "signatures.txt")), object : io.github.anakin06labs.pixelrelay.core.ServerFiles {

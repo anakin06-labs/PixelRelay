@@ -133,7 +133,7 @@ internal class GameView(
     val key: String, val emulator: String, val entry: Entry,
     /** The name as a person says it, and the name its files go by. */
     val name: String, val title: String, val system: String,
-    val sign: Sign?, /** When it was last saved in this emulator, or nothing. */ val at: String, /** The console, the size and the discs. */ val about: String, /** Where the game, its saves and its save states lie. */ val ways: List<GamePage.Way>,
+    val sign: Sign?, /** When the save in use was made, or nothing. */ val at: String, /** The console, the size and the discs. */ val about: String, /** Where the game, its saves and its save states lie. */ val ways: List<GamePage.Way>,
     val delete: Boolean, val download: Boolean,
     /** The other emulators on this device that have saved the game, the one its line leads to first. */
     val also: List<String>,
@@ -151,11 +151,13 @@ internal class GameView(
     val missing: Boolean,
     /** Its saves in this emulator cannot be synced, and there is none that is (PR-FIND-8). */
     val unsupported: Boolean = false,
+    /** When it was last played in this emulator, or nothing: the same time as on Home and in the list. An earlier save put back does not change it. */
+    val played: String,
 ) {
-    /** What stands beside the mark: its words, and the time of the last save. The time alone while the emulator's sync is off. */
+    /** What stands beside the mark: its words, and the time of the save in use. The time alone while the emulator's sync is off. */
     fun said(): String = listOf(sign?.word.orEmpty(), at).filter { it.isNotEmpty() }.joinToString(" · ")
     /** The same beside the list, where the game's row has the mark in view: a tick is not said twice, only what is not as it should be. */
-    fun saidBeside(): String = if (sign == null || sign == Sign.SYNCED) (if (at.isEmpty()) "" else "Last played · $at") else said()
+    fun saidBeside(): String = if (sign == null || sign == Sign.SYNCED) (if (played.isEmpty()) "" else "Last played · $played") else said()
 }
 
 /** Which save of a game is being restored, and which was restored since its details were opened. */
@@ -244,7 +246,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
         GamePage.ways((here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, savesFolder.takeIf { !unsupported }, statesFolder.takeIf { !unsupported }),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),
         GamePage.others(owner, history?.also.orEmpty()), history?.rows?.distinctBy(GamePage::rowId), asked, asking, mine, discs,
-        missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported,
+        missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported, played = game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
     )
 }
 

@@ -3076,7 +3076,7 @@ class EngineRulesTest {
         // A game's details are read for the emulator, and list, mark and date by that emulator's saves only; the bar of its page is that emulator's.
         val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
         val page = games.substringAfter("internal fun gameView(").substringBefore("\n}\n") + games.substringAfter("fun GameScreen(").substringBefore("\n}\n")
-        for (part in listOf("historyFor(engine, owner, saves, states,", "engine.games(parts, owner)", "saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner")) assertTrue(part in page, "a game's page lacks: $part")
+        for (part in listOf("historyFor(engine, owner, saves, states,", "engine.games(parts, owner)", "saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner", "played = game?.takeIf { it.played }?.at?.let { savedLong(it) }")) assertTrue(part in page, "a game's page lacks: $part")
     }
 
     @Test
@@ -7715,8 +7715,9 @@ class EngineRulesTest {
     fun `a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off`() {
         assertEquals(Sign.SYNCED, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = false))
         // In the list view the mark is on the row alone; the details beside it say the time, and in words what is not as it should be.
-        fun view(sign: Sign?, at: String) = GameView("k", "retroarch", Entry("gba", "Game", null, null), "Game", "Game", "gba", sign, at, "", emptyList(), false, false, emptyList(), null, LookEnd.FINE, false, emptyList(), emptyList(), false)
-        assertEquals("Synced · Today", view(Sign.SYNCED, "Today").said()); assertEquals("Last played · Today", view(Sign.SYNCED, "Today").saidBeside()); assertEquals("Not synced · Today", view(Sign.NEEDS, "Today").saidBeside())
+        fun view(sign: Sign?, at: String) = GameView("k", "retroarch", Entry("gba", "Game", null, null), "Game", "Game", "gba", sign, at, "", emptyList(), false, false, emptyList(), null, LookEnd.FINE, false, emptyList(), emptyList(), false, played = "Today, 10:34 AM")
+        assertEquals("Synced · Yesterday", view(Sign.SYNCED, "Yesterday").said()); assertEquals("Last played · Today, 10:34 AM", view(Sign.SYNCED, "Yesterday").saidBeside(), "the time of the save in use is not when it was played");
+        assertEquals("Synced · Today", view(Sign.SYNCED, "Today").said()); assertEquals("Last played · Today, 10:34 AM", view(null, "").saidBeside()); assertEquals("Not synced · Today", view(Sign.NEEDS, "Today").saidBeside())
         assertEquals(Sign.NEEDS, GamePage.sign(off = false, played = true, mark = Sign.NEEDS, downloading = false)); assertEquals(SignTone.NEEDS, Sign.NEEDS.tone)
         assertEquals(Sign.DOWN, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = true))
         // No save yet: the gray mark.

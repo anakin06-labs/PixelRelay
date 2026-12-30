@@ -119,7 +119,7 @@ namespace PixelRelayHelper
         const int Ten = 19045, Eleven = 22000, ElevenNow = 22631;
         static readonly Version WslNeeded = new Version(2, 1, 5);
 
-        readonly IMachine m; readonly string kept, log; Asked asked; string docker; bool isDesktop; volatile Asking asks; readonly object asking = new object(); Wanted mark; bool wanted = true; ServerFile server; int port, theirs;
+        readonly IMachine m; readonly string kept, log; Asked asked; string docker; bool isDesktop; volatile Asking asks; volatile Doing doing; readonly object asking = new object(); Wanted mark; bool wanted = true; ServerFile server; int port, theirs;
         public PcSetup(IMachine machine) { m = machine; kept = Path.Combine(m.Own, "PixelRelay", "setup.json"); log = Path.Combine(m.Own, "PixelRelay", "setup.log"); }
 
         // ---- what is there ----
@@ -176,7 +176,7 @@ namespace PixelRelayHelper
             // Also a server Docker has whose file is no longer where Docker knows it.
             s.OldData = server == null && runs && (boxes.Any(b => IsRomM(b.Image)) || AskDocker("volume ls --format \"{{.Name}}\"").Said.Split('\n').Any(v => v.Trim() == Usual + "_mysql_data"));
             s.Here = "localhost:" + (port > 0 ? port : Ports[0]); s.Address = net == null || port <= 0 ? null : net.Address + ":" + port;
-            if (account != null && !here && net != null && !wall.LetsIn(DockersOwn, port, net.Public)) { if (net.Public) s.PublicNetwork = net.Name; else s.KeptOut = true; } s.Guard = m.Guard(); Fits(f, s); return s;
+            if (account != null && !here && net != null && !wall.LetsIn(DockersOwn, port, net.Public)) { if (net.Public) s.PublicNetwork = net.Name; else s.KeptOut = true; } s.Guard = m.Guard(); s.OrderedSignIn = SignInOrdered; Fits(f, s); return s;
         }
         const string DockersOwn = "com.docker.backend.exe";
         static bool WslReady(Facts f) { return f.Wsl != null && f.Wsl >= WslNeeded; }
@@ -269,7 +269,7 @@ namespace PixelRelayHelper
                 string system; if (!DockerRuns(out system)) { Answer said = isDesktop ? StartDocker(write) : Answer.DockerClosed; if (said != Answer.Ok) return said; DockerRuns(out system); }
                 if (system == "windows") return Answer.DockerForWindows; if (!AskDocker("compose version").Good) return Answer.DockerTooOld; return Answer.Ok;
             }
-            finally { asks = Asking.Nothing; }
+            finally { asks = Asking.Nothing; doing = Doing.Nothing; }
         }
 
         // For the person who is signed in alone: that way it needs no administrator. Docker's own words for its installer.
@@ -277,15 +277,25 @@ namespace PixelRelayHelper
 
         Answer Install(Action<string> write)
         {
-            string winget = m.OnPath("winget.exe");
+            doing = Doing.Downloading; string winget = m.OnPath("winget.exe");
             if (winget != null)
             {
-                Ran ran = m.Do(Tool.Winget, winget, "install --exact --id Docker.DockerDesktop --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --override \"" + Quietly + "\"", 0); write("winget ended: 0x" + ran.Code.ToString("X8"));
+                Ran ran; using (Seeing()) ran = m.Do(Tool.Winget, winget, "install --exact --id Docker.DockerDesktop --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --override \"" + Quietly + "\"", 0); write("winget ended: 0x" + ran.Code.ToString("X8"));
                 Answer said = OfWinget(ran); if (said != Answer.Failed) return said; write("Downloading Docker from docker.com");
             }
-            string file = Path.Combine(m.Own, "PixelRelay", "Docker Desktop Installer.exe"); Answer got = m.Fetch("https://desktop.docker.com/win/main/" + (m.Facts().IsArm ? "arm64" : "amd64") + "/Docker%20Desktop%20Installer.exe", file, "Docker Inc"); if (got != Answer.Ok) return got;
-            Ran end = m.Do(Tool.DockerInstaller, file, Quietly, 0); write("Docker installer ended: " + end.Code); return end.Good ? Answer.Ok : end.Code == Rights.Restart ? Answer.RestartForDocker : Answer.Failed;
+            doing = Doing.Downloading; string file = Path.Combine(m.Own, "PixelRelay", "Docker Desktop Installer.exe"); Answer got = m.Fetch("https://desktop.docker.com/win/main/" + (m.Facts().IsArm ? "arm64" : "amd64") + "/Docker%20Desktop%20Installer.exe", file, "Docker Inc"); if (got != Answer.Ok) return got;
+            doing = Doing.Installing; Ran end = m.Do(Tool.DockerInstaller, file, Quietly, 0); write("Docker installer ended: " + end.Code); return end.Good ? Answer.Ok : end.Code == Rights.Restart ? Answer.RestartForDocker : Answer.Failed;
         }
+
+        /// <summary>
+        /// winget fetches and installs in one call, and what it says meanwhile is in the language of the PC. So it is looked for Docker's own
+        /// installer among the programs that run: from when it is seen, that is what goes on.
+        /// </summary>
+        IDisposable Seeing()
+        {
+            ManualResetEvent ends = new ManualResetEvent(false); Thread sees = new Thread(delegate() { while (!ends.WaitOne(300)) if (m.Open("Docker Desktop Installer")) { doing = Doing.Installing; return; } }) { IsBackground = true, Name = "looks for the installer" }; sees.Start(); return new Ending { Ends = delegate { ends.Set(); sees.Join(); } };
+        }
+        sealed class Ending : IDisposable { public Action Ends; public void Dispose() { Ends(); } }
 
         /// <summary>What winget's numbers mean. Those that are not here lead to Docker's own page.</summary>
         internal static Answer OfWinget(Ran ran)
@@ -306,17 +316,17 @@ namespace PixelRelayHelper
 
         bool DockerOpen { get { return m.Open("Docker Desktop") || m.Open("com.docker."); } }
 
-        /// <summary>Opens Docker and waits until it answers. While its window waits for the player, no time runs.</summary>
+        /// <summary>Opens Docker and waits until it answers. While its window waits for the player, or may do so, no time runs.</summary>
         Answer StartDocker(Action<string> write)
         {
-            string system; if (!DockerOpen) { write("Starting Docker"); if (!m.Do(Tool.Docker, docker, "desktop start --detach", 1).Good && !m.Show(Desktop)) return Answer.Failed; }
+            doing = Doing.Starting; string system; if (!DockerOpen) { write("Starting Docker"); if (!m.Do(Tool.Docker, docker, "desktop start --detach", 1).Good && !m.Show(Desktop)) return Answer.Failed; }
             bool seen = false; int gone = 0, waited = 0, all = 0; const int each = 3000, most = 8 * 60 * 1000, settles = 20000;
             while (true)
             {
                 m.Wait(each); if (DockerRuns(out system)) return Answer.Ok;
                 Ran why = AskDocker("info --format \"{{.ServerVersion}}\""); if (Regex.IsMatch(why.Said, "access is denied|permission denied", RegexOptions.IgnoreCase)) return Answer.DockerNoEntry;
                 // Its first moments are its own: what it has not written down yet is no question to the player.
-                all += each; asks = all < settles ? Asking.Nothing : Asks(); if (asks == Asking.Nothing || asks == Asking.Window) waited += each;
+                all += each; asks = all < settles ? Asking.Nothing : Asks(); if (asks == Asking.Nothing) waited += each;
                 if (DockerOpen) { seen = true; gone = 0; } else if (++gone >= (seen ? 5 : 20)) { write("Docker closed"); return Answer.DockerClosed; }
                 if (waited >= most) return Answer.DockerSilent;
             }
@@ -329,16 +339,19 @@ namespace PixelRelayHelper
         Asking Asks()
         {
             if (Regex.IsMatch(AskDocker("desktop status").Said, @"\bpaused\b", RegexOptions.IgnoreCase)) return Asking.Start; if (!DockerOpen) return Asking.Nothing;
-            string settings = Text(Path.Combine(m.Own, @"..\Roaming\Docker\settings-store.json")); if (settings != null && Regex.IsMatch(settings, "\"LicenseTermsVersion\"\\s*:\\s*[1-9]")) return m.Exists(Path.Combine(m.Programs, @"..\ProgramData\DockerDesktop\registry.json")) ? Asking.OrderedSignIn : m.Shows("Docker Desktop") ? Asking.Window : Asking.Nothing; return Asking.Answer;
+            string settings = Text(Path.Combine(m.Own, @"..\Roaming\Docker\settings-store.json")); if (settings != null && Regex.IsMatch(settings, "\"LicenseTermsVersion\"\\s*:\\s*[1-9]")) return SignInOrdered ? Asking.OrderedSignIn : m.Shows("Docker Desktop") ? Asking.Window : Asking.Nothing; return Asking.Answer;
         }
+        bool SignInOrdered { get { return m.Exists(Path.Combine(m.Programs, @"..\ProgramData\DockerDesktop\registry.json")); } }
         static string Text(string file) { try { return File.Exists(file) ? File.ReadAllText(file) : null; } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } }
 
         public Asking DockerAsks { get { return asks; } }
+        public Doing Doing { get { return doing; } }
         public Answer SwitchDocker() { FindDocker(false); return docker != null && m.Do(Tool.Docker, docker, "desktop engine use linux", 5).Good ? Answer.Ok : Answer.Failed; }
 
         // ---- RomM ----
 
-        Answer RomM(Kept with, Action<string> write)
+        Answer RomM(Kept with, Action<string> write) { try { return RomM0(with, write); } finally { doing = Doing.Nothing; } }
+        Answer RomM0(Kept with, Action<string> write)
         {
             if (docker == null) FindDocker(!with.OwnDocker); Settle(with); List<Box> boxes = Boxes(); string project = null; bool changed = false; Box its = null;
             if (server == null)
@@ -362,8 +375,8 @@ namespace PixelRelayHelper
             }
             string compose = "compose " + (project == null ? "" : "-p " + project + " ") + "-f \"" + server.Path + "\" ";
             // A server that was made before is only started: nothing newer is fetched for it. A new one is fetched first, so that a stop in the middle leaves nothing half started.
-            Ran ran; if (its == null) { ran = m.Do(Tool.Docker, docker, compose + "pull --quiet", 240); if (!ran.Good) { Last(ran.Said, write); return OfDocker(ran); } }
-            string start = its != null && !changed ? "start" : "up -d"; ran = m.Do(Tool.Docker, docker, compose + start, 30);
+            Ran ran; if (its == null) { doing = Doing.Downloading; ran = m.Do(Tool.Docker, docker, compose + "pull --quiet", 240); if (!ran.Good) { Last(ran.Said, write); return OfDocker(ran); } }
+            doing = Doing.Starting; string start = its != null && !changed ? "start" : "up -d"; ran = m.Do(Tool.Docker, docker, compose + start, 30);
             if (!ran.Good && its == null && server.IsOurs && server.Port > 0 && Regex.IsMatch(ran.Said, "port is already allocated|ports are not available|address already in use", RegexOptions.IgnoreCase))
             {
                 // Another program took the port meanwhile. This server was never reached at it, so it gets another.

@@ -13,7 +13,7 @@ namespace PixelRelayHelper
 {
     // ---- what a page holds ----
 
-    public enum BitKind { Card, Label, Field, Hint, Warn, Note, Row, Parts, Progress, Log, Buttons }
+    public enum BitKind { Card, Label, Field, Hint, Warn, Note, Row, Log, Buttons }
 
     /// <summary>One part of a page, from the top down.</summary>
     public sealed class Bit
@@ -22,10 +22,10 @@ namespace PixelRelayHelper
         /// <summary>The words on its buttons, for a link what it says.</summary>
         public string[] Buttons = new string[0];
         /// <summary>For a switch or a tick, whether it is on.</summary>
-        public bool? On; public double Far;
-        /// <summary>For the two parts of an installation: how far the second one is. For a row, what has to be agreed to in it.</summary>
-        public double Then; public string Agree;
-        public override string ToString() { return string.Join("|", new object[] { Kind, Icon, Text, Under, Number, Mark, Faint, string.Join(",", Buttons), On, Far, Then, Agree }.Select(o => o == null ? "" : o.ToString()).ToArray()); }
+        public bool? On;
+        /// <summary>For a row, what has to be agreed to in it.</summary>
+        public string Agree;
+        public override string ToString() { return string.Join("|", new object[] { Kind, Icon, Text, Under, Number, Mark, Faint, string.Join(",", Buttons), On, Agree }.Select(o => o == null ? "" : o.ToString()).ToArray()); }
     }
 
     /// <summary>A page with Disko at its left.</summary>
@@ -36,7 +36,7 @@ namespace PixelRelayHelper
         public string[] Left = new string[0]; public string Right; public bool RightIsMain = true, Can = true;
 
         /// <summary>
-        /// For a page at work, which one it is. It stands while the work goes on: what its lines, rows and bars say is filled into them, and only
+        /// For a page at work, which one it is. It stands while the work goes on: what its lines and rows say is filled into them, and only
         /// another set of parts makes another page.
         /// </summary>
         public string Live;
@@ -57,7 +57,7 @@ namespace PixelRelayHelper
         /// <summary>All that stands on it: when that is the same, the page stays as it is.</summary>
         public string Parts
         {
-            get { return Live == null ? ToString() : string.Join("\n", new object[] { Live, Title, string.Join(",", Left), Right, RightIsMain, Can }.Concat(Bits.Select(b => b.Kind == BitKind.Row || b.Kind == BitKind.Progress || b.Kind == BitKind.Parts ? b.Kind + "|" + string.Join(",", b.Buttons) : (object)b)).Select(o => o == null ? "" : o.ToString()).ToArray()); }
+            get { return Live == null ? ToString() : string.Join("\n", new object[] { Live, Title, string.Join(",", Left), Right, RightIsMain, Can }.Concat(Bits.Select(b => b.Kind == BitKind.Row ? b.Kind + "|" + string.Join(",", b.Buttons) : (object)b)).Select(o => o == null ? "" : o.ToString()).ToArray()); }
         }
         public override string ToString() { return string.Join("\n", new object[] { Title, Under, Says, Lights, Carries, Wired, string.Join(",", Left), Right, RightIsMain, Can }.Concat(Bits.Cast<object>()).Select(o => o == null ? "" : o.ToString()).ToArray()); }
     }
@@ -106,6 +106,8 @@ namespace PixelRelayHelper
         public string PublicNetwork;
         /// <summary>The network is private, and Windows' firewall keeps handhelds out all the same.</summary>
         public bool KeptOut;
+        /// <summary>An organization orders the sign-in to Docker.</summary>
+        public bool OrderedSignIn;
         /// <summary>Another security program that guards this PC, by its name.</summary>
         public string Guard;
     }
@@ -117,6 +119,9 @@ namespace PixelRelayHelper
 
     /// <summary>What Docker's own window waits for.</summary>
     public enum Asking { Nothing, Answer, OrderedSignIn, Start, Window }
+
+    /// <summary>What goes on inside a step that takes long.</summary>
+    public enum Doing { Nothing, Downloading, Installing, Starting }
 
     public enum Thing { Terms, Account, Docker, Update, Log }
 
@@ -131,6 +136,8 @@ namespace PixelRelayHelper
         /// <summary>Whether what Windows is asked for is still wanted. Off, nothing more of it is done, however late its Yes comes.</summary>
         bool Wants { set; }
         Asking DockerAsks { get; }
+        /// <summary>What goes on in the step that is at work, as far as it was seen.</summary>
+        Doing Doing { get; }
         /// <summary>Whether the server has an account, or null while it does not answer.</summary>
         bool? HasAccount();
         /// <summary>Lets handhelds in through a network that Windows holds for public.</summary>
@@ -519,14 +526,12 @@ namespace PixelRelayHelper
         }
 
         /// <summary>One of the four steps. The two of a page are counted from 1.</summary>
-        Bit Step0(int step, Mark mark, bool faint, string finishing = null) { bool there = mark == Mark.Done; return new Bit { Kind = BitKind.Row, Mark = mark, Number = (step % 2 + 1).ToString(), Faint = faint, Text = there || finishing != null ? Rows[step][0] : Deeds[step], Under = finishing ?? (there ? There1[step] : Rows[step][1]) }; }
+        Bit Step0(int step, Mark mark, bool faint, string finishing = null, string goes = null) { bool there = mark == Mark.Done; return new Bit { Kind = BitKind.Row, Mark = mark, Number = (step % 2 + 1).ToString(), Faint = faint, Text = there || finishing != null ? Rows[step][0] : Deeds[step], Under = finishing ?? (there ? There1[step] : goes ?? Rows[step][1]) }; }
 
         Guide Next0()
         {
             bool docker = HasDocker, ends = stopping && worker != null && now != Work.Permission, second = ends ? two : OnTwo, romm = done.Contains(Work.RomM), virtual0 = done.Contains(Work.Virtualization);
             Guide g = new Guide { Title = "Installation steps", Says = "I do the heavy lifting.", Lights = (virtual0 ? 1 : 0) + (virtual0 && docker ? 1 : 0), Under = Permits && found.AsksForAdministrator ? "Administrator password required" : Permits ? "Administrator permission required" : "Ready to install" };
-            // It goes by the parts that are over: nobody says how far one of them is.
-            g.Bits.Add(new Bit { Kind = BitKind.Parts, On = second, Far = (virtual0 ? 0.5 : 0) + (docker ? 0.5 : 0), Then = romm ? 0.5 : 0 });
             // What still runs after Stop comes to its end where it was.
             if (!second)
             {
@@ -544,15 +549,15 @@ namespace PixelRelayHelper
         {
             Asking asks = pc.DockerAsks; if (asks == Asking.Start) return new Guide { Title = "Docker paused", Under = "Resume in Docker window", Says = "Then I go on.", Lights = 2 }.Foot("Show Docker", true, "Cancel");
             // Docker does not answer yet, and its window is open: it may ask something there. That it does is not known, so it is not said.
-            if (asks == Asking.Window) { Guide open = new Guide { Title = starts ? "Starting server" : "Installing server", Under = "See Docker window", Says = "Then I go on.", Lights = 2 }.Row(Mark.Works, "Starting Docker", Rows[1][1]); open.Bits.Add(new Bit { Kind = BitKind.Row, Text = "Sign-in", Under = "Optional" }); return open.Foot("Show Docker", true, "Cancel"); }
-            if (asks != Asking.Nothing) return new Guide { Title = "Docker action required", Under = "See Docker window", Says = "Then I go on.", Lights = 2 }.Row("1", "Terms", "Accept to continue").Row("2", "Sign-in", asks == Asking.OrderedSignIn ? "Required by the organization" : "Optional").Foot("Show Docker", true, "Cancel");
+            if (asks == Asking.Window) { Guide open = new Guide { Title = starts ? "Starting server" : "Installing server", Under = "See Docker window", Says = "Then I go on.", Lights = 2 }.Row(Mark.Works, "Starting Docker", Rows[1][1]); open.Bits.Add(new Bit { Kind = BitKind.Row, Text = "Sign-in", Under = "Can be skipped" }); return open.Foot("Show Docker", true, "Cancel"); }
+            if (asks != Asking.Nothing) return new Guide { Title = "Docker action required", Under = "See Docker window", Says = "Then I go on.", Lights = 2 }.Row("1", "Terms", "Accept to continue").Row("2", "Sign-in", asks == Asking.OrderedSignIn ? "Required by the organization" : "Can be skipped").Foot("Show Docker", true, "Cancel");
             if (starts) return Starting();
             bool virtual0 = done.Contains(Work.Virtualization) || (over && now == Work.Virtualization), docker = now != Work.Docker ? HasDocker : over;
             Guide g = new Guide { Live = two ? "RomM" : "Docker", Title = "Installing server", Says = now == Work.Docker && !two ? "Carrying Docker in." : now == Work.RomM || now == Work.Network ? "Carrying RomM in." : "Getting things ready.", Lights = now == Work.Network ? 3 : two ? 2 : virtual0 ? 1 : 0 }; g.Carries = !g.Says.StartsWith("Getting");
             g.Under = now == Work.Virtualization ? "Enabling virtualization" + ((DateTime.UtcNow - began).TotalMilliseconds >= Still && !over ? " \u00B7 Windows still working" : "") : now == Work.Docker ? (two ? "Starting Docker" : "Installing Docker") : "Setting up RomM";
-            const double begun = 0.08; double romm = Its ? 0.5 : 0; g.Bits.Add(new Bit { Kind = BitKind.Parts, On = two, Far = two ? 1 : (virtual0 ? 0.5 : 0) + (docker ? 0.5 : 0) + (over ? 0 : begun), Then = !two ? romm : over ? 0.5 : now == Work.Network ? 0.5 - begun : begun });
-            if (!two) { g.Bits.Add(Step0(0, virtual0 ? Mark.Done : Mark.Works, false)); g.Bits.Add(Step0(1, docker ? Mark.Done : now == Work.Docker ? Mark.Works : Mark.Number, !docker && now != Work.Docker)); }
-            else { g.Bits.Add(Step0(2, over ? Mark.Done : Mark.Works, false)); g.Bits.Add(Step0(3, Mark.Number, true)); }
+            string goes = now == Work.Virtualization ? "Installing Windows components" : (now == Work.Docker) != two && pc.Doing != Doing.Nothing ? pc.Doing.ToString() : null;
+            if (!two) { g.Bits.Add(Step0(0, virtual0 ? Mark.Done : Mark.Works, false, null, goes)); g.Bits.Add(Step0(1, docker ? Mark.Done : now == Work.Docker ? Mark.Works : Mark.Number, !docker && now != Work.Docker, null, now == Work.Docker ? goes : null)); if (now == Work.Docker && !over && !found.OrderedSignIn) g.Note("Docker may ask for a sign-in \u00B7 Can be skipped"); }
+            else { g.Bits.Add(Step0(2, over ? Mark.Done : Mark.Works, false, null, goes)); g.Bits.Add(Step0(3, Mark.Number, true)); }
             return g.Foot("Cancel", false);
         }
 
@@ -563,7 +568,7 @@ namespace PixelRelayHelper
             Guide g = new Guide { Live = "starting", Title = "Starting server", Under = doing[row], Says = "Getting things ready.", Lights = row + 1 };
             string[][] all = { Rows[1], Rows[2], new[] { "Server address", "For browser and handheld" } };
             for (int i = 0; i < 3; i++) { bool runs = i < row || (over && i == row); g.Bits.Add(new Bit { Kind = BitKind.Row, Mark = runs ? Mark.Done : i == row ? Mark.Works : Mark.Number, Number = (i + 1).ToString(), Text = all[i][0], Under = runs ? "Running" : all[i][1], Faint = i > row }); }
-            g.Bits.Add(new Bit { Kind = BitKind.Progress, Far = over && row == 2 ? 1 : new[] { 0.08, 0.4, 0.72 }[row] }); return g.Foot("Cancel", false);
+            return g.Foot("Cancel", false);
         }
 
         Guide Stop()

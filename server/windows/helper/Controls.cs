@@ -396,23 +396,6 @@ namespace PixelRelayHelper
         public override void Draw(Graphics g) { Color ink = Up ? Style.AccentUp : Style.Ink; Style.Say(g, Text, 16, true, ink, 4, 0, W, H, -1); Style.Fill(g, ink, 4, H - 3, W - 9, 1.2f); if (HasFrame) Style.Frame(g, 0, 0, W, H, 6); }
     }
 
-    /// <summary>How far all of it is.</summary>
-    sealed class Progress : Drawn
-    {
-        double to, far; readonly string part; readonly bool lit; const float Thick = 8;
-        public Progress(double to, double from, string part = null, bool lit = false) { this.part = part; this.lit = lit; far = from; AccessibleRole = AccessibleRole.ProgressBar; Show(to); }
-        public void Show(double to) { this.to = to; AccessibleName = (part == null ? "" : part + ", ") + (int)Math.Round(to * 100) + " percent"; }
-        /// <summary>What is seen of it now. It glides to where it belongs, and never jumps.</summary>
-        internal double Far { get { return far; } }
-        internal override void Pass(double seconds) { base.Pass(seconds); if (far == to) return; far = Math.Abs(to - far) < 0.002 ? to : far + (to - far) * Math.Min(1, seconds * 6); Invalidate(); }
-        public override void Draw(Graphics g)
-        {
-            // One of two parts has its name above it, and the one that is meant now is the lighter one.
-            float thick = part == null ? H : Thick, y = H - thick; if (part != null) Style.Say(g, part, 15, true, lit ? Style.Ink : Style.Label, 0, 0, W, 19, -1);
-            Style.Panel(g, 0, y, W, thick, thick / 2, Style.Rim, Style.Rim, 0); if (far > 0) Style.Panel(g, 0, y, (float)Math.Max(thick, W * far), thick, thick / 2, Style.Accent, Style.Accent, 0);
-        }
-    }
-
     /// <summary>The last lines of what was written down.</summary>
     sealed class Written : Drawn
     {

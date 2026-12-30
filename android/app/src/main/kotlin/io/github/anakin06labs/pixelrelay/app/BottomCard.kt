@@ -555,6 +555,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
                     OneLine(card.first, false)
                     if (card.bar && card.fraction != null) PixelBar(card.fraction, Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 5.dp))
                     else if (card.bar) WorkingBar(Modifier.fillMaxWidth().padding(vertical = 3.dp))
+                    else if (card.path) Words(card.second, 12.sp, color = Px.Dim, lines = 2)
                     else if (card.second.isNotEmpty()) OneLine(card.second, false, size = 12.sp, color = Px.Dim, bold = false)
                 }
             }

@@ -4,6 +4,7 @@
 # 3. No path says "the same as": it says what the player sees and where it leads.
 # 4. A sheet that waits says what comes when the thing it waits for has happened: a decision with an answer that leads to another sheet.
 #    A sheet waits when a word of WAITS is drawn on it, or when one of its answers is "not yet".
+# 5. Where a file has HANDS, every sheet has its line there: which device is in the player's hand, and what they know by now.
 # With "flow" behind it, it also prints what it found on every sheet that waits:  python paths_check.py flow
 import io, glob, re, sys
 from html.parser import HTMLParser
@@ -71,6 +72,10 @@ def fault(kind, f, key, what):
     bad += 1; print(kind, f.replace('\\', '/'), key, what)
 for f in sorted(glob.glob('paths/*.py')):
     ns = {}; exec(io.open(f, encoding='utf-8').read(), ns); title, sheets = ns['SET']; keys = {s[0] for s in sheets}
+    hands = ns.get('HANDS')
+    if hands is not None:
+        for key in [k for k in keys if not all(hands.get(k, ('', '')))]: fault('NOBODY IN HAND', f, key, 'which device, and what is known by now')
+        for key in [k for k in hands if k not in keys]: fault('NO SUCH KEY', f, key, 'in HANDS')
     for sheet in sheets:
         key, t, sec, d, paths = sheet[:5]
         texts, drawings = section(sec); drawn = drawings.get(d)

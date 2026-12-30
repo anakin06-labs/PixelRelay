@@ -204,6 +204,18 @@ class FilledSaveTest {
     }
 
     @Test
+    fun `a new game started and first saved in without a connection goes up once it is back, with nothing asked`() {
+        fun header(at: Int) = ByteArray(8192) { 0 }.also { "HEADER".toByteArray().copyInto(it, at) }
+        val made = mapOf("filler" to ByteArray(8192) { 0x60 }, "zeros" to ByteArray(8192), "a header" to header(0), "a pattern of its own" to ByteArray(8192) { (it * 31 + 7).toByte() })
+        for ((what, first) in made) for (looks in listOf(1, 3)) {
+            val server = Server(); val a = Device(server); server.reachable = false
+            a.put("mGBA/Game (USA).srm", first); repeat(looks) { a.sync() }
+            val real = first.copyOf().also { for (i in 100 until 900) it[i] = (i * 13 + 5).toByte() }; a.put("mGBA/Game (USA).srm", real); repeat(looks) { a.sync() }
+            server.reachable = true; assertEquals(GameState.SENT, a.state(), "$what, $looks looks"); assertContentEquals(real, server.current(1)); assertEquals(GameState.IN_SYNC, a.state(), what)
+        }
+    }
+
+    @Test
     fun `a small real save in such a file is sent, and two of them are asked about`() {
         a.put(path, fill(8192, 5 to 9, 6 to 1)); assertEquals(GameState.SENT, a.state()); b.put(path, fill(8192, 5 to 7, 6 to 2)); assertEquals(GameState.CONFLICT, b.state())
     }

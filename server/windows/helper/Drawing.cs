@@ -168,10 +168,10 @@ namespace PixelRelayHelper
         }
 
         /// <summary>A dashed line of so many whole dashes that it ends with one.</summary>
-        public static void Dashes(Graphics g, Color color, float x, float y, float wide, float until)
+        public static void Dashes(Graphics g, Color color, float x, float y, float wide, float until, float from = 0)
         {
             int n = (int)Math.Round((wide + 4) / 12f); float gap = (wide - n * 8) / (n - 1);
-            for (int i = 0; i < n; i++) { float at = i * (8 + gap), end = Math.Min(at + 8, until); if (end > at) Fill(g, color, x + at, y, end - at, 4); }
+            for (int i = 0; i < n; i++) { float at = i * (8 + gap), end = Math.Min(at + 8, until); at = Math.Max(at, from); if (end > at) Fill(g, color, x + at, y, end - at, 4); }
         }
 
         // ---- the page behind everything: dark, with the accent's glow from its top edge ----
@@ -213,6 +213,8 @@ namespace PixelRelayHelper
             all["Network"] = new[] { Line(1.9f, "M12 8v8M5 18.5V16h14v2.5"), Fill(Box(8.4f, 2.2f, 7.2f, 6.4f, 1.2f)), Fill(Box(1.6f, 17.4f, 6.8f, 5, 1.2f)), Fill(Box(15.6f, 17.4f, 6.8f, 5, 1.2f)), CutLine(1.2f, "M10.9 4.6v1.6M13.1 4.6v1.6") };
             all["Folder"] = new[] { Line(2, "M3.2 6h5.8l2 2.5h9.800V18.800H3.200z") };
             all["Save"] = new[] { Line(1.9f, "M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7") };
+            all["Equal"] = new[] { Line(2.4f, "M6 9.500h12M6 14.500h12") };
+            all["Storage"] = new[] { Line(1.9f, "M6 3h8l4 4v14H6zM9 6v3M12 6v3M15 8v2") };
             all["Right"] = new[] { Line(2.6f, "M4 12h15M13 6l6 6-6 6") };
             all["Left"] = new[] { Line(2.6f, "M20 12H5M11 6l-6 6 6 6") };
             all["Both"] = new[] { Line(2.3f, "M3 8.500h15M13.500 4l4.500 4.500-4.500 4.500M21 16H6M10.500 11.500L6 16l4.500 4.500") };

@@ -15,6 +15,8 @@ namespace PixelRelayHelper
         bool scan;
         /// <summary>Which of the two lists is shown: the folders with a question, or the files that stay.</summary>
         bool files;
+        /// <summary>The page a list was opened from.</summary>
+        Page listOf = Page.Work;
         /// <summary>Why the folder that was chosen is not looked through, or null.</summary>
         string refused;
 
@@ -68,8 +70,6 @@ namespace PixelRelayHelper
             desk.Begin(Way.PcToServer, null, refused == null ? from.Folders : null); Go(Page.Work);
         }
 
-        void ToSync() { adding = false; from = new Side0(); to = new Side0(); Go(Page.Ends); }
-
         /// <summary>Back from what was found: to where it was chosen. What arrived stays.</summary>
         void BackToSource() { refused = null; desk.Begin(Way.PcToServer, null); Go(adding ? Page.Source : Page.Ends); }
 
@@ -108,7 +108,7 @@ namespace PixelRelayHelper
         float Shows0(string name, string text, bool which, float x)
         {
             x = Said0(name, text, x) + 10; float wide = (float)Math.Ceiling(Style.Wide("Show", 14, true)) + 28; Press show = Put(new Press("Show", false, true) { Letter = 14, AccessibleName = "Show, " + text }, x, Notes, wide, 28); show.Name = "Show " + name;
-            show.Click += delegate { files = which; asks = desk.Asks; stays = desk.Stays; changed = false; Go(Page.Check); }; return x + wide;
+            show.Click += delegate { files = which; asks = desk.Asks; Pair two = page == Page.Compared ? Compared0() : null; stays = two == null ? desk.Stays : two.Out; changed = false; listOf = page; Go(Page.Check); }; return x + wide;
         }
 
         /// <summary>RomM shows games it has not looked for itself only after a scan. Over Wi-Fi the app asks it for that.</summary>

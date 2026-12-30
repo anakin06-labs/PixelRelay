@@ -25,16 +25,18 @@ namespace PixelRelayHelper
     }
 
     /// <summary>What stays where it is, with its one reason.</summary>
-    public sealed class Stay { public string Name, Reason; public List<string> Files = new List<string>(); }
+    public sealed class Stay { public string Name, Reason; public List<string> Files = new List<string>(), Paths = new List<string>(); }
 
     /// <summary>The files of one folder whose console only the player knows.</summary>
-    public sealed class Ask { public string Folder, Name, Answer; public Console Suggested; public List<string> Files = new List<string>(); }
+    public sealed class Ask { public string Folder, Name, Answer; public Console Suggested; public List<string> Files = new List<string>(), Paths = new List<string>(); }
 
     public sealed class Plan
     {
         public List<Move> Go = new List<Move>(); public List<Stay> Stays = new List<Stay>(); public List<Ask> Asks = new List<Ask>();
         /// <summary>Games that are there already, and games that stand twice in the pile. Nothing is to be done for them.</summary>
         public int Have, Twice;
+        /// <summary>What was found to be there already: for games of the player's, the server's games by console and name; for those of the server, the files of the handheld.</summary>
+        public HashSet<string> There = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public long Size { get { return Go.Sum(m => m.Size); } }
         /// <summary>How many files stay until the player has looked at them.</summary>
         public int NeedLook { get { return Stays.Sum(s => Math.Max(1, s.Files.Count)) + Asks.Where(a => a.Answer == null).Sum(a => a.Files.Count); } }
@@ -44,7 +46,7 @@ namespace PixelRelayHelper
     public sealed class Shelf
     {
         sealed class Known { public string Name; public List<Entry> Files; public bool New, Whole = true; }
-        public sealed class Match { public string Name; public bool New, Whole; }
+        public sealed class Match { public string Name, Console; public bool New, Whole; public List<Entry> Files = new List<Entry>(); }
 
         public readonly string Root; readonly bool inside, handheld; public bool OnHandheld { get { return handheld; } }
         readonly List<Entry> folders;
@@ -56,7 +58,9 @@ namespace PixelRelayHelper
         /// <summary>Whoever answers for it now: a handheld that was away and is back is answered for anew.</summary>
         public IPlace Place { get { return Places.Of(Root); } }
 
-        Shelf(string root, bool inside, bool handheld) { Root = root; this.inside = inside; this.handheld = handheld; folders = Place.List(root).Where(e => e.Folder).ToList(); }
+        /// <summary>The folder itself is not there yet. It is made with the first game.</summary>
+        public readonly bool Fresh;
+        Shelf(string root, bool inside, bool handheld) { Root = root; this.inside = inside; this.handheld = handheld; Fresh = handheld && !Place.There(root); folders = Fresh ? new List<Entry>() : Place.List(root).Where(e => e.Folder).ToList(); }
         public static Shelf OfServer(GamesFolder at) { return new Shelf(at.Root, at.Inside, false); }
         /// <summary>A handheld's own games folder. Its console folders keep their names; a new one has the name the app would give it.</summary>
         public static Shelf OfHandheld(string root) { return new Shelf(root, false, true); }
@@ -100,7 +104,7 @@ namespace PixelRelayHelper
             catch (Exception) { }
         }
 
-        static bool IsList(string path) { string ext = Path.GetExtension(path).ToLowerInvariant(); return ext == ".m3u" || ext == ".cue" || ext == ".gdi"; }
+        internal static bool IsList(string path) { string ext = Path.GetExtension(path).ToLowerInvariant(); return ext == ".m3u" || ext == ".cue" || ext == ".gdi"; }
 
         void Keep(string console, string name, List<Entry> files, bool isNew)
         {
@@ -156,8 +160,8 @@ namespace PixelRelayHelper
                     Entry hit = left.FirstOrDefault(o => Same(f, o));
                     if (hit != null) { n++; left.Remove(hit); } else if (n == 0) break;
                 }
-                if (n == files.Count && (adds || left.Count == 0)) return new Match { Name = one.Name, New = one.New, Whole = true };
-                if (adds && n > 0 && part == null) part = new Match { Name = one.Name, New = one.New, Whole = false };
+                if (n == files.Count && (adds || left.Count == 0)) return new Match { Name = one.Name, Console = console, New = one.New, Whole = true, Files = one.Files };
+                if (adds && n > 0 && part == null) part = new Match { Name = one.Name, Console = console, New = one.New, Whole = false, Files = one.Files };
             }
             return part;
         }
@@ -166,7 +170,7 @@ namespace PixelRelayHelper
         {
             string name; if (key == null) return null;
             Open(key.Substring(0, key.IndexOf('|')));
-            return keys.TryGetValue(key, out name) ? new Match { Name = name, New = newKeys.Contains(key), Whole = true } : null;
+            return keys.TryGetValue(key, out name) ? new Match { Name = name, Console = key.Substring(0, key.IndexOf('|')), New = newKeys.Contains(key), Whole = true } : null;
         }
 
         /// <summary>Whether the name is free; from then on it is this game's.</summary>
@@ -238,13 +242,13 @@ namespace PixelRelayHelper
                 {
                     string folder = g.First.Folder; Ask ask;
                     if (!asks.TryGetValue(folder, out ask)) { asks[folder] = ask = new Ask { Folder = folder, Name = Path.GetFileName(folder.TrimEnd('\\')), Suggested = Suggest(g.First) }; if (ask.Name.Length == 0) ask.Name = folder; plan.Asks.Add(ask); }
-                    ask.Files.AddRange(g.Files.Select(f => f.Name)); string says;
+                    ask.Files.AddRange(g.Files.Select(f => f.Name)); ask.Paths.AddRange(g.Files.Select(f => f.Path)); string says;
                     if (answers.TryGetValue(folder, out says)) { ask.Answer = says; g.Console = says; g.Why = PixelRelay.Look.Check(g); } else continue;
                 }
                 if (g.Why == null && g.Console != null) Place(g, shelf, plan);
                 if (g.Why == null) continue;
                 Found worst = g.Why.Contains("another ending") ? g.Files.FirstOrDefault(f => f.Fit != null && (f.What == 'g' || f.Pack != null)) ?? g.First : g.First;
-                plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("on server", "on handheld") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList() });
+                plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("on server", "on handheld") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList(), Paths = g.Files.Select(f => f.Path).ToList() });
             }
             return plan;
         }
@@ -262,7 +266,7 @@ namespace PixelRelayHelper
             // The game itself first, then what is with it.
             Shelf.Match same = shelf.FindZip(g.First.Key) ?? shelf.Find(c, new[] { g.First }.Concat(g.Files.Where(f => f != g.First)).Select(entry));
             if (same != null && !same.Whole) { g.Why = "is there already without some of its files"; return; }
-            if (same != null) { if (same.New) plan.Twice++; else plan.Have++; return; }
+            if (same != null) { if (same.New) plan.Twice++; else { plan.Have++; plan.There.Add(same.Console + "|" + same.Name); } return; }
             if (!shelf.Place.CanName(g.Alone ? g.First.Name : name)) { g.Why = "has a name that is too long"; return; }
             // Another game under a name that is taken: nothing is renamed here, so that is left to the player.
             if (!shelf.Claim(c, name)) { g.Why = "a different game there has its name"; return; }
@@ -330,8 +334,27 @@ namespace PixelRelayHelper
             return Consoles.OfFolder(leaf) != null && above.Substring(Places.Handheld.Length).Contains("\\") ? above : chosen;
         }
 
-        /// <summary>The server's consoles, with the games the handheld lacks of each.</summary>
-        public static Plan Plan(GamesFolder server, Shelf handheld, Action<int> step)
+        /// <summary>One game as the server keeps it: a file, a folder, or files side by side that a list of discs holds together.</summary>
+        sealed class Kept0 { public string Name; public bool Folder; public List<Entry> Files; public Func<Entry, string> Below; }
+
+        static IEnumerable<Kept0> Games(string at)
+        {
+            List<Entry> all = ThisPc.Itself.List(at).Where(IsGame).ToList(); Dictionary<string, Entry> loose = all.Where(e => !e.Folder).ToDictionary(e => e.Name, StringComparer.OrdinalIgnoreCase); Dictionary<string, string> up = loose.Keys.ToDictionary(n => n, n => n, StringComparer.OrdinalIgnoreCase); Func<string, string> top = null; top = n => up[n] == n ? n : top(up[n]);
+            foreach (Entry list in loose.Values.Where(e => Shelf.IsList(e.Name)))
+            {
+                List<string> named; try { named = PixelRelay.Sort.Named(list.Path, Path.GetExtension(list.Name).ToLowerInvariant()).ToList(); } catch (IOException) { continue; } catch (UnauthorizedAccessException) { continue; }
+                foreach (string one in named) if (loose.ContainsKey(one)) up[top(one)] = top(list.Name);
+            }
+            foreach (Entry one in all.Where(e => e.Folder)) { Entry folder = one; yield return new Kept0 { Name = one.Name, Folder = true, Files = Places.Walk(one.Path, null, null).ToList(), Below = f => f.Path.Substring(folder.Path.Length).TrimStart('\\') }; }
+            foreach (IGrouping<string, Entry> set in loose.Values.GroupBy(e => top(e.Name)))
+            {
+                List<Entry> files = set.ToList(); if (files.Count == 1) { yield return new Kept0 { Name = files[0].Name, Files = files, Below = f => f.Name }; continue; }
+                Entry lead = files.OrderBy(f => f.Name.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) ? 0 : Shelf.IsList(f.Name) ? 1 : 2).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase).First(); yield return new Kept0 { Name = Path.GetFileNameWithoutExtension(lead.Name), Folder = true, Files = files, Below = f => f.Name };
+            }
+        }
+
+        /// <summary>The server's consoles, with the games the handheld lacks of each. Those that were found on it already, by console and name, are not looked for again.</summary>
+        public static Plan Plan(GamesFolder server, Shelf handheld, Action<int> step, HashSet<string> there = null)
         {
             Plan plan = new Plan(); int seen = 0;
             foreach (Entry console in ThisPc.Itself.List(server.Root).Where(e => e.Folder))
@@ -339,20 +362,18 @@ namespace PixelRelayHelper
                 Console known = Consoles.OfServerFolder(console.Name); string id = known == null ? console.Name.ToLowerInvariant() : known.Id;
                 string to = handheld.FolderOf(id), at = server.Inside ? Path.Combine(console.Path, "roms") : console.Path;
                 if (!ThisPc.Itself.There(at)) continue;
-                foreach (Entry one in ThisPc.Itself.List(at))
+                foreach (Kept0 one in Games(at))
                 {
-                    step(seen++);
-                    if (!IsGame(one)) continue;
-                    List<Entry> files = one.Folder ? Places.Walk(one.Path, null, null).ToList() : new List<Entry> { one }; if (files.Count == 0) continue;
-                    string name = one.Folder ? one.Name : Path.GetFileNameWithoutExtension(one.Name), why = null;
+                    List<Entry> files = one.Files; if (files.Count == 0) continue; step(seen += files.Count);
+                    string name = one.Folder ? one.Name : Path.GetFileNameWithoutExtension(one.Name), why = null; if (there != null && files.Select(f => f.Path.Substring(at.TrimEnd('\\').Length + 1).Split('\\')[0]).Any(n => there.Contains(id + "|" + n))) { plan.Have++; continue; }
                     Shelf.Match same = handheld.Find(id, files.OrderBy(f => f.Path.Count(c => c == '\\')).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase));
-                    if (same != null && same.Whole) { plan.Have++; continue; }
+                    if (same != null && same.Whole) { plan.Have++; plan.There.UnionWith(same.Files.Select(f => f.Path)); continue; }
                     if (same != null) why = "Incomplete on handheld";
                     else if (!handheld.Place.CanName(one.Name) || files.Any(f => !handheld.Place.CanName(f.Name))) why = "Name too long";
                     else if (!handheld.Claim(id, name)) why = "Name used by another game";
                     if (why != null) { plan.Stays.Add(new Stay { Name = one.Name, Reason = why, Files = files.Select(f => f.Name).ToList() }); continue; }
                     handheld.Add(id, name, files, null);
-                    plan.Go.Add(new Move { Title = name, Console = id, Folder = one.Folder, To = to + "\\" + one.Name, Pieces = files.Select(f => new Piece { From = f.Path, Below = f.Path.Substring(one.Path.Length).TrimStart('\\'), Size = f.Size }).ToList() });
+                    plan.Go.Add(new Move { Title = name, Console = id, Folder = one.Folder, To = to + "\\" + one.Name, Pieces = files.Select(f => new Piece { From = f.Path, Below = one.Below(f), Size = f.Size }).ToList() });
                 }
             }
             foreach (Move m in plan.Go) if (!m.Folder) m.Pieces[0].Below = Path.GetFileName(m.To);

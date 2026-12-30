@@ -600,11 +600,13 @@ public static class Sort {
     static readonly HashSet<string> Plain = new HashSet<string> { "switch", "nintendo", "nsw", "ns", "n", "ds", "cia", "cci", "game", "games", "rom", "roms", "my", "new", "folder", "all", "nsp", "xci", "nsz", "xcz", "full", "set", "collection", "backup", "backups", "other", "misc", "download", "downloads", "update", "updates", "dlc", "dlcs", "base", "the", "and" };
     static bool Pile(string name) { return Regex.Split(name.ToLowerInvariant(), "[^a-z]+").All(w => w.Length == 0 || Plain.Contains(w)); }
 
-    static IEnumerable<string> Named(Found list) {
-        foreach (string raw in Files.Lines(list.Path)) {
+    static IEnumerable<string> Named(Found list) { return Named(list.Path, list.Ext); }
+    /// <summary>The files a list of discs names, as they stand in it.</summary>
+    public static IEnumerable<string> Named(string path, string ext) {
+        foreach (string raw in Files.Lines(path)) {
             string t = raw.Trim(); if (t.Length == 0) continue;
-            if (list.Ext == ".m3u") { if (!t.StartsWith("#")) yield return t; }
-            else if (list.Ext == ".cue") { var m = Regex.Match(t, @"^FILE\s+(?:""([^""]+)""|(\S+))", RegexOptions.IgnoreCase); if (m.Success) yield return m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value; }
+            if (ext == ".m3u") { if (!t.StartsWith("#")) yield return t; }
+            else if (ext == ".cue") { var m = Regex.Match(t, @"^FILE\s+(?:""([^""]+)""|(\S+))", RegexOptions.IgnoreCase); if (m.Success) yield return m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value; }
             else { var m = Regex.Match(t, @"^\d+\s+\d+\s+\d+\s+\d+\s+(?:""([^""]+)""|(\S+))"); if (m.Success) yield return m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value; }
         }
     }

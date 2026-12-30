@@ -76,9 +76,13 @@ namespace PixelRelayHelper
         // One file that fails is that file's own; a drive or a handheld that is not there any more ends the run.
         bool IsGone(Move one)
         {
-            try { one.On.Place.List(one.On.Root); } catch (IOException) { return true; } catch (UnauthorizedAccessException) { }
+            // One that is made with the first game is missing before that: then its storage is what has to be there.
+            string root = one.On.Root; if (one.On.Fresh && !IsThere(one.On)) root = root.Substring(0, root.LastIndexOf('\\'));
+            try { one.On.Place.List(root); } catch (IOException) { return true; } catch (UnauthorizedAccessException) { }
             return From.Any(IsGone);
         }
+
+        static bool IsThere(Shelf on) { try { return on.Place.There(on.Root); } catch (IOException) { return false; } }
 
         void One(Move game)
         {
@@ -86,6 +90,7 @@ namespace PixelRelayHelper
             if (place.There(game.To)) { game.Failed = "Name used by another game"; throw new IOException("there"); }
             if (!Fits(game.On, game.Size)) throw new RoomException();
             string folder = Path.GetDirectoryName(game.To), partial = game.To + Names.Partial, down = game.On.Root;
+            if (game.On.Fresh && !place.There(down)) place.MakeFolder(down);
             if (!place.There(folder)) foreach (string name in folder.Substring(down.Length).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries)) { down = down.TrimEnd('\\') + "\\" + name; if (!place.There(down)) place.MakeFolder(down); }
             place.DropPartial(partial); Moving.Held held = Moves ? new Moving.Held(game) : null;
             try

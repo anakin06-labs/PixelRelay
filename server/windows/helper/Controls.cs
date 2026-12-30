@@ -146,13 +146,14 @@ namespace PixelRelayHelper
     /// <summary>The bar at the top of every page: from where, Disko on the line with one count under it, and to where.</summary>
     sealed class Bar : Drawn
     {
-        Cell from, to; float at; string count = ""; bool carries;
+        Cell from, to; float at; string count = ""; bool carries, left, still;
         const float CellWide = 226, Line0 = 248, LineWide = 216, H0 = 112;
 
         /// <summary>Disko stands so far along the line, from 0 to 1, and the way behind him is orange.</summary>
-        public void Show(Cell a, Cell b, double far, string said, bool parcel)
+        /// <summary>He goes to the left where the games do, and where nothing goes there is no way behind him.</summary>
+        public void Show(Cell a, Cell b, double far, string said, bool parcel, bool toLeft = false, bool stands = false)
         {
-            Set(ref from, a); Set(ref to, b); Set(ref at, (float)Math.Round(far, 3)); Set(ref carries, parcel); Set(ref count, said ?? "");
+            Set(ref left, toLeft); Set(ref still, stands); Set(ref from, a); Set(ref to, b); Set(ref at, (float)Math.Round(far, 3)); Set(ref carries, parcel); Set(ref count, said ?? "");
             string all = "From " + Told(a) + ". To " + Told(b) + ". " + count; if (AccessibleName != all) AccessibleName = all;
         }
         static string Told(Cell c) { return string.Join(", ", new[] { c.Kind, c.Whole ?? c.Name, c.Asks && c.Whole != null && c.Whole != c.Name ? c.Name : null, c.Under }.Where(t => !string.IsNullOrEmpty(t)).ToArray()); }
@@ -164,8 +165,8 @@ namespace PixelRelayHelper
             Style.Panel(g, 0, 0, W, H, 20, Style.Bar, Style.Rim, 2);
             Style.Fill(g, Style.Rim, 224, 2, 2, H - 4); Style.Fill(g, Style.Rim, W - 226, 2, 2, H - 4);
             One(g, from, 22); One(g, to, W - 204);
-            float line = 71, wide = Pixels.DiskoWide, x = Line0 + at * (LineWide - wide), until = at <= 0 ? 0 : at * (LineWide - wide) + wide / 2;
-            Style.Dashes(g, Style.Ahead, Line0, line, LineWide, LineWide); Style.Dashes(g, Style.Accent, Line0, line, LineWide, until);
+            float line = 71, wide = Pixels.DiskoWide, go = left ? 1 - at : at, x = Line0 + go * (LineWide - wide), stand = go * (LineWide - wide) + wide / 2;
+            Style.Dashes(g, Style.Ahead, Line0, line, LineWide, LineWide); if (at > 0 && !still) { if (left) Style.Dashes(g, Style.Accent, Line0, line, LineWide, LineWide, stand); else Style.Dashes(g, Style.Accent, Line0, line, LineWide, stand); }
             Pixels.Disko(g, x, 72, carries);
             Style.Say(g, count, 16, true, Style.Ink, CellWide, 81, W - 2 * CellWide, 22, 0);
         }
@@ -246,7 +247,10 @@ namespace PixelRelayHelper
     /// <summary>A place games can come from, or a device: what it is and one line under that. Dashed, it is not there yet.</summary>
     sealed class Site : Drawn
     {
-        readonly string icon, name, says; readonly bool? connected;
+        readonly string icon, name, says; readonly bool? connected; float turn;
+        /// <summary>Something is waited for: a ring turns in the place of its button.</summary>
+        public bool Waits;
+        internal override void Pass(double seconds) { base.Pass(seconds); if (!Waits) return; turn = (turn + (float)(360 * seconds)) % 360; Invalidate(); }
         public Site(string icon, string name, string says, bool? connected) { this.icon = icon; this.name = name; this.says = says; this.connected = connected; AccessibleName = name + ", " + says + (connected == true ? ", Connected" : ""); }
         public override void Draw(Graphics g)
         {
@@ -254,7 +258,21 @@ namespace PixelRelayHelper
             if (none) using (GraphicsPath path = Style.Round(Style.R(1, 1, W - 2, H - 2), 13 * Style.Scale)) using (Pen pen = new Pen(Style.Ahead, 2 * Style.Scale) { DashPattern = new[] { 2f, 1.6f } }) { g.SmoothingMode = SmoothingMode.AntiAlias; g.DrawPath(pen, path); }
             Icons.Draw(g, icon, 16, (H - 28) / 2, 28, none ? Style.OffIcon : Style.Ink, none ? Style.Page : Style.Card); float top = (H - 50) / 2; Style.Say(g, connected == true || H == 50 ? Style.Fit(name, 16, true, W - 58 - 150) : Style.FitPath(name, 16, true, W - 58 - 20), 16, true, none ? Style.Label : Style.Ink, 58, top + 6, W, 20, -1);
             string text = says + (connected == true ? " \u00B7 " : ""); Style.Say(g, H == 50 ? text : Style.Fit(text, 14, false, W - 78), 14, false, none ? Style.Label : Style.Soft, 58, top + 25, W, 18, -1);
+            if (Waits) { Style.Say(g, "Searching", 14, false, Style.Soft, 0, 0, W - 16, H, 1); g.SmoothingMode = SmoothingMode.AntiAlias; RectangleF ring = Style.R(W - 16 - Style.Wide("Searching", 14, false) - 30, (H - 19) / 2, 19, 19); using (Pen pen = new Pen(Style.Ahead, 3 * Style.Scale)) g.DrawEllipse(pen, ring); using (Pen pen = new Pen(Style.Accent, 3 * Style.Scale)) g.DrawArc(pen, ring, 45 + turn, 270); }
             if (connected == true) { float x = 58 + Style.Wide(text, 14, false); Style.Panel(g, x + 1, 30, 8, 8, 4, Style.Live, Style.Live, 0); Style.Say(g, "Connected", 14, false, Style.Soft, x + 14, 25, W, 18, -1); }
+        }
+    }
+
+    /// <summary>What is missing on one side, or on neither: the two sides with the way between them, and how many games.</summary>
+    sealed class Between : Drawn
+    {
+        readonly string way, name, says; readonly bool done;
+        public Between(string way, string name, string says, bool done) { this.way = way; this.name = name; this.says = says; this.done = done; AccessibleName = name + ", " + says + (done ? ". Done." : ""); }
+        public override void Draw(Graphics g)
+        {
+            Style.Panel(g, 0, 0, W, H, 18, Style.Card, Style.Rim, 2); Icons.Draw(g, "Handheld", 24, (H - 36) / 2, 36, Style.Ink, Style.Card); Icons.Draw(g, way, 70, (H - 26) / 2, 26, way == "Equal" ? Style.Soft : Style.Accent, Style.Card); Icons.Draw(g, "Server", 104, (H - 36) / 2, 36, Style.Ink, Style.Card);
+            Style.Say(g, name, 19, true, Style.Ink, 162, 14, W, 26, -1); Style.Say(g, says, 15.5f, false, Style.Soft, 162, 40, W, 20, -1); if (!done) return;
+            float x = W - 88, y = (H - 28) / 2; Style.Panel(g, x, y, 28, 28, 14, Style.Good, Style.Good, 0); g.SmoothingMode = SmoothingMode.AntiAlias; Func<float, float, PointF> at = (a, b) => new PointF((x + a) * Style.Scale, (y + b) * Style.Scale); using (Pen pen = new Pen(Color.White, 2.4f * Style.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(8.8f, 14.6f), at(12.4f, 18.4f), at(19.4f, 10) });
         }
     }
 

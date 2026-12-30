@@ -741,6 +741,63 @@ class EngineRulesTest {
         } finally { Storage.rootsForTest = null; engine.grantsForTest = null }
     }
 
+    /** Android's record of picked folders as two versions of Android word it, with [app] among those that hold one to write in. */
+    private fun records(app: String) = listOf("""
+        ACTIVITY MANAGER URI PERMISSIONS (dumpsys activity permissions)
+          Granted Uri Permissions:
+          * UID 10114 holds:
+            UriPermission{38a08e2 content://com.android.externalstorage.documents/tree/1A2B-3C4D%3Aroms%2Fps2 [user 0] [prefix]}
+              targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=app.other
+              mode=0x3 owned=0x0 global=0x0 persistable=0x3 persisted=0x3 persistedCreate=1794169128447
+          * UID 10117 holds:
+            UriPermission{e43d12e content://com.android.externalstorage.documents/tree/1A2B-3C4D%3Asaves%2Fmine [user 0] [prefix]}
+              targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=$app
+              mode=0x3 owned=0x0 global=0x0 persistable=0x3 persisted=0x3 persistedCreate=1798006385599
+    """, """
+        ACTIVITY MANAGER URI PERMISSIONS (dumpsys activity permissions)
+          Granted Uri Permissions:
+          * UID 10115 holds:
+            UriPermission{214dafb content://com.android.externalstorage.documents/tree/1A2B-3C4D%3Asaves%2Fmine [user 0] [prefix]}
+              targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=$app
+              mode=0x3 owned=0x0 global=0x0 persistable=0x3 persisted=0x3 persistedCreate=1797833854880
+          * UID 10120 holds:
+            UriPermission{bb0651f content://com.android.externalstorage.documents/document/1A2B-3C4D%3Aroms%2Fa(1)%2Fb.bin [user 0]}
+              targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=app.other
+              mode=0x1 owned=0x0 global=0x0 persistable=0x3 persisted=0x1 persistedCreate=1796587387993
+    """).map { it.trimIndent() }
+    private val nonePicked = "ACTIVITY MANAGER URI PERMISSIONS (dumpsys activity permissions)\n  (nothing)\n"
+    /** Texts that say nothing of any app: none at all, a refusal, other words for the same, and one cut off before its first entry ends. */
+    private fun unreadable(app: String) = records(app).flatMap { one -> listOf(one.replace("UriPermission{", "UriGrant{"), one.replace("targetPkg=", "grantee="), one.replace("mode=0x", "access="), one.substringBefore("targetPkg="), one.substringBefore("UriPermission{")) } +
+        listOf("", "\n", "Can't find service: activity", "URI GRANTS\n  none\n")
+
+    @Test
+    fun `a record of picked folders that cannot be read says nothing, and one that can says also that none was picked`() {
+        val own = listOf("/storage/1A2B-3C4D/saves/mine")
+        for (one in records("app.mine")) for (text in listOf(one, one.replace("\n", "\r\n"))) { assertEquals(own, Grants.written(text, listOf("app.mine"))); assertEquals(emptyList(), Grants.written(text, listOf("app.none"))) }
+        assertEquals(emptyList(), Grants.written(nonePicked, listOf("app.mine")))
+        // Only a file was opened, and no folder picked: that is read as well.
+        assertEquals(emptyList(), Grants.written(records("app.mine")[1].substringBefore("  * UID 10115") + "  * UID 10120" + records("app.mine")[1].substringAfter("  * UID 10120"), listOf("app.mine")))
+        for (text in unreadable("app.mine")) { assertNull(Grants.written(text, listOf("app.mine")), text); assertEquals(emptyList(), Grants.given(text, null), text) }
+        // Cut off after its first entry: what it names is so, and of an app it does not name it says nothing.
+        val (last, first) = records("app.mine").map { it.substringBeforeLast("mode=") }
+        assertEquals(own, Grants.written(first, listOf("app.mine"))); assertNull(Grants.written(last, listOf("app.mine")))
+    }
+
+    @Test
+    fun `where Android's record of picked folders cannot be read, an emulator is found as without Unlock, at setup and after its folder was moved`() {
+        for ((id, shape) in shapes) for (text in unreadable("app.$id") + nonePicked) {
+            val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+            try {
+                Engine.installedForTest = { listOf(app(id, id)) }; anew(id); engine.recordForTest = { text }
+                shape.first.forEach { File(root, "mine/$it").mkdirs() }
+                if (text == nonePicked) { assertNull(foundAt(id), "$id: taken although Android says that none was picked"); continue }
+                assertEquals(File(root, "mine/${shape.second}"), foundAt(id), "$id: $text")
+                assertTrue(File(root, "mine").renameTo(File(root, "moved"))); engine.sync()
+                assertEquals(File(root, "moved/${shape.second}"), engine.given(id)?.let(::File), "$id, moved: $text")
+            } finally { Storage.rootsForTest = null; engine.recordForTest = null }
+        }
+    }
+
     @Test
     fun `whose a folder is comes from evidence, and another emulator's folder inside RetroArch's is not read as RetroArch's`() {
         val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)

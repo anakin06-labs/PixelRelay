@@ -340,8 +340,9 @@ emulator that uses it, so saves are found wherever they are kept and under any n
 - **PR-FIND-1.12** Of an emulator whose folder the user picks, only a folder that Android names
   as picked for it, or its own storage, is taken where Android can be asked (Unlock). One that
   only looks like it, such as a copy the user keeps, is not taken, and nothing is written in
-  it. If Android names none, the emulator waits for its first save. Without Unlock, at the
-  first setup, the one folder that looks like the emulator's is taken as its own.
+  it. If Android names none, the emulator waits for its first save. Without Unlock, or where
+  Android's answer cannot be read, the one folder that looks like the emulator's is taken as
+  its own at the first setup.
 
 **Exceptions.**
 - **PR-FIND-1.10** Saves kept anywhere else can be pointed at by hand.

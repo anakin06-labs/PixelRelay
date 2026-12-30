@@ -1322,6 +1322,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-2008 | app | PR-FIND-1.11 | where an emulator's folders lie in a picked one is said once for each, and the others use the picked one itself |
 | TC-FIND-2017 | app | PR-FIND-1.9 | a picked folder that was renamed is followed by the saves in it, and a copy with an older save is not taken for it |
 | TC-FIND-2018 | app | PR-FIND-1.12 | at a first setup a folder that Android does not name is not taken for an emulator's, whatever is in it |
+| TC-FIND-2034 | app | PR-FIND-1.12 | a record of picked folders that cannot be read says nothing, and one that can says also that none was picked |
+| TC-FIND-2035 | app | PR-FIND-1.12 | where Android's record of picked folders cannot be read, an emulator is found as without Unlock, at setup and after its folder was moved |
 | TC-FIND-2019 | app | PR-FIND-1.7 | what RetroArch writes 28 seconds after another emulator was left is RetroArch's, though that one is asked about again after it |
 | TC-FIND-2020 | app | PR-FIND-1.7 | a file is of the emulator that alone was open when it was written, whichever two follow each other 5, 20 or 40 seconds apart |
 | TC-FIND-2021 | app | PR-FIND-1.7 | a folder of RetroArch's that an earlier version took for another emulator's is RetroArch's again at the first look, with no file written |

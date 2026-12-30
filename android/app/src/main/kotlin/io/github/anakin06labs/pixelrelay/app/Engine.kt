@@ -2588,11 +2588,13 @@ class Engine private constructor(private val context: Context) {
         else runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell(folders.joinToString("; ") { "[ -d ${ProtectedAccess.quoted(it)} ] && echo ${ProtectedAccess.quoted(it)}" } + "; true").output.lines().map { it.trim() }.filter { it.isNotEmpty() } } }.getOrNull()
 
     @Volatile internal var grantsForTest: ((List<String>) -> List<String>)? = null
+    /** Tests only: Android's record of picked folders, as the text it is. */
+    @Volatile internal var recordForTest: (() -> String)? = null
 
     /** The folders the user gave these apps to write in, in Android's own folder picker (PR-FIND-1). Empty when that cannot be asked now. */
     private fun grantedTo(packages: List<String>): List<String> = grantedNow(packages).orEmpty()
-    /** The same, or null when it cannot be asked now. */
-    private fun grantedNow(packages: List<String>): List<String>? = grantsForTest?.invoke(packages) ?: if (!ProtectedAccess.paired(context)) null
+    /** The same, or null when it cannot be asked now, or its answer cannot be read. */
+    private fun grantedNow(packages: List<String>): List<String>? = grantsForTest?.invoke(packages) ?: recordForTest?.let { Grants.written(it(), packages) } ?: if (!ProtectedAccess.paired(context)) null
         else runCatching { ProtectedAccess.withDevice(context) { adb -> Grants.written(adb.shell("dumpsys activity permissions").output, packages) } }.getOrNull()
 
     /** Every folder the user gave these apps in that picker, to write in or only to read: their games' too. */

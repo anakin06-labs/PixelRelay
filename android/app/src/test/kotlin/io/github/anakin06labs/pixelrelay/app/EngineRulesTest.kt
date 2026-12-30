@@ -6649,11 +6649,36 @@ class EngineRulesTest {
             }
             // What he says of it: that he does not know the game, on the card of one, with nothing of any other game.
             val app = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
-            Foreground.screenForTest = { "some.fork.EmulationActivity" }; engine.runOfForTest = { "another run" }; engine.atOpen(app, System.currentTimeMillis() - 10_000)
+            Foreground.screenForTest = { "some.fork.EmulationActivity" }; engine.runOfForTest = { "another run" }; engine.atOpen(app, System.currentTimeMillis() - 15_000)
             assertEquals(Engine.Light.UNKNOWN_GAME to Engine.Light.NOT_KNOWN, engine.light(app)!!.let { it.title to it.line })
             val facts = engine.diskoFacts(app, engine.light(app)); assertEquals(emptyList(), facts.synced.map { it.name })
             assertEquals(listOf("Unknown game") to "I can't tell which game this is.", DiskoBubbles.bubble(facts).let { it.cards.map { card -> card.name } to it.note })
         } finally { Foreground.screenForTest = null; engine.howForTest = null }
+    }
+
+    @Test
+    fun `a game is said to be unknown only once its screen has stood for some seconds, in every emulator, and until then he says Checking`() {
+        synced(onTop = true); val wrong = mutableListOf<String>()
+        val screens = mapOf("pokedaisy" to "x.PokeDaisyActivity", "peanuts" to "x.GameActivity", "gopher64" to "x.N64Activity", "melonds" to "x.EmulatorActivity", "azahar" to "x.EmulationActivity", "dolphin" to "x.EmulationActivity", "nethersx2" to "x.EmulationActivity",
+            "armsx2" to "com.armsx2.Main", "ppsspp" to "org.ppsspp.ppsspp.PpssppActivity", Engine.RETROARCH to "com.retroarch.browser.retroactivity.RetroActivityFuture"); val one = setOf("armsx2", "ppsspp", Engine.RETROARCH)
+        assertEquals(emptyList(), Emulators.known.map { it.id }.filter(Emulators::synced) - screens.keys)
+        // Each is set up, and was seen to save.
+        engine.presentForTest = { null }; for (id in screens.keys - Engine.RETROARCH) { engine.give(id, folder("of-$id").path, id, byHand = false); engine.store.setFlag("live:$id", true) }; engine.sync()
+        try {
+            for ((id, screen) in screens) {
+                val app = InstalledEmulator(Emulators.known.first { it.id == id }, "app.$id", id, null); Foreground.screenForTest = { screen }; var run = 0
+                // Seconds since the emulator was opened, and since its game screen is up: picked from its list after a while, or opened with the game by another app.
+                for ((opened, up, unknown) in listOf(Triple(60, 1, false), Triple(60, 5, false), Triple(60, 15, true), Triple(3, 3, false), Triple(15, 15, true))) {
+                    val now = System.currentTimeMillis(); if (id in one && opened != up) continue
+                    Foreground.screenSinceForTest = { now - up * 1_000L }; engine.howForTest = { Opened.How(opened == up, null) }; val name = "run ${run++} of $id"; engine.runOfForTest = { name }
+                    engine.atOpen(app, now - opened * 1_000L); engine.askWhatRuns(); val light = engine.light(app)!!
+                    if (unknown && (light.title to light.line) != Engine.Light.UNKNOWN_GAME to Engine.Light.NOT_KNOWN || !unknown && light.line != "Checking") wrong += "$id, opened $opened s ago, its game screen up for $up s: ${light.title}, ${light.line}"
+                }
+                // One screen for both, opened at its menu: nothing says that a game runs, and none is called unknown.
+                if (id in one) { engine.howForTest = { Opened.How(false, null) }; engine.runOfForTest = { "menu of $id" }; engine.atOpen(app, System.currentTimeMillis() - 30_000); engine.askWhatRuns(); if (engine.light(app)!!.title == Engine.Light.UNKNOWN_GAME) wrong += "$id: a game is unknown at its menu" }
+            }
+        } finally { Foreground.screenForTest = null; Foreground.screenSinceForTest = null; engine.howForTest = null }
+        assertEquals(emptyList(), wrong)
     }
 
     @Test

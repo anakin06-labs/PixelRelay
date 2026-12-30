@@ -608,7 +608,7 @@ for the build at hand. Results are not kept in this document.
 1. Tick two consoles and read the page for any time.
 2. Press "Download" and read the page while games arrive.
 3. Press "Use helper" and read the helper's page while it waits.
-4. Press "Copy games" in the helper's window, and read the page and the window while games are copied.
+4. Press "Upload" in the helper's window, and read the page and the window while games are copied.
 
 **Expected result.** Neither the pages of the step nor the helper's window say how long something takes or how long is left. Only counts and sizes are shown.
 
@@ -619,9 +619,9 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Tick one console in the app and press "Use helper".
-2. In the helper choose "Copy games", "Server" and "Handheld". Compare the name in the list with the name on the handheld's page, and pick it.
-3. Find the games, tick two other consoles there, and press "Copy games".
-4. Leave the handheld as it is. In the helper press "Copy more", and copy from "Handheld" to "Server".
+2. In the helper choose "Transfer games" and "Sync with handheld", and press "Search". Compare the name in the list with the name on the handheld's page, and select it.
+3. Press "Download", tick two other consoles there, and press "Download".
+4. Leave the handheld as it is. In the helper press "Upload".
 5. Press "Continue" on the handheld, and look at the tiles, at the server's games and at the games folder.
 
 **Expected result.** The list has the handheld under the very name its page says. All consoles the handheld lacks are offered, not only the one ticked in the app. Only the two consoles that were ticked on the PC came. The second run starts without a press on the handheld, and only the games the server lacked went. Each run has its own count on the handheld. Back at the page, the two tiles are green, "Missing on server" says "None", and the console ticked in the app is still ticked. No setting of Android was asked for.
@@ -658,11 +658,11 @@ for the build at hand. Results are not kept in this document.
 
 1. Press "Use helper", with no helper open on the PC.
 2. Wait five minutes and watch the network monitor and the server's games.
-3. Open the helper, choose "Copy games", "Handheld" and "Server", pick the handheld, find the games, and wait one minute. Then press "Copy games".
+3. Open the helper, choose "Transfer games" and "Sync with handheld", press "Search", select the handheld, and wait one minute. Then press "Upload".
 4. Watch the network monitor while games move.
 5. Finish setup.
 
-**Expected result.** Before "Copy games" no game leaves the handheld. After it the games go to the server's PC and to no other address. The SD card is never taken out.
+**Expected result.** Before "Upload" no game leaves the handheld. After it the games go to the server's PC and to no other address. The SD card is never taken out.
 
 **TC-SETUP-1300.** The app and the helper find each other, whichever is opened first, and the page says so.
 
@@ -670,7 +670,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper first, choose "Copy games", "Handheld", and press "Browse". Wait one minute, then press "Use helper" on the handheld.
+1. Open the helper first, choose "Transfer games" and "Sync with handheld", and press "Search". Wait one minute, then press "Use helper" on the handheld.
 2. Close both. Press "Use helper" first, wait one minute, then do the same in the helper.
 3. Press "Use helper" on the second handheld as well, and read its page.
 4. Lay the first handheld aside for five minutes without touching it.
@@ -696,7 +696,7 @@ for the build at hand. Results are not kept in this document.
 
 1. Switch the handheld's Wi-Fi off when about half was copied.
 2. Read the page and the helper's window.
-3. Switch Wi-Fi on, and press "Copy games" in the helper when the handheld is back.
+3. Switch Wi-Fi on, and press "Download" in the helper when the handheld is back.
 4. Do another run in which one game cannot be read on the PC, and read the page.
 
 **Expected result.** Both say "Stopped" with how many arrived. No file that was cut short is listed as a game. The next run copies what is left, and no game is there twice. The run with the failed game goes to its end, and the page does not say "Stopped" but how many of how many were copied, how many failed, and that the details are on the PC.
@@ -708,7 +708,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Press "Use helper" on the handheld, and leave its page open.
-2. In the helper copy one console from "Server" to the handheld by cable, and a folder of games from "PC" to "Server".
+2. In the helper download one console to the handheld by cable, and copy a folder of games with "Add to server".
 3. Read the page on the handheld for three minutes, then press "Continue".
 
 **Expected result.** The page counts nothing of the copy by cable. Once the server has looked through its library it says "Server library updated", with the number of games, and no step gets a tick. Back at the game library the console that came has its green tile, and the new games of the server stand there as consoles to tick, without a press.
@@ -720,7 +720,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Press "Use helper", lay the handheld aside, and copy one console to it over Wi-Fi.
-2. Wait three minutes. In the helper press "Copy more", choose the handheld again, and find the games.
+2. Wait three minutes. In the helper select the handheld again.
 3. Copy a second console, and read the page.
 
 **Expected result.** The screen stays on while the page is open. The handheld is in the list again without a touch, and the console that was copied is not offered any more. The strip keeps the result of the first run until the second begins, and then counts the second alone.
@@ -733,7 +733,7 @@ for the build at hand. Results are not kept in this document.
 
 1. Go through setup to Set up game library and read the page.
 2. Press "Use helper" and read the helper's page.
-3. On the PC open the helper and choose "Copy games", then "PC" with the folder and "Server". Press "Find games", then "Copy games".
+3. On the PC open the helper, choose "Transfer games", "Add to server" and the folder, and press "Copy".
 4. Wait on the handheld until the strip changes, up to three minutes after the helper is done, and press "Continue". Do not press Scan in RomM.
 
 **Expected result.** The highlight is on "Use helper", Disko says "Games on your PC? My helper copies them." and there is no group "Missing on server". The helper's page says "Waiting for helper". Once the server has the games it says "Server library updated" with how many, and none of its steps has a tick. The step then shows the three consoles as tiles.
@@ -906,6 +906,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2008 | manual | PR-SETUP-4.16 | The setup can be stopped at any step, and says first what stays |
 | TC-SETUP-2019 | manual | PR-SETUP-4.17 | No installation is broken off, and the PC stays awake until it is over |
 | TC-SETUP-2025 | manual | PR-SETUP-4.18 | A press is answered at once, also while Docker answers late, and no page jumps |
+| TC-SETUP-2026 | manual | PR-SETUP-4.19, PR-SETUP-4.20, PR-SETUP-4.21, PR-SETUP-4.22 | A server on another device is connected once, and said when it does not answer |
 
 **TC-SETUP-066.** Set up server runs on the PC alone, and nothing passes between it and the app while it runs.
 
@@ -928,7 +929,7 @@ for the build at hand. Results are not kept in this document.
 2. Open the helper, choose "Set up server" and read the page. Shut the PC down, turn it on, and do the same.
 3. Restart the PC with "Restart now", and wait two minutes without touching anything.
 4. Open the helper, choose "Set up server", and go on to the end.
-5. Restart the PC once more, sign in, and copy a game to the server with "Copy games".
+5. Restart the PC once more, sign in, and copy a game to the server with "Transfer games".
 
 **Expected result.** Without a restart, and after shutting down, the page for the restart stands there again. After the restart the helper does not open by itself. Opened, it goes on with Docker, with the folder and the option as they were set, and without asking for them again. After the last restart the server is running and the game is copied.
 
@@ -997,7 +998,7 @@ for the build at hand. Results are not kept in this document.
 3. Go on until Docker opens a window of its own. Read the helper's window and press "Show Docker".
 4. Watch the handheld's page meanwhile.
 
-**Expected result.** "Installation steps" said before that an administrator's permission is needed. While it waits the window says "Waiting for permission". After no it says "Permission denied", "No changes made". When Docker waits, "Docker action required" says what for, and the helper goes on by itself afterward. The handheld says nothing about any of it.
+**Expected result.** "Installation steps" said before that an administrator's permission is needed. While it waits the window says "Waiting for permission". After no it says "Permission denied", "No changes made". While Docker is installed a note says that its sign-in can be skipped. When Docker waits, "Docker action required" says what for, and the helper goes on by itself afterward. The handheld says nothing about any of it.
 
 **TC-SETUP-2001.** Everything is asked before it begins, and each step and option says why.
 
@@ -1009,7 +1010,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Options", read both, turn one off, and go back.
 3. Press "View", accept the terms, and press "Install". Read the page while it works, and touch nothing until the account is asked for.
 
-**Expected result.** The folder is asked for first. Then "Enable virtualization" and "Install Docker" stand there before anything is done, each with its reason, and above them "Docker" and "RomM" with their bars. The box is in the row of Docker, empty, and "Install" is dim until it is ticked. Each option says what it does and what off means, and stays as it was set. While it works the same rows show what is done and what is running, with no number of steps and no time. After Docker the page with "Set up RomM" and "Create account" comes and goes on by itself. From "Install" on nothing is asked but what Windows, Docker and RomM ask themselves.
+**Expected result.** The folder is asked for first. Then "Enable virtualization" and "Install Docker" stand there before anything is done, each with its reason. The box is in the row of Docker, empty, and "Install" is dim until it is ticked. Each option says what it does and what off means, and stays as it was set. While it works the same rows show what is done, and the line of the running one says whether it is downloaded, installed or started, with no bar, no number of steps and no time. After Docker the page with "Set up RomM" and "Create RomM account" comes and goes on by itself. From "Install" on nothing is asked but what Windows, Docker and RomM ask themselves.
 
 **TC-SETUP-2002.** The server gets a folder of its own, and one it cannot use is refused with its reason.
 
@@ -1029,11 +1030,11 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Choose "Set up server" with the server running and read the page.
-2. Stop the server, choose "Set up server" again and read the page. Press "Select" at "Use existing server".
-3. Stop the server once more, press "Select" at "Install new server", and finish the setup.
+2. Stop the server, choose "Set up server" again, read the page, and press "Start server".
+3. Close Docker and stop the server. Choose "Set up server", another folder, and "Install". Press "Select" at "Install new server", and finish the setup.
 4. Start the first server again and compare with the record.
 
-**Expected result.** With the server running the page says "Server running", "RomM" and "Account" have their ticks, "Next" leads to the address, and no second server is offered. With it stopped the page says "Existing server found" and where it is. The first "Select" starts that one. With the second both are there, each in its own folder, and both answer. Docker was not installed again. The first server's settings, its accounts and the other program's container are as they were.
+**Expected result.** With the server running "Server ready" comes straight away, with its address and folder, and no page of installation steps. Stopped, it is "Server stopped" with its folder, and one press starts it. Found only once Docker was opened, it is "Existing server found". Afterward both are there, each in its own folder, and both answer. Docker was not installed again. The first server's settings, its accounts and the other program's container are as they were.
 
 **TC-SETUP-2004.** On a PC with another administrator the server belongs to the person who is signed in.
 
@@ -1079,9 +1080,9 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Read the address on the last page, press "Copy", and paste it in a browser. Read the folder under it and press "Open folder".
-2. Give the PC another address, open the helper again and choose "Set up server".
+2. Give the PC another address, open the helper again and choose "Set up server". Press "Options", turn "Handheld access" off and on, and go back.
 
-**Expected result.** The address opens the server, and the button said "Copied". Under "Server location" stands the folder the server is in, and Windows opens that one. Afterward the page has the new address, and it opens the server as well.
+**Expected result.** The address opens the server, and the button said "Copied". Under "Server location" stands the folder the server is in, and Windows opens that one. Afterward the page has the new address, and it opens the server as well. The page says that the PC has to stay on and signed in for saves to sync.
 
 **TC-SETUP-2008.** The setup can be stopped at any step, and says first what stays.
 
@@ -1115,9 +1116,22 @@ for the build at hand. Results are not kept in this document.
 
 1. Open Docker, and at once choose "Set up server" in the helper. Press the same place again.
 2. Press "Back" while the page waits, and choose "Set up server" again.
-3. Wait for the next page without touching anything, and press "Start". Watch until "Server ready".
+3. Wait for the next page without touching anything, and press "Start server". Watch until "Server ready".
 
-**Expected result.** The first press brings the page "Set up server" with "Checking this PC" at once, and its ring turns until the next page comes. The second press does nothing. "Back" leads to the start page, and no page comes up there by itself. After "Start" Docker, RomM and the server's address get their ticks one after the other, each when it has answered. The heading and Disko stay in their place, and "Server ready" comes after the third tick. Every ring turned without a stop.
+**Expected result.** The first press brings the page "Set up server" with "Checking this PC" at once, and its ring turns until the next page comes. The second press does nothing. "Back" leads to the start page, and no page comes up there by itself. After "Start server" Docker, RomM and the server's address get their ticks one after the other, each when it has answered. The heading and Disko stay in their place, and "Server ready" comes after the third tick. Every ring turned without a stop.
+
+**TC-SETUP-2026.** A server on another device is connected once, and said when it does not answer.
+
+**Precondition.** A RomM server on another device of the network, with an account, whose library is a shared folder that wants a sign-in. A second shared folder that is no library.
+
+**Steps.**
+
+1. Choose "Connect server". Press "RomM guide" and go back.
+2. Give an address where nothing answers, then the right one. Choose the wrong folder, then the right one, and press "Connect".
+3. Close the helper, switch the server off, open the helper and choose "Connect server". Move the window while it waits.
+4. Switch the server on and press "Try again". Then press "Other server".
+
+**Expected result.** The guide opens in the browser. Each wrong entry has one line under its field, and "Connect" is dim until both are right. Windows asks for the sign-in, and the helper does not. "Server ready" names the device. Later "Server not reached" says it for the address and the folder, and the window can be moved. "Try again" leads to "Server ready" with nothing typed, and "Other server" back to both fields. Nothing on that server was changed.
 
 ### PR-SETUP-5 Another server gets everything
 
@@ -3795,7 +3809,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-044 | manual | PR-GAME-3.1 | A game put on the server from the PC appears in the app, and the app offers no way to add it itself |
 | TC-GAME-045 | manual | PR-GAME-3.4 | A game the server lacked is looked after from the moment the server has it |
 | TC-GAME-046 | manual | PR-GAME-3.5 | No game is downloaded unless the player asks for it |
-| TC-GAME-047 | manual | PR-GAME-3.6 | A game goes from the handheld to the server only with PixelRelay Helper, after Copy games was pressed, or by the player's own copy |
+| TC-GAME-047 | manual | PR-GAME-3.6 | A game goes from the handheld to the server only with PixelRelay Helper, after Upload was pressed, or by the player's own copy |
 
 **TC-GAME-044.** A game put on the server from the PC appears in the app, and the app offers no way to add it itself.
 
@@ -3840,7 +3854,7 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** The same games are still under "On server", none of them has moved to "On device", the free room is unchanged, and Activity shows no game downloaded.
 
-**TC-GAME-047.** A game goes from the handheld to the server only with PixelRelay Helper, after Copy games was pressed, or by the player's own copy.
+**TC-GAME-047.** A game goes from the handheld to the server only with PixelRelay Helper, after Upload was pressed, or by the player's own copy.
 
 **Precondition.** The handheld holds a game the server lacks. PixelRelay Helper is on the server's PC. The app is set up.
 
@@ -3849,10 +3863,10 @@ for the build at hand. Results are not kept in this document.
 1. Leave the handheld on Wi-Fi for 10 minutes, and check the server on the PC for the game.
 2. Open Settings, then "Games", and press "Open" on "Set up game library".
 3. Find the game's console under "Missing on server" and press "Use helper".
-4. Open PixelRelay Helper, choose "Copy games", "Handheld" and "Server", pick the handheld, and press "Find games". Look for the game in the server's folder on the PC, then press "Copy games".
+4. Open PixelRelay Helper, choose "Transfer games" and "Sync with handheld", press "Search" and select the handheld. Look for the game in the server's folder on the PC, then press "Upload".
 5. When the helper is done, look for the game on the server from the PC.
 
-**Expected result.** Before "Copy games" the game never reaches the PC. After the run the server has the game, and its console is no longer under "Missing on server". The app has no button that uploads a game.
+**Expected result.** Before "Upload" the game never reaches the PC. After the run the server has the game, and its console is no longer under "Missing on server". The app has no button that uploads a game.
 
 ### PR-GAME-4 A download that was started is finished
 
@@ -5348,7 +5362,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-PROJECT-2.1 Automated tests
 
-**Objective.** Prove by automated tests that: PixelRelay Helper copies games between a Windows PC, a handheld and the server, each into the folder of its console, told by what is in the file and never by the rest of its name.
+**Objective.** Prove by automated tests that: PixelRelay Helper brings games from a PC, a drive or the network to the server, and between a handheld and the server, each into the folder of its console, told by what is in the file and never by the rest of its name.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -5385,14 +5399,14 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-PROJECT-2.2 By hand
 
-**Objective.** Prove by hand, on a handheld, that: PixelRelay Helper copies games between a Windows PC, a handheld and the server, each into the folder of its console, told by what is in the file and never by the rest of its name.
+**Objective.** Prove by hand, on a handheld, that: PixelRelay Helper brings games from a PC, a drive or the network to the server, and between a handheld and the server, each into the folder of its console, told by what is in the file and never by the rest of its name.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-PROJECT-019 | manual | PR-PROJECT-2.6 | Before it copies, the helper says how many games it will copy, and passes over those the server has |
 | TC-PROJECT-020 | manual | PR-PROJECT-2.9 | Over Wi-Fi the helper copies what was chosen for the handheld that was picked, with no folder to choose |
 | TC-PROJECT-021 | manual | PR-PROJECT-2.8 | Games in folders on the PC need no handheld, and the player's own files stay where they are |
-| TC-PROJECT-1300 | manual | PR-PROJECT-2.10 | Nothing is copied before Copy games, and nothing begins by itself |
+| TC-PROJECT-1300 | manual | PR-PROJECT-2.10 | Nothing is copied before the button for it is pressed, and nothing begins by itself |
 | TC-PROJECT-1301 | manual | PR-PROJECT-2.11 | Games land in the right folder in both layouts, nothing there is replaced, and their saves start to sync |
 | TC-PROJECT-1302 | manual | PR-PROJECT-2.13 | The helper says where there is not enough room |
 | TC-PROJECT-2002 | manual | PR-PROJECT-2.16 | A handheld without PixelRelay gives and gets games by cable, by the consoles the player ticks |
@@ -5400,13 +5414,15 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2004 | manual | PR-PROJECT-2.17 | The helper is used with the keyboard alone, and with the mouse alone |
 | TC-PROJECT-2005 | manual | PR-PROJECT-2.18 | The player ticks which consoles go to a handheld |
 | TC-PROJECT-2008 | manual | PR-PROJECT-2.16 | With several handhelds the player picks one, and only that one is touched |
-| TC-PROJECT-2009 | manual | PR-PROJECT-2.19 | The server's folder is filled in when it is found, and one that cannot be used is said |
-| TC-PROJECT-2010 | manual | PR-PROJECT-2.7 | Either feature can be used without the other, and nothing is remembered about copying |
+| TC-PROJECT-2009 | manual | PR-PROJECT-2.19 | The bar shows the server the games go to, wherever it is, and a folder that cannot be used is said |
+| TC-PROJECT-2010 | manual | PR-PROJECT-2.7 | Each of its tasks can be used without the others, and nothing is remembered but the server |
 | TC-PROJECT-2011 | manual | PR-PROJECT-2.12 | After games were copied to the server the app asks it to look, and their saves start to sync |
 | TC-PROJECT-2012 | manual | PR-PROJECT-2.20 | A game that cannot be copied does not end the run, and its reason is said |
 | TC-PROJECT-2013 | manual | PR-PROJECT-2.6 | While it looks the helper says so, and when nothing is left to copy it says that too |
-| TC-PROJECT-2017 | manual | PR-PROJECT-2.21 | The pages of Copy games stay as they are, whatever comes and goes |
+| TC-PROJECT-2017 | manual | PR-PROJECT-2.21 | The pages of Transfer games stay as they are, whatever comes and goes |
 | TC-PROJECT-2018 | manual | PR-PROJECT-2.22 | No sentence in the helper can become untrue when Docker, RomM or Windows change |
+| TC-PROJECT-2026 | manual | PR-PROJECT-2.23, PR-PROJECT-2.24 | A move loses no game, also when it is broken off, and leaves saves and other files |
+| TC-PROJECT-2027 | manual | PR-PROJECT-2.25 | What is missing where adds up on both sides |
 
 **TC-PROJECT-019.** Before it copies, the helper says how many games it will copy, and passes over those the server has.
 
@@ -5414,11 +5430,11 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper and choose "Copy games". Choose "PC" with the folder, and "Server". Press "Find games".
-2. Read the bar, the consoles and "Show".
+1. Open the helper, choose "Transfer games", "Add to server" and the folder.
+2. Read the bar, the consoles and what is behind "Show".
 3. Press "Back" and look at the server's folder.
 
-**Expected result.** The helper says that 12 games are to be copied, by console, and the eight are not among the files to check. "Back" leads to "From" and "To" as they were. Nothing was copied.
+**Expected result.** The helper says "12 games", by console, and "8 already on server". The eight are not among the files that are not included. "Back" leads to the choice of the source. Nothing was copied.
 
 **TC-PROJECT-020.** Over Wi-Fi the helper copies what was chosen for the handheld that was picked, with no folder to choose.
 
@@ -5426,12 +5442,12 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Copy games", "Server" and "Handheld", and press "Browse". Read the list, then open "Use helper" on the handheld.
-2. Pick the handheld and press "Find games". Tick one console and press "Copy games".
-3. Press "Copy more". Choose "Handheld" and "Server", pick the handheld again, and copy its games.
-4. Choose "PC" and "Handheld" and press "Browse".
+1. Open the helper, choose "Transfer games" and "Sync with handheld", and press "Search". Read the list, then open "Use helper" on the handheld.
+2. Select the handheld. Press "Download", tick one console and press "Download".
+3. Press "Upload".
+4. Connect the helper to a server on another device, and open the list again.
 
-**Expected result.** The row of the handheld comes by itself with "Wi-Fi", and nothing else in the window changes until it is picked. No folder is asked for, and the field has the handheld's name and "Wi-Fi". Only the games of the ticked console are on the handheld, in the folders it has for them, and its two games are on the server. No other file was touched. From the PC the list has no handheld over Wi-Fi.
+**Expected result.** The row of the handheld comes by itself with "Wi-Fi", and nothing else changes until it is selected. No folder is asked for. Only the games of the ticked console are on the handheld, in the folders it has for them, and its two games are on the server. No other file was touched. With a server on another device the row for Wi-Fi is paler, says "Use cable", and has no button.
 
 **TC-PROJECT-021.** Games in folders on the PC need no handheld, and the player's own files stay where they are.
 
@@ -5439,22 +5455,22 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Copy games", "PC" with the first folder, and "Server". Press "Find games", then "Add folder" and choose the second.
-2. Press "Show", give a console to a folder that is asked about, and press "Back".
-3. Press "Copy games" and wait until it is done.
+1. Open the helper, choose "Transfer games", "Add to server" and the first folder. Press "Add folder" and choose the second.
+2. Press "Show" at the folders, give a console to the one that is asked about, and press "Back".
+3. Press "Copy" and wait until it is done.
 4. Compare the two folders and the server's folder with the record.
 
-**Expected result.** Each game is in its console's folder on the server, the discs with their list. The damaged file is under "Show" with its reason and was not copied. Both folders of the player are unchanged, and no file that was on the server changed.
+**Expected result.** Each game is in its console's folder on the server, the discs with their list. The damaged file is behind "Show" with its reason and was not copied. Both folders of the player are unchanged, and no file that was on the server changed.
 
-**TC-PROJECT-1300.** Nothing is copied before Copy games, and nothing begins by itself.
+**TC-PROJECT-1300.** Nothing is copied before the button for it is pressed, and nothing begins by itself.
 
 **Precondition.** A handheld has "Use helper" open, and another is connected by cable. PixelRelay Helper is on the server's PC. A folder on the PC has games the server lacks.
 
 **Steps.**
 
 1. Open the helper and wait two minutes without pressing anything.
-2. Choose "Copy games", then "PC" with the folder and "Server", and press "Find games". Wait two minutes and look at the server's folder.
-3. Press "Copy games".
+2. Then choose "Transfer games", "Add to server" and the folder. Wait two minutes and look at the server's folder.
+3. Press "Copy".
 
 **Expected result.** The window stays on the start page although two handhelds are there. What was found stands there by console, with one count, and nothing was copied before the press. After it only those games were copied, and neither handheld was touched.
 
@@ -5468,7 +5484,7 @@ for the build at hand. Results are not kept in this document.
 2. Compare both libraries and the handheld with the record.
 3. Play a moved game, save, and leave the emulator.
 
-**Expected result.** Each game is in its console's folder of that layout. The folder with the other name was used, and there is no second one for that console. The new folder has RomM's name, "neo-geo-pocket". No file that was there changed, on either side. At the end the helper says "Next: Scan in RomM", and "Open RomM" opens it. After the scan the server lists the new games, and the save is on the server.
+**Expected result.** Each game is in its console's folder of that layout. The folder with the other name was used, and there is no second one for that console. The new folder has RomM's name, "neo-geo-pocket". No file that was there changed, on either side. At the end the helper says "Next: Scan in RomM", and "Open RomM" opens RomM's page for it. After the scan the server lists the new games, and the save is on the server.
 
 **TC-PROJECT-1302.** The helper says where there is not enough room.
 
@@ -5476,11 +5492,11 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "PC" and "Server", and press "Find games". Read the bar and look at "Copy games".
-2. Choose "Server" and "Handheld", tick the console that does not fit, and read the bar.
+1. Open the helper, choose "Transfer games", "Add to server" and the folder. Read the bar, "Copy" and "Move".
+2. Then choose "Transfer games" and "Sync with handheld", select the handheld, press "Download", tick the console that does not fit, and read the bar.
 3. Take its tick off and tick a smaller one.
 
-**Expected result.** On the way to the server the server's part of the bar says "Too full" with its free room, the count has the number of games and their size, and "Copy games" is dim. On the way to the handheld it is the handheld's part that says so, until the tick is off. Nothing was copied.
+**Expected result.** On the way to the server the server's part of the bar says "Too full" with its free room, the count has the number of games and their size, and "Copy" is dim. "Move" is lit only where the games are on the server's own drive. On the way to the handheld it is the handheld's part that says so, until the tick is off. Nothing was copied.
 
 **TC-PROJECT-2002.** A handheld without PixelRelay gives and gets games by cable, by the consoles the player ticks.
 
@@ -5488,13 +5504,13 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Copy games", "Handheld" and "Server", press "Browse" at "Handheld" and read the list.
+1. Open the helper, choose "Transfer games" and "Sync with handheld", and read the list.
 2. Connect the handheld by cable with its USB set to charging only, and wait. Then choose "File transfer" on it.
-3. Pick it, choose its games folder, press "Find games", read the page, and press "Copy games".
-4. Press "Copy more", choose "Server" and "Handheld" with the same folder, press "Find games", and read the page. Tick Game Boy Advance and Neo Geo Pocket and read the count. Look at the handheld's games folder, and press "Copy games".
+3. Select it and the games folder that was found, read the page, and press "Upload".
+4. Press "Download", tick Game Boy Advance and Neo Geo Pocket and read the count. Look at the handheld's games folder, and press "Download".
 5. Compare the handheld and the server with the record.
 
-**Expected result.** With none connected, and with the USB set to charging only, the list says "No handheld found" and names both ways. With "File transfer" chosen its row comes by itself, and nothing goes on until it is picked. The handheld's games stand there by console, with the two as the count, before anything is copied. The two reach the server, each in its console's folder. For the way back all three consoles stand there, and no console is ticked at first and "Copy games" is dim; the count and the size are those of the two ticked consoles. Only their games are on the handheld, those of the Game Boy Advance in the folder "GBA", with no second folder made, and those of the Neo Geo Pocket in a new folder "ngp", which was not there before the copying. The third console got no folder. Every copy is equal by checksum, and nothing that was there changed.
+**Expected result.** With none connected, and with the USB set to charging only, a dashed row says what the handheld needs. With "File transfer" chosen its row comes by itself, and nothing goes on until it is selected. The two games stand under "Missing on server" before anything is copied, and reach the server, each in its console's folder. For the way back no console is ticked at first and "Download" is dim; the count and the size are those of the two ticked consoles. Only their games are on the handheld, those of the Game Boy Advance in the folder "GBA", with no second folder made, and those of the Neo Geo Pocket in a new folder "ngp", which was not there before. The third console got no folder. Every copy is equal by checksum, and nothing that was there changed.
 
 **TC-PROJECT-2003.** A run that was stopped leaves whole games only, and the next one copies the rest.
 
@@ -5503,10 +5519,10 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Press "Stop" when about half was copied. Read the window and look at the server's folder.
-2. Press "Copy games" again and wait until it is done.
-3. In the run to the handheld, pull the cable out in the middle of a game. Read the window and look at the handheld's folder. Connect it again and press "Copy games".
+2. Press "Copy" again and wait until it is done.
+3. In the run to the handheld, pull the cable out in the middle of a game. Read the window and look at the handheld's folder. Connect it again and press "Download".
 
-**Expected result.** Disko stops where the games are, the count says "Stopped" with how many were copied, and only consoles with a copied game have their color. No file that was cut short stands under a game's name, on the PC or on the handheld. With the cable out the window says "Not connected" under the handheld's name, with the count, and "Copy games" is dim until it is connected again. The next run copies what is left, and no game is there twice.
+**Expected result.** Disko stops where the games are, the count says "Stopped" with how many were copied, and only consoles with a copied game have their color. No file that was cut short stands under a game's name, on the PC or on the handheld. With the cable out the window says "Not connected" under the handheld's name, with the count, and "Download" is dim until it is connected again. The next run copies what is left, and no game is there twice.
 
 **TC-PROJECT-2004.** The helper is used with the keyboard alone, and with the mouse alone.
 
@@ -5515,10 +5531,10 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Open the helper and look at the page. Press buttons on the controller.
-2. With Tab, Shift+Tab, Space, Enter and Esc alone, choose "Copy games", "PC" with the folder and "Server", find the games, open "Show", give a folder its console, go back and copy the games. Press Esc while they are copied.
+2. With Tab, Shift+Tab, Space, Enter and Esc alone, choose "Transfer games", "Add to server" and the folder, open "Show", give a folder its console, go back, press "Move" and then Enter, go back and copy the games. Press Esc while they are copied.
 3. Do the same with the mouse alone. Click beside a tick box, on its console.
 
-**Expected result.** Nothing is marked when a page opens, and the controller does nothing. With the keyboard every step can be done; a thin frame shows where it is from the first press of Tab and goes with the next click. Enter presses the main button, Esc goes back, and does nothing while games are copied. With the mouse each thing gets lighter under the pointer, and a click anywhere on it counts.
+**Expected result.** Nothing is marked when a page opens, and the controller does nothing. With the keyboard every step can be done; a thin frame shows where it is from the first press of Tab and goes with the next click. Enter presses the main button and never "Move", Esc goes back, and does nothing while games are copied. With the mouse each thing gets lighter under the pointer, and a click anywhere on it counts.
 
 **TC-PROJECT-2005.** The player ticks which consoles go to a handheld.
 
@@ -5526,14 +5542,13 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Copy games", "Server" and "Handheld", pick the handheld and its games folder, and press "Find games".
-2. Read the consoles, the count and "Copy games".
+1. Open the helper, choose "Transfer games" and "Sync with handheld", select the handheld and its games folder, and press "Download".
+2. Read the consoles, the count and "Download".
 3. Tick Game Boy Advance and read the count. Tick a second console, then take its tick off again.
 4. Tick the console that does not fit, read the bar, and take its tick off.
-5. Press "Copy games".
-6. Do it once more with "PC" in "From" and a folder with games of two consoles.
+5. Press "Download".
 
-**Expected result.** No console is ticked at first, and "Copy games" is dim. The count and the size follow each tick at once and are those of the ticked consoles. With the console that does not fit the handheld's part of the bar says "Too full", and "Copy games" is dim until the tick is off. Only the games of the Game Boy Advance are copied; the three that were there are passed over and unchanged. From the PC the consoles are ticked in the same way.
+**Expected result.** No console is ticked at first, and "Download" is dim. The count and the size follow each tick at once and are those of the ticked consoles. With the console that does not fit the handheld's part of the bar says "Too full", and "Download" is dim until the tick is off. Only the games of the Game Boy Advance are copied; the three that were there are passed over and unchanged.
 
 **TC-PROJECT-2008.** With several handhelds the player picks one, and only that one is touched.
 
@@ -5541,37 +5556,37 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Copy games", "Handheld" and "Server", press "Browse" and read the list.
-2. Pick the one on the cable, choose its games folder, press "Find games", and copy its games.
-3. Press "Copy more", choose "Server" and "Handheld", pick the same one, tick a console and copy its games.
+1. Open the helper, choose "Transfer games" and "Sync with handheld", press "Search" and read the list.
+2. Select the one on the cable and its games folder, and press "Upload".
+3. Press "Download", tick a console and copy its games.
 4. Compare both handhelds with the record.
 
-**Expected result.** Each handheld has a row with its own name and "Cable" or "Wi-Fi". Nothing is picked beforehand. After the pick the field has its name and folder, and the bar later its name, on the left for the way to the server and on the right for the way from it. Its games went where they should, and nothing on the other was read into the count or changed.
+**Expected result.** Each handheld has a row with its own name and "Cable" or "Wi-Fi". Nothing is picked beforehand. The bar has the name of the one that was selected. Its games went where they should, and nothing on the other was read into the count or changed.
 
-**TC-PROJECT-2009.** The server's folder is filled in when it is found, and one that cannot be used is said.
+**TC-PROJECT-2009.** The bar shows the server the games go to, wherever it is, and a folder that cannot be used is said.
 
-**Precondition.** A PC with a server, and a second PC on which the helper finds no server. A folder with games, a USB drive with games, and a folder that is no RomM library.
+**Precondition.** A PC with a server, and a second PC on which the helper finds no server. A folder with games and a USB drive with games.
 
 **Steps.**
 
-1. On the first PC choose "Copy games" and "Server" in "To", and read the field.
-2. On the second PC do the same. Choose the folder that is no library, read the line, and then a folder of the first PC's server that is shared on the network.
-3. Choose the server's own folder as "PC" in "From" and read the line.
-4. Choose the USB drive in "From", pull it out, and press "Find games".
+1. On the first PC choose "Transfer games", "Add to server" and read the bar.
+2. On the second PC choose "Transfer games". Choose "Connect server" and connect the first PC's server by its address and its shared folder. Read the bar again.
+3. Press "Browse" at "This PC" and choose the server's own folder.
+4. Choose the USB drive, and pull it out while it is looked through.
 
-**Expected result.** On the first PC the folder is filled in, and it is the one the games go to. On the second the field says "Select folder". For each folder that cannot be used one line says why, and "Find games" is dim until another is chosen or the drive is back. The shared folder is taken like any other.
+**Expected result.** On the first PC the bar shows the server and its folder, and the games go there. On the second "Server required" comes first, and afterward the bar has the first PC's name. For each folder that cannot be used one line says why, and nothing is copied. The shared folder is taken like any other.
 
-**TC-PROJECT-2010.** Either feature can be used without the other, and nothing is remembered about copying.
+**TC-PROJECT-2010.** Each of its tasks can be used without the others, and nothing is remembered but the server.
 
 **Precondition.** A folder with games on the PC, a handheld connected by cable, and a server that was not set up with the helper. The files in the helper's own folder and in the Windows user's application folders are listed.
 
 **Steps.**
 
-1. Open the helper, choose "Copy games", and copy from "PC" to "Server".
-2. With "Copy more" copy from "Handheld" to "Server", then from "Server" to "Handheld", then from "PC" to "Handheld".
-3. Press "Close", compare the list, and open the helper again.
+1. Open the helper, choose "Connect server", connect the server, and copy the folder with "Add to server".
+2. With "Sync with handheld" upload the handheld's games, then download a console.
+3. Close the window, compare the list, and open the helper again. Choose "Transfer games".
 
-**Expected result.** Each way copies the games to where they were to go, without the server being set up again. After "Close" the program has ended and has left no settings. Opened again it has the start page, and "From" is empty.
+**Expected result.** Each way brings the games to where they were to go, without a server being set up. After "Close" the program has ended. It has kept the address and the folder of the server and nothing else, and no sign-in. Opened again it has the start page, and "Not selected" stands where the source was.
 
 **TC-PROJECT-2011.** After games were copied to the server the app asks it to look, and their saves start to sync.
 
@@ -5579,7 +5594,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Press "Use helper" on the handheld. In the helper copy the game from "Handheld" to "Server". Do not press Scan in RomM.
+1. Press "Use helper" on the handheld. In the helper upload the game. Do not press Scan in RomM.
 2. Leave the page open and look at RomM until the game is there, up to three minutes.
 3. Open the game's page in PixelRelay. Play the game, save, and leave the emulator.
 
@@ -5591,11 +5606,11 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Copy games" and the folder, find the games, and press "Copy games" while that program still holds the file.
+1. Open the helper, choose "Transfer games", "Add to server" and the folder, and press "Copy" while that program still holds the file.
 2. Read the window when it is done, and press "Show".
-3. Close the other program. Press "Back" and "Copy more", and copy the folder again.
+3. Close the other program. Press "Back" and "Add more", and copy the folder again.
 
-**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with "Read error". The server's part of the bar says "Scan required" under "RomM", and "Open RomM" at the foot opens it. No file of it is on the server under its name. The second run copies that one game.
+**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with "Read error". The server's part of the bar says "Scan required", and "Open RomM" opens RomM's page for it. No file of it is on the server under its name. The second run copies that one game.
 
 **TC-PROJECT-2013.** While it looks the helper says so, and when nothing is left to copy it says that too.
 
@@ -5603,22 +5618,22 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Copy games" and the folder, press "Find games", and read the window while it looks.
+1. Open the helper, choose "Transfer games", "Add to server" and the folder, and read the window while it looks.
 2. Read it when it is done, and press "Show".
 
-**Expected result.** The count says "Searching" with a number that grows, and only "Back" can be pressed. Then it says "0 games", one line says "No games to copy" with how many are on the server already, and "Copy games" is dim. "Show" has the one file, and none of the games.
+**Expected result.** The count says "Searching" with a number that grows. Then it says "0 games", one line says "No games to copy" with how many are on the server already, and "Copy" and "Move" are dim. "Show" has the one file, and none of the games.
 
-**TC-PROJECT-2017.** The pages of Copy games stay as they are, whatever comes and goes.
+**TC-PROJECT-2017.** The pages of Transfer games stay as they are, whatever comes and goes.
 
 **Precondition.** PixelRelay Helper is on the server's PC. Two handhelds are at hand, one with PixelRelay.
 
 **Steps.**
 
-1. Open the helper, choose "Copy games", and leave the page open.
-2. Connect one handheld by cable, open "Use helper" on the other, and take both away again.
-3. Choose "Handheld" and "Browse", and do the same with the list open.
+1. Open the helper, choose "Transfer games", "Add to server", and leave the page open.
+2. Connect a USB drive and one handheld by cable, open "Use helper" on the other, and take all three away again.
+3. Then choose "Transfer games" and "Sync with handheld", and do the same.
 
-**Expected result.** No page opens, closes or changes by itself, and no kind and no folder is chosen. Only the list of the handhelds follows what is there, and none is picked in it.
+**Expected result.** No page opens, closes or changes by itself, and nothing is selected. Only the lists of drives and handhelds follow what is there.
 
 **TC-PROJECT-2018.** No sentence in the helper can become untrue when Docker, RomM or Windows change.
 
@@ -5626,10 +5641,34 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Read every page of both features, with "Details" and the pages for a problem.
+1. Read every page of the three tasks, with "Details" and the pages for a problem.
 2. Compare each number with the PC: the free room, the address, the counts and the sizes of games.
 
-**Expected result.** Every number was measured on this PC. No page names the size of a download, how long something takes, or what something costs.
+**Expected result.** Every number was measured. No page names the size of a download, how long something takes, or what something costs.
+
+**TC-PROJECT-2026.** A move loses no game, also when it is broken off, and leaves saves and other files.
+
+**Precondition.** A made-up folder of games with saves and a text file beside them, one game of two discs, and one the server has already. The folder and the server's library are on drives of this PC. Every file is recorded by checksum.
+
+**Steps.**
+
+1. Open the helper, choose "Transfer games", "Add to server" and the folder. Press "Move", then Enter, then "Cancel".
+2. Press "Move" twice, and "Stop" in the middle. Once more, and end the program in the middle. Compare with the record each time.
+3. Let the move run to its end, and compare.
+4. Choose a folder in the network, and one in OneDrive.
+
+**Expected result.** It says beforehand that the games are deleted and that saves and other files remain. Enter and "Cancel" move nothing. After each break every game is whole in at least one of the two places. In the end the moved games are on the server alone, equal by checksum. The saves, the text file and the game the server had already lie where they were. For the last two folders only "Copy" is there.
+
+**TC-PROJECT-2027.** What is missing where adds up on both sides.
+
+**Precondition.** A made-up library on a handheld and one on the server: games on both, one of them under another name, a disc of two files, a folder that asks for its console. A handheld on the cable.
+
+**Steps.**
+
+1. Open the helper, choose "Transfer games" and "Sync with handheld", select the handheld and its games folder, and read the three rows and what is not included.
+2. Press "Upload", read the rows, then download everything, and read them again.
+
+**Expected result.** "On both" and what the other side lacks add up to the games each side has. The disc counts once, and the game of another name is on both. After each way the numbers follow what was done, and what cannot go is still named with its reason.
 
 ### PR-PROJECT-3 What is promised was tested
 

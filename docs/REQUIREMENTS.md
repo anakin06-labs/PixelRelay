@@ -257,11 +257,14 @@ player who has one connects the helper to it. What is there already is left as i
   the player has allowed it. While Windows keeps handhelds out, "Handheld access blocked" is
   the heading and "Allow" the one way on. After the press the page says that it waits for
   Windows, and the player can take it back.
-- **PR-SETUP-4.15** At the end it shows the address of the server and the folder it is in,
-  which one press opens, also for a server that was there before, and says what has to stay on
-  for saves to sync. It shows the current ones each time "Set up server" is chosen. When
-  handhelds cannot reach the server it says so, with the reason. Whether it starts with
-  Windows and whether handhelds may connect can be changed there, and while it is stopped.
+- **PR-SETUP-4.15** At the end of a new server it says first of all where the player goes on:
+  in PixelRelay on the handheld. Games can be transferred from there as well, and that is not
+  the main button. Of a server that was ready before, "Transfer games" is. Both show the
+  address of the server and say what has to stay on for saves to sync, and the options show the
+  folder it is in, which one press opens. All of it is the current one each time "Set up
+  server" is chosen. When handhelds cannot reach the server it says so, with the reason.
+  Whether it starts with Windows and whether handhelds may connect can be changed there, and
+  while it is stopped.
 - **PR-SETUP-4.16** It can be stopped at any step. It asks first, and says what stays and
   what goes on to its end by itself.
 - **PR-SETUP-4.17** No installation that has begun is ever broken off, neither by "Stop" nor
@@ -1517,11 +1520,11 @@ move, once the server has them whole.
   there is used under any of the console's names. Where there is none, a new one is made when
   the console's first game is copied: with RomM's name for the console on the server, and on a
   handheld with the name the app gives such a folder. A save is never touched.
-- **PR-PROJECT-2.12** RomM shows games that were brought to the server after a scan. After an
-  upload over Wi-Fi the app asks the server for it, and the helper says nothing of it. In every
-  other case the helper says that it is needed, and opens RomM's page for it. That stays said
-  until RomM was opened. While "Use helper" is open in it, the app asks for a scan as well. The
-  saves of those games then start to sync (PR-GAME-3.4).
+- **PR-PROJECT-2.12** RomM shows games that were brought to the server after a scan. The app
+  asks the server for it, and the helper asks the player for none. After a copy from the PC and
+  after one by cable the helper says that the player goes on in PixelRelay on the handheld, and
+  its main button is "Close". Over Wi-Fi the app is open there already. The saves of those
+  games then start to sync (PR-GAME-3.4).
 - **PR-PROJECT-2.13** Before it copies, it checks the room where the games go. Where there is
   not enough it says so, with the free room and the size of the games, and copies nothing. It
   is said of what the player has picked, or of the one way that does not fit.

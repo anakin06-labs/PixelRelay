@@ -188,7 +188,8 @@ namespace PixelRelayHelper
             { Answer.RommSilent, new[] { "Server not responding", "First start may take longer", "Wait longer", "I can wait." } } };
 
         readonly object gate = new object(); readonly ISetupPc pc; At at = At.Looking; bool asking, thenClose, details, refusedRestart, refusedAllow, allowing, noFolder, opened = true; DateTime began; Answer problem;
-        Standing found = new Standing(); Spot spot = new Spot { Folder = "" }; Kept kept = new Kept(); bool wish = true; Work now; readonly HashSet<Work> done = new HashSet<Work>();
+        Standing found = new Standing(); Spot spot = new Spot { Folder = "" }; Kept kept = new Kept(); bool wish = true; Work now; readonly HashSet<Work> done = new HashSet<Work>(); /// <summary>The folder of the server that was set up while the program was open: no handheld can know it yet.</summary>
+        string made;
         Thread worker; bool stopping, closed, taken, over, starts, two; At optionsOf; bool hadWindows, hadHandhelds; int turn; DateTime copied; readonly List<string> written = new List<string>();
 
         /// <summary>Told when the player leaves for the first page, closes the program, or goes on to copy games.</summary>
@@ -223,7 +224,7 @@ namespace PixelRelayHelper
                     if (mine != turn) return; found = all; kept = before; spot = its; kept.Folder = its.Folder;
                     // What was chosen before a restart still holds. Else a server keeps the access it has, and a new one begins with the usual one.
                     wish = !kept.Begun || Its || kept.Handhelds; if (!kept.Begun) { kept.Beside = null; Access0(); if (Its && found.WithWindows != null) kept.StartWithWindows = found.WithWindows.Value; }
-                    Settle(); go = kept.Begun && !(found.Runs && found.Account);
+                    Settle(); go = kept.Begun && !(found.Runs && found.Account); if (kept.Begun && !go) made = kept.Folder;
                     at = Its ? At.Stopped : At.Folder; if (go && Unasked) { go = false; Asks0(); } else if (Its && found.Runs) go = Leads() != null;
                 }
                 if (go && all.Fit == Answer.Ok) Go();
@@ -326,7 +327,7 @@ namespace PixelRelayHelper
 
         void Account()
         {
-            bool first = true; int silent = 0;
+            bool first = true, fresh; int silent = 0; lock (gate) fresh = !Its;
             while (true)
             {
                 // An older RomM is of no use with an account either.
@@ -337,10 +338,10 @@ namespace PixelRelayHelper
                     if (silent >= 5) { worker = null; done.Remove(Work.Docker); done.Remove(Work.RomM); Fail(Answer.DockerClosed); return; }
                 }
                 if (has == true) break;
-                if (has == false && first) { first = false; lock (gate) if (at != At.Account) Linger(); lock (gate) if (closed || stopping) { worker = null; return; } bool there = pc.Open(Thing.Account); lock (gate) { opened = there; over = false; if (at != At.Stop) at = At.Account; } }
+                if (has == false && first) { first = false; fresh = true; lock (gate) if (at != At.Account) Linger(); lock (gate) if (closed || stopping) { worker = null; return; } bool there = pc.Open(Thing.Account); lock (gate) { opened = there; over = false; if (at != At.Stop) at = At.Account; } }
                 lock (gate) if (!closed && !stopping) Monitor.Wait(gate, Every);
             }
-            Standing all = pc.Look(); lock (gate) { if (!closed && !stopping) Linger(); worker = null; if (closed || stopping) return; found = all; kept.Begun = false; pc.Remembered = kept; at = At.Ready; }
+            Standing all = pc.Look(); lock (gate) { if (!closed && !stopping) Linger(); worker = null; if (closed || stopping) return; found = all; kept.Begun = false; pc.Remembered = kept; at = At.Ready; if (fresh) made = kept.Folder; }
         }
 
         /// <summary>What Windows still asks, or still does with administrator rights, is not wanted any more.</summary>
@@ -378,7 +379,7 @@ namespace PixelRelayHelper
                     case At.Next:
                         if (what == "Back") at = At.Folder; else if (what == "Options") Options0(); else if (what == Terms) kept.Agreed = !kept.Agreed; else if (what == "View") after = delegate { pc.Open(Thing.Terms); }; else if (what == Main) after = Go;
                         break;
-                    case At.Options: if (what == "Back") after = Chosen(); else if (what == "Start with Windows") kept.StartWithWindows = !kept.StartWithWindows; else if (what == Access) { kept.Handhelds = !kept.Handhelds; if (!Its) wish = kept.Handhelds; Settle(); } break;
+                    case At.Options: if (what == "Back") after = Chosen(); else if (what == "Open folder") after = Shows0(); else if (what == "Start with Windows") kept.StartWithWindows = !kept.StartWithWindows; else if (what == Access) { kept.Handhelds = !kept.Handhelds; if (!Its) wish = kept.Handhelds; Settle(); } break;
                     // Windows' question stays on the screen. A Yes that comes later changes nothing.
                     // What the look finds after that is dropped.
                     case At.Looking: if (what == "Back") { turn++; after = Leaves; } break;
@@ -392,8 +393,7 @@ namespace PixelRelayHelper
                         break;
                     case At.Ready:
                         if (what == "Back") after = Leaves; else if (what == "Try again") after = Again; else if (what == "Options") Options0(); else if (what == "Transfer games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
-                        else if (what == "Open folder") after = Shows0();
-                        else if (what == "Allow") after = Allows;
+                        else if (what == "Open folder") after = Shows0(); else if (what == "Allow") after = Allows;
                         break;
                     case At.Problem: after = Solve(what); break;
                 }
@@ -417,7 +417,7 @@ namespace PixelRelayHelper
 
         Action Shows0() { string folder = Where; return delegate { bool there = pc.OpenFolder(folder); lock (gate) noFolder = !there; }; }
 
-        void Options0() { optionsOf = at; hadWindows = kept.StartWithWindows; hadHandhelds = kept.Handhelds; at = At.Options; }
+        void Options0() { noFolder = false; optionsOf = at; hadWindows = kept.StartWithWindows; hadHandhelds = kept.Handhelds; at = At.Options; }
         /// <summary>Back from the options. On the way to a start they only count for it. A server that runs is told: who can reach it by starting it anew, the start with Windows without that.</summary>
         Action Chosen()
         {
@@ -490,7 +490,7 @@ namespace PixelRelayHelper
                     case At.Folder: return Folder0();
                     case At.Already: return Already();
                     case At.Next: return Next0();
-                    case At.Options: { Guide g = new Guide { Title = "Options", Under = Its && !found.Ours ? "Recommended: on" : "Recommended: both on", Says = "Good as they are." }.Switch("Start with Windows", "On: server starts at sign-in\nOff: manual start in Set up server", kept.StartWithWindows); if (!Its || found.Ours) g.Switch(Access, "On: devices on the home network\nOff: this PC only", kept.Handhelds); return g.Foot(null, false, "Back"); }
+                    case At.Options: { Guide g = new Guide { Title = "Options", Under = Its && !found.Ours ? "Recommended: on" : "Recommended: both on", Says = "Good as they are." }.Switch("Start with Windows", "On: server starts at sign-in\nOff: manual start in Set up server", kept.StartWithWindows); if (!Its || found.Ours) g.Switch(Access, "On: devices on the home network\nOff: this PC only", kept.Handhelds); if (optionsOf == At.Ready) { g.Label("Server location").Field(Where, "Open folder"); if (noFolder) g.Warn("Folder not found"); } return g.Foot(null, false, "Back"); }
                     case At.Permission: if (allowing) return Waits(new Guide { Says = "One more door to open.", Lights = 4, Wired = true }); return Waits(new Guide { Says = "Say yes, and I begin." });
                     case At.Building: return Building();
                     case At.Restart: { Guide g = new Guide { Title = "Restart required", Under = problem == Answer.Restart ? "Completes virtualization setup" : "Required by Docker", Says = "I\u2019ll keep my place.", Lights = 1 }.Row("1", "Save open work", "Restart closes all programs").Row("2", "Select Restart", "Shut down is not sufficient").Row("3", "Reopen PixelRelay Helper", "Set up server resumes with Docker"); if (refusedRestart) g.Warn("Restart failed \u00B7 Use the Start menu"); return g.Foot("Restart now", true, "Later"); }
@@ -610,11 +610,11 @@ namespace PixelRelayHelper
                 Guide shut = new Guide { Title = "Handheld access blocked", Under = "Server ready", Says = "One more door to open.", Lights = 4, Wired = true }.Foot("Allow", true, "Back", "Options");
                 if (found.PublicNetwork != null) shut.Row(Mark.None, "Public network", "\u201C" + found.PublicNetwork + "\u201D \u00B7 Allow only on own network"); else shut.Row(Mark.None, "Windows firewall", "Handhelds blocked"); return refusedAllow ? shut.Warn("Change failed") : shut.Hint("Access on this PC: available");
             }
-            Guide g = new Guide { Title = "Server ready", Says = "Now, your games.", Lights = 4, Wired = true }.Foot("Transfer games", true, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
+            // A new server waits for its first handheld, and that comes before any games. One that was ready before is opened for the games.
+            bool next = made != null && Same(made, Where) && kept.Handhelds && found.Address != null; Guide g = new Guide { Title = next ? "Next: open PixelRelay\non your handheld" : "Server ready", Says = next ? "I\u2019ll wait here." : "Now, your games.", Lights = 4, Wired = true }; if (next) g.Foot(null, false, "Back", "Options", "Transfer games"); else g.Foot("Transfer games", true, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
             if (!kept.Handhelds) { g.Under = "Access: this PC only"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else if (found.Address == null) { g.Under = "No network connection"; g.Label("Server address on this PC").Field(found.Here, copy); }
-            else { g.Under = "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("For PixelRelay on handheld, if not detected"); }
-            g.Label("Server location").Field(Where, "Open folder"); if (noFolder) g.Warn("Folder not found");
+            else { g.Under = next ? "Server ready" : "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("For PixelRelay on handheld, if not detected"); }
             if (kept.Handhelds && found.Address != null && found.Guard != null) g.Hint("Not detected: allow port " + found.Address.Substring(found.Address.LastIndexOf(':') + 1) + " in " + found.Guard);
             if (!kept.StartWithWindows) g.Hint("After a restart: start in Set up server"); return kept.Handhelds ? g.Note("Keep PC on and signed in \u00B7 Required for save sync") : g;
         }

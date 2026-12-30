@@ -398,7 +398,7 @@ namespace PixelRelayHelper
     {
         List<string> lines; readonly float size, line, room; readonly bool bold; readonly Color ink;
         public Words0(string text, float size, float line, bool bold, Color ink, float room) { this.size = size; this.line = line; this.bold = bold; this.ink = ink; this.room = room; Show(text); }
-        public void Show(string text) { if (AccessibleName == text) return; lines = Style.Wrapped(text, size, bold, room); AccessibleName = text; Invalidate(); }
+        public void Show(string text) { string said = text.Replace('\n', ' '); if (AccessibleName == said) return; lines = Style.Wrapped(text, size, bold, room); AccessibleName = said; Invalidate(); }
         public float High { get { return line * lines.Count; } }
         public override void Draw(Graphics g) { for (int i = 0; i < lines.Count; i++) Style.Say(g, lines[i], size, bold, ink, 0, i * line, W, line, -1); }
     }

@@ -207,11 +207,12 @@ object BottomCards {
      * card shows the game where it would show the server. A save's file name stands on the game's page alone (PR-SCREEN-3).
      */
     fun all(facts: Facts, emulator: String? = null, game: OneGame? = null): List<Card> = listed(facts, emulator, game).let { cards ->
-        // While everything is paused, what answers the player's own press comes before that it is: a restore, a download, an update (PR-SYNC-1.4).
+        // While everything is paused, what answers the player's own press and goes again comes before that it is: a restore, an update (PR-SYNC-1.4).
+        // A download that failed stays until it is tried again: before "Paused" it would hide Resume for as long.
         val (own, rest) = cards.partition { facts.paused && it.kind in OWN }; val at = rest.indexOfFirst { it.kind == Kind.PAUSED }
         if (own.isEmpty()) cards else rest.take(at) + own + rest.drop(at)
     }
-    private val OWN = setOf(Kind.GAME_OPEN, Kind.DOWNLOAD_FAILED, Kind.UPDATE_FAILED, Kind.UPDATING)
+    private val OWN = setOf(Kind.GAME_OPEN, Kind.UPDATE_FAILED, Kind.UPDATING)
 
     private fun listed(facts: Facts, emulator: String?, game: OneGame?): List<Card> = buildList {
         val emulator = emulator ?: game?.emulator

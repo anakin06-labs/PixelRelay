@@ -4272,7 +4272,9 @@ class EngineRulesTest {
         fun kinds(facts: BottomCards.Facts) = BottomCards.all(facts).map { it.kind.name }
         val own = listOf("GAME_OPEN", "DOWNLOAD_FAILED", "UPDATE_FAILED"); val blocks = listOf("LOCKED", "SAVE_FOLDER", "GAMES_FOLDER")
         assertEquals(listOf("NO_SERVER") + blocks + own, kinds(facts))
-        assertEquals(listOf("NO_SERVER") + own + "PAUSED" + blocks, kinds(facts.copy(paused = true)))
+        // A download that failed can only be tried again, and waits below: Resume is always seen.
+        assertEquals(listOf("NO_SERVER", "GAME_OPEN", "UPDATE_FAILED", "PAUSED") + blocks + "DOWNLOAD_FAILED", kinds(facts.copy(paused = true)))
+        assertEquals("PAUSED", kinds(BottomCards.Facts(paused = true, failedDownloads = listOf(file))).first())
         // An update on its way as well.
         for (going in listOf(UpdateState.Downloading(release, 0.5f), UpdateState.Installing(release))) {
             assertEquals(blocks + "UPDATING", kinds(facts.copy(server = true, gameOpen = null, failedDownloads = emptyList(), update = going)))

@@ -2073,6 +2073,9 @@ class Engine private constructor(private val context: Context) {
     /** When that save was written, by its file: it was noticed some seconds later. */
     @Volatile var noticedWrite = 0L
         private set
+    /** What [peek] noticed last was a file written anew with the content the last look found in it. */
+    @Volatile var noticedSame = false
+        private set
     @Volatile private var lookedFrom = 0L
     @Volatile private var unseen = false
 
@@ -2115,6 +2118,9 @@ class Engine private constructor(private val context: Context) {
         val new = now.filter { (path, at) -> before[path] != at && (at + 1_000 > seen || alwaysPeek || locked(path)) && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }
         if (new.isEmpty()) return false
         Diag.detail("written, asked about: ${new.keys.first().substringAfterLast('/')}" + if (new.size > 1) " and ${new.size - 1} more" else "")
+        // Written anew with nothing changed in it is no save found (PR-DISKO-1.9). It is looked at all the same: it may have been read halfway.
+        noticedSame = new.keys.all { asLastSeen(id, it) }
+        if (noticedSame) return true
         for (path in new.keys) written(id, path.substringAfterLast('/'))
         noticedAt = System.currentTimeMillis()
         // A time in the file is a whole second: the middle of it is meant. One ahead of the clock says nothing, nor one from before the last look: it was put there since.
@@ -3386,6 +3392,23 @@ class Engine private constructor(private val context: Context) {
 
     /** When each emulator was last seen to write a save or a save state, and not just something in its folder (PR-DISKO-1.9). */
     private val foundIn = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Whether a save's file holds what it held at the last look (PR-DISKO-1.9): Gopher64 writes a game's save anew each time the game
+     * is started. False wherever that cannot be told, as for a memory card or a save state. Reads the file: not on the screen's thread.
+     */
+    fun asLastSeen(id: String, path: String): Boolean = runCatching {
+        val file = File(path).invariantSeparatorsPath
+        fun below(folder: String?) = folder?.let { File(it).invariantSeparatorsPath + "/" }?.takeIf { file.startsWith(it) }?.let(file::removePrefix)
+        for (source in SaveSources.under(id)) for (home in homesOf(id)) {
+            val tree = source.treeIn(this, home) ?: continue
+            // A path as it is asked for begins with the folder; one that Android tells of, with where the saves are in it.
+            for (inside in listOfNotNull(below(tree.path), below(home)).flatMap { listOfNotNull(it, source.named(listOf(it))(it)) }.distinct()) if (source.keyOf(inside) != null) return Line(null, tree, stagingDir(source), source, this) { false }.asPacked(inside)
+        }
+        val plain = below(savesRoot?.path?.takeIf { id == RETROARCH && !locked(it) }) ?: return false
+        val last = ledger.records().values.firstOrNull { !it.isCard && it.sourcePath.equals(plain, ignoreCase = true) }?.versions?.maxByOrNull { it.seenAtMillis } ?: return false
+        last.hash == io.github.anakin06labs.pixelrelay.core.BackupLedger.sha256(File(path).readBytes())
+    }.getOrDefault(false)
 
     /** An emulator wrote a file in its folders now: whether it is a save or a save state, which is noted. */
     fun found(emulatorId: String, file: File, at: Long = System.currentTimeMillis()): Boolean =

@@ -567,6 +567,25 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a save written anew without a change is no save found, and one with a change is`() {
+        val file = save(games, "nds/Fourth.sav", 9); melonDsHere(); engine.sync(); until("the first save is sent") { sentFourth() && !engine.snapshot.value.running }
+        val app = app("melonds", "melonDS"); Foreground.frontForTest = { app.packageName }; engine.atOpen(app); started("Fourth"); engine.alwaysPeek = true; assertFalse(engine.peek("melonds")); val sent = server.uploads
+        fun anew(bytes: ByteArray, at: Long) { file.writeBytes(bytes); file.setLastModified(at) }
+        val same = file.readBytes(); anew(same, System.currentTimeMillis()); assertTrue(engine.peek("melonds"), "it is looked at all the same"); assertTrue(engine.noticedSame && engine.asLastSeen("melonds", file.path))
+        assertEquals(Engine.Light.Kind.SAFE to "Synced", engine.light(app)!!.let { it.kind to it.line }); assertFalse(engine.writePending("melonds"))
+        settled(file.parentFile); engine.sync(); assertEquals(sent, server.uploads); assertEquals(Engine.Light.Kind.SAFE, engine.light(app)!!.kind); engine.peek("melonds")
+        // One byte is another save, and so is the old content written back before a look has seen that.
+        anew(same.copyOf().also { it[7] = (it[7] + 1).toByte() }, System.currentTimeMillis() + 1_500); assertFalse(engine.asLastSeen("melonds", file.path)); assertTrue(engine.peek("melonds")); assertFalse(engine.noticedSame)
+        assertEquals("Save found", engine.light(app)!!.line)
+        settled(file.parentFile); engine.peek("melonds"); engine.sync(); until("it is sent") { server.uploads == sent + 1 }; assertEquals("Synced", engine.light(app)!!.line); assertTrue(engine.asLastSeen("melonds", file.path))
+    }
+
+    @Test
+    fun `the same is told of RetroArch's own saves, and of no file that nothing is known of`() {
+        val plain = synced(onTop = true); assertTrue(engine.asLastSeen(Engine.RETROARCH, plain.path)); play(plain); assertFalse(engine.asLastSeen(Engine.RETROARCH, plain.path)); assertFalse(engine.asLastSeen(Engine.RETROARCH, File(plain.parentFile, "Not there.srm").path))
+    }
+
+    @Test
     fun `where an emulator saves is not known yet, Disko says that the server has a save for the game`() {
         server.hold(8, "pixelrelay-melonds", "Fourth.prsave", io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf("roms/Fourth.sav" to ByteArray(400) { 5 })))
         melonDsHere(apart = true); engine.sync()

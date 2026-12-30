@@ -870,13 +870,17 @@ class SettingsScreenTest {
                 stage.press(Key.B); if (stage.words().any { it.text == "KQ7M" }) wrong += "$size: B did not leave the code"
                 stage.press(Key.RB, 2); stage.settle(2_000)
                 if (row("Server").words != "Server Not connected" || markOf(row("Server")) == null) wrong += "$size: Settings says '${row("Server").words}'"
-                openPart("Server"); if (said() != listOf("Address Not connected Connect")) wrong += "$size: Server holds ${said()}"
+                openPart("Server"); stage.settle(1_000); stage.picture("refused-server"); wrong += LayoutChecks.laidOut(stage).map { "$size, Server: $it" }
+                // The server is known: what is of it stays, and one row connects it again.
+                if (said() != listOf("Server Not connected Connect", "Address 192.0.2.7:8080 Change", "Server website Open", "Devices The server no longer accepts this device")) wrong += "$size: Server holds ${said()}"
+                // Change is for another server: the app signs out first, and asks.
+                moveTo("Address"); stage.press(Key.A); if (Warnings.up?.warning?.heading != "Sign out?") wrong += "$size: Change leads to ${Warnings.up?.warning?.heading}:\n" + stage.describe(); stage.press(Key.B); if (stage.engine.store.serverUrl != made) wrong += "$size: B signed out"
                 if (stage.card()?.let { "Connect your server" in textsIn(it) } == true) wrong += "$size: a card says what the row says"
                 stage.press(Key.B); openPart("More"); stage.settle(600)
                 // To leave this server for another, Sign out stays; its row has no Connect, so the card does.
                 if (!row("Sign out").words.endsWith("Sign out")) wrong += "$size: More says '${row("Sign out").words}'"
                 if (stage.card()?.let { "Connect your server" in textsIn(it) } != true) wrong += "$size: no card in More"
-                stage.press(Key.B); openPart("Server"); stage.press(Key.A); code("Connect on Address")
+                stage.press(Key.B); openPart("Server"); moveTo("Server"); stage.press(Key.A); code("Connect in Settings")
                 approved = true
                 runCatching { stage.until("the page says that it is connected", 15) { stage.settle(300); stage.words().any { it.text == "Connected" } } }.onFailure { wrong += "$size: approved, and the page is:\n" + stage.describe() }
                 stage.press(Key.B); stage.settle(2_000); if (said().firstOrNull() != "Address 192.0.2.7:8080 Change") wrong += "$size: approved, and Server holds ${said()}"
@@ -919,7 +923,7 @@ class SettingsScreenTest {
             stage.open("settings"); openPart("Server"); stage.press(Key.A); assertTrue(stage.words().any { it.text == "Connected" }, stage.describe())
             refused = true; look(); assertTrue(stage.words().none { it.text == "Connected" }, "the page still says Connected"); assertEquals(0, codes(), "a code was asked for that nobody pressed for")
             // Connect, and the server takes the device again before the code is approved.
-            stage.press(Key.B); stage.settle(1_500); moveTo("Address"); stage.press(Key.A); stage.until("the code") { stage.settle(200); stage.words().any { it.text == "KQ7M" } }; assertEquals(1, codes())
+            stage.press(Key.B); stage.settle(1_500); moveTo("Server"); stage.press(Key.A); stage.until("the code") { stage.settle(200); stage.words().any { it.text == "KQ7M" } }; assertEquals(1, codes())
             refused = false; look(); assertTrue(stage.words().none { it.text == "KQ7M" } && stage.words().any { it.text == "Connected" }, stage.describe())
         }
     }

@@ -179,8 +179,10 @@ object SettingsParts {
 
     private fun server(facts: Facts): List<Row> =
         // With no server connected there is one row, and it connects one.
-        if (!facts.connected) listOf(Row("Address", PxIcon.Server, "Address", Said("Not connected"), Control.Button("Connect"), Sign.NEEDS))
-        else listOf(
+        if (!facts.connected && !facts.refused) listOf(Row("Address", PxIcon.Server, "Address", Said("Not connected"), Control.Button("Connect"), Sign.NEEDS))
+        else listOfNotNull(
+            // A server that refuses this device is known all the same: it is connected again here, and all that is of it stays.
+            Row("Connect", PxIcon.Server, SERVER, Said("Not connected"), Control.Button("Connect"), Sign.NEEDS).takeIf { facts.refused },
             Row("Address", PxIcon.Server, "Address", Said(address(facts.address)), Control.Button("Change")),
             Row("Server website", PxIcon.Web, "Server website", null, Control.Button("Open")),
             // Each device by its name: another one with its last save, this one as itself. While they are asked for, the row says so.

@@ -232,7 +232,7 @@ class ActivitySettingsTest {
         // Nothing in the app signs out or erases by itself: every call stands behind the warning.
         val app = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.filter { it.extension == "kt" }
         val calls = app.flatMap { file -> file.readLines().filter { line -> Regex("\\.(disconnect|startOver|eraseEverything)\\(\\)").containsMatchIn(line) && "link.disconnect()" !in line && "connection.disconnect()" !in line }.map { file.name to it.trim() } }
-        assertEquals(3, calls.size, calls.toString()); assertTrue(calls.all { (name, line) -> name in setOf("Settings.kt", "Setup.kt") && "Warnings.ask(" in line }, calls.toString())
+        assertEquals(4, calls.size, calls.toString()); assertTrue(calls.all { (name, line) -> name in setOf("Settings.kt", "Setup.kt") && "Warnings.ask(" in line }, calls.toString())
         // Setup is not opened again for it: the app says "Not connected", and its one button connects a server.
         assertTrue("val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess()) }" in source("MainActivity.kt"))
         assertEquals("server", BottomCards.route(BottomCards.first(BottomCards.Facts(server = false))!!)); assertEquals(SettingsParts.SERVER_PAGE, "server")

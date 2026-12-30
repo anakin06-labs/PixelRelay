@@ -73,6 +73,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** A page reached from another: a back button, a title, then the content. */
 @Composable
@@ -335,7 +336,9 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     // Help begins as it is each time it is opened.
     var noBrowser by remember(part) { mutableStateOf(false) }
     var logs by remember(part) { mutableStateOf<SettingsParts.Logs>(SettingsParts.Logs.Ready) }
-    val devices by produceState<List<SettingsParts.Device>?>(null, part == SettingsParts.SERVER, store.paired) {
+    val signOut = androidx.compose.runtime.rememberCoroutineScope()
+    val refused = remember(snapshot) { engine.refused }
+    val devices by produceState<List<SettingsParts.Device>?>(null, part == SettingsParts.SERVER, store.paired, refused) {
         val answer = if (part != SettingsParts.SERVER || !store.paired) null else withContext(Dispatchers.IO) {
             runCatching { engine.devicesSending().map { SettingsParts.Device(it.name ?: "Another device", savedLong(it.lastSave), it.id == store.deviceId) } }
         }
@@ -349,7 +352,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             dark = Px.dark, color = Px.Accents.indexOf(Px.picked), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
             diskoLeft = store.flag(OpenDisko.LEFT), diskoEdge = store.flag(OpenDisko.STARTS_AT_EDGE), diskoSize = OpenDisko.choice(store, OpenDisko.SIZE), diskoClear = OpenDisko.choice(store, OpenDisko.CLEARNESS),
-            devices = devices, devicesSaid = devicesSaid, noBrowser = noBrowser, logs = logs, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null, refused = engine.refused,
+            devices = devices, devicesSaid = devicesSaid, noBrowser = noBrowser, logs = logs, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null, refused = refused,
         )
     }
     val place = LocalPlace.current
@@ -379,7 +382,9 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             row.choices != null -> row.choices!!.let { (count, on) -> picks[0]?.invoke(row, (on + 1) % count) }
             now == null -> openPart(row.id)
             now == SettingsParts.SERVER -> when (row.id) {
-                "Address" -> open(SettingsParts.SERVER_PAGE)
+                "Connect" -> open(SettingsParts.SERVER_PAGE)
+                // The server page of one that refuses this device connects that one again. Another takes its place as with "Use another": the app signs out first, and asks.
+                "Address" -> if (!engine.refused) open(SettingsParts.SERVER_PAGE) else Warnings.ask(SettingsParts.SIGN_OUT) { signOut.launch { withContext(Dispatchers.IO) { engine.disconnect() }; tick++; open(SettingsParts.SERVER_PAGE) } }
                 // The server's own pages open in the device's browser, never inside the app (PR-SETUP-3).
                 "Server website" -> { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(store.serverUrl))) } }
                 else -> Unit

@@ -661,7 +661,7 @@ pops up over your game.
 | Disko with a turning mark | A save was found, and goes in a moment | Nothing |
 | Disko with an arrow | A save of this emulator is uploading or downloading | Nothing |
 | Disko with a check | A save has just arrived | Nothing |
-| Disko with a gray mark | The game you are playing cannot be synced | Tap him to read why |
+| Disko with a gray mark | The game you are playing cannot be synced, or its save is not on the server yet | Tap him to read why |
 | Disko with a red mark | A newer save, two different saves, a save held back, or an emulator whose saves cannot be reached | Tap him |
 
 **Tap him** and one bubble opens.

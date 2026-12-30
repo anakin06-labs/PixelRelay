@@ -1142,7 +1142,9 @@ pressed.
 **Details.**
 - **PR-DISKO-1.1** While an emulator is on the screen, Disko is at its edge and shows how
   the save of the game being played stands: safe, found, on its way, waiting, or
-  needs you.
+  needs you. A save that was just made and is not on the server yet, because the server is
+  out of reach or the sending failed, has a mark on him until it is there. With no save
+  waiting, a server out of reach shows nothing on him.
 - **PR-DISKO-1.2** He changes; he does not pop up.
 - **PR-DISKO-1.3** He has one button to sync by hand: this game only while a game is played,
   the whole emulator otherwise. It can be pressed at any moment, also while a game runs, and
@@ -1176,7 +1178,8 @@ pressed.
 - **PR-DISKO-1.9** From the moment a save is found until it is synced he shows that he is at
   work, without being pressed: that the save was found, that it is on its way, that it is
   there. He shows it also when he is pushed to the edge, and from the moment the player has
-  chosen between two saves (PR-SAFE-2.5).
+  chosen between two saves (PR-SAFE-2.5) or pressed "Restart" until it is over. A save that
+  was written anew without a change is not a save found.
 - **PR-DISKO-1.10** What he lists at an emulator's menu is whole on every screen, with nothing
   to scroll.
 - **PR-DISKO-1.11** Pushed to the edge, he stands clear of the middle of it, where many

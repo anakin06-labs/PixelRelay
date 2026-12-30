@@ -194,7 +194,8 @@ PixelRelay Helper sets RomM up and does not change a server that is there. Updat
 
 ### The code is not accepted
 
-Press **Try again** in the app: it shows a new code. **Open** leads to RomM in the browser. Sign in
+Press **Try again** in the app: it shows a new code. **Open here** leads to RomM in the browser, and
+the QR code to the same page on your phone, on the same Wi-Fi. Sign in
 there with your RomM account and approve the code. PixelRelay never asks for your RomM password.
 
 ## Saves

@@ -6849,10 +6849,12 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Open: The server's own page opens in the browser. The player approves the code there.
-2. When "Code approved?" is answered "yes": The row says Connected and Next lights up. The screen is then "Server: connected".
-3. When "Code approved?" is answered "refused, or run out": The row says "Code refused" or "Code expired" and its button is "Try again". The screen is then "Server: the code is refused".
-4. Presses Back: The page it was opened from: this one, or "I need a server". The screen is then "Server: searching".
+1. Presses Open here: RomM's own page opens in the browser of this handheld, with the code filled in. The player signs in and approves.
+2. Scans the QR code with a phone on the same Wi-Fi: RomM's page opens on the phone, with the code filled in. The player signs in and approves there.
+3. When "Code approved?" is answered "yes": The row says Connected and Next lights up. The screen is then "Server: connected".
+4. When "Code approved?" is answered "refused, or run out": The card says "Code refused" or "Code expired" and its button is "Try again". The screen is then "Server: the code is refused".
+5. When "Code approved?" is answered "not yet": The strip goes on saying "Waiting for approval".
+6. Presses Back: The page it was opened from: this one, or "I need a server". The screen is then "Server: searching".
 
 **TC-FLOW-SETUP-007.** Server: connected.
 
@@ -6960,7 +6962,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Try again: The app asks the server for a new code and shows it, with Open as before. The screen is then "Server: approve this code".
+1. Presses Try again: The app asks the server for a new code and shows it, with Open here and a new QR code. The screen is then "Server: approve this code".
 2. Presses Back: The first page of the step. The screen is then "Server: searching".
 
 **TC-FLOW-SETUP-017.** Set up game library: reading.
@@ -7031,7 +7033,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses Skip: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
 3. Presses LB, wherever the highlight is, or taps the tab: The first tab is open again. The screen is then "Set up game library: the consoles".
 4. Presses A on a console: Its games that the server lacks, by name. Nothing is ticked there. The screen is then "Set up game library: the games of a console missing on the server".
-5. Presses Back: The server step. The screen is then "Server: connected".
+5. When "Is something on its way?" is answered "yes": Next stands there with the accent, and Use helper beside it as a plain button.
+6. When "Is something on its way?" is answered "no": Skip and Use helper.
+7. Presses Back: The server step. The screen is then "Server: connected".
 
 **TC-FLOW-SETUP-023.** Set up game library: consoles ticked.
 
@@ -7040,7 +7044,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on a ticked console: Its tick is taken away. With nothing ticked Use helper stands there again.
-2. Presses A on another console: It is ticked too.
+2. Presses A on another console: It is ticked too, and the storage adds it up.
 3. When "Room for what is ticked?" is answered "yes": Download is lit.
 4. When "Room for what is ticked?" is answered "no": The storage says "Not enough storage", and Download is dim. The screen is then "Set up game library: not enough storage".
 5. Presses Download: The games of the ticked consoles are fetched in the app, over the network. Each tile fills as its games arrive. The screen is then "Set up game library: downloading".
@@ -7067,8 +7071,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses A on a console that is downloading: Its downloads stop, and its tick is gone. The other consoles go on.
 2. When "Every game of a console arrived?" is answered "yes": Its tile turns green, with its tick, and cannot be pressed. The screen is then "Set up game library: a console has arrived".
 3. When "Every game of a console arrived?" is answered "not yet": The tile says how many have arrived, as in "88 of 212 games", and fills.
-4. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
-5. Presses Back: The server step. The downloads go on. The screen is then "Server: connected".
+4. Presses Use helper: The helper's page opens, for more games. What is on its way goes on. The screen is then "Use helper: the three steps".
+5. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
+6. Presses Back: The server step. The downloads go on. The screen is then "Server: connected".
 
 **TC-FLOW-SETUP-026.** Set up game library: a console has arrived.
 
@@ -7078,8 +7083,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses A on the green tile: Nothing happens. It cannot be pressed.
 2. Presses A on the console that is still downloading: Its downloads stop, and its tick is gone.
-3. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
-4. Presses Back: The server step. The downloads go on. The screen is then "Server: connected".
+3. Presses Use helper: The helper's page opens, for more games. What is on its way goes on. The screen is then "Use helper: the three steps".
+4. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
+5. Presses Back: The server step. The downloads go on. The screen is then "Server: connected".
 
 **TC-FLOW-SETUP-027.** Set up game library: no games folder.
 
@@ -7161,7 +7167,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. When "Every game arrived?" is answered "yes": The page says "Complete" with how many. The screen is then "Use helper: every game has arrived".
-2. When "Every game arrived?" is answered "all but some": The page says how many failed. The screen is then "Use helper: some games were not copied".
+2. When "Every game arrived?" is answered "all but some": The page says how many failed, with "Details on PC". The screen is then "Use helper: some games were not copied".
 3. When "Every game arrived?" is answered "Stop pressed, or the helper closed": The page says "Stopped" with how many arrived. The screen is then "Use helper: the copying stopped early".
 4. When "Every game arrived?" is answered "Wi-Fi lost, or the handheld asleep": The page says "Stopped". The games that arrived whole are kept. The screen is then "Use helper: the copying stopped early".
 5. Presses Back: The page "Use helper" was pressed on. The games go on moving, also when the player goes on with setup. The screen is then "Set up game library: the consoles".
@@ -7344,8 +7350,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Use helper: The helper's page opens, with its three steps. Back leads here again. The screen is then "Use helper: the three steps".
 2. When "Back from the helper: more games there?" is answered "yes": The main button is "Sync" again. The screen is then "Your saves".
 3. When "Back from the helper: more games there?" is answered "no": The page stands as it was.
-4. Presses Done: Home. The saves of those games sync once the server has the games.
-5. Presses Back: Appearance. The screen is then "Appearance".
+4. When "Does a save need a decision as well?" is answered "yes": Disko says "One save needs you. I'll show you on Home.".
+5. When "Does a save need a decision as well?" is answered "no": Disko says "Your server needs these games.".
+6. Presses Done: Home. The saves of those games sync once the server has the games.
+7. Presses Back: Appearance. The screen is then "Appearance".
 
 **TC-FLOW-SETUP-051.** Your saves: some synced, games missing on the server.
 
@@ -7356,8 +7364,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Use helper: The helper's page opens, with its three steps. Back leads here again. The screen is then "Use helper: the three steps".
 2. When "Back from the helper: more games there?" is answered "yes": The main button is "Sync" again. The screen is then "Your saves".
 3. When "Back from the helper: more games there?" is answered "no": The page stands as it was.
-4. Presses Done: Home. The saves of those games sync once the server has the games.
-5. Presses Back: Appearance. The screen is then "Appearance".
+4. When "Does a save need a decision as well?" is answered "yes": Disko says "One save needs you. I'll show you on Home.".
+5. When "Does a save need a decision as well?" is answered "no": Disko says "Your server needs these games.".
+6. Presses Done: Home. The saves of those games sync once the server has the games.
+7. Presses Back: Appearance. The screen is then "Appearance".
 
 **TC-FLOW-SETUP-052.** The Unlock page.
 

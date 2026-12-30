@@ -94,6 +94,8 @@ namespace PixelRelayHelper
         public bool Closed;
         /// <summary>Whether Windows has to be asked, and whether it will want the name and password of somebody else for it.</summary>
         public bool AsksForFeatures = true, AsksForNetwork = true, AsksForAdministrator;
+        /// <summary>The version of its RomM where the app cannot use it, else null.</summary>
+        public string TooOld;
         /// <summary>Whether that server is one PixelRelay set up, and whether it answers this PC alone.</summary>
         public bool Ours = true, OnlyHere;
         /// <summary>Whether it starts with Windows, as Windows has it; null where that is not known, as with a server somebody else set up.</summary>
@@ -229,12 +231,12 @@ namespace PixelRelayHelper
         }
 
         /// <summary>
-        /// The page that is about the server as it is: one that runs is ready, or waits for its account, and one that is stopped is started
-        /// with one press. Without one it is the steps of an installation. What is returned is to be done to get there, or null.
+        /// The page that is about the server as it is: one that runs is ready, or waits for its account, or is too old for the app, and one
+        /// that is stopped is started with one press. Without one it is the steps of an installation. What is returned is to be done to get there, or null.
         /// </summary>
         Action Leads()
         {
-            if (!Its) { at = At.Next; return null; } if (!found.Runs) { at = At.Stopped; return null; } if (!found.Account) return Go;
+            if (!Its) { at = At.Next; return null; } if (!found.Runs) { at = At.Stopped; return null; } if (!found.Account && found.TooOld == null) return Go;
             at = At.Ready; if (kept.Begun) { kept.Begun = false; pc.Remembered = kept; } return null;
         }
         // What is there is not done again.
@@ -327,7 +329,8 @@ namespace PixelRelayHelper
             bool first = true; int silent = 0;
             while (true)
             {
-                bool? has = pc.HasAccount(); silent = has == null ? silent + 1 : 0;
+                // An older RomM is of no use with an account either.
+                bool? has = pc.HasAccount(); if (has == false && first && pc.Look().TooOld != null) break; silent = has == null ? silent + 1 : 0;
                 lock (gate)
                 {
                     if (closed || stopping) { worker = null; return; }
@@ -388,7 +391,7 @@ namespace PixelRelayHelper
                         if (what == "Back") after = Leaves; else if (what == "Options") Options0(); else if (what == "Start server") after = Go; else if (what == "Open folder") after = Shows0();
                         break;
                     case At.Ready:
-                        if (what == "Back") after = Leaves; else if (what == "Options") Options0(); else if (what == "Transfer games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
+                        if (what == "Back") after = Leaves; else if (what == "Try again") after = Again; else if (what == "Options") Options0(); else if (what == "Transfer games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
                         else if (what == "Open folder") after = Shows0();
                         else if (what == "Public network" || what == "Windows firewall") after = delegate { lock (gate) { refusedAllow = false; pc.Wants = true; } Beside(delegate { Answer said = pc.Allow(kept); Standing all = pc.Look(); lock (gate) { found = all; refusedAllow = said != Answer.Ok; } }); };
                         break;
@@ -396,6 +399,13 @@ namespace PixelRelayHelper
                 }
             }
             if (after != null) after();
+        }
+
+        /// <summary>The same server is looked at once more.</summary>
+        void Again()
+        {
+            int mine; string its; lock (gate) { mine = ++turn; at = At.Looking; its = Where; }
+            Beside(delegate { Standing all = pc.Look(its); Action after; lock (gate) { if (mine != turn) return; found = all; Access0(); Settle(); after = Leads(); } if (after != null) after(); });
         }
 
         Action Shows0() { string folder = Where; return delegate { bool there = pc.OpenFolder(folder); lock (gate) noFolder = !there; }; }
@@ -583,6 +593,8 @@ namespace PixelRelayHelper
 
         Guide Ready()
         {
+            // The app would refuse it, after all the games were copied.
+            if (found.TooOld != null) { Guide old = new Guide { Title = Connect.Needed, Under = "RomM " + found.TooOld + " found", Says = "I can wait.", Lights = 4 }.Label("Server location").Field(Where, "Open folder"); if (noFolder) old.Warn("Folder not found"); return old.Foot("Try again", true, "Back"); }
             Guide g = new Guide { Title = "Server ready", Says = "Now, your games.", Lights = 4, Wired = true }.Foot("Transfer games", true, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
             if (kept.Handhelds && found.PublicNetwork != null) { g.Under = "Handheld access blocked"; g.Says = "One more door to open."; g.Choice("Public network", "\u201C" + found.PublicNetwork + "\u201D \u00B7 Allow only on own network", "Allow"); return refusedAllow ? g.Warn("Change failed") : g.Hint("Access on this PC: available"); }
             if (kept.Handhelds && found.KeptOut) { g.Under = "Handheld access blocked"; g.Says = "One more door to open."; g.Choice("Windows firewall", "Handhelds blocked", "Allow"); return refusedAllow ? g.Warn("Change failed") : g.Hint("Access on this PC: available"); }

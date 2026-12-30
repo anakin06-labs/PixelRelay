@@ -92,13 +92,14 @@ namespace PixelRelayHelper
             foreach (Said one in said)
             {
                 Dictionary<string, object> romm = one == null ? null : Romm(one.Text); if (romm == null) continue; object system = In(romm, "SYSTEM"); string version = In(system, "VERSION") as string ?? ""; int cut = one.Address.IndexOf(Beat, StringComparison.Ordinal); string where = cut < 0 ? one.Address : one.Address.Substring(0, cut);
-                string wrong = IsOld(version) ? "RomM 5.5 or newer required" : true.Equals(In(system, "SHOW_SETUP_WIZARD")) ? "No RomM account \u00B7 Create in RomM" : null;
+                string wrong = IsOld(version) ? Needed : true.Equals(In(system, "SHOW_SETUP_WIZARD")) ? "No RomM account \u00B7 Create in RomM" : null;
                 return new Result { Mark = wrong == null ? Mark.Done : Mark.None, Bad = wrong != null, Line = wrong ?? "RomM " + version + " found", Address = wrong == null ? where : null };
             }
             return new Result { Bad = true, Line = said.Any(s => s != null && s.Untrusted) ? "Certificate not trusted" : "Not reached \u00B7 Check address and network" };
         }
+        internal const string Needed = "RomM 5.5 or newer required";
         /// <summary>The app's own rule: pairing and save sync need RomM 5.5. A version that is no number is taken.</summary>
-        static bool IsOld(string version) { Match m = Regex.Match(version, @"^(\d+)\.(\d+)"); if (!m.Success) return false; int major = int.Parse(m.Groups[1].Value); return major < 5 || major == 5 && int.Parse(m.Groups[2].Value) < 5; }
+        internal static bool IsOld(string version) { Match m = Regex.Match(version, @"^(\d+)\.(\d+)"); if (!m.Success) return false; int major = int.Parse(m.Groups[1].Value); return major < 5 || major == 5 && int.Parse(m.Groups[2].Value) < 5; }
 
         /// <summary>What is wrong with a folder, or its room. Whether it is this server's is asked of the server, which lists the folders of its library: one that is made for a moment has to be among them.</summary>
         Result Held(string chosen, string address)

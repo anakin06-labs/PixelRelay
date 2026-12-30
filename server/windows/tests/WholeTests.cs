@@ -192,6 +192,17 @@ static class WholeTests
             Open(); Check("for this PC alone", Title(Ready) && Text("under") == "Access: this PC only" && m.All == ""); Press("Options"); Press("Handheld access"); Press("Back"); Check("its file lets them in, it is started anew, and the rule is made: " + m.All, Soon(() => Text("title") == Ready && Rule) && !ServerFile.In(m.RomM).OnlyHere && m.All.Contains(" up -d") && !m.All.Contains(" pull") && Files.Length == 1);
         });
 
+        // ---- a RomM the app cannot use ----
+
+        const string TooOld = "RomM 5.5 or newer required";
+        foreach (string path in new[] { "Set up server", "This PC", "started here", "without an account" })
+            Case("An older RomM on this PC is told, and never called ready: " + path, delegate { ByHand(In("Servers\\Games"), "8080:8080"); m.Opened = m.Up = true; m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); m.Boxes[0] = m.Boxes[0].Replace("exited", "running"); string old = (path == "without an account" ? NoAccount : Beat).Replace("5.5.2", "5.4.1"); if (path == "started here") { m.Boxes[0] = m.Boxes[0].Replace("running", "exited"); m.OnStart = delegate { Answers(8080, old); }; } else Answers(8080, old); }, delegate
+            {
+                bool ready = false; Action look = delegate { ready |= Text("title") == Ready; }; if (path == "This PC") { Press("Connect server"); Soon(() => Can("This PC")); Press("This PC"); } else Open(); if (path == "started here") { Title(Stopped); Press("Start server"); }
+                Check("it is said, with the version that is there", Soon(() => { look(); return Text("title") == TooOld; }) && Text("under") == "RomM 5.4.1 found" && !ready); Check("nothing is copied to it, and its folder is there to update it", window.Part("Transfer games") == null && Can("Open folder") && !m.All.Contains("Account"));
+                Press("Try again"); Check("still the old one", Soon(() => window.Setting.Here != At.Looking) && Title(TooOld)); Answers(8080, Beat); Press("Try again"); Check("updated, it is ready", Title(Ready) && Can("Transfer games"));
+            });
+
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed"); return failed;
     }
 }

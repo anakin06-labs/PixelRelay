@@ -159,18 +159,19 @@ namespace PixelRelayHelper
             if (of.Port > 0) return of.Port; Ran said = AskDocker("compose -f \"" + of.Path + "\" port romm 8080"); Match m0 = Regex.Match(said.Said.Trim(), @":(\d{1,5})\s*$"); return said.Good && m0.Success ? int.Parse(m0.Groups[1].Value) : 0;
         }
 
-        /// <summary>What RomM says of itself at a port: null when it is not RomM, else whether it has an account.</summary>
-        bool? Heard(int at)
+        bool? Heard(int at) { string version; return Heard(at, out version); }
+        /// <summary>What RomM says of itself at a port: null when it is not RomM, else whether it has an account. And its version.</summary>
+        bool? Heard(int at, out string version)
         {
-            if (at <= 0) return null; string said = m.Page("http://localhost:" + at + "/api/heartbeat", 5); if (said == null || !Regex.IsMatch(said, "\"VERSION\"\\s*:")) return null;
-            Match wizard = Regex.Match(said, "\"SHOW_SETUP_WIZARD\"\\s*:\\s*(true|false)"); return !wizard.Success || wizard.Groups[1].Value == "false";
+            version = ""; if (at <= 0) return null; string said = m.Page("http://localhost:" + at + "/api/heartbeat", 5); if (said == null || !Regex.IsMatch(said, "\"VERSION\"\\s*:")) return null;
+            version = Regex.Match(said, "\"VERSION\"\\s*:\\s*\"([^\"]*)\"").Groups[1].Value; Match wizard = Regex.Match(said, "\"SHOW_SETUP_WIZARD\"\\s*:\\s*(true|false)"); return !wizard.Success || wizard.Groups[1].Value == "false";
         }
 
         public Standing Look(string folder = null)
         {
             Facts f = m.Facts(); Kept with = folder == null ? Remembered : new Kept { Folder = folder }; FindDocker(true); string other = isDesktop ? null : m.OnPath("docker.exe"), system; bool runs = DockerRuns(out system); List<Box> boxes = runs ? Boxes() : new List<Box>();
-            server = FindServer(with, boxes); port = theirs = server == null ? 0 : PortOf(server); bool? account = Heard(port); bool ready = f.Virtualizes && f.Features && WslReady(f), here = server != null && server.OnlyHere; Net net = m.Net(); Firewall wall = m.Firewall();
-            Standing s = new Standing { Virtualization = ready, Docker = isDesktop, OtherDocker = other != null, Closed = docker != null && !runs, Server = server == null ? null : server.Folder, Ours = server == null || server.IsOurs, OnlyHere = here, Runs = account != null, Account = account == true, OpensBios = f.OpensBios, AsksForFeatures = !f.Features || !WslReady(f), AsksForAdministrator = !f.IsAdministrator };
+            server = FindServer(with, boxes); port = theirs = server == null ? 0 : PortOf(server); string version; bool? account = Heard(port, out version); bool ready = f.Virtualizes && f.Features && WslReady(f), here = server != null && server.OnlyHere; Net net = m.Net(); Firewall wall = m.Firewall();
+            Standing s = new Standing { Virtualization = ready, Docker = isDesktop, OtherDocker = other != null, Closed = docker != null && !runs, Server = server == null ? null : server.Folder, Ours = server == null || server.IsOurs, OnlyHere = here, Runs = account != null, Account = account == true, TooOld = Connect.IsOld(version) ? version : null, OpensBios = f.OpensBios, AsksForFeatures = !f.Features || !WslReady(f), AsksForAdministrator = !f.IsAdministrator };
             Match starts = Regex.Match(m.Startup ?? "", "-Root \"([^\"]+)\""); if (server != null) s.WithWindows = starts.Success && starts.Groups[1].Value.TrimEnd('\\').Equals(server.Folder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) ? true : server.IsOurs ? false : (bool?)null;
             s.AsksForNetwork = !wall.LetsIn(DockersOwn, port > 0 ? port : Ports[0], false);
             // Also a server Docker has whose file is no longer where Docker knows it.

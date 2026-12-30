@@ -102,6 +102,9 @@ namespace PixelRelayHelper
             string word = v.ToHandheld ? " downloaded" : " uploaded"; came = v.Arrived == v.Games ? Words.Number(v.Games) + word : Words.Copied(v.Arrived, v.Games); seen = DateTime.UtcNow; rests = !air ? 8 : v.ToHandheld ? 60 : 180; brought |= !air && v.Arrived > 0; page = Page.Compared; ended = null; return true;
         }
 
+        /// <summary>One way by cable was stopped, and the player goes back: what arrived until then is said, and where the player goes on, as after a whole one.</summary>
+        void Halfway() { View v = desk.View; if (air || v.Stage != Stage.Stopped || v.Arrived == 0) return; came = Words.Copied(v.Arrived, v.Games); brought = true; }
+
         /// <summary>How the two stand, or null while that is not known.</summary>
         Pair Compared0()
         {

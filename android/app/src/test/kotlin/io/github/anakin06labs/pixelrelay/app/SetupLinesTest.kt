@@ -51,6 +51,18 @@ class SetupLinesTest {
     }
 
     @Test
+    fun `where saves were passed over, the last step does not say that all is set`() {
+        fun strip(needs: Int, passed: Int?, locked: Int = 0) = SavesStep.strip(SavesStep.Phase.ENDED, 5, null, null, null, synced = 84, locked = locked, needs = needs, passed = passed)
+        fun disko(needs: Int, passed: Int?, locked: Int = 0) = SavesStep.disko(SavesStep.Phase.ENDED, 5, locked, needs, passed).second
+        assertEquals(Strip("84 saves synced · 2 saves not synced", sign = Sign.AWAY), strip(0, 2)); assertEquals("Saves sync by themselves now.", disko(0, 2))
+        assertEquals(Strip("84 saves synced", sign = Sign.AWAY), strip(0, null)); assertEquals("Saves sync by themselves now.", disko(0, null))
+        // A decision goes before, and both are counted. Emulators that are locked go before both.
+        assertEquals(Strip("84 saves synced · 3 saves not synced", sign = Sign.NEEDS), strip(1, 2)); assertEquals("One save needs you. I'll show you on Home.", disko(1, 2))
+        assertEquals(Strip("84 saves synced · 4 emulators locked by Android", button = "Unlock"), strip(0, 2, locked = 4)); assertEquals("Android locks some saves. Unlock them?", disko(0, 2, locked = 4))
+        assertEquals(Strip("84 saves synced", sign = Sign.SYNCED), strip(0, 0)); assertEquals("All set. Saves sync by themselves now.", disko(0, 0))
+    }
+
+    @Test
     fun `setup is finished whether or not Unlock was done`() {
         for (locked in 0..6) for (emulators in 1..6) {
             assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.ENDED, emulators))

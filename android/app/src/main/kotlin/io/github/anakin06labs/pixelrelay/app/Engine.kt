@@ -3086,6 +3086,24 @@ class Engine private constructor(private val context: Context) {
 
     private fun everySaveOf(emulatorId: String) = state.value.statuses.filter { ownedBy(it) == emulatorId }
 
+    /** The saves here as setup counts them: synced, needing a decision, and passed over; the last is null when an emulator failed before its saves were known. */
+    data class SavesCounted(val synced: Int, val needs: Int, val passed: Int?)
+    /** Of a game missing on the server nothing is counted, nor of an emulator with no save yet (PR-SETUP-1). */
+    fun savesCounted(): SavesCounted {
+        // What was found before says nothing of an emulator the last look could not see to.
+        val failed = store.chosenIds().filter { !skipped(it) && !needsUnlock(it) && (outOfReach(it) || trouble.containsKey(it)) }.map(Emulators::familyOf).toSet()
+        var synced = 0; var needs = 0; var passed = 0; val seen = mutableSetOf<String>()
+        for (status in state.value.statuses) {
+            val family = Emulators.familyOf(ownedBy(status))
+            val good = status.state == GameState.IN_SYNC || status.state == GameState.SENT || status.state == GameState.RECEIVED
+            val waits = status.state == GameState.FAILED || status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.WAITING_FOR_EMULATOR || status.state == GameState.WRITING
+            if (markOf(status) == Mark.NEEDS) { needs++; seen += family }
+            else if (good && family !in failed) synced++
+            else if ((good || waits) && (status.uncompared || romIdOf(status) != null)) { passed++; seen += family }
+        }
+        return SavesCounted(synced, needs, passed.takeIf { it > 0 || (failed - seen).isEmpty() })
+    }
+
     /** The saves of one emulator, as the last look left them. */
     fun savesOf(emulatorId: String): List<GameStatus> = state.value.statuses.filter { ownedBy(it) == emulatorId && it.state != GameState.OTHER_COPY }
 

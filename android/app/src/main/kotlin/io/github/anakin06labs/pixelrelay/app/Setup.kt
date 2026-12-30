@@ -1100,17 +1100,16 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     // Once it was synced here, or "Sync" was pressed, the line, Disko and the cards all go by how the server stands now.
     val phase = SavesStep.phase(session.running, (session.pressed || synced) && snapshot.standing != LookEnd.FINE, synced)
     val cards = SavesStep.cards(home, phase, session.inHand?.id, session.done)
-    val saves = snapshot.statuses.count { it.state == GameState.IN_SYNC || it.state == GameState.SENT || it.state == GameState.RECEIVED }
-    val needs = snapshot.statuses.count { engine.markOf(it) == Engine.Mark.NEEDS }
+    val (saves, needs, passed) = remember(snapshot, tiles) { engine.savesCounted() }
     val locked = home.count { it.sign == Sign.LOCKED }
     // While the first sync runs, B does nothing and Back is dim.
     BackHandler(enabled = !SavesStep.backLit(phase)) { }
     val known = tiles != null
     val main = SavesStep.main(phase, home.size, synced).let { if (known) it else it.copy(lit = false) }
     val onUnlock = known && SavesStep.onUnlock(phase, home.size, locked)
-    val strip = if (known) SavesStep.strip(phase, home.size, session.inHand?.name, session.step, session.of, saves, locked, needs) else Strip("")
+    val strip = if (known) SavesStep.strip(phase, home.size, session.inHand?.name, session.step, session.of, saves, locked, needs, passed) else Strip("")
     SetupPage(
-        SavesStep.disko(phase, if (known) home.size else 1, locked, needs), Prop.FLOPPY, SavesStep.HEADING, "", SetupSteps.SAVES,
+        SavesStep.disko(phase, if (known) home.size else 1, locked, needs, passed), Prop.FLOPPY, SavesStep.HEADING, "", SetupSteps.SAVES,
         back, main, if (main.lit && !onUnlock) main.text + phase else null,
         onMain = { if (main.text == "Sync") session.sync() else finish() }, backLit = SavesStep.backLit(phase),
     ) {

@@ -133,7 +133,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
             counted = null; launch(Dispatchers.IO) { counted = runCatching { engine.client().platforms().sumOf { it.romCount }.toInt() }.getOrNull() }
             withContext(Dispatchers.IO) { runCatching { engine.library.refreshNow() } }
             watch.cancel()
-            val folders = engine.library.romsRoots.map { it.path }
+            val folders = engine.library.linkedRoots.map { it.path }
             // Another games folder: nothing is ticked.
             if (comparedFolders != null && comparedFolders != folders) { ticked = emptySet(); passedUnknown = false }
             comparedFolders = folders
@@ -954,7 +954,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val library by engine.library.flow.collectAsState()
     val move = LibraryStep.mover?.state?.collectAsState()?.value ?: MoveState()
     val server = engine.store.serverUrl
-    val roots = remember(library) { engine.library.romsRoots.map { it.path } }
+    val roots = remember(library) { engine.library.linkedRoots.map { it.path } }
     val compared = library.read && server != null && library.comparedWith == server
     // Compared once, that it is not any more means that the server has not answered since: it is said, and not that the games are being read.
     LaunchedEffect(compared) { if (compared) { session.tried = true; session.note() } }

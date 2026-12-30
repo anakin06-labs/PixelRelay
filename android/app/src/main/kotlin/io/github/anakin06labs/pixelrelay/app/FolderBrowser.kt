@@ -475,10 +475,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
                     kotlin.concurrent.thread(name = "pixelrelay-folder-chosen") { runCatching { engine.sync() } }
                 }
                 FolderBrowser.What.STATES -> if (id != null) engine.giveStatesOf(id, folder)
-                FolderBrowser.What.GAMES -> {
-                    target.change?.takeIf { File(it) != File(folder) }?.let { engine.library.removeFolder(it) }
-                    engine.library.addFolder(folder)
-                }
+                FolderBrowser.What.GAMES -> engine.library.pick(folder)
             }
             back()
         }
@@ -487,7 +484,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     val remove = rememberUpdatedState {
         val folder = at
         if (folder != null && removable) {
-            if (target.what == FolderBrowser.What.GAMES) engine.library.removeFolder(folder) else if (id != null) engine.giveStatesOf(id, null)
+            if (target.what == FolderBrowser.What.GAMES) engine.library.useFolder(null) else if (id != null) engine.giveStatesOf(id, null)
             back()
         }
     }

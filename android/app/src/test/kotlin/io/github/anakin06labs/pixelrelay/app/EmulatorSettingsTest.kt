@@ -332,7 +332,7 @@ class EmulatorSettingsTest {
         // "Remove" only tells the app to stop looking there: the browser has no call that deletes a file or a folder.
         val page = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/FolderBrowser.kt").readText()
         assertTrue(Regex("\\.delete\\(|deleteRecursively|renameTo|\\brm -|\\bmv ").findAll(page).none(), "the folder browser touches the player's files")
-        assertTrue("engine.giveStatesOf(id, null)" in page && "engine.library.removeFolder(folder)" in page)
+        assertTrue("engine.giveStatesOf(id, null)" in page && "engine.library.useFolder(null)" in page)
     }
 
     @Test

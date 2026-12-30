@@ -75,7 +75,7 @@ class GameLibraryScreenTest {
     @Test
     fun `with no games folder Create makes one on the card and the consoles can be ticked`() {
         LibraryStep.mover = Mover()
-        stage.library(); stage.engine.library.romsRoots.map { it.path }.forEach(stage.engine.library::removeFolder); val card = File(stage.sdCard, "Other card").apply { mkdirs() }; Storage.rootsForTest = Storage.rootsForTest!!.take(1) + card; stage.engine.store.setupDone = false; stage.engine.library.refreshNow()
+        stage.library(); stage.engine.library.useFolder(null); val card = File(stage.sdCard, "Other card").apply { mkdirs() }; Storage.rootsForTest = Storage.rootsForTest!!.take(1) + card; stage.engine.store.setupDone = false; stage.engine.library.refreshNow()
         stage.open("home") { putExtra("setupPage", 3) }
         stage.picture("no-folder"); val found = faults(1).toMutableList()
         assertEquals("Create folder", stage.highlighted()?.name, stage.describe())
@@ -90,7 +90,7 @@ class GameLibraryScreenTest {
         stage.setUp()
         val own = android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }
         Storage.rootsForTest = listOf(own, stage.sdCard)
-        stage.engine.library.removeFolder(stage.games.path)
+        stage.engine.library.useFolder(null)
         return listOf("Alpha", "Beta", "Gamma").map { name ->
             File(stage.sdCard, "$name/gba/$name Quest.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { (name.hashCode() shr (it % 4 * 8)).toByte() }) }
             File(stage.sdCard, name).path
@@ -118,28 +118,9 @@ class GameLibraryScreenTest {
         }
     }
 
-    // UX-SET-51
-    @Test
-    fun `Change on the second of two games folders puts another in its place and leaves the first`() {
-        val (alpha, beta, gamma) = folders()
-        stage.engine.library.addFolder(alpha); stage.engine.library.addFolder(beta); stage.engine.library.refreshNow()
-        assertEquals(listOf(alpha, beta), roots()); val before = files()
-        stage.open("settings"); downTo("Games"); stage.press(Key.A)
-        fun row(name: String) = stage.things().single { it.pressable && it.name.startsWith(name) }
-        fun toRow(name: String) { var most = 8; val to = row(name).name; while (on() != to && most-- > 0) stage.press(Key.DOWN); assertEquals(to, on(), stage.describe()) }
-        toRow("Beta"); stage.press(Key.A); stage.settle(1_500); stage.picture("second-folder")
-        // It opens in that folder, under its name, with its card: Remove and Select. B goes up one folder; onto which, is asked by itself, below.
-        val inBeta = stage.words().map { it.text }; assertTrue(listOf("Remove", "Select", "SD card").all { it in inBeta } && inBeta.count { it == "Beta" } >= 3, "Change did not open in the folder: $inBeta")
-        assertTrue(stage.words().filter { it.text in setOf("in the folders below", "SD card/Beta") }.let { found -> found.size == 2 && found.all { it.layout!!.getLineRight(0) <= it.bounds.width + 1.5f } }, "words on the folder's card are cut")
-        stage.press(Key.B); stage.settle(800); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
-        assertEquals(listOf(alpha, gamma), roots(), "Change on the second folder did not put the chosen one in its place")
-        row("Alpha"); row("Gamma")
-        assertEquals(before, files(), "a file was moved or deleted")
-    }
-
     @Test
     fun `B in a games folder that Change opened goes up onto that folder`() {
-        val (alpha, beta, _) = folders(); stage.engine.library.addFolder(alpha); stage.engine.library.addFolder(beta); stage.engine.library.refreshNow()
+        val (_, beta, _) = folders(); stage.engine.library.useFolder(beta); stage.engine.library.refreshNow()
         stage.open("settings"); downTo("Games"); stage.press(Key.A); val to = stage.things().single { it.pressable && it.name.startsWith("Beta") }.name
         var most = 8; while (on() != to && most-- > 0) stage.press(Key.DOWN); assertEquals(to, on(), stage.describe()); stage.press(Key.A); stage.settle(1_500)
         stage.send(Key.B, between = { stage.live(50) }); stage.live(1_500); assertTrue(on().startsWith("Beta"), on())
@@ -245,7 +226,7 @@ class GameLibraryScreenTest {
     fun `in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step`() {
         LibraryStep.mover = Mover()
         val (alpha, beta, _) = folders()
-        stage.engine.library.addFolder(alpha); stage.engine.library.refreshNow(); stage.engine.store.setupDone = false
+        stage.engine.library.useFolder(alpha); stage.engine.library.refreshNow(); stage.engine.store.setupDone = false
         val before = files()
         stage.open("home") { putExtra("setupPage", 3) }; stage.settle(2_000)
         fun step() = assertTrue(stage.has("SET UP GAME LIBRARY"), "this is not the step Set up game library:\n" + stage.describe())

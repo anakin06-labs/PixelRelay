@@ -201,32 +201,31 @@ class Library(private val context: Context, private val engine: Engine) {
 
     val romsRoot: File? get() = store.romsFolder?.let(::File)?.takeIf { it.isDirectory }
 
-    /** Every game folder the user has linked. */
+    /** The games folder (PR-GAME-1): the one the player picked, also while it cannot be reached, such as on a card that is out. The app sets no other in its place. */
+    val gamesFolder: File? get() = store.romsFolder?.let(::File)
+
+    /** The same as a list of one or none, for what goes through folders. */
+    val linkedRoots: List<File> get() = listOfNotNull(gamesFolder)
+    /** And only while it can be reached. */
     val romsRoots: List<File> get() = linkedRoots.filter { it.isDirectory }
-    /** The same as Settings lists them: a folder that lies in another one of them is part of that one. */
-    val shownRoots: List<File> get() = romsRoots.let { all -> all.filter { one -> all.none { other -> other != one && one.invariantSeparatorsPath.startsWith(other.invariantSeparatorsPath.trimEnd('/') + "/", ignoreCase = true) } } }
 
-    /** The same, with one that cannot be reached now, such as on a card that is out. */
-    val linkedRoots: List<File> get() = (listOfNotNull(store.romsFolder) + store.moreRoms.sorted()).distinct().map(::File)
+    /**
+     * The player picks [path] (PR-GAME-1.1): that folder, or the games folder it lies in or over (PR-GAME-1.9, [RomFolders.meant]). Returns what was meant:
+     * with several nothing is picked, and he has to say which.
+     */
+    fun pick(path: String): List<File> = RomFolders.meant(File(path)).also { meant -> meant.singleOrNull()?.let { useFolder(it.path) } }
 
-    /** Held while the linked folders are read and changed: the look for them and the user may both do so at one moment (PR-GAME-1). */
-    private val folders = Any()
-
-    fun addFolder(path: String) {
-        synchronized(folders) {
-            if (store.romsFolder == null) store.romsFolder = path else if (path != store.romsFolder) store.moreRoms = store.moreRoms + path
-            store.romsAsked = true
+    /** What is on its way down goes anew into the folder that is picked now, and nothing of it stays in the one before (PR-GAME-1.11). */
+    private fun beginAnew(before: File) {
+        val again = synchronized(this) {
+            val parts = comingDown(); parts.keys.forEach(::newTurn)
+            parts.values.filter { it.isNotEmpty() }.forEach { File(it).deleteRecursively() }
+            writeDown(parts.mapValues { "" })
+            state.update { now -> now.copy(transfers = now.transfers.filter { it.key !in parts || it.done }) }
+            state.value.games.filter { it.key in parts && it.canFetch }
         }
-        state.update { it.copy(folderNew = true) }
-        refresh()
-    }
-
-    fun removeFolder(path: String) {
-        synchronized(folders) {
-            if (store.romsFolder == path) { store.romsFolder = store.moreRoms.sorted().firstOrNull(); store.moreRoms = store.moreRoms - store.romsFolder.orEmpty() }
-            else store.moreRoms = store.moreRoms - path
-        }
-        refresh()
+        dropPartials(listOf(before))
+        if (again.isNotEmpty()) download(again)
     }
 
     /** The console the player chose for a folder whose games the app could not tell the console of, by the folder's path (PR-PROJECT-2.2). */
@@ -238,13 +237,18 @@ class Library(private val context: Context, private val engine: Engine) {
     /** Storage roots: shared storage, then each SD card. */
     private fun roots(): List<File> = Storage.roots()
 
-    /** The games folder on each storage that has one, the fullest first. */
-    fun detectFolders(): List<File> = lookForTest?.invoke() ?: RomFolders.detectAll(roots())
+    /** The folders on this handheld that can be the games folder, those on a card first (PR-GAME-1.1). It goes through the storage: not for the main thread. */
+    fun foundFolders(): List<File> = lookForTest?.invoke() ?: RomFolders.everywhere(roots().let { it.drop(1) + it.take(1) })
     /** Tests only: what a look for games folders finds, and how long it takes. */
     internal var lookForTest: (() -> List<File>)? = null
 
     fun useFolder(path: String?) {
-        synchronized(folders) { store.romsFolder = path; store.romsAsked = true }
+        val before = gamesFolder
+        store.romsFolder = path
+        if (gamesFolder != before) {
+            state.update { it.copy(folderNew = path != null) }
+            if (before != null && path != null) beginAnew(before)
+        }
         refresh()
     }
 
@@ -259,10 +263,21 @@ class Library(private val context: Context, private val engine: Engine) {
      */
     fun upToDate() {
         if (System.currentTimeMillis() - lastRefresh < 5_000 && !state.value.loading) return
+        readAgain()
+    }
+
+    private fun readAgain() {
         fun here() = state.value.games.mapNotNull { it.local?.path }.toSet()
         val before = here(); refreshNow()
         if (here() != before) SyncService.look(context)
     }
+
+    /** The folders in the games folder as they lay there when it was last read, each with when something in it last came or went. */
+    @Volatile private var lay: Map<String, Long>? = null
+    private fun layNow(): Map<String, Long> = romsRoots.flatMap { root -> listOf(root) + root.listFiles().orEmpty().filter { it.isDirectory } }.associate { it.path to it.lastModified() }
+
+    /** The app is opened: what was copied into the games folder since it was last read, also into a folder that is new, is known then (PR-GAME-1.12). Not for the main thread. */
+    fun asOpened() { if (state.value.read && layNow() != lay) readAgain() }
 
     /** A game that has just arrived is here from that moment, without waiting for the rest of the batch (PR-SCREEN-2). */
     private fun nowHere(key: String, folder: File, at: File, rom: RemoteRom) {
@@ -276,8 +291,8 @@ class Library(private val context: Context, private val engine: Engine) {
     /** Where a games folder can be made (PR-GAME-1): on each storage, a card before the device's own. */
     fun newFolders(): List<File> = roots().let { it.drop(1) + it.take(1) }.map { File(it, "ROMs") }
 
-    /** Makes a games folder and links it. False when the storage would not take one. */
-    fun createFolder(folder: File): Boolean = (folder.isDirectory || folder.mkdirs()).also { if (it) addFolder(folder.path) }
+    /** Makes a games folder and picks it. False when the storage would not take one. */
+    fun createFolder(folder: File): Boolean = (folder.isDirectory || folder.mkdirs()).also { if (it) useFolder(folder.path) }
 
     /** How many games the server holds (PR-SETUP-3), or null when it cannot be asked. Not for the main thread. */
     fun serverGames(): Long? = runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()
@@ -316,21 +331,10 @@ class Library(private val context: Context, private val engine: Engine) {
     fun refresh() {
         lastRefresh = System.currentTimeMillis()
         worker.execute {
-            // The first time, the games folder is found by looking; the user can change it or say there is none.
-            if (store.romsFolder == null && !store.romsAsked && Engine.hasAllFilesAccess()) {
-                // Games kept on internal storage and on a card are both linked: the fullest folder first.
-                val found = runCatching { detectFolders() }.getOrDefault(emptyList())
-                // A folder the user added while the app was looking is the one that counts.
-                synchronized(folders) { if (store.romsFolder == null && !store.romsAsked) {
-                    store.romsFolder = found.firstOrNull()?.path
-                    if (found.size > 1) store.moreRoms = store.moreRoms + found.drop(1).map { it.path }
-                    store.romsAsked = true
-                } }
-            }
             readForTest?.invoke()
             state.update { it.copy(loading = true, romsFolder = store.romsFolder, hereRead = null, readSoFar = 0) }
             // A folder that cannot be read is not an empty one. The count so far is told after each system's folder.
-            val chosen = consoles()
+            val chosen = consoles(); lay = layNow()
             var before = 0
             val read = linkedRoots.map { folder ->
                 if (folder.isDirectory) runCatching { RomFolders.scanAny(folder, chosen) { so -> state.update { it.copy(readSoFar = before + so) } } }.getOrNull()?.also { before += it.size } else null
@@ -651,7 +655,8 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /** Fetches games from the server into the games folder, in the system's own folder. */
     fun download(games: List<LibraryGame>) {
-        if (romsRoots.isEmpty()) run { state.value = state.value.copy(message = "Choose a games folder first."); return }
+        // With its card out the folder is picked all the same: the games wait for it.
+        if (gamesFolder == null) run { state.value = state.value.copy(message = "Choose a games folder first."); return }
         val turn = queue(games.filter { it.canFetch })
         val wanted = turn.keys.toList()
         if (wanted.isEmpty()) return
@@ -669,7 +674,7 @@ class Library(private val context: Context, private val engine: Engine) {
                 if (off()) continue
                 if (store.pausedAll) { setAside(game.key); continue }
                 val rom = game.rom!!
-                // The folder this device already uses for the system, whatever it is called and whichever linked folder it is in.
+                // The folder this device already uses for the system, whatever it is called.
                 // What came down of it before is gone on with where it is.
                 val begun = comingDown()[game.key]?.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.exists() }
                 val roots = romsRoots
@@ -702,8 +707,10 @@ class Library(private val context: Context, private val engine: Engine) {
                     client.downloadRom(rom, part) { done -> if (off()) throw RommException(0, "stopped"); if (store.pausedAll) throw Held(); update(game.key) { it.copy(doneBytes = done) } }
                     check(rom.sizeBytes == 0L || part.length() == rom.sizeBytes) { "the file arrived incomplete" }
                     check(ties.arrivedWhole(part, rom)) { "the file that arrived is not the one the server lists" }
-                    val target = freeHere(folder, rom.fileName)
-                    check(part.renameTo(target)) { "the file could not be put in place" }
+                    val target = synchronized(this) {
+                        if (off()) throw RommException(0, "stopped")
+                        freeHere(folder, rom.fileName).also { check(part.renameTo(it)) { "the file could not be put in place" } }
+                    }
                     forgetDown(game.key)
                     nowHere(game.key, folder, target, rom)
                     got.add(ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path) to rom.id)
@@ -754,7 +761,10 @@ class Library(private val context: Context, private val engine: Engine) {
             before += file.sizeBytes
         }
         addPlaylist(game.system, rom, part)
-        check(part.renameTo(home)) { "the game could not be put in place" }
+        synchronized(this) {
+            if (off()) throw RommException(0, "stopped")
+            check(part.renameTo(home)) { "the game could not be put in place" }
+        }
         return home
     }
 
@@ -778,8 +788,8 @@ class Library(private val context: Context, private val engine: Engine) {
     fun hasAlready(rom: RemoteRom): Boolean = ties.here(rom) is io.github.anakin06labs.pixelrelay.core.Presence.Here
 
     /** Takes away what a move that was cut off left half written. */
-    fun dropPartials() {
-        for (root in romsRoots) for (folder in listOf(root) + root.listFiles().orEmpty().filter { it.isDirectory })
+    fun dropPartials(folders: List<File> = romsRoots) {
+        for (root in folders) for (folder in listOf(root) + root.listFiles().orEmpty().filter { it.isDirectory })
             folder.listFiles().orEmpty().filter { it.name.endsWith(GamePackage.PARTIAL) }.forEach { it.deleteRecursively() }
     }
 
@@ -793,7 +803,8 @@ class Library(private val context: Context, private val engine: Engine) {
         if (!whole) return false
         if (game.parts.isNotEmpty()) addPlaylist(game.system, rom, part)
         val home = freeHere(folder, rom.fileName)
-        if (!part.renameTo(home)) return false
+        // Another games folder was picked meanwhile: nothing goes into the one before (PR-GAME-1.11).
+        if (placeOf(game.system) != folder || !part.renameTo(home)) return false
         nowHere(game.key, folder, home, rom)
         moved(listOf(ActivityRows.gameMoved(rom.nameNoExtension, deleted = false, bytes = game.bytes, folder = folder.path) to rom.id))
         return true

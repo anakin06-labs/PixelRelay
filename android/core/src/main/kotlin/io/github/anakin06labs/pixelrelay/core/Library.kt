@@ -285,40 +285,29 @@ object RomFolders {
     }
 
     /**
-     * The folder most likely to be the games folder: the one, up to two levels below a storage root,
-     * with the most system-named folders in it.
+     * The folders on this handheld that can be the games folder (PR-GAME-1.1), for the player to pick from: every folder up to two levels
+     * below a storage root that holds folders of consoles with games in them, and the root itself where they lie at its top. With no games
+     * anywhere, the folders a front end made ahead for them. One folder in two spellings is one.
      */
-    fun detect(storageRoots: List<File>): File? = best(storageRoots, ::score)
+    fun everywhere(storageRoots: List<File>): List<File> =
+        (storageRoots.filter { score(it) > 0 } + below(storageRoots) { score(it) > 0 }).ifEmpty { below(storageRoots) { prepared(it) >= 3 } }
+            .distinctBy { it.invariantSeparatorsPath.trimEnd('/').lowercase() }.sortedBy { one -> storageRoots.indexOfFirst { one.startsWith(it) } }
 
-    private fun best(storageRoots: List<File>, score: (File) -> Int): File? {
-        val candidates = mutableListOf<File>()
-        for (root in storageRoots) {
-            for (top in root.listFiles().orEmpty().filter { it.isDirectory && it.name.lowercase() !in SKIPPED_TOP && !it.name.startsWith(".") }) {
-                candidates += top
-                candidates += top.listFiles().orEmpty().filter { it.isDirectory && !it.name.startsWith(".") }
-            }
-        }
-        return candidates.distinctBy { it.path }.map { it to score(it) }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
-    }
-
-    /** Whether a folder is a games folder: with folders of consoles that hold games, or one console's own with games in it. */
-    fun holdsGames(folder: File): Boolean = folder.isDirectory && forGames(folder) && (score(folder) > 0 || Systems.of(folder.name)?.let { system -> folder.listFiles().orEmpty().any { isGame(system.id, it) || (it.isDirectory && holdsGame(system.id, it)) } } == true)
-
-    /** Every games folder up to two levels below a storage root, and none that lies in another. */
-    fun everywhere(storageRoots: List<File>): List<File> {
-        fun below(folder: File) = folder.listFiles().orEmpty().filter { it.isDirectory && forGames(it) }
-        return storageRoots.flatMap { root -> below(root).flatMap { top -> if (score(top) > 0) listOf(top) else below(top).filter { score(it) > 0 } } }.distinctBy { it.path }
+    private fun below(tops: List<File>, holds: (File) -> Boolean): List<File> {
+        fun folders(of: File) = of.listFiles().orEmpty().filter { it.isDirectory && forGames(it) }.sortedBy { it.name.lowercase() }
+        return tops.flatMap { root -> folders(root).flatMap { top -> if (holds(top)) listOf(top) else folders(top).filter(holds) } }
     }
 
     /**
-     * The games folder on each storage that has one: for every storage root, the folder up to two
-     * levels below it with the most system-named folders. The fullest comes first. With no games anywhere, the
-     * folders a front end made ahead for them (PR-GAME-1).
+     * What the player means with the [folder] he picked (PR-GAME-1.1). One that holds folders of consoles is the games folder itself. In one
+     * console's own folder he is a folder too deep: the one it lies in is meant, where the other consoles' games go too. Over the games
+     * folder he is too high, and the one inside is meant; with several inside he has to say which. Any other is taken as it is.
      */
-    fun detectAll(storageRoots: List<File>): List<File> = eachBy(storageRoots, ::score).ifEmpty { eachBy(storageRoots) { folder -> prepared(folder).takeIf { it >= 3 } ?: 0 } }
-
-    private fun eachBy(storageRoots: List<File>, score: (File) -> Int): List<File> =
-        storageRoots.mapNotNull { root -> best(listOf(root), score)?.let { it to score(it) } }.distinctBy { it.first.path }.sortedByDescending { it.second }.map { it.first }
+    fun meant(folder: File): List<File> = when {
+        score(folder) > 0 || prepared(folder) > 0 -> listOf(folder)
+        Systems.of(folder.name) != null -> listOf(folder.absoluteFile.parentFile?.takeIf { it.isDirectory } ?: folder)
+        else -> below(listOf(folder)) { score(it) > 0 }.ifEmpty { below(listOf(folder)) { prepared(it) >= 3 } }.ifEmpty { listOf(folder) }
+    }
 
     /**
      * Where a game of a system goes (PR-GAME-1): the folder with the most of its games, in any linked folder; with none, the one

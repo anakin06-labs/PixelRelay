@@ -138,7 +138,7 @@ class HelperTalkTest {
         engine.store.setupDone = false
         here("gba/Mine (USA) [!].gba", bytes(3)); here("nds/Über Spiel.nds", bytes(5))
         there(11, "snes", "Third", "Third.sfc", bytes(7)); there(12, "snes", "Fourth", "Fourth.sfc", bytes(9)); there(13, "psx", "Disc", "Disc.chd", bytes(11))
-        engine.library.addFolder(games.path); engine.library.refreshNow()
+        engine.library.useFolder(games.path); engine.library.refreshNow()
     }
 
     @After
@@ -160,8 +160,6 @@ class HelperTalkTest {
         assertEquals(MoveState.Stage.DONE, mover.state.value.stage); assertEquals(2 to 2, mover.state.value.let { it.arrived to it.total }); assertTrue(helper.fetched.isEmpty())
         until("the helper has the handheld again") { helper.hellos == 2 }; helper.take = setOf("snes"); helper.started = true
         until("the other way is over") { helper.fetched.size == 2 && mover.state.value.stage == MoveState.Stage.DONE }; assertEquals(2 to 2, mover.state.value.let { it.arrived to it.total }); assertEquals(2, helper.received.size)
-        // A folder that lies in another linked one is not listed beside it.
-        engine.library.addFolder(File(games, "gba").path); assertEquals(2, engine.library.romsRoots.size); assertEquals(listOf(games.path), engine.library.shownRoots.map { it.path })
         assertTrue(File(games, "snes/Third.sfc").readBytes().contentEquals(bytes(7)) && File(games, "snes/Fourth.sfc").readBytes().contentEquals(bytes(9)))
         assertEquals(setOf("gba/Mine (USA) [!].gba", "nds/Über Spiel.nds"), helper.received.keys.toSet()); assertTrue(helper.received.getValue("nds/Über Spiel.nds").contentEquals(bytes(5)))
         // The console that was not ticked stays on the server, and nothing was asked for before Start.
@@ -240,7 +238,7 @@ class HelperTalkTest {
         there(21, "gba", "Mine (USA) [!]", "Mine (USA) [!].gba", bytes(3)); here("psx/Quest.cue", "FILE \"Quest.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n".toByteArray()); here("psx/Quest.bin", bytes(13)); engine.library.refreshNow()
         val had = helper.hellos; mover.open(mover.prepare()!!); until("the helper has the new lists") { helper.hellos > had }
         assertEquals(1, helper.hello!!.getInt("both"), "a game that is here and on the server"); assertEquals(setOf("In Pieces", "Quest.cue"), helper.left()); assertFalse(helper.hello!!.getJSONArray("up").toString().contains("Quest"), "a disc of two files is offered"); mover.leave()
-        for (root in engine.library.romsRoots.map { it.path }) engine.library.removeFolder(root); engine.library.refreshNow()
+        engine.library.useFolder(null); engine.library.refreshNow()
         assertEquals(0, assertNotNull(mover.prepare()).content.download.size)
     }
 

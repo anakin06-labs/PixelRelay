@@ -32,8 +32,32 @@ class LibraryTest {
         storage.game("Download/gba/Other.gba")
         for (system in listOf("gba", "snes", "psx", "ps2")) storage.game("FrontEnd/downloaded_media/$system/covers/Minish.png")
         storage.game("Android/gba/x.gba")
-        assertEquals(File(storage, "Emulation/roms").path, RomFolders.detect(listOf(storage))?.path)
-        assertNull(RomFolders.detect(listOf(temp())))
+        assertEquals(listOf(File(storage, "Download"), File(storage, "Emulation/roms")), RomFolders.everywhere(listOf(storage)))
+        assertEquals(emptyList(), RomFolders.everywhere(listOf(temp())))
+    }
+
+    @Test
+    fun `every folder with consoles in it is found, on each storage, also where they lie at its top`() {
+        val card = temp(); val home = temp()
+        card.game("ROMs/gba/One.gba"); card.game("Emulation/ROMs/snes/Two.sfc"); card.game("psx/Three.chd"); home.game("Roms/gba/One.gba")
+        assertEquals(listOf(card, File(card, "Emulation/ROMs"), File(card, "ROMs"), File(home, "Roms")), RomFolders.everywhere(listOf(card, home)))
+    }
+
+    @Test
+    fun `a folder picked too high or too deep leads to the games folder that is meant`() {
+        val card = temp(); card.game("Emulation/ROMs/gba/One.gba"); card.game("Emulation/ROMs/psx/Two.chd"); card.game("Emulation/saves/One.srm")
+        val roms = File(card, "Emulation/ROMs")
+        assertEquals(listOf(roms), RomFolders.meant(roms)); assertEquals(listOf(roms), RomFolders.meant(File(card, "Emulation")), "too high"); assertEquals(listOf(roms), RomFolders.meant(File(roms, "gba")), "too deep")
+        // One console alone: its games and those of the consoles to come go into the folder over it.
+        card.game("Handheld/nds/Solo.nds"); assertEquals(listOf(File(card, "Handheld")), RomFolders.meant(File(card, "Handheld/nds")))
+        // Consoles at the top of the card.
+        val flat = temp(); flat.game("gba/One.gba"); flat.game("psx/Two.chd"); assertEquals(listOf(flat), RomFolders.meant(File(flat, "gba")))
+        // Several inside: the player says which.
+        card.game("Emulation/Old/snes/Three.sfc"); assertEquals(listOf(File(card, "Emulation/Old"), roms), RomFolders.meant(File(card, "Emulation")))
+        // Empty, or made ahead by a front end: it is taken as it is.
+        val empty = File(card, "New").apply { mkdirs() }; assertEquals(listOf(empty), RomFolders.meant(empty))
+        for (name in listOf("gba", "snes", "psx")) File(card, "Ahead/roms/$name").mkdirs()
+        assertEquals(listOf(File(card, "Ahead/roms")), RomFolders.meant(File(card, "Ahead/roms"))); assertEquals(listOf(File(card, "Ahead/roms")), RomFolders.meant(File(card, "Ahead")))
     }
 
     @Test
@@ -152,7 +176,7 @@ class LibraryTest {
         // A front end nobody has heard of, with full names: its games are found, and a download joins them.
         val card = temp()
         card.game("My Launcher/Nintendo - Game Boy Advance/One.gba"); File(card, "My Launcher/Nintendo - GameCube").mkdirs()
-        val root = RomFolders.detectAll(listOf(card)).single(); assertEquals("My Launcher", root.name)
+        val root = RomFolders.everywhere(listOf(card)).single(); assertEquals("My Launcher", root.name)
         assertEquals(listOf("gba"), RomFolders.scan(root).map { it.system })
         assertEquals("Nintendo - Game Boy Advance", RomFolders.folderFor(listOf(root), "gba").name); assertEquals("Nintendo - GameCube", RomFolders.folderFor(listOf(root), "ngc").name)
     }
@@ -162,17 +186,17 @@ class LibraryTest {
         val card = temp(); val home = temp()
         for (name in listOf("gba", "snes", "psx")) File(card, "ROMs/$name").mkdirs()
         File(card, "ROMs/gba/notes.txt").writeText("notes")
-        assertEquals(listOf(File(card, "ROMs")), RomFolders.detectAll(listOf(home, card)))
+        assertEquals(listOf(File(card, "ROMs")), RomFolders.everywhere(listOf(home, card)))
         // Whatever lists and empty folders the front end keeps in them.
         File(card, "ROMs/snes/list.xml").writeText("x"); File(card, "ROMs/psx/index.json").writeText("x"); File(card, "ROMs/psx/covers").mkdirs()
-        assertEquals(listOf(File(card, "ROMs")), RomFolders.detectAll(listOf(home, card)))
+        assertEquals(listOf(File(card, "ROMs")), RomFolders.everywhere(listOf(home, card)))
         // Two folders of such names can be anything, and a tree with files that are no games is something else's.
         for (name in listOf("gba", "snes")) File(home, "Things/$name").mkdirs()
         for (name in listOf("gba", "snes", "psx", "ps2")) File(home, "Art/$name/a.png").apply { parentFile.mkdirs(); writeText("x") }
         for (name in listOf("gba", "snes", "psx", "ps2")) File(home, "saves/$name").mkdirs()
-        assertEquals(listOf(File(card, "ROMs")), RomFolders.detectAll(listOf(home, card)))
+        assertEquals(listOf(File(card, "ROMs")), RomFolders.everywhere(listOf(home, card)))
         // Games anywhere: those are what counts.
-        home.game("Games/gba/One.gba"); assertEquals(listOf(File(home, "Games")), RomFolders.detectAll(listOf(home, card)))
+        home.game("Games/gba/One.gba"); assertEquals(listOf(File(home, "Games")), RomFolders.everywhere(listOf(home, card)))
     }
 
     @Test
@@ -410,7 +434,7 @@ class LibraryTest {
         assertEquals(7L + File(internal, "ROMs/psx/Long Game.m3u").length(), games.first().sizeBytes)
         assertEquals(listOf("Long Game (Disc 1).chd", "Long Game (Disc 2).chd"), games.first().members)
         assertEquals(false, games.first().singleFile)
-        assertEquals(listOf(File(sd, "Games"), File(internal, "ROMs")), RomFolders.detectAll(listOf(internal, sd)))
+        assertEquals(listOf(File(sd, "Games"), File(internal, "ROMs")), RomFolders.everywhere(listOf(sd, internal)))
         // A playlist that names one file changes nothing: the file is the game.
         put(internal, "ROMs/psx/Short Game.m3u", "Short Game.chd\n")
         assertEquals(listOf("Long Game.m3u", "Short Game.chd"), RomFolders.scan(File(internal, "ROMs")).map { it.fileName })

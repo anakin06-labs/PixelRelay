@@ -9445,7 +9445,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 13. When "Was it opened from the emulator's settings?" is answered "no, from a bottom card or Disko": Back has no name, and the emulator's icon and name stand at the right, before "Saves folder".
 14. When "Which folder is being chosen?" is answered "a saves folder": The right piece says "Saves folder". A folder says how many saves the app finds in it. The screen is then "The folder browser: inside a folder".
 15. When "Which folder is being chosen?" is answered "a save states folder": The right piece says "Save states folder". A folder says how many save states the app finds in it. The screen is then "The folder browser: a save states folder".
-16. When "Which folder is being chosen?" is answered "a games folder": Back says "Games folder", and the right piece says "Browse". A folder says how many games the app finds in it. The screen is then "The folder browser: opened with Browse".
+16. When "Which folder is being chosen?" is answered "a games folder": Back says "Games folder" at the places to start from, and the right piece says "Browse". A folder says how many games the app finds in it. The screen is then "The folder browser: opened with Browse".
 
 **TC-FLOW-APP-041.** The folder browser: inside a folder.
 
@@ -9540,7 +9540,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on a folder: The folder opens. The card says how many games the app finds, with "in this folder".
 3. Presses A on a dimmed folder: The folder opens. The app finds no games in it. The card has Select.
 4. Taps a step of the way walked: That folder is shown. The highlight never stands on a step.
-5. Presses B, Back: Up one folder, and from the storages back to Games folder, with nothing changed. The screen is then "The folder browser: opened with Browse".
+5. Presses B, Back: Up one folder. From the first folder that is the places to start from. The screen is then "The folder browser: opened with Browse".
 6. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View.
 7. When "Is the folder empty?" is answered "yes": It can be picked too. Downloads go into it.
 8. When "Is the folder empty?" is answered "no": The card says how many games are in it and below.

@@ -9,7 +9,7 @@ CHAPTERS = [
   ('UX-BROW-05', 'The content is a list of rows, the same rows as on the settings page it comes from. A folder is one row.', '', ''),
   ('UX-BROW-06', 'A row shows an icon, the folder\'s name, on its right what the app finds in it, and an arrow. It has no button of its own.', '', ''),
   ('UX-BROW-51', 'Opened for save states, a folder says how many save states the app finds in it, as in "4 save states", and the card of the folder stood in counts them the same way. A folder that holds none says how many files it holds, as any other.', 'PR-STATE-2', ''),
-  ('UX-BROW-50', 'Opened with "Browse" on Games folder, the browser is the same page. Back says "Games folder", at the places to start from and inside a folder, the right piece says "Browse", and a folder says how many games the app finds in it, as in "118 games".', 'PR-GAME-1', ''),
+  ('UX-BROW-50', 'Opened with "Browse" on Games folder, the browser is the same page. At the places to start from Back says "Games folder". Inside a folder it has no name, since B goes up one folder (UX-ALL-79). The right piece says "Browse" in both, and a folder says how many games the app finds in it, as in "118 games".', 'PR-GAME-1, PR-SCREEN-5.8', ''),
   ('UX-BROW-52', 'For the games folder, the card of the folder stood in shows its name, its full path, as in "/storage/1A2B-3C4D/Emulation/ROMs", and how many games, as in "233 games" with "in the folders below" or "in this folder". To press: "Select", and nothing else.', 'PR-GAME-1', ''),
  ], [('browser', '6', 'Opened for a save states folder'), ('browser', '7', 'Opened with Browse, in a folder of games'), ('browser', '10', 'Opened with Browse, on the storages')]),
  ('The places to start from', [

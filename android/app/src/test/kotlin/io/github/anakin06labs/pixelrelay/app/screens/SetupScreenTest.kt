@@ -78,7 +78,7 @@ class SetupScreenTest {
     // ---- PR-SETUP-1.5: a button lights up, and the player presses it ----
 
     private fun heading(what: String) = stage.words().any { it.text == what }
-    private fun button(name: String) = stage.things().firstOrNull { it.name == name || it.name == "A $name" }
+    private fun button(name: String) = stage.things().firstOrNull { it.name == name }
 
     /** What the page waited for has come true: its button is lit, and the page is still there after ten more seconds. */
     private fun stays(heading: String, main: String) {
@@ -232,5 +232,29 @@ class SetupScreenTest {
         stage.setUp(unlocked = false); stage.open("pairing"); stage.settle(1_500); waits("UNLOCK", "Done")
         stage.unlockNow(); stage.step(3_000)
         stays("UNLOCK", "Done")
+    }
+
+    // ---- PR-SCREEN-7.2: a letter stands only on what its button presses from anywhere ----
+
+    @Test
+    fun `the highlight is seen round the main button of every step as the step opens`() {
+        stage.setUp(); val wrong = mutableListOf<String>()
+        for ((size, light) in looks) for (page in 0..5) {
+            stage.engine.store.setupDone = false; stage.open("home", size, light) { putExtra("setupPage", page) }; stage.settle(1_500)
+            val on = stage.highlighted() ?: continue; val edge = 4 * on.scale
+            // Its outline stands a little outside the button, in the accent.
+            val ring = androidx.compose.ui.geometry.Rect(on.bounds.left - edge * 1.5f, on.bounds.center.y - 4, on.bounds.left - 1, on.bounds.center.y + 4)
+            if (stage.ink(stage.drawn(), ring, like = { red, green, blue -> red > 220 && green in 90..160 && blue < 60 }) == 0) wrong += "$size light=$light step ${page + 1}: '${on.name}' has the highlight, and nothing is drawn round it"
+        }
+        assertEquals(emptyList(), wrong)
+    }
+
+    @Test
+    fun `no button of setup or of Unlock carries the letter A, wherever the highlight is`() {
+        stage.library(); val wrong = mutableListOf<String>()
+        fun look(where: String) { if (stage.words().any { it.text == "A" }) wrong += "$where, with the highlight on '${stage.highlighted()?.name}'" }
+        for (page in 0..5) { step(page + 1); look("step ${page + 1}"); for (key in listOf(Key.LEFT, Key.UP, Key.DOWN, Key.DOWN, Key.RIGHT, Key.RIGHT)) { stage.press(key); look("step ${page + 1}") } }
+        stage.engine.store.setupDone = true; stage.open("pairing"); stage.settle(1_500); look("Unlock"); for (key in listOf(Key.DOWN, Key.DOWN, Key.RIGHT)) { stage.press(key); look("Unlock") }
+        assertEquals(emptyList(), wrong.distinct())
     }
 }

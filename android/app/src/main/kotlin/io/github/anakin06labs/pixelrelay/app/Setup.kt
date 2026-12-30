@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -351,27 +350,15 @@ internal fun Modifier.takesHighlight(key: Any?): Modifier {
 }
 
 /**
- * A button at the foot of a setup page (PR-SCREEN-7.2). Back carries the letter B. The main button shows the letter A
- * while the highlight is on it; a dim one cannot be pressed and shows no letter.
+ * The app's own button (PR-SCREEN-6) at the foot of a setup page. It takes the highlight when [focus] is given or changes. Back carries
+ * its letter; what the highlight is on is pressed with A, and that is not said (PR-SCREEN-7.2).
  */
 @Composable
-private fun FootButton(text: String, onClick: () -> Unit, enabled: Boolean = true, main: Boolean = true, focus: Any? = null, back: Boolean = !main, onFocus: ((Boolean) -> Unit)? = null) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    val fill = if (!enabled) Px.Panel else if (main) Px.Accent else Px.Card
-    val ink = if (!enabled) Px.Dim.copy(alpha = 0.5f) else if (main) Px.OnAccent else Px.Ink
-    Row(
-        Modifier.padding(end = 3.dp, bottom = 3.dp).takesHighlight(focus.takeIf { enabled }).onFocusChanged { onFocus?.invoke(it.isFocused) }
-            .highlight(focused, ChipCorner, onAccent = fill == Px.Accent)
-            .pixelPanel(fill, border = if (fill == Px.Accent) Color.Transparent else if (enabled) Px.Border else Px.Rim, shadow = false, corner = ChipCorner)
-            .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .defaultMinSize(minHeight = ChipSize).padding(horizontal = 12.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.5.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (back) { if (enabled) KeyCap(PadKey.B); PixelIcon(PxIcon.Left, 13.5.dp, ink) }
-        if (!back && enabled && focused) KeyCap("A", onAccent = main)
-        Text(text, color = ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false)
-    }
+private fun FootButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, main: Boolean = true, back: Boolean = false, focus: Any? = null) {
+    val requester = remember { FocusRequester() }
+    PixelButton(text, onClick, modifier.focusRequester(requester), enabled = enabled, primary = main, icon = PxIcon.Left.takeIf { back }, key = PadKey.B.takeIf { back && enabled })
+    // After the button has begun to listen: given to it any sooner, the highlight would be on it and not be seen.
+    if (focus != null) LaunchedEffect(focus) { runCatching { requester.requestFocus() } }
 }
 
 /**
@@ -413,9 +400,9 @@ internal fun SetupPage(
         StagePage(
             disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, pinned = pinned, under = under, aside = aside,
             footer = {
-                if (back != null) FootButton("Back", back, enabled = backLit, main = false, focus = toBack) else Spacer(Modifier.width(1.dp))
+                if (back != null) FootButton("Back", back, enabled = backLit, main = false, back = true, focus = toBack) else Spacer(Modifier.width(1.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (helper != null) FootButton(helper.text, onHelper, enabled = helper.lit, main = helperNext && main == null, focus = helperFocus, back = false, onFocus = onHelperFocus)
+                    if (helper != null) FootButton(helper.text, onHelper, Modifier.onFocusChanged { onHelperFocus?.invoke(it.isFocused) }, enabled = helper.lit, main = helperNext && main == null, focus = helperFocus)
                     if (main != null) FootButton(main.text, onMain, enabled = main.lit, focus = mainFocus) else if (helper == null) Spacer(Modifier.width(1.dp))
                 }
             },

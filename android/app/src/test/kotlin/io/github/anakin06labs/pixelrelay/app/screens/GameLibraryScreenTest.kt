@@ -144,13 +144,13 @@ class GameLibraryScreenTest {
         stage.send(Key.B, between = { stage.live(50) }); stage.live(1_500); assertTrue(on().startsWith("Beta"), on())
     }
 
-    /** A button at the foot: with the highlight on it, it has its letter. */
-    private fun foot(name: String) = stage.things().firstOrNull { it.name == name || it.name == "A $name" }
+    /** A button at the foot. */
+    private fun foot(name: String) = stage.things().firstOrNull { it.name == name }
     /** Goes to "Use helper" with the controller and presses it. */
     private fun useHelper() {
         stage.until("Use helper is there") { stage.settle(200); foot("Use helper") != null }
-        var most = 20; while (most-- > 0 && on() != "A Use helper") { val was = on(); stage.press(Key.DOWN); if (on() == was) stage.press(if (was == "A Next" || was == "A Download") Key.LEFT else Key.RIGHT) }
-        assertEquals("A Use helper", on(), stage.describe()); stage.press(Key.A)
+        var most = 20; while (most-- > 0 && on() != "Use helper") { val was = on(); stage.press(Key.DOWN); if (on() == was) stage.press(if (was == "Next" || was == "Download") Key.LEFT else Key.RIGHT) }
+        assertEquals("Use helper", on(), stage.describe()); stage.press(Key.A)
     }
 
     /** Everything the helper's page can show: a state, Disko's line, the line under the heading, and what stands in the middle, from the top. */
@@ -192,7 +192,7 @@ class GameLibraryScreenTest {
                     if (foot("Continue")?.let { it.pressable && !it.dimmed } != true) wrong += "$how: Continue cannot be pressed"
                     if (text == 1f) wrong += faults(1).map { "$how: $it" }
                 }
-                mover.state.value = states.first { it.name == "complete" }.state; stage.settle(600); if (on() != "A Continue") wrong += "$size: once it is over the highlight is on '${on()}'"
+                mover.state.value = states.first { it.name == "complete" }.state; stage.settle(600); if (on() != "Continue") wrong += "$size: once it is over the highlight is on '${on()}'"
                 stage.press(Key.A); stage.settle(1_500); if (stage.words().none { it.text == "SET UP GAME LIBRARY" }) wrong += "$size: Continue does not lead back to the library"
             }
         } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f) }
@@ -214,7 +214,7 @@ class GameLibraryScreenTest {
         lit(); stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle(); lit()
         // Nothing on either side.
         stage.server.games.clear(); stage.games.walkTopDown().filter { it.isFile }.forEach { it.delete() }; stage.engine.library.refreshNow(); stage.open("home"); stage.open("library"); stage.settle(1_500); lit(); stage.picture("empty-server")
-        val said = stage.words().map { it.text }; assertEquals("A Use helper", on()); assertTrue("Games on your PC? My helper copies them." in said, "$said"); assertFalse("Missing on server" in said, "a group with nothing in it")
+        val said = stage.words().map { it.text }; assertEquals("Use helper", on()); assertTrue("Games on your PC? My helper copies them." in said, "$said"); assertFalse("Missing on server" in said, "a group with nothing in it")
         assertEquals(emptyList(), faults(1))
     }
 

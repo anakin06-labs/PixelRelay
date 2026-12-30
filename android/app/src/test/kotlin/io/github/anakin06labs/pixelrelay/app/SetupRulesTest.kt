@@ -309,9 +309,8 @@ class SetupRulesTest {
         // Back takes it only where nothing else on the page has it (UX-ALL-12), never as a page with something to do opens.
         assertTrue("focus = toBack" in foot.lines().single { "FootButton(\"Back\"" in it } && Regex("toBack = ").findAll(foot).count() == 1 && "if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in foot, "Back takes the highlight as a page opens")
         assertTrue("focus = mainFocus" in foot)
-        // Back carries the letter B; the main button shows the letter A while the highlight is on it, and a dim one shows none.
-        val button = part("Setup.kt", "private fun FootButton(")
-        assertTrue("if (enabled) KeyCap(PadKey.B)" in button)
+        // They are the app's own buttons. Back carries the letter B while it can be pressed, and no other button of setup carries a letter.
+        assertTrue("key = PadKey.B.takeIf { back && enabled }" in part("Setup.kt", "private fun FootButton(")); assertEquals(1, Regex("back = true").findAll(foot).count()); assertFalse("KeyCap(" in source("Setup.kt"))
         // The last page: on "Sync" as it opens, on "Unlock" when emulators are locked, on "Done" otherwise.
         val saves = part("Setup.kt", "private fun SavesPage(")
         assertTrue("if (main.lit && !onUnlock) main.text + phase else null" in saves && "focus = if (onUnlock) phase else null" in saves)
@@ -385,7 +384,7 @@ class SetupRulesTest {
         // While an address is typed the keyboard has the field: the highlight is not taken from it.
         assertFalse(SetupSteps.fallsToBack(held = false, back = true, lit = true, field = true))
         val page = part("Setup.kt", "internal fun SetupPage(")
-        assertTrue("if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in page && "FootButton(\"Back\", back, enabled = backLit, main = false, focus = toBack)" in page)
+        assertTrue("if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in page && "FootButton(\"Back\", back, enabled = backLit, main = false, back = true, focus = toBack)" in page)
         assertTrue("onFocusChanged { held = it.hasFocus }" in page)
         assertTrue("field = page == ServerStep.Page.TYPING" in part("Setup.kt", "private fun ServerPage("))
     }

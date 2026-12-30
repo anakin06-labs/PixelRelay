@@ -7248,8 +7248,16 @@ class EngineRulesTest {
                 assertNull(facts.emulator.matter, then); assertNull(bubble.button, then); assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.look(facts), then)
                 assertTrue("Not synced · $then" in (bubble.cards.flatMap { card -> card.lines.map { it.text } } + bubble.note), "$bubble")
             }
-            // It is said only where both are so: started again since a connection last opened, and not on Wi-Fi. Else no connection opens for another reason.
-            for ((restarted, wifi) in listOf(false to false, true to true, false to true)) { sinceLast(RuntimeEnvironment.getApplication(), restarted, wifi); assertEquals(EmulatorSettings.Need.UNREACHABLE, engine.needOf("ppsspp")?.need, "restarted $restarted, on Wi-Fi $wifi") }
+            // A restart is named only where both are so: started again since a connection last opened, and not on Wi-Fi. Else no connection opens for another
+            // reason: the folder is the right one all the same, it is said in gray, and none is asked for.
+            for ((restarted, wifi) in listOf(false to false, true to true, false to true)) { sinceLast(RuntimeEnvironment.getApplication(), restarted, wifi); 
+                val how = "restarted $restarted, on Wi-Fi $wifi"; assertEquals(EmulatorSettings.Need.SHUT, engine.needOf("ppsspp")?.need, how)
+                val facts = engine.cardFacts(RuntimeEnvironment.getApplication()); assertTrue(facts.choose.isEmpty(), how); val card = BottomCards.first(facts, "ppsspp")!!
+                assertEquals(listOf("PPSSPP", "Saves cannot be reached", "Not synced", "", null, Sign.WAITING), listOf(card.name, card.file, card.first, card.second, card.button, card.sign), how)
+                HomePage.cards(engine.tiles(), listOf("ppsspp")).single().let { assertEquals(Sign.WAITING to "Not synced", it.sign to it.said, how) }
+                assertEquals(listOf("Cannot be reached", Sign.WAITING, null), EmulatorSettings.rows(engine.settingsFacts(RuntimeEnvironment.getApplication(), engine.snapshot.value, here)).single { it.id == "saves" }.let { listOf(it.under, it.sign, it.button) }, how)
+                val disko = engine.diskoFacts(here, engine.light(here), ask = false); assertNull(disko.emulator.matter, how); assertNull(DiskoBubbles.bubble(disko).button, how); assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.look(disko), how)
+            }
             sinceLast(RuntimeEnvironment.getApplication(), restarted = true, wifi = false); assertEquals(EmulatorSettings.Need.RESTARTED, engine.needOf("ppsspp")?.need)
         } finally { ProtectedAccess.shut = false; engine.pairedForTest = null }
     }

@@ -124,7 +124,7 @@ object BottomCards {
     data class Failed(val status: GameStatus, val emulator: String)
 
     /** An emulator that needs something, by its id and the name it is installed under. [reason] is what is so of its saves. */
-    data class Emulator(val id: String, val name: String, val reason: String = "", /** The folder to choose is that of its save states. */ val states: Boolean = false, /** Its folder cannot be got at now. */ val unreachable: Boolean = false, /** What it waits for, where nothing is chosen. */ val then: String = "")
+    data class Emulator(val id: String, val name: String, val reason: String = "", /** The folder to choose is that of its save states. */ val states: Boolean = false, /** Its folder cannot be got at now. */ val unreachable: Boolean = false, /** The folder is the right one, and is waited for: nothing is chosen. */ val waits: Boolean = false, /** What it waits for, where that is known. */ val then: String = "")
 
     /** What the last check left, as far as a card is made of it. */
     data class Facts(
@@ -433,7 +433,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
     val locked = installed.filter { needsUnlock(it.emulator.id) }
     // The one reason, the same as on the row of its settings (PR-FIND-7): found in several folders, out of reach, or no new save.
     val stopped = installed.filter { found -> locked.none { it.packageName == found.packageName } }.mapNotNull { found ->
-        needOf(found.emulator.id)?.takeIf { it.need != EmulatorSettings.Need.LOCKED }?.let { BottomCards.Emulator(found.emulator.id, found.label, it.card, it.states, it.need == EmulatorSettings.Need.UNREACHABLE, it.need.then) }
+        needOf(found.emulator.id)?.takeIf { it.need != EmulatorSettings.Need.LOCKED }?.let { BottomCards.Emulator(found.emulator.id, found.label, it.card, it.states, it.need == EmulatorSettings.Need.UNREACHABLE, it.need.waits, it.need.then) }
     }
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
     val away = snapshot.standing.away
@@ -445,7 +445,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
         off = installed.filter { skipped(it.emulator.id) && Emulators.synced(it.emulator.id) }.map { BottomCards.Emulator(it.emulator.id, it.label) },
         server = store.paired && !refused,
         locked = locked.map { BottomCards.Emulator(it.emulator.id, it.label) },
-        choose = stopped.filter { it.then.isEmpty() }, held = stopped.filter { it.then.isNotEmpty() },
+        choose = stopped.filter { !it.waits }, held = stopped.filter { it.waits },
         gamesFolder = library.romsRoots.isNotEmpty(),
         background = backgroundAllowed(context),
         stops = runCatching { StayRunning.stopsWhenClosed(context) }.getOrDefault(false),

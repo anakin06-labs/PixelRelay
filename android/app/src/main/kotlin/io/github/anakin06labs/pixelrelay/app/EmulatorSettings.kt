@@ -57,16 +57,19 @@ object EmulatorSettings {
     const val SET_IN_RETROARCH = "Set in RetroArch"
 
     /** What stands in the way of an emulator's saves: the reason on its row, the same reason on the bottom card, and the one button. */
-    enum class Need(val row: String, val card: String, val button: String, val sign: Sign, /** What it waits for: the folder is the right one, and nothing is chosen. Empty for one that needs the player's answer. */ val then: String = "") {
+    enum class Need(val row: String, val card: String, val button: String, val sign: Sign, /** What it waits for, where that is known. */ val then: String = "") {
         LOCKED("Locked by Android", BottomCards.LOCKED_BY_ANDROID, "Unlock", Sign.LOCKED),
         SEVERAL("Found in %d folders", "Saves found in %d folders", "Choose", Sign.NEEDS),
         UNREACHABLE("Cannot be reached", "Saves cannot be reached", "Choose", Sign.NEEDS),
         NO_NEW_SAVES("No new saves here", "No new saves here", "Choose", Sign.NEEDS),
         /** App storage opens again only once Wi-Fi was on after a restart of the handheld (PR-SETUP-2). */
         RESTARTED("Locked after a restart", "Saves are locked after a restart", "", Sign.WAITING, "Turn Wi-Fi on once"),
-        CARD_OUT("SD card not found", "Saves cannot be reached", "", Sign.WAITING, "SD card not found");
+        CARD_OUT("SD card not found", "Saves cannot be reached", "", Sign.WAITING, "SD card not found"),
+        /** App storage does not open now, and not for a restart. */
+        SHUT("Cannot be reached", "Saves cannot be reached", "", Sign.WAITING);
 
-        val waits: Boolean get() = then.isNotEmpty()
+        /** The folder is the right one, and nothing is chosen: it is waited for. */
+        val waits: Boolean get() = sign == Sign.WAITING
     }
 
     /** The one reason an emulator needs the player, with how many folders its saves were found in where that is the reason. */
@@ -226,14 +229,13 @@ internal fun Engine.needOf(id: String): EmulatorSettings.Reason? {
 }
 
 /**
- * What an emulator's folder that is out of reach waits for, where the folder itself is the right one: its card is out, or it is in app storage,
- * which opens again only once Wi-Fi was on after a restart (PR-FIND-7.5). Null where its storage is there and the folder is not, and where no
- * connection opens for any other reason.
+ * Why an emulator's folder is out of reach, where the folder itself is the right one: its card is out, or it is in app storage and no connection
+ * opens, after a restart not before Wi-Fi was on (PR-FIND-7.5). Null where its storage is there and the folder is not.
  */
 internal fun Engine.outWaits(id: String, states: Boolean = false): EmulatorSettings.Need? {
     val folder = (if (states) statesFolderOf(id) else retroArchWants.takeIf { id == Engine.RETROARCH } ?: given(id)) ?: return null
     return if (SettingsParts.removable(folder) && Storage.roots().none { folder == it.path || folder.startsWith(it.path + "/") }) EmulatorSettings.Need.CARD_OUT
-    else if (locked(folder) && !reachable(folder) && shutByRestart()) EmulatorSettings.Need.RESTARTED else null
+    else if (locked(folder) && ProtectedAccess.shut) (if (shutByRestart()) EmulatorSettings.Need.RESTARTED else EmulatorSettings.Need.SHUT) else null
 }
 
 /** Everything an emulator's settings show. It looks at folders, so never on the screen's own thread. */

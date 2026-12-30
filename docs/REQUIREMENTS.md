@@ -486,7 +486,8 @@ settles it with one press, wherever they are.
 - **PR-FIND-7.5** A folder is asked for only where its storage is there and the folder is not.
   Where app storage opens again only once Wi-Fi was on after a restart, or the SD card is
   out, the app says what the saves wait for, in gray, and asks for nothing. Of a restart it
-  speaks only when there was one since the storage was last open, and only without Wi-Fi.
+  speaks only when there was one since the storage was last open, and only without Wi-Fi;
+  where the storage does not open for another reason it says that the saves cannot be reached.
 
 #### PR-FIND-8 A game whose saves cannot be synced says so
 **Requirement.** A game that an emulator plays and whose saves the app cannot sync is "Not

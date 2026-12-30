@@ -152,6 +152,10 @@ class SyncServiceTest {
         val from = server.asked.size; ProtectedAccess.shut = true; until("it is tried for") { !ProtectedAccess.shut }; until("a look follows") { server.asked.size > from }
         running!!.destroy(); running = null; SyncService.unlockMillis = 120_000L; start(); quiet(); ProtectedAccess.shut = true
         shadowOf(app.getSystemService(android.net.ConnectivityManager::class.java)).networkCallbacks.single().onAvailable(org.robolectric.shadows.ShadowNetwork.newInstance(78)); until("it is tried for as a network is back", 10) { !ProtectedAccess.shut }
+        // Not over a game: Android may ask about the network as it is tried for. It is, as soon as the emulator is left, and once.
+        running!!.destroy(); running = null; SyncService.unlockMillis = 300; engine.store.setFlag("openOff", true); Foreground.frontForTest = { "com.retroarch.aarch64" }; start(); quiet(); ProtectedAccess.shut = true
+        val during = opens.get(); repeat(60) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); Thread.sleep(40) }; SyncService.unlockMillis = 120_000L; Thread.sleep(500); assertEquals(during, opens.get(), "tried for over a game"); assertTrue(ProtectedAccess.shut)
+        Foreground.frontForTest = { "a.launcher" }; until("it is tried for as the emulator is left", 10) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); !ProtectedAccess.shut }
     }
 
     @Test

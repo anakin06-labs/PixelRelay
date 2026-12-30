@@ -107,8 +107,9 @@ something that cannot work.
   saved meanwhile goes up by itself.
 - **PR-SETUP-2.5** Unlock is offered as well when the device is on Wi-Fi and no connection to it
   has opened in several tries over some minutes, whatever the reason. A single failure, a
-  restart, waking and missing Wi-Fi never lead there. The app goes on trying, and the offer
-  goes by itself as soon as a connection opens.
+  restart, waking and missing Wi-Fi never lead there. The app goes on trying, though not of its
+  own accord while an emulator is on the screen, and the offer goes by itself as soon as a
+  connection opens.
 
 #### PR-SETUP-3 Games are brought over by console, in setup
 **Requirement.** The game library step of setup compares the games on the handheld

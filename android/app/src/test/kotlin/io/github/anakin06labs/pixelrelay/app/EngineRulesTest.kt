@@ -4858,7 +4858,7 @@ class EngineRulesTest {
         assertTrue("sleep.on()\n            lookIfNews(\"screen on\")" in service.replace("\r\n", "\n"), "the screen coming on")
         assertTrue("else { lookIfNews(\"network back\"); scope.launch(Dispatchers.IO) { kotlinx.coroutines.delay(NETWORK_MILLIS); askUnlock(now = true) } }" in service, "the network coming back")
         // App storage that was out of reach is asked for as well, and a look follows only when that changed something.
-        assertTrue("runCatching { ProtectedAccess.again(this, now) }.getOrDefault(false)) request(0) }" in service, "app storage asked for again")
+        assertTrue("if (runCatching { ProtectedAccess.again(this, now) }.getOrDefault(false)) request(0)" in service, "app storage asked for again")
     }
 
     @Test

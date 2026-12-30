@@ -173,13 +173,16 @@ object ProtectedAccess {
         Diag.note("No connection to this device in $tries tries on Wi-Fi ($why): Unlock is offered")
     }
 
+    /** Whether app storage is out of reach although Unlock was done once: then it is tried for [again]. */
+    fun outOfReach(context: Context): Boolean = shut || offered(context)
+
     /**
      * Tries for a connection where the last one did not open: for the service, every few minutes, and [now], as a network is back. Nothing without
      * Wi-Fi. True when something is to be shown in another way: app storage is within reach again, or Unlock is offered from now on.
      */
     fun again(context: Context, now: Boolean = false): Boolean {
         val was = paired(context)
-        if (!shut && !offered(context) || !way.onWifi(context)) return false
+        if (!outOfReach(context) || !way.onWifi(context)) return false
         if (!now && offered(context) && triedAt?.let { way.clock() - it in 0 until SELDOM } == true) return false
         return atPort(context, again = true) { true } == true || paired(context) != was
     }

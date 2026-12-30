@@ -843,6 +843,52 @@ class SettingsScreenTest {
         assertTrue(stage.has("SERVER"), "a tap on Connect did not open the server step:\n" + stage.describe())
     }
 
+    @Test
+    fun `a device the server refuses is not connected on every page, and Connect asks for a code of that server, after which all is as before`() {
+        val made = "http://192.0.2.7:8080"; var approved = false; val wrong = mutableListOf<String>()
+        io.github.anakin06labs.pixelrelay.app.LocalWeb { _, address, _ ->
+            when (address.substringAfter("://").substringAfter('/')) {
+                "api/heartbeat" -> io.github.anakin06labs.pixelrelay.app.LocalWeb.heartbeat("5.5.2")
+                "api/auth/device/init" -> 201 to """{"device_code":"secret","user_code":"KQ7M","verification_path_complete":"/pair?user_code=KQ7M","expires_in":600,"interval":1}"""
+                "api/auth/device/token" -> if (approved) 200 to """{"access_token":"rmm_made_up","device_id":"this-device","scopes":["roms.read","assets.write"]}""" else 400 to """{"detail":"authorization_pending"}"""
+                else -> 404 to ""
+            }
+        }.forEveryAddress().use { web ->
+            for (size in Size.entries) {
+                approved = false; stage.setUp(); stage.engine.store.serverUrl = made; stage.server.trouble = { if (approved) null else io.github.anakin06labs.pixelrelay.core.HttpResponse(401, ByteArray(0)) }
+                stage.engine.sync(); stage.until("the server refuses the device") { stage.engine.standing == io.github.anakin06labs.pixelrelay.app.LookEnd.REFUSED && !stage.engine.snapshot.value.running }
+                /** The page with the code, for the server that is known. */
+                fun code(from: String) {
+                    runCatching { stage.until("the code", 10) { stage.settle(200); stage.has("KQ7M") || stage.words().any { it.text == "KQ7M" } } }.onFailure { wrong += "$size, $from: no code is shown:\n" + stage.describe(); return }
+                    if (stage.words().any { it.text == "Connected" }) wrong += "$size, $from: the page says Connected"
+                    if (stage.words().none { it.text == "192.0.2.7:8080" }) wrong += "$size, $from: the server is not named"
+                    if (stage.highlighted()?.name?.contains("Open") != true && stage.highlighted()?.words?.contains("KQ7M") != true) wrong += "$size, $from: the highlight is on '${on()}'"
+                }
+                stage.open("home", size); stage.settle(1_000)
+                val card = stage.card(); if (card == null || "Not connected" !in textsIn(card)) wrong += "$size: Home's card is '${card?.name}'"
+                stage.press(Key.X); code("Connect on Home"); stage.picture("refused-code"); wrong += LayoutChecks.laidOut(stage).map { "$size, the code: $it" }
+                stage.press(Key.B); if (stage.words().any { it.text == "KQ7M" }) wrong += "$size: B did not leave the code"
+                stage.press(Key.RB, 2); stage.settle(2_000)
+                if (row("Server").words != "Server Not connected" || markOf(row("Server")) == null) wrong += "$size: Settings says '${row("Server").words}'"
+                openPart("Server"); if (said() != listOf("Address Not connected Connect")) wrong += "$size: Server holds ${said()}"
+                if (stage.card()?.let { "Connect your server" in textsIn(it) } == true) wrong += "$size: a card says what the row says"
+                stage.press(Key.B); openPart("More"); stage.settle(600)
+                // To leave this server for another, Sign out stays; its row has no Connect, so the card does.
+                if (!row("Sign out").words.endsWith("Sign out")) wrong += "$size: More says '${row("Sign out").words}'"
+                if (stage.card()?.let { "Connect your server" in textsIn(it) } != true) wrong += "$size: no card in More"
+                stage.press(Key.B); openPart("Server"); stage.press(Key.A); code("Connect on Address")
+                approved = true
+                runCatching { stage.until("the page says that it is connected", 15) { stage.settle(300); stage.words().any { it.text == "Connected" } } }.onFailure { wrong += "$size: approved, and the page is:\n" + stage.describe() }
+                stage.press(Key.B); stage.settle(2_000); if (said().firstOrNull() != "Address 192.0.2.7:8080 Change") wrong += "$size: approved, and Server holds ${said()}"
+                stage.until("the saves are looked at again") { stage.engine.sync(); !stage.engine.snapshot.value.running && stage.engine.standing == io.github.anakin06labs.pixelrelay.app.LookEnd.FINE }
+                stage.settle(1_000); if (stage.card()?.let { "Not connected" in textsIn(it) } == true) wrong += "$size: approved, and the card is still up"
+                if (web.asked.count { it.endsWith("device/init") } > 2 * (size.ordinal + 1)) wrong += "$size: more codes were asked for than Connect was pressed: ${web.asked}"
+                stage.close()
+            }
+        }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
+    }
+
     // UX-SET-11, UX-SET-12, UX-ALL-23
     @Test
     fun `App storage is always the first row of Emulators, unlocked or not needed with nothing to press`() {

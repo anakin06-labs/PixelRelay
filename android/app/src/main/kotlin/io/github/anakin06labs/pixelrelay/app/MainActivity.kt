@@ -255,7 +255,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val cameTo = remember { arrayOf(screen) }
     androidx.compose.runtime.LaunchedEffect(screen) { if (cameTo[0] != screen) { cameTo[0] = screen; updater.passed() } }
     val facts = FolderCards.without(screen, known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted, notRestored = PageCards.notRestored, gameOpen = PageCards.gameOpen, update = update.takeIf { it !is UpdateState.Ready || offered } ?: UpdateState.None))
-    val up = BottomCards.first(facts, onEmulator, onGame, if (screen == "settings") SettingsParts.carries(SettingsParts.shown) else emptySet())
+    val up = BottomCards.first(facts, onEmulator, onGame, if (screen == "settings") SettingsParts.carries(SettingsParts.shown, known = store.paired) else emptySet())
     // A save that the server confirmed, or that was put in place, is called synced for a moment. That a move is over says nothing (PR-SYNC-5).
     val ended by engine.ended.collectAsState()
     var over by remember { mutableStateOf<Engine.Ended?>(null) }
@@ -337,7 +337,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "pairing" -> UnlockPage(engine) { up() }
                     // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
                     // The server step of setup, by itself: it shows the server that is connected, or connects one.
-                    "server" -> SetupServerPage(engine, refresh, { up(); refresh++ }) { refresh++ }
+                    "server" -> ServerRoute(engine, refresh, { up(); refresh++ }) { refresh++ }
                     // Set up game library, by itself (PR-SETUP-3.12).
                     "library" -> SetupLibraryPage(engine, { go(FolderBrowser.gamesRoute(it)) }) { up() }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }

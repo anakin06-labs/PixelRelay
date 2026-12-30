@@ -299,6 +299,8 @@ happens.
   will be gone from this device and what stays.
 - **PR-SETUP-5.4** Another server is connected from where the address of this one stands, in
   Settings. The app signs out first, and asks before it does.
+- **PR-SETUP-5.5** A server that no longer takes this device is not connected, and every page
+  says so. Connect asks for a code of that same server, and nothing else is asked again.
 
 ### Finding emulators and saves
 

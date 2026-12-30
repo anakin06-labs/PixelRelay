@@ -3984,6 +3984,8 @@ class Engine private constructor(private val context: Context) {
             store.token = token
             store.deviceId = deviceId
             store.scopes = scopes.toSet()
+            // It has just taken this device: that it refused it is over, on every page at once.
+            if (standing == LookEnd.REFUSED) { hears(LookEnd.FINE); shows(LookEnd.FINE) }
             activity.add("This device was approved again on ${named()}.")
             return@atOnce
         }

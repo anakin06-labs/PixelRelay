@@ -1231,6 +1231,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1109 | app | PR-SETUP-5 | with no server connected, Server holds Address alone, saying Not connected with the red mark and Connect |
 | TC-SETUP-1110 | app | PR-SETUP-5.3 | Sign out asks first with Cancel highlighted and B as Cancel, and only its own red button signs out, and its row then says Not connected with Connect |
 | TC-SETUP-1726 | app | PR-SETUP-5.3 | Reset app takes the server, the folders, Unlock and the earlier saves, leaves every save and game as it was, and the app opens at More with Connect |
+| TC-SETUP-3101 | app | PR-SETUP-5.5 | a device the server refuses is not connected on every page, and Connect asks for a code of that server, after which all is as before |
 
 #### TS-SETUP-5.2 By hand
 

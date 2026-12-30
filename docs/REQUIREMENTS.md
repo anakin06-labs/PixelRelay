@@ -1335,9 +1335,10 @@ meaning. What cannot be undone is said before it is done.
 - **PR-SCREEN-4.5** Text on a screen is a label. A title is a name or a state, in two to
   four words. A line is a label, a value or a short instruction, and its parts are divided
   by " · ". There are no full sentences, no "you", "your" or "it", and no question but one
-  that asks to confirm. What a line has to explain stays: what it is, why, and what comes
-  next. This holds for the app and for PixelRelay Helper, which says "your handheld" on the
-  pages where one is connected and nowhere else.
+  that asks to confirm and the helper's "Where are your games?". What a line has to explain
+  stays: what it is, why, and what comes next. This holds for the app and for PixelRelay
+  Helper, which says "your" where the player says where the games or the handheld are, and
+  nowhere else.
 - **PR-SCREEN-4.6** Only Disko talks, in sentences of his own, and nothing that is needed is
   said by him alone.
 
@@ -1484,7 +1485,8 @@ move, once the server has them whole.
   used and closed. It keeps nothing but what setting up the server needs to go on later, and
   the connected server's address and games folder.
 - **PR-PROJECT-2.8** "Transfer games" has two ways. "Add to server" brings games from a folder
-  on this PC, a connected drive or the network. "Sync with handheld" compares a handheld with
+  on this PC, from the network or from a USB drive. The player first says which of the three,
+  and each says what is expected of the player. A handheld is no source there. "Sync with handheld" compares a handheld with
   the server, and the player uploads what the server lacks or downloads what the handheld
   lacks, one way at a time. Games reach a handheld from the server alone. Both need a server:
   without one the page leads to setting one up or connecting one.

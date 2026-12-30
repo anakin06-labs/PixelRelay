@@ -5502,6 +5502,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2026 | manual | PR-PROJECT-2.23, PR-PROJECT-2.24 | A move loses no game, also when it is broken off, and leaves saves and other files |
 | TC-PROJECT-2027 | manual | PR-PROJECT-2.25 | What is missing where adds up on both sides |
 | TC-PROJECT-2028 | manual | PR-PROJECT-2.16, PR-PROJECT-2.21 | Somebody new connects a handheld, by each way, with nobody to ask |
+| TC-PROJECT-2029 | manual | PR-PROJECT-2.8, PR-PROJECT-2.21 | Games in a folder, on a NAS and on a USB drive are each found by the card for them |
 
 **TC-PROJECT-019.** Before it copies, the helper says how many games it will copy, and passes over those the server has.
 
@@ -5650,8 +5651,8 @@ for the build at hand. Results are not kept in this document.
 
 1. On the first PC choose "Transfer games", "Add to server" and read the bar.
 2. On the second PC choose "Transfer games". Choose "Connect server" and connect the first PC's server by its address and its shared folder. Read the bar again.
-3. Press "Browse" at "This PC" and choose the server's own folder.
-4. Choose the USB drive, and pull it out while it is looked through.
+3. Go "Back", press "This PC" and choose the server's own folder.
+4. Go "Back", press "USB drive", choose a folder on it, and pull the drive out while it is looked through.
 
 **Expected result.** On the first PC the bar shows the server and its folder, and the games go there. On the second "Server required" comes first, and afterward the bar has the first PC's name. For each folder that cannot be used one line says why, and nothing is copied. The shared folder is taken like any other.
 
@@ -5708,11 +5709,11 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the helper, choose "Transfer games", "Add to server", and leave the page open.
+1. Open the helper, choose "Transfer games", "Add to server", and leave the page with the three cards open. Do step 2, and then once more on the page "USB drive".
 2. Connect a USB drive and one handheld by cable, open "Use helper" on the other, and take all three away again.
 3. Then choose "Transfer games" and "Sync with handheld", and do the same on the page with the two cards, under "USB cable" and under "Wi-Fi".
 
-**Expected result.** No page opens, closes or changes by itself, and nothing is selected. Only the lists of drives and handhelds and the number on the card "USB cable" follow what is there.
+**Expected result.** No page opens, closes or changes by itself, and nothing is selected. Only the lists of drives and handhelds and the numbers on the cards "USB drive" and "USB cable" follow what is there.
 
 **TC-PROJECT-2018.** No sentence in the helper can become untrue when Docker, RomM or Windows change.
 
@@ -5763,6 +5764,21 @@ for the build at hand. Results are not kept in this document.
 4. Select it.
 
 **Expected result.** Does it work: both handhelds get a row by themselves by cable, and the one with PixelRelay over Wi-Fi. Nothing turns or says "Searching" on the page of the cable, and on that of Wi-Fi only until the handheld is there. Each page is about one way alone, and nothing is selected before the person does it. Would a player complain: no. At every page the person says at once what comes next and on which of the two devices, waits for nothing that does not come, and asks nobody.
+
+**TC-PROJECT-2029.** Games in a folder, on a NAS and on a USB drive are each found by the card for them.
+
+**Priority.** B. **Minutes.** 4.
+
+**Precondition.** Somebody has games in a folder on the PC, in a shared folder of the network and on a USB drive, and wants them on the server. The person has never seen this page. The USB drive is not plugged in. A handheld is connected by cable.
+
+**Steps.**
+
+1. Open the helper, choose "Transfer games" and "Add to server". Say what each card is for and what it wants.
+2. Press "This PC", close Windows' window with nothing chosen, press it again and choose the folder. Go "Back".
+3. Press "NAS or network", choose the shared folder, and go "Back".
+4. Press "USB drive", do what the page says, and choose the folder on the drive. Go "Back" until the three cards are there, and read them.
+
+**Expected result.** Does it work: "This PC" and "NAS or network" open Windows' own window at once, the second at the network, and a closed window changes nothing. The drive gets its row by itself, with its name and "Browse", and afterward its card says "1 connected". The games of each source are counted. The handheld is on none of these pages, and nothing was copied. Would a player complain: no. The person takes the right card each time, and knows what to do on it without asking.
 
 ### PR-PROJECT-3 What is promised was tested
 
@@ -6382,7 +6398,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-20 | manual | UX-HELP-171 to UX-HELP-172, UX-HELP-198, UX-HELP-173 to UX-HELP-174 | The connected server |
 | TC-UX-HELP-21 | manual | UX-HELP-175 to UX-HELP-176 | Transfer games |
 | TC-UX-HELP-22 | manual | UX-HELP-41, UX-HELP-203, UX-HELP-42, UX-HELP-59, UX-HELP-43 to UX-HELP-44 | The bar of Transfer games |
-| TC-UX-HELP-23 | manual | UX-HELP-177 to UX-HELP-179, UX-HELP-137 | Add to server: from where |
+| TC-UX-HELP-23 | manual | UX-HELP-177 to UX-HELP-179, UX-HELP-205, UX-HELP-137 | Add to server: from where |
 | TC-UX-HELP-24 | manual | UX-HELP-60 | Looking through a folder |
 | TC-UX-HELP-25 | manual | UX-HELP-11 to UX-HELP-14, UX-HELP-04 to UX-HELP-06, UX-HELP-15, UX-HELP-61, UX-HELP-66 | What was found |
 | TC-UX-HELP-26 | manual | UX-HELP-180 to UX-HELP-182 | Move |
@@ -6603,43 +6619,45 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-093 | manual | helper 35 | PixelRelay Helper: server not reached |
 | TC-FLOW-SETUP-094 | manual | helper 36 | PixelRelay Helper: transfer games |
 | TC-FLOW-SETUP-095 | manual | helper 37 | PixelRelay Helper: transfer games, no server yet |
-| TC-FLOW-SETUP-096 | manual | helper 38 | PixelRelay Helper: add to server, from where |
-| TC-FLOW-SETUP-097 | manual | helper 39 | PixelRelay Helper: add to server, devices are connected |
-| TC-FLOW-SETUP-098 | manual | helper 40 | PixelRelay Helper: searching |
-| TC-FLOW-SETUP-099 | manual | helper 41 | PixelRelay Helper: what was found |
-| TC-FLOW-SETUP-100 | manual | helper 42 | PixelRelay Helper: what was found, the second time |
-| TC-FLOW-SETUP-101 | manual | helper 43 | PixelRelay Helper: move asks first |
-| TC-FLOW-SETUP-102 | manual | helper 44 | PixelRelay Helper: games go to the server |
-| TC-FLOW-SETUP-103 | manual | helper 45 | PixelRelay Helper: copied |
-| TC-FLOW-SETUP-104 | manual | helper 46 | PixelRelay Helper: moved |
-| TC-FLOW-SETUP-105 | manual | helper 47 | PixelRelay Helper: not enough room |
-| TC-FLOW-SETUP-106 | manual | helper 48 | PixelRelay Helper: nothing to copy |
-| TC-FLOW-SETUP-107 | manual | helper 49 | PixelRelay Helper: folders to check |
-| TC-FLOW-SETUP-108 | manual | helper 50 | PixelRelay Helper: files not included |
-| TC-FLOW-SETUP-109 | manual | helper 51 | PixelRelay Helper: stopped |
-| TC-FLOW-SETUP-110 | manual | helper 52 | PixelRelay Helper: cable or Wi-Fi |
-| TC-FLOW-SETUP-111 | manual | helper 53 | PixelRelay Helper: cable or Wi-Fi, handhelds on the cable |
-| TC-FLOW-SETUP-112 | manual | helper 54 | PixelRelay Helper: cable or Wi-Fi, the server on another device |
-| TC-FLOW-SETUP-113 | manual | helper 55 | PixelRelay Helper: cable, no handheld yet |
-| TC-FLOW-SETUP-114 | manual | helper 56 | PixelRelay Helper: cable, which handheld |
-| TC-FLOW-SETUP-115 | manual | helper 57 | PixelRelay Helper: cable, more than three |
-| TC-FLOW-SETUP-116 | manual | helper 58 | PixelRelay Helper: Wi-Fi, searching |
-| TC-FLOW-SETUP-117 | manual | helper 59 | PixelRelay Helper: Wi-Fi, the handheld is there |
-| TC-FLOW-SETUP-118 | manual | helper 60 | PixelRelay Helper: Wi-Fi, blocked by Windows |
-| TC-FLOW-SETUP-119 | manual | helper 61 | PixelRelay Helper: Wi-Fi, the port in use |
-| TC-FLOW-SETUP-120 | manual | helper 62 | PixelRelay Helper: its games folder |
-| TC-FLOW-SETUP-121 | manual | helper 63 | PixelRelay Helper: a handheld with no games |
-| TC-FLOW-SETUP-122 | manual | helper 64 | PixelRelay Helper: comparing |
-| TC-FLOW-SETUP-123 | manual | helper 65 | PixelRelay Helper: what is missing where |
-| TC-FLOW-SETUP-124 | manual | helper 66 | PixelRelay Helper: the handheld on Wi-Fi has gone |
-| TC-FLOW-SETUP-125 | manual | helper 67 | PixelRelay Helper: upload |
-| TC-FLOW-SETUP-126 | manual | helper 68 | PixelRelay Helper: uploaded |
-| TC-FLOW-SETUP-127 | manual | helper 69 | PixelRelay Helper: uploaded, over Wi-Fi |
-| TC-FLOW-SETUP-128 | manual | helper 70 | PixelRelay Helper: download, which consoles |
-| TC-FLOW-SETUP-129 | manual | helper 71 | PixelRelay Helper: download |
-| TC-FLOW-SETUP-130 | manual | helper 72 | PixelRelay Helper: downloaded, after an upload by cable |
-| TC-FLOW-SETUP-131 | manual | helper 73 | PixelRelay Helper: downloaded, nothing uploaded |
-| TC-FLOW-SETUP-132 | manual | helper 74 | PixelRelay Helper: cable pulled out |
+| TC-FLOW-SETUP-096 | manual | helper 38 | PixelRelay Helper: add to server, the source |
+| TC-FLOW-SETUP-097 | manual | helper 39 | PixelRelay Helper: add to server, a USB drive is there |
+| TC-FLOW-SETUP-098 | manual | helper 40 | PixelRelay Helper: USB drive, none there yet |
+| TC-FLOW-SETUP-099 | manual | helper 41 | PixelRelay Helper: USB drive, which drive |
+| TC-FLOW-SETUP-100 | manual | helper 42 | PixelRelay Helper: searching |
+| TC-FLOW-SETUP-101 | manual | helper 43 | PixelRelay Helper: what was found |
+| TC-FLOW-SETUP-102 | manual | helper 44 | PixelRelay Helper: what was found, the second time |
+| TC-FLOW-SETUP-103 | manual | helper 45 | PixelRelay Helper: move asks first |
+| TC-FLOW-SETUP-104 | manual | helper 46 | PixelRelay Helper: games go to the server |
+| TC-FLOW-SETUP-105 | manual | helper 47 | PixelRelay Helper: copied |
+| TC-FLOW-SETUP-106 | manual | helper 48 | PixelRelay Helper: moved |
+| TC-FLOW-SETUP-107 | manual | helper 49 | PixelRelay Helper: not enough room |
+| TC-FLOW-SETUP-108 | manual | helper 50 | PixelRelay Helper: nothing to copy |
+| TC-FLOW-SETUP-109 | manual | helper 51 | PixelRelay Helper: folders to check |
+| TC-FLOW-SETUP-110 | manual | helper 52 | PixelRelay Helper: files not included |
+| TC-FLOW-SETUP-111 | manual | helper 53 | PixelRelay Helper: stopped |
+| TC-FLOW-SETUP-112 | manual | helper 54 | PixelRelay Helper: cable or Wi-Fi |
+| TC-FLOW-SETUP-113 | manual | helper 55 | PixelRelay Helper: cable or Wi-Fi, handhelds on the cable |
+| TC-FLOW-SETUP-114 | manual | helper 56 | PixelRelay Helper: cable or Wi-Fi, the server on another device |
+| TC-FLOW-SETUP-115 | manual | helper 57 | PixelRelay Helper: cable, no handheld yet |
+| TC-FLOW-SETUP-116 | manual | helper 58 | PixelRelay Helper: cable, which handheld |
+| TC-FLOW-SETUP-117 | manual | helper 59 | PixelRelay Helper: cable, more than three |
+| TC-FLOW-SETUP-118 | manual | helper 60 | PixelRelay Helper: Wi-Fi, searching |
+| TC-FLOW-SETUP-119 | manual | helper 61 | PixelRelay Helper: Wi-Fi, the handheld is there |
+| TC-FLOW-SETUP-120 | manual | helper 62 | PixelRelay Helper: Wi-Fi, blocked by Windows |
+| TC-FLOW-SETUP-121 | manual | helper 63 | PixelRelay Helper: Wi-Fi, the port in use |
+| TC-FLOW-SETUP-122 | manual | helper 64 | PixelRelay Helper: its games folder |
+| TC-FLOW-SETUP-123 | manual | helper 65 | PixelRelay Helper: a handheld with no games |
+| TC-FLOW-SETUP-124 | manual | helper 66 | PixelRelay Helper: comparing |
+| TC-FLOW-SETUP-125 | manual | helper 67 | PixelRelay Helper: what is missing where |
+| TC-FLOW-SETUP-126 | manual | helper 68 | PixelRelay Helper: the handheld on Wi-Fi has gone |
+| TC-FLOW-SETUP-127 | manual | helper 69 | PixelRelay Helper: upload |
+| TC-FLOW-SETUP-128 | manual | helper 70 | PixelRelay Helper: uploaded |
+| TC-FLOW-SETUP-129 | manual | helper 71 | PixelRelay Helper: uploaded, over Wi-Fi |
+| TC-FLOW-SETUP-130 | manual | helper 72 | PixelRelay Helper: download, which consoles |
+| TC-FLOW-SETUP-131 | manual | helper 73 | PixelRelay Helper: download |
+| TC-FLOW-SETUP-132 | manual | helper 74 | PixelRelay Helper: downloaded, after an upload by cable |
+| TC-FLOW-SETUP-133 | manual | helper 75 | PixelRelay Helper: downloaded, nothing uploaded |
+| TC-FLOW-SETUP-134 | manual | helper 76 | PixelRelay Helper: cable pulled out |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -7692,7 +7710,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks the card Add to server: Where the games are. The screen is then "PixelRelay Helper: add to server, from where".
+1. Clicks the card Add to server: Where the games are. The screen is then "PixelRelay Helper: add to server, the source".
 2. Clicks the card Sync with handheld: Which handheld. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
@@ -7706,48 +7724,72 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the card Connect server: The address and the games folder. The screen is then "PixelRelay Helper: connect server".
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-096.** PixelRelay Helper: add to server, from where.
+**TC-FLOW-SETUP-096.** PixelRelay Helper: add to server, the source.
 
 **Precondition.** The screen of drawing helper 38 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Browse at This PC: Windows' own window. What is chosen is looked through. The screen is then "PixelRelay Helper: searching".
-2. Clicks Browse at Network: Windows' own window, at the network. The screen is then "PixelRelay Helper: searching".
-3. Connects a drive: A row with its name comes by itself. The screen is then "PixelRelay Helper: add to server, devices are connected".
-4. Clicks Back, or presses Esc: The two ways. The screen is then "PixelRelay Helper: transfer games".
-5. When "Can the folder be used?" is answered "yes": It is looked through. The screen is then "PixelRelay Helper: searching".
-6. When "Can the folder be used?" is answered "no": One line says why.
+1. Clicks the card This PC: Windows' own window. What is chosen is looked through. The screen is then "PixelRelay Helper: searching".
+2. Clicks the card NAS or network: Windows' own window, at the network. The screen is then "PixelRelay Helper: searching".
+3. Clicks the card USB drive: The page of the USB drive alone. The screen is then "PixelRelay Helper: USB drive, none there yet".
+4. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
+5. When "Is a folder chosen in Windows' window?" is answered "yes": It is looked through. The screen is then "PixelRelay Helper: searching".
+6. When "Is a folder chosen in Windows' window?" is answered "no, the window was closed": The three cards are there as before.
+7. When "Can the folder be used?" is answered "yes": It is looked through. The screen is then "PixelRelay Helper: searching".
+8. When "Can the folder be used?" is answered "no": One line says why.
+9. When "Is a USB drive there already?" is answered "yes": Its card says how many. The screen is then "PixelRelay Helper: add to server, a USB drive is there".
+10. When "Is a USB drive there already?" is answered "no": It says "Plug a USB drive into this PC".
 
-**TC-FLOW-SETUP-097.** PixelRelay Helper: add to server, devices are connected.
+**TC-FLOW-SETUP-097.** PixelRelay Helper: add to server, a USB drive is there.
 
 **Precondition.** The screen of drawing helper 39 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Browse at This PC: Windows' own window. What is chosen is looked through. The screen is then "PixelRelay Helper: searching".
-2. Clicks Browse at Network: Windows' own window, at the network. The screen is then "PixelRelay Helper: searching".
-3. Clicks Browse at the drive: Windows' own window, at that drive. The screen is then "PixelRelay Helper: searching".
-4. Clicks Open sync: A handheld has a task of its own. The screen is then "PixelRelay Helper: cable, which handheld".
-5. Clicks Back, or presses Esc: The two ways. The screen is then "PixelRelay Helper: transfer games".
-6. When "Can the folder be used?" is answered "yes": It is looked through. The screen is then "PixelRelay Helper: searching".
-7. When "Can the folder be used?" is answered "no": One line says why.
+1. Clicks the card This PC: Windows' own window. What is chosen is looked through. The screen is then "PixelRelay Helper: searching".
+2. Clicks the card NAS or network: Windows' own window, at the network. The screen is then "PixelRelay Helper: searching".
+3. Clicks the card USB drive: Its list. The screen is then "PixelRelay Helper: USB drive, which drive".
+4. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
 
-**TC-FLOW-SETUP-098.** PixelRelay Helper: searching.
+**TC-FLOW-SETUP-098.** PixelRelay Helper: USB drive, none there yet.
 
 **Precondition.** The screen of drawing helper 40 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Back, or presses Esc: The choice of the source. The searching ends. The screen is then "PixelRelay Helper: add to server, from where".
+1. Clicks Back, or presses Esc: The three cards. The screen is then "PixelRelay Helper: add to server, the source".
+2. When "Is a drive plugged in?" is answered "yes": Its row comes by itself. The screen is then "PixelRelay Helper: USB drive, which drive".
+3. When "Is a drive plugged in?" is answered "not yet": The page stays as it is.
+
+**TC-FLOW-SETUP-099.** PixelRelay Helper: USB drive, which drive.
+
+**Precondition.** The screen of drawing helper 41 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Browse at the drive: Windows' own window, at that drive. The screen is then "PixelRelay Helper: searching".
+2. Clicks Back, or presses Esc: The three cards. The screen is then "PixelRelay Helper: add to server, the source".
+3. When "Can the folder be used?" is answered "yes": It is looked through. The screen is then "PixelRelay Helper: searching".
+4. When "Can the folder be used?" is answered "no": One line says why.
+5. When "Was the last drive taken out?" is answered "yes": The page says again what to do. The screen is then "PixelRelay Helper: USB drive, none there yet".
+6. When "Was the last drive taken out?" is answered "no": The list stays.
+
+**TC-FLOW-SETUP-100.** PixelRelay Helper: searching.
+
+**Precondition.** The screen of drawing helper 42 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Back, or presses Esc: The choice of the source. The searching ends. The screen is then "PixelRelay Helper: add to server, the source".
 2. When "What was found?" is answered "games": They stand there by console. The screen is then "PixelRelay Helper: what was found".
 3. When "What was found?" is answered "some, and others are there already": The new ones, with how many are there already. The screen is then "PixelRelay Helper: what was found, the second time".
 4. When "What was found?" is answered "every game is there already": The page says "No games to copy". The screen is then "PixelRelay Helper: nothing to copy".
 5. When "What was found?" is answered "no games": The line says "No games in folder".
 
-**TC-FLOW-SETUP-099.** PixelRelay Helper: what was found.
+**TC-FLOW-SETUP-101.** PixelRelay Helper: what was found.
 
-**Precondition.** The screen of drawing helper 41 is shown.
+**Precondition.** The screen of drawing helper 43 is shown.
 
 **Steps and expected results.**
 
@@ -7756,26 +7798,26 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Add folder: Another folder is looked through as well, and the numbers grow. The screen is then "PixelRelay Helper: searching".
 4. Clicks Copy, or presses Enter: The games are copied. The files in the player's folder stay. The screen is then "PixelRelay Helper: games go to the server".
 5. Clicks Move: It asks first. The screen is then "PixelRelay Helper: move asks first".
-6. Clicks Back, or presses Esc: The choice of the source. Nothing was copied. The screen is then "PixelRelay Helper: add to server, from where".
+6. Clicks Back, or presses Esc: The choice of the source. Nothing was copied. The screen is then "PixelRelay Helper: add to server, the source".
 7. When "Room for the games?" is answered "yes": Copy is lit.
 8. When "Room for the games?" is answered "no": The server's part says "Too full". The screen is then "PixelRelay Helper: not enough room".
 9. When "May they be moved?" is answered "both folders on drives of this PC": Move stands beside Copy.
 10. When "May they be moved?" is answered "network, OneDrive, or a server elsewhere": Copy stands alone.
 
-**TC-FLOW-SETUP-100.** PixelRelay Helper: what was found, the second time.
+**TC-FLOW-SETUP-102.** PixelRelay Helper: what was found, the second time.
 
-**Precondition.** The screen of drawing helper 42 is shown.
+**Precondition.** The screen of drawing helper 44 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Copy, or presses Enter: Only the new games are copied. The screen is then "PixelRelay Helper: games go to the server".
 2. Clicks Move: It asks first. The screen is then "PixelRelay Helper: move asks first".
 3. Clicks Add folder: Another folder is looked through as well, and the numbers grow. The screen is then "PixelRelay Helper: searching".
-4. Clicks Back, or presses Esc: The choice of the source. Nothing was copied. The screen is then "PixelRelay Helper: add to server, from where".
+4. Clicks Back, or presses Esc: The choice of the source. Nothing was copied. The screen is then "PixelRelay Helper: add to server, the source".
 
-**TC-FLOW-SETUP-101.** PixelRelay Helper: move asks first.
+**TC-FLOW-SETUP-103.** PixelRelay Helper: move asks first.
 
-**Precondition.** The screen of drawing helper 43 is shown.
+**Precondition.** The screen of drawing helper 45 is shown.
 
 **Steps and expected results.**
 
@@ -7784,9 +7826,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the copy the same as the game?" is answered "yes": The game leaves its old folder.
 4. When "Is the copy the same as the game?" is answered "no, or it cannot be compared": The game stays, with its reason.
 
-**TC-FLOW-SETUP-102.** PixelRelay Helper: games go to the server.
+**TC-FLOW-SETUP-104.** PixelRelay Helper: games go to the server.
 
-**Precondition.** The screen of drawing helper 44 is shown.
+**Precondition.** The screen of drawing helper 46 is shown.
 
 **Steps and expected results.**
 
@@ -7798,79 +7840,79 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is a folder or a drive gone?" is answered "yes": It stops, and "Not found" stands on that side. The screen is then "PixelRelay Helper: stopped".
 7. When "Is a folder or a drive gone?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-103.** PixelRelay Helper: copied.
-
-**Precondition.** The screen of drawing helper 45 is shown.
-
-**Steps and expected results.**
-
-1. Clicks Open RomM, or presses Enter: RomM's page for the scan opens in the browser.
-2. Clicks Add more: The choice of the source. The screen is then "PixelRelay Helper: add to server, from where".
-3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
-4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
-5. Clicks Close: The window closes.
-
-**TC-FLOW-SETUP-104.** PixelRelay Helper: moved.
-
-**Precondition.** The screen of drawing helper 46 is shown.
-
-**Steps and expected results.**
-
-1. Clicks Open RomM, or presses Enter: RomM's page for the scan opens in the browser.
-2. Clicks Add more: The choice of the source. The screen is then "PixelRelay Helper: add to server, from where".
-3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
-4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
-5. Clicks Close: The window closes.
-
-**TC-FLOW-SETUP-105.** PixelRelay Helper: not enough room.
+**TC-FLOW-SETUP-105.** PixelRelay Helper: copied.
 
 **Precondition.** The screen of drawing helper 47 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Add folder: Another folder is looked through as well, and the numbers grow. The screen is then "PixelRelay Helper: searching".
-2. Clicks Back, or presses Esc: The choice of the source. Nothing was copied. The screen is then "PixelRelay Helper: add to server, from where".
-3. When "Are both folders on the same drive?" is answered "yes": Move is lit when the largest game fits. The screen is then "PixelRelay Helper: move asks first".
-4. When "Are both folders on the same drive?" is answered "no": Copy and Move are dim.
+1. Clicks Open RomM, or presses Enter: RomM's page for the scan opens in the browser.
+2. Clicks Add more: The choice of the source. The screen is then "PixelRelay Helper: add to server, the source".
+3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
+4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
+5. Clicks Close: The window closes.
 
-**TC-FLOW-SETUP-106.** PixelRelay Helper: nothing to copy.
+**TC-FLOW-SETUP-106.** PixelRelay Helper: moved.
 
 **Precondition.** The screen of drawing helper 48 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Add folder: Another folder is looked through as well, and the numbers grow. The screen is then "PixelRelay Helper: searching".
-2. Clicks Back, or presses Esc: The choice of the source. The screen is then "PixelRelay Helper: add to server, from where".
+1. Clicks Open RomM, or presses Enter: RomM's page for the scan opens in the browser.
+2. Clicks Add more: The choice of the source. The screen is then "PixelRelay Helper: add to server, the source".
+3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
+4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
+5. Clicks Close: The window closes.
 
-**TC-FLOW-SETUP-107.** PixelRelay Helper: folders to check.
+**TC-FLOW-SETUP-107.** PixelRelay Helper: not enough room.
 
 **Precondition.** The screen of drawing helper 49 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Add folder: Another folder is looked through as well, and the numbers grow. The screen is then "PixelRelay Helper: searching".
+2. Clicks Back, or presses Esc: The choice of the source. Nothing was copied. The screen is then "PixelRelay Helper: add to server, the source".
+3. When "Are both folders on the same drive?" is answered "yes": Move is lit when the largest game fits. The screen is then "PixelRelay Helper: move asks first".
+4. When "Are both folders on the same drive?" is answered "no": Copy and Move are dim.
+
+**TC-FLOW-SETUP-108.** PixelRelay Helper: nothing to copy.
+
+**Precondition.** The screen of drawing helper 50 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Add folder: Another folder is looked through as well, and the numbers grow. The screen is then "PixelRelay Helper: searching".
+2. Clicks Back, or presses Esc: The choice of the source. The screen is then "PixelRelay Helper: add to server, the source".
+
+**TC-FLOW-SETUP-109.** PixelRelay Helper: folders to check.
+
+**Precondition.** The screen of drawing helper 51 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Console and picks one: One answer is for the whole folder, and its games are counted.
 2. Clicks Back, or presses Esc: The page from which Show was pressed. The screen is then "PixelRelay Helper: what was found".
 
-**TC-FLOW-SETUP-108.** PixelRelay Helper: files not included.
+**TC-FLOW-SETUP-110.** PixelRelay Helper: files not included.
 
-**Precondition.** The screen of drawing helper 50 is shown.
+**Precondition.** The screen of drawing helper 52 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Back, or presses Esc: The page from which Show was pressed. The screen is then "PixelRelay Helper: what was found".
 
-**TC-FLOW-SETUP-109.** PixelRelay Helper: stopped.
+**TC-FLOW-SETUP-111.** PixelRelay Helper: stopped.
 
-**Precondition.** The screen of drawing helper 51 is shown.
+**Precondition.** The screen of drawing helper 53 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Copy, or presses Enter: It goes on with what is left. The screen is then "PixelRelay Helper: games go to the server".
-2. Clicks Back, or presses Esc: The choice of the source. The games that arrived stay. The screen is then "PixelRelay Helper: add to server, from where".
+2. Clicks Back, or presses Esc: The choice of the source. The games that arrived stay. The screen is then "PixelRelay Helper: add to server, the source".
 
-**TC-FLOW-SETUP-110.** PixelRelay Helper: cable or Wi-Fi.
+**TC-FLOW-SETUP-112.** PixelRelay Helper: cable or Wi-Fi.
 
-**Precondition.** The screen of drawing helper 52 is shown.
+**Precondition.** The screen of drawing helper 54 is shown.
 
 **Steps and expected results.**
 
@@ -7882,9 +7924,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is the server on this PC?" is answered "yes": Both ways can be taken.
 7. When "Is the server on this PC?" is answered "no": The card Wi-Fi is paler. The screen is then "PixelRelay Helper: cable or Wi-Fi, the server on another device".
 
-**TC-FLOW-SETUP-111.** PixelRelay Helper: cable or Wi-Fi, handhelds on the cable.
+**TC-FLOW-SETUP-113.** PixelRelay Helper: cable or Wi-Fi, handhelds on the cable.
 
-**Precondition.** The screen of drawing helper 53 is shown.
+**Precondition.** The screen of drawing helper 55 is shown.
 
 **Steps and expected results.**
 
@@ -7892,9 +7934,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the card Wi-Fi: The search begins. Windows may ask about the network. The screen is then "PixelRelay Helper: Wi-Fi, searching".
 3. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
 
-**TC-FLOW-SETUP-112.** PixelRelay Helper: cable or Wi-Fi, the server on another device.
+**TC-FLOW-SETUP-114.** PixelRelay Helper: cable or Wi-Fi, the server on another device.
 
-**Precondition.** The screen of drawing helper 54 is shown.
+**Precondition.** The screen of drawing helper 56 is shown.
 
 **Steps and expected results.**
 
@@ -7902,9 +7944,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the paler card: Nothing.
 3. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
 
-**TC-FLOW-SETUP-113.** PixelRelay Helper: cable, no handheld yet.
+**TC-FLOW-SETUP-115.** PixelRelay Helper: cable, no handheld yet.
 
-**Precondition.** The screen of drawing helper 55 is shown.
+**Precondition.** The screen of drawing helper 57 is shown.
 
 **Steps and expected results.**
 
@@ -7912,9 +7954,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is a handheld set to File transfer?" is answered "yes, connected and unlocked": Its row comes by itself. The screen is then "PixelRelay Helper: cable, which handheld".
 3. When "Is a handheld set to File transfer?" is answered "not yet": The page stays as it is.
 
-**TC-FLOW-SETUP-114.** PixelRelay Helper: cable, which handheld.
+**TC-FLOW-SETUP-116.** PixelRelay Helper: cable, which handheld.
 
-**Precondition.** The screen of drawing helper 56 is shown.
+**Precondition.** The screen of drawing helper 58 is shown.
 
 **Steps and expected results.**
 
@@ -7927,18 +7969,18 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Was the last one disconnected?" is answered "yes": The page says again where to press. The screen is then "PixelRelay Helper: cable, no handheld yet".
 8. When "Was the last one disconnected?" is answered "no": The list stays.
 
-**TC-FLOW-SETUP-115.** PixelRelay Helper: cable, more than three.
+**TC-FLOW-SETUP-117.** PixelRelay Helper: cable, more than three.
 
-**Precondition.** The screen of drawing helper 57 is shown.
+**Precondition.** The screen of drawing helper 59 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Select at the handheld: Its games folder. The screen is then "PixelRelay Helper: its games folder".
 2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 
-**TC-FLOW-SETUP-116.** PixelRelay Helper: Wi-Fi, searching.
+**TC-FLOW-SETUP-118.** PixelRelay Helper: Wi-Fi, searching.
 
-**Precondition.** The screen of drawing helper 58 is shown.
+**Precondition.** The screen of drawing helper 60 is shown.
 
 **Steps and expected results.**
 
@@ -7949,18 +7991,18 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "May the helper use the network?" is answered "Windows was told no": The page says where to allow it. The screen is then "PixelRelay Helper: Wi-Fi, blocked by Windows".
 6. When "May the helper use the network?" is answered "another program has the port": The page says so. The screen is then "PixelRelay Helper: Wi-Fi, the port in use".
 
-**TC-FLOW-SETUP-117.** PixelRelay Helper: Wi-Fi, the handheld is there.
+**TC-FLOW-SETUP-119.** PixelRelay Helper: Wi-Fi, the handheld is there.
 
-**Precondition.** The screen of drawing helper 59 is shown.
+**Precondition.** The screen of drawing helper 61 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Select at the handheld: No folder is asked for. The two are compared. The screen is then "PixelRelay Helper: comparing".
 2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 
-**TC-FLOW-SETUP-118.** PixelRelay Helper: Wi-Fi, blocked by Windows.
+**TC-FLOW-SETUP-120.** PixelRelay Helper: Wi-Fi, blocked by Windows.
 
-**Precondition.** The screen of drawing helper 60 is shown.
+**Precondition.** The screen of drawing helper 62 is shown.
 
 **Steps and expected results.**
 
@@ -7968,18 +8010,18 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is the helper allowed in the firewall now?" is answered "yes": The search goes on. The screen is then "PixelRelay Helper: Wi-Fi, searching".
 3. When "Is the helper allowed in the firewall now?" is answered "no": The page stays as it is.
 
-**TC-FLOW-SETUP-119.** PixelRelay Helper: Wi-Fi, the port in use.
+**TC-FLOW-SETUP-121.** PixelRelay Helper: Wi-Fi, the port in use.
 
-**Precondition.** The screen of drawing helper 61 is shown.
+**Precondition.** The screen of drawing helper 63 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Try again: The helper asks for the port once more. The screen is then "PixelRelay Helper: Wi-Fi, searching".
 2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 
-**TC-FLOW-SETUP-120.** PixelRelay Helper: its games folder.
+**TC-FLOW-SETUP-122.** PixelRelay Helper: its games folder.
 
-**Precondition.** The screen of drawing helper 62 is shown.
+**Precondition.** The screen of drawing helper 64 is shown.
 
 **Steps and expected results.**
 
@@ -7987,9 +8029,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Browse: Windows' own window, at the handheld. The screen is then "PixelRelay Helper: comparing".
 3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-121.** PixelRelay Helper: a handheld with no games.
+**TC-FLOW-SETUP-123.** PixelRelay Helper: a handheld with no games.
 
-**Precondition.** The screen of drawing helper 63 is shown.
+**Precondition.** The screen of drawing helper 65 is shown.
 
 **Steps and expected results.**
 
@@ -7998,9 +8040,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Browse: Windows' own window, at the handheld. The screen is then "PixelRelay Helper: comparing".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-122.** PixelRelay Helper: comparing.
+**TC-FLOW-SETUP-124.** PixelRelay Helper: comparing.
 
-**Precondition.** The screen of drawing helper 64 is shown.
+**Precondition.** The screen of drawing helper 66 is shown.
 
 **Steps and expected results.**
 
@@ -8008,9 +8050,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Done?" is answered "yes": Three rows say what is missing where. The screen is then "PixelRelay Helper: what is missing where".
 3. When "Done?" is answered "not yet": The count goes on.
 
-**TC-FLOW-SETUP-123.** PixelRelay Helper: what is missing where.
+**TC-FLOW-SETUP-125.** PixelRelay Helper: what is missing where.
 
-**Precondition.** The screen of drawing helper 65 is shown.
+**Precondition.** The screen of drawing helper 67 is shown.
 
 **Steps and expected results.**
 
@@ -8024,9 +8066,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Is the handheld still there?" is answered "no, over Wi-Fi": The foot says where to press on it. The screen is then "PixelRelay Helper: the handheld on Wi-Fi has gone".
 9. When "Is the handheld still there?" is answered "no, by cable": Under its name stands "Not connected", and the buttons are dim.
 
-**TC-FLOW-SETUP-124.** PixelRelay Helper: the handheld on Wi-Fi has gone.
+**TC-FLOW-SETUP-126.** PixelRelay Helper: the handheld on Wi-Fi has gone.
 
-**Precondition.** The screen of drawing helper 66 is shown.
+**Precondition.** The screen of drawing helper 68 is shown.
 
 **Steps and expected results.**
 
@@ -8035,9 +8077,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is "Use helper" open on it again?" is answered "yes": The buttons are lit again. The screen is then "PixelRelay Helper: what is missing where".
 4. When "Is "Use helper" open on it again?" is answered "not yet": The page stays as it is.
 
-**TC-FLOW-SETUP-125.** PixelRelay Helper: upload.
+**TC-FLOW-SETUP-127.** PixelRelay Helper: upload.
 
-**Precondition.** The screen of drawing helper 67 is shown.
+**Precondition.** The screen of drawing helper 69 is shown.
 
 **Steps and expected results.**
 
@@ -8048,9 +8090,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 6. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-126.** PixelRelay Helper: uploaded.
+**TC-FLOW-SETUP-128.** PixelRelay Helper: uploaded.
 
-**Precondition.** The screen of drawing helper 68 is shown.
+**Precondition.** The screen of drawing helper 70 is shown.
 
 **Steps and expected results.**
 
@@ -8060,9 +8102,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Close: The window closes.
 5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-127.** PixelRelay Helper: uploaded, over Wi-Fi.
+**TC-FLOW-SETUP-129.** PixelRelay Helper: uploaded, over Wi-Fi.
 
-**Precondition.** The screen of drawing helper 69 is shown.
+**Precondition.** The screen of drawing helper 71 is shown.
 
 **Steps and expected results.**
 
@@ -8071,9 +8113,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-128.** PixelRelay Helper: download, which consoles.
+**TC-FLOW-SETUP-130.** PixelRelay Helper: download, which consoles.
 
-**Precondition.** The screen of drawing helper 70 is shown.
+**Precondition.** The screen of drawing helper 72 is shown.
 
 **Steps and expected results.**
 
@@ -8085,9 +8127,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is a console ticked, and does it fit?" is answered "none is ticked": Download is dim.
 7. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says "Too full", and Download is dim until a tick is taken off.
 
-**TC-FLOW-SETUP-129.** PixelRelay Helper: download.
+**TC-FLOW-SETUP-131.** PixelRelay Helper: download.
 
-**Precondition.** The screen of drawing helper 71 is shown.
+**Precondition.** The screen of drawing helper 73 is shown.
 
 **Steps and expected results.**
 
@@ -8098,9 +8140,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 6. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-130.** PixelRelay Helper: downloaded, after an upload by cable.
+**TC-FLOW-SETUP-132.** PixelRelay Helper: downloaded, after an upload by cable.
 
-**Precondition.** The screen of drawing helper 72 is shown.
+**Precondition.** The screen of drawing helper 74 is shown.
 
 **Steps and expected results.**
 
@@ -8110,9 +8152,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Close: The window closes.
 5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-131.** PixelRelay Helper: downloaded, nothing uploaded.
+**TC-FLOW-SETUP-133.** PixelRelay Helper: downloaded, nothing uploaded.
 
-**Precondition.** The screen of drawing helper 73 is shown.
+**Precondition.** The screen of drawing helper 75 is shown.
 
 **Steps and expected results.**
 
@@ -8120,9 +8162,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Close, or presses Enter: The window closes.
 3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-132.** PixelRelay Helper: cable pulled out.
+**TC-FLOW-SETUP-134.** PixelRelay Helper: cable pulled out.
 
-**Precondition.** The screen of drawing helper 74 is shown.
+**Precondition.** The screen of drawing helper 76 is shown.
 
 **Steps and expected results.**
 

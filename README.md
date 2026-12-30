@@ -173,7 +173,7 @@ the games come from a PC: with **Transfer games** in PixelRelay Helper, or by yo
 
 **Add to server** takes games from a folder on the PC, a drive or the network.
 
-1. Press **Browse** at the place your games are in. They need not be sorted: the helper tells the
+1. Choose where your games are: **This PC**, **NAS or network** or **USB drive**. They need not be sorted: the helper tells the
    console from what is in the file.
 2. Look at what was found, by console. **Show** has the files that are left out, each with its reason,
    and asks about a folder whose console it cannot tell.

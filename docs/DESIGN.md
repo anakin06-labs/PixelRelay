@@ -1965,7 +1965,9 @@ lists no storage, and the handheld is not in the list. Over Wi-Fi the app calls 
 (PR-SETUP-3) and says which games the handheld has and lacks; the helper decides what goes, and
 the app knows where its console folders are. The player chooses one of the two ways first, and the
 page after it has that way alone. The helper opens its port when Wi-Fi is chosen, so Windows asks
-about the network at that moment and never before.
+about the network at that moment and never before. "Add to server" begins in the same way, with
+three sources: for this PC and for the network Windows' own window opens at once, and a USB drive
+has a page of its own, since it may have to be plugged in first.
 
 **What came from outside is checked before it is used.** A console is one plain folder name, and no
 name leads out of the games folder. Room is checked where the games go before the first copy;

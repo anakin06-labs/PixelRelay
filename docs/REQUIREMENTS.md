@@ -382,12 +382,13 @@ renaming anything.
   any more.
 - **PR-FIND-3.2** For RetroArch that is the folder of the core this very game was last played
   with here.
-- **PR-FIND-3.3** A save that lies on the device stays in its folder, and a newer one arrives
-  there, until RetroArch itself has played that very game with another core. Another game that
-  is played, tried in another core or renamed changes nothing for it.
-- **PR-FIND-3.4** The core that a console was last played with counts only for a game that was
-  not played here and never had a save here. A save that was deleted, or whose folder was
-  emptied, comes back to where it last lay.
+- **PR-FIND-3.3** Until then a save that lies on the device stays in its folder, and a newer
+  one arrives there, as long as that folder's core was really used on this device for that
+  console. Another game that is played, tried in another core or renamed changes nothing for
+  it. A save that was deleted, or whose folder was emptied, comes back to where it last lay.
+- **PR-FIND-3.4** Where that core was never used here for the console, as on a new handheld
+  that has its saves before anything is played, and for a game that never had a save here, the
+  save goes to the core the console is played with on this device.
 
 #### PR-FIND-4 An emulator works fully, or it is "Soon"
 **Requirement.** The app calls an emulator working only after a real save has gone

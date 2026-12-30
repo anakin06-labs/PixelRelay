@@ -273,6 +273,12 @@ object EmulatorPage {
  */
 object PageCards {
     var ticked by mutableStateOf<BottomCards.Ticked?>(null)
+        private set
+    /** The page whose ticked games they are: several emulators' pages can lie on each other, and only the one that is shown has a card. */
+    private var ticksOf: Any? = null
+    fun ticks(page: Any, games: BottomCards.Ticked?, get: () -> Unit) { ticksOf = page; ticked = games; download = get }
+    /** [page] is hidden or gone: its card goes with it, and never another page's. */
+    fun left(page: Any) { if (ticksOf === page) { ticksOf = null; ticked = null; download = null } }
     var notDeleted by mutableStateOf<BottomCards.GameFile?>(null)
         private set
     var notRestored by mutableStateOf<BottomCards.GameSave?>(null)
@@ -425,14 +431,14 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         picks = picks - which.map { it.key }.toSet()
         if (games.isNotEmpty()) engine.library.download(games)
     }
+    val page = remember { Any() }
     LaunchedEffect(ticked, free, roots, shownNow) {
         // A page opened from this one is on top: the bottom card is that page's.
-        if (!shownNow) { PageCards.ticked = null; return@LaunchedEffect }
+        if (!shownNow) return@LaunchedEffect PageCards.left(page)
         // Without a games folder nothing can be downloaded: the card that asks for one comes up in its place.
-        PageCards.ticked = if (roots.isEmpty()) null else EmulatorPage.chosen(ticked, free, shortPlace(roots.first().path))
-        PageCards.download = { download(ticked) }
+        PageCards.ticks(page, if (roots.isEmpty()) null else EmulatorPage.chosen(ticked, free, shortPlace(roots.first().path))) { download(ticked) }
     }
-    DisposableEffect(Unit) { onDispose { PageCards.ticked = null; PageCards.download = null } }
+    DisposableEffect(Unit) { onDispose { PageCards.left(page) } }
 
     val openGame: (EmulatorPage.Item) -> Unit = { item -> open(gamePage(item.key, id)) }
     val tick: (EmulatorPage.Item) -> Unit = { item -> picks = if (item.key in picks) picks - item.key else picks + item.key }

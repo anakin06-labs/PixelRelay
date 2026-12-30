@@ -4077,6 +4077,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1501 | app | PR-GAME-5.1 | with the server away the emulator's page still lists what the server had, and says that it is away |
 | TC-GAME-3102 | app | PR-GAME-5.1 | Search on Home finds a game that is only on the server, as Search in an emulator does, and leads to it under On server, where it is downloaded |
 | TC-GAME-3101 | app | PR-GAME-5.4 | a tick under On server is gone with its card once the player leaves the tab, the grid or the emulator, and in the list X does nothing of its own |
+| TC-GAME-3103 | app | PR-GAME-5.4 | the card of the games ticked on one emulator's page stays when the room on the device changes while another emulator's page lies under it |
 
 #### TS-GAME-5.2 By hand
 

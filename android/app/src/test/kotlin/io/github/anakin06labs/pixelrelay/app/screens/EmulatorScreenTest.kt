@@ -244,6 +244,20 @@ class EmulatorScreenTest {
     }
 
     @Test
+    fun `the card of the games ticked on one emulator's page stays when the room on the device changes while another emulator's page lies under it`() {
+        stage.library(); stage.engine.store.setFlag("emu:list", true); stage.open("emu|pokedaisy")
+        // "Also in" leads to the other emulator's page, on top of this one.
+        stage.press(Key.RIGHT); var most = 4; while (!on().startsWith("Also in") && most-- > 0) stage.press(Key.RIGHT); assertTrue(on().startsWith("Also in"), on()); stage.press(Key.A); stage.settle(1_500)
+        assertTrue("RetroArch" in stage.begins("Back")!!.name, stage.describe())
+        stage.press(Key.SELECT); stage.press(Key.RB); assertEquals("On server", tab()); stage.press(Key.A); assertTrue("1 game chosen" in stage.card()?.name.orEmpty(), "${stage.card()}")
+        // A game comes in from outside the app: the room is another, and both pages are told.
+        File(stage.games, "gba/Large.gba").writeBytes(ByteArray(30_000_000) { (it % 251).toByte() }); stage.engine.library.refreshNow(); stage.settle(2_000)
+        assertTrue("1 game chosen" in stage.card()?.name.orEmpty(), "the card is gone: ${stage.card()}")
+        // And back on the page below, with its own nothing ticked, the card is gone.
+        stage.press(Key.B); stage.settle(1_000); assertTrue("chosen" !in stage.card()?.name.orEmpty(), "${stage.card()}")
+    }
+
+    @Test
     fun `Search on an emulator's page finds games of all its tabs, a result acts as on its tab, and B leads back to the results and then to the tab`() {
         library(); stage.open("emu|retroarch"); stage.press(Key.RB)
         val wrong = mutableListOf<String>()

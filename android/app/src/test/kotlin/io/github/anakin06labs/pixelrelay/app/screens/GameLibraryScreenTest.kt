@@ -158,7 +158,7 @@ class GameLibraryScreenTest {
                     if ((setup || text > 1f) && one.name !in setOf("waiting", "copying")) continue
                     val how = "$size, x$text${if (setup) ", setup" else ""}, ${one.name}"
                     mover.state.value = one.state; stage.settle(400); val said = stage.words().filter { it.seen.height >= it.bounds.height - 1 }.map { it.text }; stage.picture("helper-${one.name}" + (if (setup) "-setup" else "") + if (text > 1f) "-x$text" else "")
-                    for (want in listOf("PIXELRELAY HELPER", "Game transfer by Wi-Fi or cable", one.disko, one.title, one.line, "Open PixelRelay Helper on server PC", "Select Copy games", "Set From and To", "Select this handheld", "Wi-Fi name: Made-up Handheld")) if (want !in said) wrong += "$how: '$want' is not to be seen"
+                    for (want in listOf("PIXELRELAY HELPER", "Game transfer by Wi-Fi or cable", one.disko, one.title, one.line, "Open PixelRelay Helper on PC", "Select Transfer games", "Then Sync with handheld", "Select this handheld", "Wi-Fi name: Made-up Handheld")) if (want !in said) wrong += "$how: '$want' is not to be seen"
                     if (said.none { "github.com/anakin06-labs/PixelRelay" in it }) wrong += "$how: the address is missing"
                     if (stage.things().count { it.described == "Done" } != one.ticks) wrong += "$how: ${stage.things().count { it.described == "Done" }} steps are ticked, not ${one.ticks}"
                     if (setup != ("4 of 6" in said)) wrong += "$how: the counter"

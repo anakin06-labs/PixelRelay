@@ -298,8 +298,8 @@ SET = ('Disko, over an emulator', [
   ('Save · Today, 11:02 AM', 0, 'Taps the tile, beside Restart', 'Nothing. Only Restart is pressed, not the tile', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The newer save is not put in place while the emulator is on the screen. The red badge stays. Sync is not in this bubble', 'd5b'),
   (None, 0, 'Taps Back in the header, when the bubble was opened from the emulator\'s list', 'The list is shown again', 'd1b'),
-  ('?', 'Is Unlock done?', [
-   ('yes', 'His line says that Restart closes the emulator to load the save', None),
+  ('?', 'Can the app reach the emulator?', [
+   ('yes, Unlock is done and it is connected', 'His line says that Restart closes the emulator to load the save', None),
    ('no', 'His line is "Found a newer save. Close RetroArch to load it." There is no Restart', None)]),
   ('?', 'Game writes a save before Restart?', [
    ('yes', 'The two are two different saves, and the player picks. Nothing is overwritten', 'dg4'),

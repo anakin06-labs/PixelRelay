@@ -28,7 +28,7 @@ CHAPTERS = [
  ]),
  ('The bottom card on Home', [
   ('UX-HOME-18', 'Two different saves of a game. The card shows the game and "Two different saves", and under it "Pick the one to play · Both are kept". To press: the two saves. A save held back comes up in the same card, with its reason as the first line (UX-GAME-31).', 'PR-SAFE-2', ''),
-  ('UX-HOME-52', 'A newer save waits for its emulator to be closed and opened again. The game, "Newer save found" and "Closes RetroArch to load it", with the emulator\'s name and the save as a tile. To press: Restart. Without Unlock the app cannot close an emulator: the line is "Close RetroArch to load it", and there is nothing to press.', 'PR-DISKO-1.5', ''),
+  ('UX-HOME-52', 'A newer save waits for its emulator to be closed and opened again. The game, "Newer save found" and "Closes RetroArch to load it", with the emulator\'s name and the save as a tile. To press: Restart. Without Unlock, and with Unlock done while the app has no connection to the emulator, the app cannot close it: the line is "Close RetroArch to load it", and there is nothing to press.', 'PR-DISKO-1.5', ''),
   ('UX-HOME-19', 'No server connected. "Server" and "Not connected", then "Not synced" and "Connect your server". To press: Connect, which opens the server step of setup.', 'PR-SETUP-1', ''),
   ('UX-HOME-20', 'An emulator locked by Android. The emulator, "Not synced". To press: Unlock, once for all of them.', 'PR-SETUP-2, PR-SETUP-1', ''),
   ('UX-HOME-21', 'An emulator\'s save folder is to be chosen. The emulator, "Not synced". To press: Choose. It does not come up after a restart without Wi-Fi (UX-ALL-81), nor while the SD card is out (UX-ALL-82).', 'PR-FIND-7.2', ''),

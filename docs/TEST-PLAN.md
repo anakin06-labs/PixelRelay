@@ -8729,7 +8729,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "What does the bottom card show?" is answered "two different saves": The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save. The screen is then "A game: two different saves".
 10. When "What does the bottom card show?" is answered "a save held back": The same card with the same two tiles. Its first line is the reason, such as "Smaller save". The screen is then "A game: a save held back".
 11. When "What does the bottom card show?" is answered "a newer save": The game, "Newer save found" and "Closes RetroArch to load it", with Restart. The screen is then "Any page: a newer save, with Restart".
-12. When "What does the bottom card show?" is answered "a newer save, without Unlock": The line is "Close RetroArch to load it", and there is nothing to press. The screen is then "Any page: a newer save, without Unlock".
+12. When "What does the bottom card show?" is answered "a newer save, without Unlock": So too with Unlock done while the app has no connection to the emulator. The line is "Close RetroArch to load it", and there is nothing to press. The screen is then "Any page: a newer save, without Unlock".
 13. When "What does the bottom card show?" is answered "no server": "Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself.
 14. When "What does the bottom card show?" is answered "everything is paused": "PixelRelay" and "Paused", with Resume. Every emulator's card says "Paused", and none says "Sync off" for it. The screen is then "Home: everything is paused".
 15. When "What does the bottom card show?" is answered "emulators locked": The emulators, "Not synced", with one Unlock for all of them. The screen is then "Home: emulators are locked".
@@ -10204,8 +10204,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Is the emulator closed by the player?" is answered "yes": The newer save is put in place, and the card goes. The screen is then "Home: grid view".
-2. When "Is the emulator closed by the player?" is answered "not yet": The card stays. There is nothing to press.
+1. When "Can the app reach the emulator again?" is answered "yes, Unlock is done and it is connected": The card has Restart. The screen is then "Any page: a newer save, with Restart".
+2. When "Can the app reach the emulator again?" is answered "not yet": The card asks to close the emulator.
+3. When "Is the emulator closed by the player?" is answered "yes": The newer save is put in place, and the card goes. The screen is then "Home: grid view".
+4. When "Is the emulator closed by the player?" is answered "not yet": The card stays. There is nothing to press.
 
 **TC-FLOW-APP-096.** Any page: everything is paused.
 
@@ -10670,8 +10672,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Taps the tile, beside Restart: Nothing. Only Restart is pressed, not the tile.
 3. Taps anywhere else: The bubble closes. The newer save is not put in place while the emulator is on the screen. The red badge stays. Sync is not in this bubble. The screen is then "Disko at rest: needs you".
 4. Taps Back in the header, when the bubble was opened from the emulator's list: The list is shown again. The screen is then "Emulator open, no game: a save needs you".
-5. When "Is Unlock done?" is answered "yes": His line says that Restart closes the emulator to load the save.
-6. When "Is Unlock done?" is answered "no": His line is "Found a newer save. Close RetroArch to load it." There is no Restart.
+5. When "Can the app reach the emulator?" is answered "yes, Unlock is done and it is connected": His line says that Restart closes the emulator to load the save.
+6. When "Can the app reach the emulator?" is answered "no": His line is "Found a newer save. Close RetroArch to load it." There is no Restart.
 7. When "Game writes a save before Restart?" is answered "yes": The two are two different saves, and the player picks. Nothing is overwritten. The screen is then "A game: two different saves".
 8. When "Game writes a save before Restart?" is answered "no": The bubble stays as it is, red.
 9. When "Emulator left without Restart?" is answered "yes": The newer save is put in place then, and the red badge goes.

@@ -15,7 +15,7 @@ SET = ('The app\'s pages', [
    ('two different saves', 'The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save', 'g2'),
    ('a save held back', 'The same card with the same two tiles. Its first line is the reason, such as "Smaller save"', 'g3'),
    ('a newer save', 'The game, "Newer save found" and "Closes RetroArch to load it", with Restart', 'p1'),
-   ('a newer save, without Unlock', 'The line is "Close RetroArch to load it", and there is nothing to press', 'p2'),
+   ('a newer save, without Unlock', 'So too with Unlock done while the app has no connection to the emulator. The line is "Close RetroArch to load it", and there is nothing to press', 'p2'),
    ('no server', '"Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself', None),
    ('everything is paused', '"PixelRelay" and "Paused", with Resume. Every emulator\'s card says "Paused", and none says "Sync off" for it', 'h18'),
    ('emulators locked', 'The emulators, "Not synced", with one Unlock for all of them', 'h2'),
@@ -1095,6 +1095,7 @@ SET = ('The app\'s pages', [
   ('Restart', 0, 'Presses X, Restart', 'RetroArch closes, the save is put in place, and it opens again', 'h1'),
   ('?', 'Is the emulator closed by the player?', [('yes', 'The newer save is put in place then, and the card goes', 'h1'), ('no', 'The card stays', None)])]),
  ('p2', 'Any page: a newer save, without Unlock', 'bottom-card', '1i', [
+  ('?', 'Can the app reach the emulator again?', [('yes, Unlock is done and it is connected', 'The card has Restart', 'p1'), ('not yet', 'The card asks to close the emulator', None)]),
   ('?', 'Is the emulator closed by the player?', [('yes', 'The newer save is put in place, and the card goes', 'h1'), ('not yet', 'The card stays. There is nothing to press', None)])]),
  ('p3', 'Any page: everything is paused', 'bottom-card', '1j', [
   ('Resume', 0, 'Presses X, Resume', 'The pause ends, and what waits is synced. The card goes', 'h1'),

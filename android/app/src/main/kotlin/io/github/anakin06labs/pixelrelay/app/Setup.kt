@@ -1157,16 +1157,16 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     val known = tiles != null
     val main = SavesStep.main(phase, home.size, before).let { if (known) it else it.copy(lit = false) }
     val strip = if (known) SavesStep.strip(phase, home.size, session.inHand?.name, session.step, session.of, saves, locked, needs, passed, missing).let { if (session.notPrepared && it.button == LibraryStep.HELPER) it.copy(text = SavesStep.NOT_REACHED) else it } else Strip("")
-    // What the strip asks for comes next, and has the accent and the highlight: "Done" is plain beside it.
-    val asks = strip.button != null
+    // What the strip asks for has the highlight. While games are missing on the server it comes next and has the accent: "Done" is plain beside it.
+    val asks = strip.button == LibraryStep.HELPER
     val go = { if (main.text == "Sync") session.sync() else finish() }
     SetupPage(
         SavesStep.disko(phase, if (known) home.size else 1, locked, needs, passed, missing), Prop.FLOPPY, SavesStep.HEADING, "", SetupSteps.SAVES,
-        back, main.takeIf { !asks }, if (main.lit) main.text + phase else null, onMain = go, backLit = SavesStep.backLit(phase), second = main.takeIf { asks }, onSecond = go,
+        back, main.takeIf { !asks }, if (main.lit && strip.button == null) main.text + phase else null, onMain = go, backLit = SavesStep.backLit(phase), second = main.takeIf { asks }, onSecond = go,
     ) {
         SetupStrip(
             if (session.preparing) Strip(LibraryStep.PREPARING, bar = true) else strip, fraction = session.step?.let { at -> session.of?.let { of -> at.toFloat() / (of + 1) } },
-            focus = if (asks) strip.button + phase else null, next = true, onClick = if (strip.button == SavesStep.UNLOCK) unlock else ({ session.useHelper() }),
+            focus = strip.button?.let { it + phase }, next = asks, onClick = if (strip.button == SavesStep.UNLOCK) unlock else ({ session.useHelper() }),
         )
         // The same card as on Home: its logo, its name, its mark. None can be pressed, and the highlight never stands on one.
         // As many stand in a row as on Home.

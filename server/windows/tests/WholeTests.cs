@@ -25,6 +25,7 @@ static class WholeTests
     static bool Soon(Func<bool> so) { for (int i = 0; i < 500; i++) { Application.DoEvents(); if (window.IsDisposed) return so(); window.Refresh0(); string t = Text("title"); if (t != last) way.Add("page  " + (last = t) + ", " + Text("under")); if (so()) return true; Thread.Sleep(10); } way.Add("not so on " + last + ", " + Text("under")); return false; }
     static void Press(string name) { Pressed one = window.Part(name) as Pressed; if (one == null || !one.Enabled) { way.Add("nothing to press: " + name + " on " + Text("title")); return; } way.Add("press " + name); one.Press(); if (!window.IsDisposed) window.Refresh0(); }
     static bool Title(string title) { return Soon(() => Text("title") == title); }
+    static bool Is(At at) { return Soon(() => window.Setting.Here == at); }
     static void Open() { Press("Set up server"); Soon(() => window.Setting.Here != At.Looking); }
     static void Change(string folder) { choose = folder; Press("Change"); Soon(() => Text("field") == folder); }
     static bool Address(string is0) { return Text("field") == is0; }
@@ -86,7 +87,7 @@ static class WholeTests
             Case(alone ? "A server Docker has and has not started is not missed either" : "Docker closed: a server in a folder of the player's own is not missed", delegate { ByHand(In("Servers\\Games"), "8080:8080"); if (!alone) m.OnWait = delegate { m.Ports.Add(8080); Answers(8080, Beat); }; }, delegate
             {
                 string before = File.ReadAllText(Files[0]); Open(); Check("it cannot be seen yet", Title(Folder)); Press("Next"); Press("Install"); Check("once Docker is up the player is asked, with nothing written and no rule made", Title(Found) && Files.Length == 1 && m.All == "Docker desktop start --detach" && window.Setting.Show().Bits[0].Under.StartsWith(In("Servers\\Games")));
-                Press("Use existing server"); Check("the one that is there", Title(alone ? Stopped : Ready)); if (alone) Press("Start server"); Check("is opened, and it is the only one", Title(Ready) && Files.Length == 1 && File.ReadAllText(Files[0]) == before && !m.All.Contains(" pull"));
+                Press("Use existing server"); Check("the one that is there", Is(alone ? At.Stopped : At.Ready)); if (alone) Press("Start server"); Check("is opened, and it is the only one", Is(At.Ready) && Files.Length == 1 && File.ReadAllText(Files[0]) == before && !m.All.Contains(" pull"));
             });
 
         Case("A new server beside one that is there is the player's own choice, and is asked for once", delegate { ByHand(In("Servers\\Games"), "8080:8080"); }, delegate
@@ -122,7 +123,7 @@ static class WholeTests
             {
                 Open(); Press("Next"); if (!open) Press("Install"); Check("its data is seen, and nothing is made yet", Title(Old) && Files.Length == 1 && !Rule); Check("the folder can be shown", Can(Fresh) && Can("Use existing server"));
                 choose = In("Nothing here"); Press("Use existing server"); Check("one with no server in it is a new place", Title(Folder) && Text("hint").StartsWith("New folder")); Press("Next"); Title(Old); choose = In("Games\\RomM"); Press("Use existing server"); Check("the right one is the server", Title(Stopped)); Press("Start server");
-                Check("it is started where it is now, under its own name, and no second one is made", (Title(Ready) || Title(Account)) && Files.Length == 1 && m.All.Contains("-p pixelrelay-romm -f") && File.ReadAllText(at).Contains(In("Games\\RomM").Replace('\\', '/') + "/library:"));
+                Check("it is started where it is now, under its own name, and no second one is made", (Is(At.Ready) || Title(Account)) && Files.Length == 1 && m.All.Contains("-p pixelrelay-romm -f") && File.ReadAllText(at).Contains(In("Games\\RomM").Replace('\\', '/') + "/library:"));
             });
         }
 
@@ -189,8 +190,19 @@ static class WholeTests
 
         Case("A server that runs is opened to handhelds from its own page, and closed again", delegate { m.Opened = m.Up = true; Ours(m.RomM, m.RomM, false); Answers(8080, Beat); }, delegate
         {
-            Open(); Check("for this PC alone", Title(Ready) && Text("under") == "Access: this PC only" && m.All == ""); Press("Options"); Press("Handheld access"); Press("Back"); Check("its file lets them in, it is started anew, and the rule is made: " + m.All, Soon(() => Text("title") == Ready && Rule) && !ServerFile.In(m.RomM).OnlyHere && m.All.Contains(" up -d") && !m.All.Contains(" pull") && Files.Length == 1);
+            Open(); Check("for this PC alone", Title(Ready) && Text("under") == "Access: this PC only" && m.All == ""); Press("Options"); Press("Handheld access"); Press("Back"); Check("its file lets them in, it is started anew, and the rule is made: " + m.All, Soon(() => window.Setting.Here == At.Ready && Rule) && !ServerFile.In(m.RomM).OnlyHere && m.All.Contains(" up -d") && !m.All.Contains(" pull") && Files.Length == 1);
         });
+
+        // ---- a RomM the app cannot use ----
+
+        const string TooOld = "RomM 5.5 or newer required";
+        foreach (string path in new[] { "Set up server", "This PC", "started here", "without an account" })
+            Case("An older RomM on this PC is told, and never called ready: " + path, delegate { ByHand(In("Servers\\Games"), "8080:8080"); m.Opened = m.Up = true; m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); m.Boxes[0] = m.Boxes[0].Replace("exited", "running"); string old = (path == "without an account" ? NoAccount : Beat).Replace("5.5.2", "5.4.1"); if (path == "started here") { m.Boxes[0] = m.Boxes[0].Replace("running", "exited"); m.OnStart = delegate { Answers(8080, old); }; } else Answers(8080, old); }, delegate
+            {
+                bool ready = false; Action look = delegate { ready |= Text("title") == Ready; }; if (path == "This PC") { Press("Connect server"); Soon(() => Can("This PC")); Press("This PC"); } else Open(); if (path == "started here") { Title(Stopped); Press("Start server"); }
+                Check("it is said, with the version that is there", Soon(() => { look(); return Text("title") == TooOld; }) && Text("under") == "RomM 5.4.1 found" && !ready); Check("nothing is copied to it, and its folder is there to update it", window.Part("Transfer games") == null && Can("Open folder") && !m.All.Contains("Account"));
+                Press("RomM guide"); Check("RomM's guide is one press away", m.All.EndsWith("show https://docs.romm.app/latest/install/")); Press("Try again"); Check("still the old one", Soon(() => window.Setting.Here != At.Looking) && Title(TooOld)); Answers(8080, Beat); Press("Try again"); Check("updated, it is ready", Title(Ready) && Can("Transfer games"));
+            });
 
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed"); return failed;
     }

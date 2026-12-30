@@ -11,10 +11,12 @@ namespace PixelRelayHelper
     {
         /// <summary>The games go from this PC, a drive or the network to the server, by "Add to server".</summary>
         bool adding;
-        /// <summary>Games came to the server, and RomM was not opened since: it shows them after a scan.</summary>
-        bool scan;
+        /// <summary>Games went one way by cable since the handheld was picked: the player goes on there.</summary>
+        bool brought;
         /// <summary>Which of the two lists is shown: the folders with a question, or the files that stay.</summary>
         bool files;
+        /// <summary>Of a handheld on Wi-Fi: the list has the games that go by cable alone.</summary>
+        bool several;
         /// <summary>The page a list was opened from.</summary>
         Page listOf = Page.Work;
         /// <summary>Why the folder that was chosen is not looked through, or null.</summary>
@@ -25,8 +27,17 @@ namespace PixelRelayHelper
         /// <summary>To the games. A server that was connected is looked for first; one on this PC is a folder, and that is enough.</summary>
         void ToGames()
         {
-            if (!memory.IsUsed && (desk.Server != null || memory.Server == null)) { Go(Page.Games); return; }
+            if (!memory.IsUsed && (desk.Server != null || memory.Server == null)) { Fits(delegate { Go(Page.Games); }); return; }
             page = Page.Connect; connect.Begin(delegate { BeginInvoke((Action)WithConnected); }); if (!IsDisposed) Refresh0();
+        }
+
+        /// <summary>The server that is known to have a RomM the app can use, or that did not answer.</summary>
+        Server fits;
+        /// <summary>To the games of the server that is there now, once it was asked for its version. That is done once for each.</summary>
+        void Fits(Action goes)
+        {
+            Server its = desk.Server; if (its == null || its == fits) { goes(); return; } Action go = delegate { fits = its; goes(); };
+            page = Page.Connect; connect.Fits0(its, delegate { if (InvokeRequired) BeginInvoke(go); else go(); }); if (!IsDisposed) Refresh0();
         }
 
         internal static Guide Ways(bool server)
@@ -67,7 +78,7 @@ namespace PixelRelayHelper
         /// <summary>These folders are looked through for the server. One that cannot be used is said, and nothing is looked through.</summary>
         void Source(IEnumerable<string> chosen)
         {
-            Server at = desk.Server; if (at == null) { Go(Page.Games); return; } adding = true; refused = null; List<string> all = new List<string>(); opens = at.Scan;
+            Server at = desk.Server; if (at == null) { Go(Page.Games); return; } adding = true; refused = null; List<string> all = new List<string>();
             foreach (string one in chosen) { string not; all = Sorting.With(all, one, at.Root, out not); if (not != null) { refused = not; refusedFolder = one; break; } }
             // A server that somebody else of this PC set up may not take anything from this person.
             if (refused == null && !beside.Ask("right at " + at.Root, at.Folder.MayWrite, true, true)) { refused = "No write access"; refusedFolder = all[0]; }
@@ -89,22 +100,21 @@ namespace PixelRelayHelper
             back = Button("Cancel", false, false, Margin0, Foot, delegate { Go(Page.Work); }); MoveButton(Margin0 + Inner, 124, delegate { Move0(); });
         }
 
-        void Move0() { if (desk.Copy(true)) scan = true; Go(Page.Work); }
+        void Move0() { desk.Copy(true); Go(Page.Work); }
 
         // ---- the foot ----
 
         const float Notes = 446;
         /// <summary>
         /// The line above the buttons, from the left: what is there already, the folders with a question and the files that stay, each list with
-        /// its button; and at the right what comes next.
+        /// its button.
         /// </summary>
-        void MakeNotes(View v, string next)
+        void MakeNotes(View v, bool done)
         {
-            // After a move what the server had already is still in the old folder, and is said. Where all of it has no place, "Scan required" in the bar and the button say what comes next.
-            bool have = v.Have > 0 && v.Games > 0 && (next == null || v.Moves); if (have && next != null && v.Asked > 0 && v.Out > 0) next = null;
+            // After a move what the server had already is still in the old folder, and is said.
+            bool have = v.Have > 0 && v.Games > 0 && (!done || v.Moves);
             float x = Margin0; if (have) x = Said0("have", Words.Number(v.Have) + (v.ToHandheld ? " already on handheld" : " already on server"), x) + 16;
             if (v.Asked > 0) x = Shows0("folders", Folders0(v.Asked), false, x) + 16; if (v.Out > 0) Shows0("files", Out(v.Out), true, x);
-            if (next != null) Put(new Line(15, false, 1), Margin0 + Inner - 260, Notes, 260, 28).Show(next, Style.Said, false).Name = "scan";
         }
         static string Folders0(int n) { return Words.Number(n) + (n == 1 ? " folder to check" : " folders to check"); }
         static string Out(int n) { return Words.Files(n) + " not included"; }
@@ -112,11 +122,8 @@ namespace PixelRelayHelper
         float Shows0(string name, string text, bool which, float x)
         {
             x = Said0(name, text, x) + 10; float wide = (float)Math.Ceiling(Style.Wide("Show", 14, true)) + 28; Press show = Put(new Press("Show", false, true) { Letter = 14, AccessibleName = "Show, " + text }, x, Notes, wide, 28); show.Name = "Show " + name;
-            show.Click += delegate { files = which; asks = desk.Asks; Pair two = page == Page.Compared ? Compared0() : null; stays = two == null ? desk.Stays : two.Out; changed = false; listOf = page; Go(Page.Check); }; return x + wide;
+            show.Click += delegate { files = which; several = name == "cable"; asks = desk.Asks; Pair two = page == Page.Compared ? Compared0() : null; stays = two == null ? desk.Stays : several ? two.Several : two.Out; changed = false; listOf = page; Go(Page.Check); }; return x + wide;
         }
-
-        /// <summary>RomM shows games it has not looked for itself only after a scan. Over Wi-Fi the app asks it for that.</summary>
-        void OpenRomm() { string at = opens; scan = false; Opens(at); Refresh0(); }
 
         // ---- what the bar says of the folders ----
 
@@ -131,6 +138,6 @@ namespace PixelRelayHelper
         internal Func<string, Place0> Kinds = Drives.Of;
 
         /// <summary>Where a server on this PC lies, as its own pages say it: the folder its library is in.</summary>
-        static string Lies(string library) { return library != null && library.EndsWith(@"\library", StringComparison.OrdinalIgnoreCase) && library.Length > 11 ? library.Substring(0, library.Length - 8) : library; }
+        internal static string Lies(string library) { return library != null && library.EndsWith(@"\library", StringComparison.OrdinalIgnoreCase) && library.Length > 11 ? library.Substring(0, library.Length - 8) : library; }
     }
 }

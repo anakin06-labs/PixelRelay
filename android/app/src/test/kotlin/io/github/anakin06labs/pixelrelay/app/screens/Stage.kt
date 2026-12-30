@@ -189,7 +189,7 @@ class Stage(private val rule: ComposeTestRule) {
             server.games += FakeServer.Game(5L + at, game.first, game.second)
             File(games, game.first + "/" + game.second + "." + endings.getValue(game.first)).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { (game.second.hashCode() shr (it % 4 * 8)).toByte() }) }
         }
-        server.sameHere = { system, name -> games.walkTopDown().filter(File::isFile).firstOrNull { it.nameWithoutExtension == name && it.parentFile!!.name == system }?.readBytes() }
+        server.sameHere = { system, name -> games.walkTopDown().filter(File::isFile).sorted().firstOrNull { it.nameWithoutExtension == name && it.parentFile!!.name == system }?.readBytes() }
         more()
         engine.library.useFolder(games.path); engine.library.refreshNow()
         val here = emulators.map { emulator(it.first, it.second) }

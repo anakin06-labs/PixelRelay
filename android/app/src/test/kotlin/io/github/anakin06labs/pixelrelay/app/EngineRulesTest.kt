@@ -90,7 +90,7 @@ class EngineRulesTest {
         // A device whose setup is finished, unless a check says otherwise.
         engine.store.setupDone = true
         engine.unlockedForTest = true
-        server.sameHere = { system, name -> engine.library.linkedRoots.flatMap { it.walkTopDown().filter(File::isFile) }.firstOrNull { it.nameWithoutExtension == name && io.github.anakin06labs.pixelrelay.core.Systems.canon(it.parentFile!!.name) == io.github.anakin06labs.pixelrelay.core.Systems.canon(system) }?.readBytes() }
+        server.sameHere = { system, name -> engine.library.linkedRoots.flatMap { it.walkTopDown().filter(File::isFile).sorted() }.firstOrNull { it.nameWithoutExtension == name && io.github.anakin06labs.pixelrelay.core.Systems.canon(it.parentFile!!.name) == io.github.anakin06labs.pixelrelay.core.Systems.canon(system) }?.readBytes() }
         server.added = { shelved() }
         shelved(); engine.library.useFolder(shelf.path); engine.library.refreshNow()
     }

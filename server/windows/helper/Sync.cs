@@ -85,7 +85,7 @@ namespace PixelRelayHelper
         Press Between0(string arrow, string what, int games, long size, float y, string button, bool isMain, EventHandler does, bool noRoom = false)
         {
             Press press = null; if (games > 0) { float wide = Math.Max(104, Press.Wide(button, true)); press = Put(new Press(button, isMain, true) { Letter = 15, On = Style.Card }, Margin0 + Inner - 22 - wide, y + 11, wide, 36); press.Name = button; press.Click += does; }
-            Put(new Between(arrow, what, Words.Games(games) + (games > 0 ? " \u00B7 " + Words.Size(size) : ""), games == 0, noRoom && games > 0 ? "Not enough space" : null), Margin0, y, Inner, 58).Name = "between " + what; return press;
+            Put(new Between(arrow, what, Words.Games(games) + (games > 0 ? " \u00B7 " + Words.Size(size) : ""), games == 0, noRoom && games > 0 ? "Not enough storage" : null), Margin0, y, Inner, 58).Name = "between " + what; return press;
         }
 
         void Aim(bool up)

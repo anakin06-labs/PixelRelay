@@ -42,7 +42,7 @@ class ActivityScreenTest {
     /** What a few days of use leave in the record, beside what the scene itself did. */
     private fun record() {
         stage.library()
-        stage.engine.activity.add("Could not download Desert Bloom: Not enough room", of("Desert Bloom"))
+        stage.engine.activity.add("Could not download Desert Bloom: Not enough storage", of("Desert Bloom"))
         stage.engine.activity.add("Offline. Will sync later.")
         stage.engine.activity.add("Long Gone: game downloaded (8 MB · ROMs/gba).", stage.engine.about(999, Engine.RETROARCH))
         stage.engine.activity.add("PPSSPP is off.", stage.engine.about(null, "ppsspp")); stage.engine.activity.add("PPSSPP is on.", stage.engine.about(null, "ppsspp"))
@@ -80,7 +80,7 @@ class ActivityScreenTest {
         choose("Saves"); look("Saves", setOf("Uploaded", "Downloaded", "Restored", "Not synced"))
         if (rows().none { "Not synced" in it.name }) wrong += "Saves leaves out that they could not be synced"
         choose("Games"); look("Games", setOf("ownloaded"))
-        if (rows().none { "Not enough room" in it.name }) wrong += "Games leaves out the download that failed"
+        if (rows().none { "Not enough storage" in it.name }) wrong += "Games leaves out the download that failed"
         stage.press(Key.RB); stage.press(Key.LB); if (chosen() != "Games") wrong += "after another tab '${chosen()}' is on"
         stage.tap("Filter: Games"); stage.tap("Saves")
         if (chosen() != "Saves" || rows().isEmpty() || rows().any { "Game downloaded" in it.name }) wrong += "a tap on Saves shows " + rows().map { it.name }

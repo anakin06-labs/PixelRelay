@@ -134,7 +134,7 @@ class SetupRulesTest {
         assertEquals(HelperPage.Card("Downloading", bar = true), HelperPage.card(HelperFetch.State.Fetching))
         assertEquals(HelperPage.Card("No internet connection", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
         assertEquals(HelperPage.Card("Internal storage › PixelRelay", sign = Sign.SYNCED), HelperPage.card(fetched))
-        assertEquals(HelperPage.Card("Not enough room", button = "Retry"), HelperPage.card(HelperFetch.State.Failed(HelperFetcher.NO_ROOM)))
+        assertEquals(HelperPage.Card("Not enough storage", button = "Retry"), HelperPage.card(HelperFetch.State.Failed(HelperFetcher.NO_ROOM)))
         // The four numbered steps appear when the file is in the handheld's storage, and not before: until then they would not be true.
         assertEquals(listOf("Connect handheld to PC" to "USB mode: File transfer", "Open handheld in File Explorer" to "", "Copy PixelRelay-Helper to PC" to "", "Open PixelRelay-Helper" to "Select: Set up server"), HelperPage.steps(fetched).map { it.title to it.line })
         for (state in listOf(null, HelperFetch.State.Fetching, HelperFetch.State.NoInternet)) assertEquals(emptyList(), HelperPage.steps(state))

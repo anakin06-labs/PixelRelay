@@ -205,7 +205,7 @@ class Updater(
     }
 
     companion object {
-        const val NO_ROOM = "Not enough room"
+        const val NO_ROOM = "Not enough storage"
         const val DOWNLOAD_FAILED = "Download failed"
         const val NOT_GENUINE = "The file is not genuine"
         /** Android has the file, which is genuine, and does not install it: for example where installing apps is not allowed on this device. */

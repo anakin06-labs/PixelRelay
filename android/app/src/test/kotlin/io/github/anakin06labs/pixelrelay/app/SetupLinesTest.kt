@@ -135,7 +135,7 @@ class SetupLinesTest {
         repeat(300) {
             val games = library(random)
             // A tile counts what a tick downloads, a missing console every game of it that the server lacks.
-            val tiles = LibraryTiles.tiles(games, { true }, emptyMap(), MoveState())
+            val tiles = LibraryTiles.tiles(games, emptyMap(), MoveState())
             assertEquals(games.filter { it.onServer }.map { it.system }.toSet(), tiles.map { it.system }.toSet())
             for (tile in tiles) {
                 val lacks = games.filter { it.system == tile.system && !it.here }

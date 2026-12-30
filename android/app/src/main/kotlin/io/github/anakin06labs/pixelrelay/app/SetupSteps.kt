@@ -208,7 +208,7 @@ interface HelperFetch {
     sealed interface State {
         data object Fetching : State
         data object NoInternet : State
-        /** Any other reason, as the card says it: "Not enough room", "Download failed", "File not found". */
+        /** Any other reason, as the card says it: "Not enough storage", "Download failed", "File not found". */
         data class Failed(val reason: String) : State
         data object Fetched : State
     }
@@ -290,13 +290,15 @@ object LibraryStep {
     const val LINE = "Optional. You can also do this later."
     /** Under the heading when the page is opened from Settings. */
     const val LINE_ALONE = "Your games, by console"
-    const val ON_SERVER = "On your server"
-    const val MISSING = "Missing on server"
+    /** The two tabs: what the server has for each console, and what only this handheld has. */
+    const val ON_SERVER = "On server"
+    const val ONLY_HERE = "Only on device"
+    const val MISSING_SAYS = "These aren't on your server."
     const val NOT_SYNCED = "Saves not synced"
     const val NONE = "None"
     const val NO_FOLDER = "No games folder"
     const val EMPTY_SERVER = "No games on your server yet"
-    const val CREATE = "Create"
+    const val CREATE = "Create folder"
     const val CHOOSE = "Choose"
     const val CHANGE = "Change"
     const val RETRY = "Retry"
@@ -428,8 +430,6 @@ object LibraryTiles {
         OPEN,
         /** Every game of it is here. */
         HERE,
-        /** No emulator on this handheld plays it (PR-SETUP-3.19). */
-        NO_EMULATOR,
         /** Its games are being downloaded. */
         DOWNLOADING,
         /** The helper is bringing its games: they are stopped in the helper's window alone. */
@@ -442,7 +442,6 @@ object LibraryTiles {
         val line: String get() = when (kind) {
             Kind.OPEN -> LibraryStep.games(games) + " · " + MoveChoice.size(bytes)
             Kind.HERE -> LibraryStep.games(games)
-            Kind.NO_EMULATOR -> "No emulator"
             else -> if (waiting) "Waiting" else "%,d of %,d".format(arrived, games)
         }
     }
@@ -459,14 +458,14 @@ object LibraryTiles {
         }.filterValues { it.arrived < it.games }
     }
 
-    fun tiles(games: List<LibraryGame>, plays: (String) -> Boolean, going: Map<String, Going>, move: MoveState): List<Tile> = games.filter { it.onServer }.groupBy { it.system }.map { (system, all) ->
+    /** By console alone: whether an emulator here plays it makes no difference (PR-SETUP-3.19). */
+    fun tiles(games: List<LibraryGame>, going: Map<String, Going>, move: MoveState): List<Tile> = games.filter { it.onServer }.groupBy { it.system }.map { (system, all) ->
         val name = Systems.fullName(system)
         val lacks = all.filter { GamePackage.offered(it, false) }
         val down = going[system]; val helped = move.takeIf { it.moving }?.expected?.get(system) ?: 0
         when {
             helped > 0 -> Tile(system, name, Kind.HELPER, helped, arrived = move.here[system] ?: 0, waiting = (move.here[system] ?: 0) == 0)
             down != null -> Tile(system, name, Kind.DOWNLOADING, down.games, arrived = down.arrived, waiting = !down.begun)
-            !plays(system) -> Tile(system, name, Kind.NO_EMULATOR, lacks.size)
             lacks.isEmpty() -> Tile(system, name, Kind.HERE, all.count { it.here })
             else -> Tile(system, name, Kind.OPEN, lacks.size, lacks.sumOf { it.rom?.sizeBytes ?: 0L })
         }
@@ -492,7 +491,7 @@ object LibraryTiles {
         /** The place of the room: what is free, or with consoles ticked what they take of it. */
         fun room(storage: String): String = when {
             !folder -> LibraryStep.NO_FOLDER
-            !fits -> "Not enough room"
+            !fits -> "Not enough storage"
             free == null -> storage
             ticked.isEmpty() -> storage + " · " + MoveChoice.size(free) + " free"
             else -> storage + " · " + MoveChoice.size(bytes) + " of " + MoveChoice.size(free)

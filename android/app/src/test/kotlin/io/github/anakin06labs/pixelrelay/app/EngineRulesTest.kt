@@ -3265,7 +3265,7 @@ class EngineRulesTest {
             assertTrue(said.first().isUpperCase() && !said.endsWith("."), said)
             assertTrue(listOf("EACCES", "ENO", "ECONN", "java", "Exception", "/", "{", "@", "Traceback").none { it in said }, said)
         }
-        assertEquals("Not enough storage space", plainly(system[3])); assertEquals("Not enough storage space", plainly(system[11])); assertEquals("The server had a problem (500)", plainly(system[9]))
+        assertEquals("Not enough storage", plainly(system[3])); assertEquals("Not enough storage", plainly(system[11])); assertEquals("The server had a problem (500)", plainly(system[9]))
         // What the app found wrong itself is said as it wrote it.
         assertEquals("The file arrived incomplete", plainly(IllegalStateException("the file arrived incomplete")))
         // Found away a moment ago, the server is not asked again for a while: that has a name too.
@@ -4352,7 +4352,7 @@ class EngineRulesTest {
             gamesFolder = false, background = false, standing = LookEnd.NO_ANSWER, moving = Engine.MovingSave(true, "Zelda", "Zelda.srm", "retroarch", 5),
             ticked = BottomCards.Ticked(3, 24L shl 20, free, "SD card/ROMs"),
             newer = listOf(BottomCards.Newer(status("Metroid", GameState.WAITING_FOR_EMULATOR), nova, "retroarch", true), BottomCards.Newer(status("Theirs", GameState.WAITING_FOR_EMULATOR), null, "ppsspp", false)),
-            failedDownloads = listOf(file.copy(why = "Not enough storage space", noRoom = true)),
+            failedDownloads = listOf(file.copy(why = "Not enough storage", noRoom = true)),
             failedSyncs = listOf(BottomCards.Failed(status("Tetris", GameState.FAILED), "retroarch"), BottomCards.Failed(status("Lumines", GameState.FAILED), "ppsspp")),
             download = BottomCards.Download(file, 2, 3, 0.55f), off = listOf(BottomCards.Emulator("retroarch", "RetroArch")),
         )
@@ -4387,7 +4387,7 @@ class EngineRulesTest {
         assertNull(BottomCards.first(BottomCards.Facts(ticked = BottomCards.Ticked(0, 0, free, "ROMs")), "retroarch"))
         // A download that failed: the game with its console and size, "Not downloaded" and the one reason. To press: Retry.
         val failed = one(K.DOWNLOAD_FAILED)
-        assertEquals(listOf("Astro Boy", "GBA · 8 MB", "Not downloaded", "Not enough room", "Retry"), said(failed)); assertEquals(BottomCards.Act.Retry(file.key), BottomCards.act(failed))
+        assertEquals(listOf("Astro Boy", "GBA · 8 MB", "Not downloaded", "Not enough storage", "Retry"), said(failed)); assertEquals(BottomCards.Act.Retry(file.key), BottomCards.act(failed))
         assertEquals(Sign.NOT_DOWNLOADED, failed.sign); assertEquals(SignTone.NEEDS, failed.sign.tone)
         assertEquals("The file that arrived is not the one the server lists", BottomCards.downloadReason("The file that arrived is not the one the server lists."))
         // A newer save waits for its emulator to be closed and opened again: the save itself is shown, and Restart does both.
@@ -4446,11 +4446,11 @@ class EngineRulesTest {
         assertEquals(listOf("Axelay"), EmulatorPage.ticked(items, picked, moves).map { it.title })
         assertEquals(BottomCards.Ticked(1, 1L shl 20, 5, "ROMs"), EmulatorPage.chosen(EmulatorPage.ticked(items, picked, moves), 5, "ROMs")); assertNull(EmulatorPage.chosen(emptyList(), 5, "ROMs"))
         // One cut off on its way goes on by itself, and waits; one that failed is not in the queue any more, and comes up as its own card.
-        val cut = state.copy(transfers = listOf(Transfer(games[1].key, "Astro Boy", 55, 100, error = WAITING), Transfer(games[2].key, "Banjo Pilot", 0, 100, error = NO_ROOM, why = "Not enough storage space")))
+        val cut = state.copy(transfers = listOf(Transfer(games[1].key, "Astro Boy", 55, 100, error = WAITING), Transfer(games[2].key, "Banjo Pilot", 0, 100, error = NO_ROOM, why = "Not enough storage")))
         assertEquals(mapOf(games[1].key to EmulatorPage.Moving(EmulatorPage.Move.WAITING)), EmulatorPage.moves(cut))
         val (none, bad) = downloadFacts(cut)
-        assertNull(none); assertEquals(listOf(BottomCards.GameFile(games[2].key, "Banjo Pilot", "gba", 100, why = "Not enough storage space", noRoom = true)), bad)
-        assertEquals("Not enough room", BottomCards.first(BottomCards.Facts(failedDownloads = bad))!!.second)
+        assertNull(none); assertEquals(listOf(BottomCards.GameFile(games[2].key, "Banjo Pilot", "gba", 100, why = "Not enough storage", noRoom = true)), bad)
+        assertEquals("Not enough storage", BottomCards.first(BottomCards.Facts(failedDownloads = bad))!!.second)
         // Nothing on its way: no card, and nothing waits.
         assertEquals(null to emptyList<BottomCards.GameFile>(), downloadFacts(LibraryState(games = games))); assertTrue(EmulatorPage.moves(LibraryState(games = games)).isEmpty())
     }
@@ -7958,7 +7958,7 @@ class EngineRulesTest {
     fun `on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game`() {
         fun status(title: String, state: GameState, source: String? = null) = saveOf(title, state, source)
         val tiles = listOf(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS))
-        val file = BottomCards.GameFile("gba/Astro Boy (USA).gba", "Astro Boy (USA)", "gba", 8L shl 20, why = "Not enough storage space", noRoom = true)
+        val file = BottomCards.GameFile("gba/Astro Boy (USA).gba", "Astro Boy (USA)", "gba", 8L shl 20, why = "Not enough storage", noRoom = true)
         val mine = status("Zelda", GameState.CONFLICT)
         val game = GamePage.scope("retroarch", "gba/Zelda.gba", "Zelda (USA)", listOf(mine), listOf(rowOf("s", 9, state = true), rowOf("a", 5, current = true, status = mine)), emptyList()).copy(romIds = setOf(5))
         assertEquals(BottomCards.OneGame("retroarch", "gba/Zelda.gba", "Zelda", "Game.srm", setOf("|gba/Zelda"), emptyList(), setOf(5)), game)

@@ -52,6 +52,9 @@ class GameLibraryScreenTest {
         stage.picture("opened"); val found = faults(1).toMutableList()
         stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle()
         assertTrue(stage.has("Download"), stage.describe()); stage.picture("ticked"); found += faults()
+        // Two tabs, and never both at once: what the server has, and what only this handheld has.
+        assertTrue(stage.things().any { it.pressable && it.name.contains(" of ") && it.bounds.top < 90 }, stage.describe()); assertTrue(stage.begins("Game Boy Advance 1 game") == null, "both tabs at once: " + stage.describe())
+        stage.press(Key.RB); stage.settle(); stage.picture("only-here"); found += faults(1); assertTrue(stage.begins("Game Boy Advance 6 games") == null, "both tabs at once: " + stage.describe()); assertTrue(stage.words().any { it.text == "These aren't on your server." } && stage.words().any { it.text == "Saves not synced" } && stage.things().none { it.name.contains(" of ") }, stage.describe()); assertTrue(on().startsWith("Game Boy Advance 1 game"), "the highlight is on ${on()}")
         // The missing games, by name.
         stage.tap(stage.begins("Game Boy Advance 1 game")!!); stage.settle(); assertTrue(stage.words().any { it.text == Stage.MISSING }, stage.describe()); stage.picture("missing"); found += faults()
         stage.tap("B Back")
@@ -62,7 +65,7 @@ class GameLibraryScreenTest {
         stage.picture("helper"); found += faults()
         mover.state.value = mover.state.value.copy(stage = MoveState.Stage.MOVING, arrived = 3, total = 7); stage.settle(); stage.picture("helper-moving"); found += faults()
         mover.state.value = mover.state.value.copy(stage = MoveState.Stage.STOPPED); stage.settle(); stage.tap("Continue"); stage.settle(1_500)
-        stage.tap("Download"); stage.until("the games are here") { Stage.THERE.all { title -> File(stage.games, "gba/$title.gba").isFile } }
+        stage.press(Key.LB); stage.settle(); stage.tap("Download"); stage.until("the games are here") { Stage.THERE.all { title -> File(stage.games, "gba/$title.gba").isFile } }
         stage.settle(); stage.picture("arrived"); found += faults()
         assertEquals(emptyList(), found.distinct())
     }
@@ -73,7 +76,7 @@ class GameLibraryScreenTest {
         stage.library(); stage.engine.library.romsRoots.map { it.path }.forEach(stage.engine.library::removeFolder); val card = File(stage.sdCard, "Other card").apply { mkdirs() }; Storage.rootsForTest = Storage.rootsForTest!!.take(1) + card; stage.engine.store.setupDone = false; stage.engine.library.refreshNow()
         stage.open("home") { putExtra("setupPage", 3) }
         stage.picture("no-folder"); val found = faults(1).toMutableList()
-        assertEquals("Create", stage.highlighted()?.name, stage.describe())
+        assertEquals("Create folder", stage.highlighted()?.name, stage.describe())
         stage.press(Key.A); stage.until("the folder is made") { File(card, "ROMs").isDirectory }; stage.settle(2_000)
         val tile = stage.begins("Game Boy Advance")!!
         assertTrue(tile.highlighted, stage.describe()); stage.press(Key.A); assertTrue(stage.has("Download"), stage.describe())
@@ -96,6 +99,23 @@ class GameLibraryScreenTest {
     private fun files() = stage.sdCard.walkTopDown().filter { it.isFile }.map { it.path }.toSet()
     private fun on() = stage.highlighted()?.name ?: "(nothing)"
     private fun downTo(name: String) { var most = 14; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "down never led to '$name', but to '${on()}':\n" + stage.describe()) }
+
+    @Test
+    fun `the storage beside the heading is pressed by finger and by controller, and another folder takes the place of the first`() {
+        LibraryStep.mover = Mover(); stage.library()
+        val (alpha, gamma) = listOf("Alpha", "Gamma").map { File(stage.sdCard, "$it/gba").mkdirs(); File(stage.sdCard, it).path }
+        Storage.rootsForTest = listOf(android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }, stage.sdCard)
+        val library = stage.engine.library
+        fun storage() = stage.things().firstOrNull { it.pressable && it.name.endsWith(" free") }
+        for (finger in listOf(false, true)) {
+            library.addFolder(alpha); (roots() - alpha).forEach(library::removeFolder); library.refreshNow(); assertEquals(listOf(alpha), roots())
+            stage.open("library"); stage.until("the storage is there") { stage.settle(200); storage() != null }
+            if (finger) stage.tap(storage()!!) else { var most = 14; while (most-- > 0 && storage()?.highlighted != true) stage.press(Key.UP); assertTrue(storage()?.highlighted == true, "the controller does not reach it: " + stage.describe()); stage.press(Key.A) }
+            stage.settle(1_500); assertTrue(stage.words().any { it.text == "Select" }, "no folder browser: " + stage.describe())
+            stage.press(Key.B); stage.settle(800); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
+            assertEquals(listOf(gamma), roots(), "finger $finger"); assertTrue(stage.words().any { it.text == "SET UP GAME LIBRARY" }, "it does not come back to the page: " + stage.describe())
+        }
+    }
 
     // UX-SET-51
     @Test
@@ -129,7 +149,7 @@ class GameLibraryScreenTest {
     /** Goes to "Use helper" with the controller and presses it. */
     private fun useHelper() {
         stage.until("Use helper is there") { stage.settle(200); foot("Use helper") != null }
-        var most = 20; while (most-- > 0 && on() != "A Use helper") { val was = on(); stage.press(Key.DOWN); if (on() == was) stage.press(Key.RIGHT) }
+        var most = 20; while (most-- > 0 && on() != "A Use helper") { val was = on(); stage.press(Key.DOWN); if (on() == was) stage.press(if (was == "A Next" || was == "A Download") Key.LEFT else Key.RIGHT) }
         assertEquals("A Use helper", on(), stage.describe()); stage.press(Key.A)
     }
 
@@ -138,7 +158,7 @@ class GameLibraryScreenTest {
     private val states = MoveState(MoveState.Stage.WAITING).let { at ->
         val over = at.copy(total = 308, allBytes = 1_000); val pc = "Continue on your PC"; val how = "Game transfer by Wi-Fi or cable"; val helper = "In PixelRelay Helper on your PC:"; val get = "Download: github.com/anakin06-labs/PixelRelay"
         listOf(
-            Shown("waiting", at, "One trip to your PC.", pc, helper, "Transfer games › Sync with handheld › Wi-Fi", "Waiting for helper", get),
+            Shown("waiting", at, "One trip to your PC.", pc, helper, "Transfer games › Sync with handheld", "Waiting for helper", get),
             Shown("connected", at.copy(stage = MoveState.Stage.CONNECTED), "It sees me!", pc, helper, "Made-up Handheld › Select", "Helper connected"),
             Shown("copying", over.copy(stage = MoveState.Stage.MOVING, arrived = 88, bytes = 290), "Bringing them over.", how, "88 of 308 games", "Copying"),
             Shown("reading", over.copy(stage = MoveState.Stage.READING, arrived = 308), "Almost there.", how, "308 games copied", "Updating server library"),
@@ -222,13 +242,14 @@ class GameLibraryScreenTest {
         val before = files()
         stage.open("home") { putExtra("setupPage", 3) }; stage.settle(2_000)
         fun step() = assertTrue(stage.has("SET UP GAME LIBRARY"), "this is not the step Set up game library:\n" + stage.describe())
-        step(); stage.tap("Change")
+        fun storage() = stage.things().single { it.pressable && it.name.endsWith(" free") }
+        step(); stage.tap(storage())
         stage.settle(1_000); assertTrue(stage.words().any { it.text == "SD card" }, "Change did not open the folder browser:\n" + stage.describe())
         stage.press(Key.B); stage.settle(800); downTo("Beta"); stage.press(Key.A); stage.picture("setup-browser")
         stage.press(Key.X); stage.settle(2_000)
         step(); assertEquals(listOf(beta), roots(), "the folder selected is not the one in use")
         // B on the places to start from changes nothing.
-        stage.tap("Change"); repeat(6) { if (!stage.has("SET UP GAME LIBRARY")) { stage.press(Key.B); stage.settle(600) } }; step(); assertEquals(listOf(beta), roots())
+        stage.tap(storage()); repeat(6) { if (!stage.has("SET UP GAME LIBRARY")) { stage.press(Key.B); stage.settle(600) } }; step(); assertEquals(listOf(beta), roots())
         assertEquals(before, files(), "a file was moved or deleted")
     }
 }

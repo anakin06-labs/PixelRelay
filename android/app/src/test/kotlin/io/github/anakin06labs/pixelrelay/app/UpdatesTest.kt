@@ -115,9 +115,9 @@ class UpdatesTest {
     fun `an update that failed says its one reason and is tried again, and a no to Android's question leaves it as before`() {
         val one = updater(); one.look(); code = 500; one.update(); assertEquals("Download failed" to true, (over(one) as UpdateState.Failed).let { it.why to it.again })
         code = 200; size = content.size + 9L; kept = null; updater().let { short -> short.look(opened = true); short.update(); assertEquals("Download failed" to true, (over(short) as UpdateState.Failed).let { it.why to it.again }, "cut off on the way") }
-        size = 4_000_000_000_000_000L; kept = null; updater().let { large -> large.look(opened = true); large.update(); assertEquals("Not enough room" to true, (over(large) as UpdateState.Failed).let { it.why to it.again }) }
+        size = 4_000_000_000_000_000L; kept = null; updater().let { large -> large.look(opened = true); large.update(); assertEquals("Not enough storage" to true, (over(large) as UpdateState.Failed).let { it.why to it.again }) }
         size = content.size.toLong()
-        for ((end, why) in listOf(Installer.End.DECLINED to null, Installer.End.NO_ROOM to "Not enough room", Installer.End.REFUSED to "Android refused it")) {
+        for ((end, why) in listOf(Installer.End.DECLINED to null, Installer.End.NO_ROOM to "Not enough storage", Installer.End.REFUSED to "Android refused it")) {
             android.end = end; one.update(); until("Android's answer") { one.state.value.let { it is UpdateState.Ready || it is UpdateState.Failed && it.why == why } }
             assertEquals(why, (one.state.value as? UpdateState.Failed)?.why); assertTrue(folder.walkTopDown().none { it.isFile })
         }
@@ -156,7 +156,7 @@ class UpdatesTest {
         fun said(state: UpdateState) = card(state).single().let { listOf(it.name, it.file, it.first, it.second, it.button) to BottomCards.act(it) }
         assertEquals(listOf("PixelRelay", "Version 0.2.2", "Update ready", "24 MB", "Update") to BottomCards.Act.Update, said(UpdateState.Ready(new)))
         assertEquals(listOf("PixelRelay", "Version 0.2.2", "Downloading", "", "Cancel") to BottomCards.Act.CancelUpdate, said(UpdateState.Downloading(new, 0.4f)))
-        assertEquals(listOf("PixelRelay", "Version 0.2.2", "Not updated", "Not enough room", "Retry") to BottomCards.Act.Update, said(UpdateState.Failed(new, "Not enough room", true)))
+        assertEquals(listOf("PixelRelay", "Version 0.2.2", "Not updated", "Not enough storage", "Retry") to BottomCards.Act.Update, said(UpdateState.Failed(new, "Not enough storage", true)))
         assertEquals(listOf("PixelRelay", "Version 0.2.2", "Not updated", "The file is not genuine", null) to null, said(UpdateState.Failed(new, "The file is not genuine", false)))
         assertTrue(card(UpdateState.None).isEmpty())
     }

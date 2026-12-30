@@ -169,7 +169,7 @@ object BottomCards {
     fun consoleAndSize(system: String, bytes: Long): String = listOf(io.github.anakin06labs.pixelrelay.core.Systems.name(system), size(bytes)).filter { it.isNotEmpty() }.joinToString(" · ")
 
     /** Why a download failed, in the card's few words. */
-    fun downloadReason(why: String, noRoom: Boolean = false): String = if (noRoom) "Not enough room" else why.trim().removeSuffix(".").ifEmpty { "The server did not send it" }
+    fun downloadReason(why: String, noRoom: Boolean = false): String = if (noRoom) "Not enough storage" else why.trim().removeSuffix(".").ifEmpty { "The server did not send it" }
 
     /** Why a restore failed, in the card's few words: the one reason, without a full stop. */
     fun restoreReason(why: NotRestored?): String = why?.words.orEmpty().trim().substringBefore(". ").removeSuffix(".").ifEmpty { "The save could not be put back" }

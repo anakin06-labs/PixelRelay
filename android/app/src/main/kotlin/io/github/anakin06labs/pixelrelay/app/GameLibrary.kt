@@ -119,42 +119,43 @@ internal fun ConsoleTile(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean,
     val focused by source.collectIsFocusedAsState()
     val kind = tile.kind
     val going = kind == LibraryTiles.Kind.DOWNLOADING || kind == LibraryTiles.Kind.HELPER
-    val here = kind == LibraryTiles.Kind.HERE; val none = kind == LibraryTiles.Kind.NO_EMULATOR
+    val here = kind == LibraryTiles.Kind.HERE
     val on = ticked || going
     val live = tile.pressable && !dim
     val green = SignTone.FINE.colors().first
     Box(
-        modifier.takesHighlight(focus).semantics { if (live) selected = on }.highlight(focused, Look.RowCorner).alpha(if (dim || none) 0.55f else 1f)
-            .pixelPanel(if (here) androidx.compose.ui.graphics.lerp(Px.Card, green, if (Px.dark) 0.24f else 0.14f) else if (none) Px.PanelLow else if (on) androidx.compose.ui.graphics.lerp(Px.Card, Px.Accent, if (Px.dark) 0.18f else 0.11f) else Px.Card, border = if (on) Px.Accent else if (here) green.copy(alpha = 0.7f) else Px.Rim, shadow = false, borderWidth = 1.5.dp, corner = Look.RowCorner)
+        modifier.takesHighlight(focus).semantics { if (live) selected = on }.highlight(focused, Look.RowCorner).alpha(if (dim) 0.55f else 1f)
+            .pixelPanel(if (here) androidx.compose.ui.graphics.lerp(Px.Card, green, if (Px.dark) 0.24f else 0.14f) else if (on) androidx.compose.ui.graphics.lerp(Px.Card, Px.Accent, if (Px.dark) 0.18f else 0.11f) else Px.Card, border = if (on) Px.Accent else if (here) green.copy(alpha = 0.7f) else Px.Rim, shadow = false, borderWidth = 1.5.dp, corner = Look.RowCorner)
             // One that arrives whole while the highlight is on it keeps the highlight, and does nothing when pressed.
             .clickable(interactionSource = source, indication = null, enabled = live || focused, role = Role.Checkbox) { if (live) onClick() }
             .height(TILE),
     ) {
-        Column(Modifier.fillMaxWidth().height(TILE).padding(horizontal = 9.dp, vertical = 7.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                if (!none) TickBox(on, here)
-                Text(tile.name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Line, lineHeight = 15.sp, maxLines = 2)
-            }
-            Text(tile.line, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 1)
-        }
+        ConsoleWords(tile.name, tile.line, Modifier.fillMaxWidth().height(TILE)) { TickBox(on, here) }
         if (going) PixelBar(if (tile.games == 0) 0f else tile.arrived.toFloat() / tile.games, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 9.dp, vertical = 3.dp).height(3.dp))
     }
 }
 
-private val TILE = 66.dp
+private val TILE = 50.dp
+
+/** A console and its games, close together: the name may take two lines beside its tick box, and the games have the whole width. */
+@Composable
+private fun ConsoleWords(name: String, line: String, modifier: Modifier, tick: (@Composable () -> Unit)? = null) = Column(modifier.padding(horizontal = 9.dp), verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        tick?.invoke()
+        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp, maxLines = 2)
+    }
+    Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 11.5.sp, lineHeight = 14.sp, maxLines = 1)
+}
 
 /** One console with games the server lacks (UX-SLIB-86): outlined, with nothing to tick. A press lists its games. */
 @Composable
-internal fun MissingConsole(line: MoveChoice.Line, modifier: Modifier, onClick: () -> Unit) {
+internal fun MissingConsole(line: MoveChoice.Line, modifier: Modifier, focus: Any? = null, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    Column(
-        modifier.highlight(focused, Look.RowCorner).outlined().clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).height(TILE - 3.dp).padding(horizontal = 9.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(line.name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Line, lineHeight = 15.sp, maxLines = 2)
-        Text(LibraryStep.games(line.games), color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 1)
-    }
+    ConsoleWords(
+        line.name, LibraryStep.games(line.games),
+        modifier.takesHighlight(focus).highlight(focused, Look.RowCorner).outlined().clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).height(TILE),
+    )
 }
 
 /** One outlined line in the place of the tiles, for a server with no games. */
@@ -172,31 +173,30 @@ internal fun GroupLabel(text: String, right: @Composable () -> Unit) {
     }
 }
 
-/** Beside "Missing on server": what that means for the saves, or that nothing is. */
+/** Under the games only this handheld has: what that means for the saves, or that there are none. */
 @Composable
 internal fun MissingMark(none: Boolean) {
     if (none) SignMark(Sign.SYNCED, 15.dp, spoken = "") else Canvas(Modifier.size(7.dp)) { drawCircle(Px.Dim) }
     Text(if (none) LibraryStep.NONE else LibraryStep.NOT_SYNCED, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 1)
 }
 
-/** The room where games go (PR-SETUP-3.6): what is said of it, how full that storage is with what is ticked on top, and the button. */
+/**
+ * Where downloads go and the room there (PR-SETUP-3.6), as one small button beside the heading: a press chooses another folder. Without a
+ * games folder it makes one, and that is what comes next. Where the words have too little room, the storage is told by its icon alone.
+ */
 @Composable
-internal fun RoomLine(said: String, used: Float, more: Float, over: Boolean, folder: Boolean, button: String, focus: Any?, onClick: () -> Unit) {
+internal fun StorageButton(said: String, icon: PxIcon, over: Boolean, next: Boolean, focus: Any?, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // The bar and the button have their places; where the words have too little room, the storage is not named.
-        FitWords(said, said.substringAfter(" · "), Look.Small, Modifier.weight(1f), if (over) Px.Need else Px.Dim, Alignment.CenterEnd)
-        if (folder) Canvas(Modifier.width(if (LocalTight.current) 44.dp else 62.dp).height(5.dp)) {
-            val r = CornerRadius(size.height / 2)
-            drawRoundRect(Px.PanelHi, cornerRadius = r)
-            if (over) drawRoundRect(Px.Bad, cornerRadius = r)
-            else {
-                drawRoundRect(if (more > 0f) Px.Accent else Px.Dim, size = Size(size.width * (used + more).coerceIn(0f, 1f), size.height), cornerRadius = r)
-                if (more > 0f) drawRoundRect(Px.Dim, size = Size(size.width * used.coerceIn(0f, 1f), size.height), cornerRadius = r)
-            }
-        }
-        Box(Modifier.takesHighlight(focus).highlight(focused, ChipCorner).clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)) { ButtonLook(button) }
+    val ink = if (next) Px.OnAccent else if (over) Px.Need else Px.Ink
+    Row(
+        Modifier.takesHighlight(focus).highlight(focused, PillCorner, onAccent = next).pixelPanel(if (next) Px.Accent else Px.Card, border = if (next) Color.Transparent else if (over) Px.Need else Px.Border, shadow = false, corner = PillCorner)
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).height(26.dp).padding(horizontal = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PixelIcon(icon, 13.dp, ink)
+        FitWords(said, said.substringAfter(" · "), Look.Small, Modifier.weight(1f, fill = false), ink)
+        if (!next) PixelIcon(PxIcon.Right, 9.dp, Px.Dim)
     }
 }
 

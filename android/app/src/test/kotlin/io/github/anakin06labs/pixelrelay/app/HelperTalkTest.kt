@@ -254,7 +254,7 @@ class HelperTalkTest {
     fun `the bar goes by what has come and the count by whole games, and only the consoles of this run are shown as coming`() {
         val gate = java.util.concurrent.CountDownLatch(1); val helper = helper().apply { take = setOf("psx"); this.gate = gate }; val mover = mover(helper); mover.open(mover.prepare()!!); helper.started = true
         until("half of the one game has come") { mover.state.value.let { it.moving && it.bytes > 20_000 } }; mover.state.value.let { assertEquals(0, it.arrived); assertTrue(MovePage.fraction(it)!! in 0.1f..0.9f, "$it"); assertEquals(mapOf("psx" to 1), it.expected) }
-        val tiles = LibraryTiles.tiles(engine.library.flow.value.games, { true }, emptyMap(), mover.state.value).associate { it.system to it.kind }
+        val tiles = LibraryTiles.tiles(engine.library.flow.value.games, emptyMap(), mover.state.value).associate { it.system to it.kind }
         assertEquals(LibraryTiles.Kind.HELPER, tiles["psx"]); assertEquals(LibraryTiles.Kind.OPEN, tiles["snes"], "a console nobody chose is shown as coming"); gate.countDown(); until("it is over") { mover.state.value.ended }; mover.leave()
     }
 
@@ -291,10 +291,10 @@ class HelperTalkTest {
     // ---- the page's own downloads, PR-SETUP-3.4, PR-SETUP-3.18 ----
 
     private fun session() = SetupSession(engine, RuntimeEnvironment.getApplication(), CoroutineScope(Dispatchers.IO))
-    private fun page(ticked: Set<String>, free: Long?, plays: (String) -> Boolean = { true }): LibraryTiles.Page {
+    private fun page(ticked: Set<String>, free: Long?): LibraryTiles.Page {
         val state = engine.library.flow.value
         val going = LibraryTiles.going(state.games.associateBy { it.key }, state.transfers, engine.library.comingDown().keys)
-        return LibraryTiles.Page(LibraryTiles.tiles(state.games, plays, going, MoveState()), LibraryTiles.missing(state.games), true, ticked, free, going.values.sumOf { it.left }, 2, MoveState())
+        return LibraryTiles.Page(LibraryTiles.tiles(state.games, going, MoveState()), LibraryTiles.missing(state.games), true, ticked, free, going.values.sumOf { it.left }, 2, MoveState())
     }
 
     @Test
@@ -324,13 +324,13 @@ class HelperTalkTest {
     }
 
     @Test
-    fun `consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays cannot be ticked`() {
+    fun `consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays is a console like any other`() {
         fun lit(page: LibraryTiles.Page) = LibraryStep.main(LibraryStep.Phase.TILES, page.ticked.isNotEmpty(), page.fits, inSetup = true)
         assertEquals(Main("Download", true), lit(page(setOf("snes"), 100_000))); assertEquals(Main("Download", false), lit(page(setOf("snes"), 99_999)))
         // Fifty thousand bytes more are already on their way.
         val coming = page(setOf("snes"), 100_000).copy(left = 50_000); assertEquals(Main("Download", false), lit(coming)); 
-        val none = page(setOf("psx"), null) { Systems.canon(it) != "psx" }
-        assertFalse(none.tiles.single { it.system == "psx" }.pressable); assertEquals(emptySet(), none.ticked); assertEquals(Main("Next", true), lit(none))
+        val none = page(setOf("psx"), null)
+        none.tiles.single { it.system == "psx" }.let { assertTrue(it.pressable); assertTrue(Regex("1 game · .+").matches(it.line), it.line) }; assertEquals(setOf("psx"), none.ticked); assertEquals(Main("Download", true), lit(none))
         assertNull(LibraryStep.main(LibraryStep.Phase.TILES, ticked = false, fits = true, inSetup = false))
     }
 }

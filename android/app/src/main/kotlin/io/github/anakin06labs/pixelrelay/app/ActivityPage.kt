@@ -99,7 +99,7 @@ object ActivityRows {
     }
 
     private fun said(at: Long, said: String): Told? {
-        NOT_DOWNLOADED.find(said)?.groupValues?.let { (_, game, why) -> return Told(at, Kind.NOT_DOWNLOADED, game, BottomCards.downloadReason(why, noRoom = "storage space" in why)) }
+        NOT_DOWNLOADED.find(said)?.groupValues?.let { (_, game, why) -> return Told(at, Kind.NOT_DOWNLOADED, game, BottomCards.downloadReason(why, noRoom = "enough storage" in why)) }
         GAME_MOVED.find(said)?.groupValues?.let { (_, game, how, detail) -> return Told(at, if (how == "downloaded") Kind.GAME_DOWNLOADED else Kind.GAME_DELETED, game, detail) }
         ADDED.find(said)?.groupValues?.let { (_, folder) -> return Told(at, Kind.FOLDER_ADDED, folder.substringAfterLast('/'), folder) }
         CONNECTED.find(said)?.groupValues?.let { (_, server) -> return Told(at, Kind.CONNECTED, SERVER, SettingsParts.address(server)) }

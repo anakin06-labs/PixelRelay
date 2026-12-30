@@ -104,7 +104,7 @@ class GameLibraryTest {
             fetch.fetch(); assertEquals(HelperFetch.State.NoInternet, fetch.state.value)
         } finally { runCatching { web.stop(0) } }
         // Any other reason is said as the one reason, with "Retry".
-        assertEquals(listOf("Not enough room", "Download failed"), listOf(HelperFetcher.NO_ROOM, HelperFetcher.FAILED))
+        assertEquals(listOf("Not enough storage", "Download failed"), listOf(HelperFetcher.NO_ROOM, HelperFetcher.FAILED))
         // Nothing of it is packed into the app.
         assertFalse("PixelRelay-Helper" in File("build.gradle.kts").readText(), "the app carries the server setup")
         assertFalse(File("src/main/assets").walkTopDown().any { it.name.startsWith("PixelRelay-") }, "the app carries the server setup")

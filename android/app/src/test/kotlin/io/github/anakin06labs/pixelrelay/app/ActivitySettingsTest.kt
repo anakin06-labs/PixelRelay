@@ -41,7 +41,7 @@ class ActivitySettingsTest {
         // A game that was downloaded or deleted, with its size and its folder; a download that failed, with its one reason.
         assertEquals(Triple("Game downloaded", "Burnout Revenge", "1.9 GB · ROMs/ps2"), row(ActivityRows.gameMoved("Burnout Revenge", deleted = false, bytes = 2_040_109_466, folder = "/storage/emulated/0/ROMs/ps2")))
         assertEquals(Triple("Game deleted", "Burnout Revenge", "1.9 GB · ROMs/ps2"), row(ActivityRows.gameMoved("Burnout Revenge", deleted = true, bytes = 2_040_109_466, folder = "/storage/emulated/0/ROMs/ps2")))
-        assertEquals(Triple("Not downloaded", "Okami", "Not enough room"), row("Could not download Okami: Not enough storage space"))
+        assertEquals(Triple("Not downloaded", "Okami", "Not enough storage"), row("Could not download Okami: Not enough storage"))
         // A save folder the player chose, and one the app followed by itself, with its reason.
         assertEquals(Triple("Folder chosen", "PPSSPP", "PSP/SAVEDATA"), row(ActivityRows.chosen("PPSSPP", "/storage/emulated/0/PSP/SAVEDATA")))
         assertEquals(Triple("Folder followed", "RetroArch", "Saves folder is now RetroArch/saves, as its settings say"), row("RetroArch: saves folder is now /storage/emulated/0/RetroArch/saves, as its settings say (before: /storage/emulated/0/old)."))
@@ -103,7 +103,7 @@ class ActivitySettingsTest {
         assertEquals(listOf("All", "Saves", "Games"), ActivityRows.Show.entries.map { it.word })
         val log = listOf(
             9L to "Game: uploaded", 8L to "Game: state 1 downloaded", 7L to "Game: earlier save restored", 6L to "Burnout: game downloaded (1.9 GB · ROMs/ps2).", 5L to "Burnout: game removed from this device.",
-            4L to "Could not download Okami: Not enough storage space", 3L to "ARMSX2 is off.", 2L to "Connected to http://192.0.2.10:8080.", 1L to "Offline. Will sync later.",
+            4L to "Could not download Okami: Not enough storage", 3L to "ARMSX2 is off.", 2L to "Connected to http://192.0.2.10:8080.", 1L to "Offline. Will sync later.",
         )
         fun words(show: ActivityRows.Show) = ActivityRows.days(log.map { rec(it.first, it.second) }, show, 10, zone).flatMap { it.second }.map { it.told.kind.word }
         assertEquals(9, words(ActivityRows.Show.ALL).size)

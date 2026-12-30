@@ -142,7 +142,7 @@ object MovePage {
                 MoveState.Stage.CONNECTED -> Said("Helper connected", where = HELPER, path = "$name › ", press = "Select", sign = Sign.SYNCED)
                 MoveState.Stage.BUSY -> Said("Helper in use", "Another handheld connected", bar = true)
                 MoveState.Stage.OTHER -> Said("Download the latest version", "Helper update required", address = true)
-                else -> Said("Waiting for helper", where = HELPER, path = "Transfer games › Sync with handheld › ", press = "Wi-Fi", bar = true, address = true)
+                else -> Said("Waiting for helper", where = HELPER, path = "Transfer games › ", press = "Sync with handheld", bar = true, address = true)
             }
         }
     }
@@ -246,7 +246,7 @@ class HelperFetcher(
     }
 
     companion object {
-        const val NO_ROOM = "Not enough room"
+        const val NO_ROOM = "Not enough storage"
         const val FAILED = "Download failed"
         const val NOT_FOUND = "File not found"
         /**

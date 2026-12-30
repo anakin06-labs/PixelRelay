@@ -19,7 +19,7 @@ fun plainly(error: Throwable): String {
         error is java.net.SocketTimeoutException || error is java.io.InterruptedIOException -> "The server took too long to respond"
         error is java.net.ConnectException || error is java.net.UnknownHostException || error is java.net.NoRouteToHostException -> "The server could not be reached"
         error is RommException && (error.code == 401 || error.code == 403) -> "The server did not allow it"
-        noRoom(error) -> "Not enough storage space"
+        noRoom(error) -> "Not enough storage"
         tooLarge(error) -> TOO_LARGE
         error is RommException && error.code >= 500 -> "The server had a problem (${error.code})"
         error is RommException && error.code > 0 -> "The server refused the request (${error.code})"

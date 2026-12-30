@@ -146,7 +146,7 @@ class SetupScreenTest {
         val whole = "Internal storage › PixelRelay"; val url = "http://192.0.2.5:8080"
         val states = listOf(
             Shown("downloading", HelperFetch.State.Fetching, null, "One moment.", listOf("Downloading")), Shown("no-internet", HelperFetch.State.NoInternet, null, "I'll try again.", listOf("No internet connection", "Retry")),
-            Shown("failed", HelperFetch.State.Failed("Download failed"), null, "I'll try again.", listOf("Download failed", "Retry")), Shown("no-room", HelperFetch.State.Failed("Not enough room"), null, "I'll try again.", listOf("Not enough room", "Retry")),
+            Shown("failed", HelperFetch.State.Failed("Download failed"), null, "I'll try again.", listOf("Download failed", "Retry")), Shown("no-room", HelperFetch.State.Failed("Not enough storage"), null, "I'll try again.", listOf("Not enough storage", "Retry")),
             Shown("steps", HelperFetch.State.Fetched, null, "Let's set one up.", steps + whole + "Waiting for server" + "Same Wi-Fi network required"),
             Shown("account", HelperFetch.State.Fetched, FoundServer(url, "5.5.2", fresh = true), "Almost there.", steps + whole + "Account required" + "Create in PixelRelay Helper on PC"),
             Shown("found", HelperFetch.State.Fetched, FoundServer(url, "5.5.2"), "There it is!", steps + whole + "Server found" + "Cable no longer needed", lit = true),

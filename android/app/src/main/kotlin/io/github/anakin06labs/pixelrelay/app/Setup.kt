@@ -117,6 +117,8 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     var reading by mutableStateOf(false)
     /** The page has asked once, and it is over. */
     var tried by mutableStateOf(false)
+    /** Which of the two tabs is open: 0 is the server's consoles, 1 those only this handheld has. */
+    var side by mutableIntStateOf(0)
     /** The games folders that were compared, to see whether another one was chosen since. */
     var comparedFolders: List<String>? = null
 
@@ -387,6 +389,12 @@ internal fun SetupPage(
     field: Boolean = false,
     /** A second button beside the main one. [onHelperFocus] is told when the highlight comes onto it, and leaves it. */
     helper: Main? = null, helperFocus: Any? = null, onHelperFocus: ((Boolean) -> Unit)? = null, onHelper: () -> Unit = {},
+    /** The second button is what comes next: it has the accent. Never together with a main one. */
+    helperNext: Boolean = false,
+    /** Kept in view above a list that scrolls: its tabs. */
+    pinned: (@Composable () -> Unit)? = null,
+    /** At the right of the heading. */
+    aside: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The highlight is always on one thing (PR-SCREEN-7.1): where no row and no main button has it, as while a page searches,
@@ -403,11 +411,11 @@ internal fun SetupPage(
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides (LocalHighlightPage.current to heading)) {
     Box(Modifier.fillMaxSize().then(if (LocalFramed.current) Modifier.padding(top = 6.dp, bottom = 12.dp) else Modifier).onFocusChanged { held = it.hasFocus }) {
         StagePage(
-            disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, under = under,
+            disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, pinned = pinned, under = under, aside = aside,
             footer = {
                 if (back != null) FootButton("Back", back, enabled = backLit, main = false, focus = toBack) else Spacer(Modifier.width(1.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (helper != null) FootButton(helper.text, onHelper, enabled = helper.lit, main = false, focus = helperFocus, back = false, onFocus = onHelperFocus)
+                    if (helper != null) FootButton(helper.text, onHelper, enabled = helper.lit, main = helperNext && main == null, focus = helperFocus, back = false, onFocus = onHelperFocus)
                     if (main != null) FootButton(main.text, onMain, enabled = main.lit, focus = mainFocus) else if (helper == null) Spacer(Modifier.width(1.dp))
                 }
             },
@@ -957,9 +965,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val asked = remember(library.games, library.active.size, library.transfers.size) { engine.library.comingDown().keys }
     val going = remember(library.transfers, asked, byKey) { LibraryTiles.going(byKey, library.transfers, asked) }
     val counts = going.mapValues { (_, one) -> one.copy(left = 0) }
-    val tiles = remember(library.games, counts, move.moving, move.expected, move.here) { LibraryTiles.tiles(library.games, { engine.library.owner(it) != Library.OTHER }, counts, move) }
+    val tiles = remember(library.games, counts, move.moving, move.expected, move.here) { LibraryTiles.tiles(library.games, counts, move) }
     val free = remember(library.games, roots, going.values.sumOf { it.arrived }, move.arrived) { engine.library.freeBytes() }
-    val whole = remember(roots) { engine.library.romsRoot?.totalSpace?.takeIf { it > 0 } }
     val page = LibraryTiles.Page(tiles, missing, roots.isNotEmpty(), session.ticked, free, going.values.sumOf { it.left } + (if (move.moving) move.coming else 0), up, move)
 
     // A console that came whole while the page is open is said once, until something else is ticked.
@@ -976,15 +983,17 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
 
     val at = LibraryStep.highlight(phase, page, inSetup)
     val main = LibraryStep.main(phase, page.ticked.isNotEmpty(), page.fits, inSetup)
+    val tabs = phase == LibraryStep.Phase.TILES && !page.nothing
+    val side = if (tabs) session.side else 0
     var onHelper by remember { mutableStateOf(false) }
-    val disko = if (onHelper && helper.lit && !page.nothing) Mood.HAPPY to LibraryStep.HELPER_SAYS else LibraryStep.disko(phase, page, inSetup, session.arrived)
+    val disko = if (onHelper && helper.lit && !page.nothing) Mood.HAPPY to LibraryStep.HELPER_SAYS else if (side == 1 && missing.isNotEmpty()) Mood.HAPPY to LibraryStep.MISSING_SAYS else LibraryStep.disko(phase, page, inSetup, session.arrived)
     val firstTile = remember(tiles) { tiles.indexOfFirst { it.pressable } }
     // The highlight goes where [at] says as the page opens, when "Create" has made the folder, and when a download begins. While tiles are ticked it stays with the player.
     var began by remember { mutableIntStateOf(0) }
-    val key = phase.name + page.folder + began
+    val key = phase.name + page.folder + began + side
     val start = remember(key) { at }
     SetupPage(
-        disko, Prop.BOOKS, LibraryStep.HEADING, if (inSetup) LibraryStep.LINE else LibraryStep.LINE_ALONE, step,
+        disko, Prop.BOOKS, LibraryStep.HEADING, if (inSetup) LibraryStep.LINE else if (tabs) "" else LibraryStep.LINE_ALONE, step,
         back, main, if (start == LibraryStep.At.MAIN && main?.lit == true) key else null,
         onMain = {
             when {
@@ -994,7 +1003,15 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
             }
         },
         helper = helper.takeIf { phase == LibraryStep.Phase.TILES }, helperFocus = if (start == LibraryStep.At.HELPER) key else null,
-        onHelperFocus = { onHelper = it }, onHelper = { session.useHelper() },
+        onHelperFocus = { onHelper = it }, onHelper = { session.useHelper() }, helperNext = page.folder,
+        pinned = if (!tabs) null else ({ Tabs(listOf(Tab("${LibraryStep.ON_SERVER} · ${tiles.size}"), Tab("${LibraryStep.ONLY_HERE} · ${missing.size}")), side, keys = true) { session.side = it } }),
+        aside = if (phase != LibraryStep.Phase.TILES || side == 1) null else ({
+            val root = roots.firstOrNull()
+            StorageButton(
+                if (root == null) LibraryStep.CREATE else page.room(LibraryStep.storage(root)), if (root == null) PxIcon.Folder else TilePlace.icon(root), over = !page.fits, next = root == null,
+                focus = if (start == LibraryStep.At.CREATE) key else null,
+            ) { if (root == null) session.create() else folders(root) }
+        }),
     ) {
         val here = remember(library.games) { library.games.count { it.here } }
         val strip = if (phase == LibraryStep.Phase.UNKNOWN) LibraryStep.found(here, unknown.size)
@@ -1019,15 +1036,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                 unknownRows()
             }
             LibraryStep.Phase.TILES -> {
-                val root = roots.firstOrNull()
-                GroupLabel(LibraryStep.ON_SERVER) {
-                    val used = if (whole == null || free == null) 0f else 1f - free.toFloat() / whole
-                    RoomLine(
-                        page.room(LibraryStep.storage(root.orEmpty())), used, if (whole == null) 0f else page.bytes.toFloat() / whole, !page.fits, page.folder,
-                        if (root == null) LibraryStep.CREATE else LibraryStep.CHANGE, focus = if (start == LibraryStep.At.CREATE) key else null,
-                    ) { if (root == null) session.create() else folders(root) }
-                }
-                if (tiles.isEmpty()) OutlinedLine(LibraryStep.EMPTY_SERVER)
+                if (side == 1) { if (missing.isEmpty()) OutlinedLine(LibraryStep.NONE) else { TileRows(missing) { n, line, place -> MissingConsole(line, place, focus = if (n == 0) key else null) { session.missing = line.system } }; Row(Modifier.padding(start = 2.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) { MissingMark(false) } } }
+                else if (tiles.isEmpty()) OutlinedLine(LibraryStep.EMPTY_SERVER)
                 else TileRows(tiles) { n, tile, place ->
                     ConsoleTile(tile, tile.system in page.ticked, dim = !page.folder, place, focus = if (start == LibraryStep.At.TILE && n == firstTile) key else null) {
                         session.arrived = null
@@ -1035,9 +1045,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                         else session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system
                     }
                 }
-                if (!page.nothing) GroupLabel(LibraryStep.MISSING) { MissingMark(missing.isEmpty()) }
-                TileRows(missing) { _, line, place -> MissingConsole(line, place) { session.missing = line.system } }
-                // A folder that was left as it is can still be answered here.
+                // A folder that was left as it is can still be answered here: its games are on this handheld.
                 unknownRows()
             }
             else -> Unit

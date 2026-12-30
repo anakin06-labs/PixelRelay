@@ -80,7 +80,7 @@ static class WindowTests
     }
     static void Window0(Memory memory)
     {
-        window = new PixelRelayHelper.Window(desk, helper, pc, false, memory) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several, begins) => choose, Says = what => said = what, Opens = what => opened = what, Listens = () => true }; window.Show();
+        window = new PixelRelayHelper.Window(desk, helper, pc, false, memory) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several, begins) => choose, Says = what => said = what, Opens = what => opened = what, Listens = () => true }; window.Connecting.Asks = (at, seconds) => new Said(); window.Show();
     }
 
     [STAThread]

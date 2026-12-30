@@ -244,7 +244,7 @@ namespace PixelRelayHelper
         {
             if (page == Page.Failed) { if (what == "Close") { asked = true; Close(); } else if (what == "Details") details = true; else if (what == "Copy") Clip(failure); if (!IsDisposed) Refresh0(); return; }
             if (page == Page.Connect) { connect.Press(what); Connected(); if (!IsDisposed) Refresh0(); return; }
-            if (page == Page.Games && what == "Back") { Go(Page.Start); return; } if (page == Page.Games && what == "Add to server") { drives = false; Go(Page.Source); return; } if (page == Page.Games && what == "Sync with handheld") { chosen = null; ToSync(); return; }
+            if (page == Page.Games && what == "Back") { Go(Page.Start); return; } if (page == Page.Games && what == "Add to server") { Fits(delegate { drives = false; Go(Page.Source); }); return; } if (page == Page.Games && what == "Sync with handheld") { Fits(delegate { chosen = null; ToSync(); }); return; }
             if (page == Page.Start || page == Page.Games) { if (what == "Transfer games") { ToGames(); return; } else if (what == "Connect server") { page = Page.Connect; connect.Begin(); } else if (setup != null) { page = Page.Setup; setup.Begin(); } }
             else setup.Press(what);
             if (!IsDisposed) Refresh0();
@@ -252,7 +252,7 @@ namespace PixelRelayHelper
         /// <summary>The server that was just connected is the one from now on.</summary>
         void Connected() { if (memory.IsUsed && desk.Server != memory.Server) Serve(memory.Server); }
         /// <summary>To the games, with the connected server. One that was looked for and is there goes on only while that page is open still.</summary>
-        void WithConnected() { if (page != Page.Connect) return; memory.IsUsed = true; Serve(memory.Server); Go(Page.Games); }
+        void WithConnected() { if (page != Page.Connect) return; memory.IsUsed = true; Serve(memory.Server); fits = desk.Server; Go(Page.Games); }
 
         // ---- when the program itself fails ----
 
@@ -324,7 +324,7 @@ namespace PixelRelayHelper
 
         void CopyAfterSetup()
         {
-            GamesFolder its = GamesFolder.Served(setup.Folder); if (its != null) { Serve(its); memory.IsUsed = false; } Go(Page.Games);
+            GamesFolder its = GamesFolder.Served(setup.Folder); if (its != null) { Serve(its); fits = desk.Server; memory.IsUsed = false; } Go(Page.Games);
         }
 
         T Middle<T>(T one, float x, float y, float w, float h) where T : Drawn { one.At(x, y, w, h); middle.Put(one); return one; }

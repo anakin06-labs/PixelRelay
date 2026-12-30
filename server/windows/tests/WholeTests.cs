@@ -201,7 +201,7 @@ static class WholeTests
             {
                 bool ready = false; Action look = delegate { ready |= Text("title") == Ready; }; if (path == "This PC") { Press("Connect server"); Soon(() => Can("This PC")); Press("This PC"); } else Open(); if (path == "started here") { Title(Stopped); Press("Start server"); }
                 Check("it is said, with the version that is there", Soon(() => { look(); return Text("title") == TooOld; }) && Text("under") == "RomM 5.4.1 found" && !ready); Check("nothing is copied to it, and its folder is there to update it", window.Part("Transfer games") == null && Can("Open folder") && !m.All.Contains("Account"));
-                Press("Try again"); Check("still the old one", Soon(() => window.Setting.Here != At.Looking) && Title(TooOld)); Answers(8080, Beat); Press("Try again"); Check("updated, it is ready", Title(Ready) && Can("Transfer games"));
+                Press("RomM guide"); Check("RomM's guide is one press away", m.All.EndsWith("show https://docs.romm.app/latest/install/")); Press("Try again"); Check("still the old one", Soon(() => window.Setting.Here != At.Looking) && Title(TooOld)); Answers(8080, Beat); Press("Try again"); Check("updated, it is ready", Title(Ready) && Can("Transfer games"));
             });
 
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed"); return failed;

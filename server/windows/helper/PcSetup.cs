@@ -438,7 +438,7 @@ namespace PixelRelayHelper
         {
             switch (what)
             {
-                case Thing.Terms: return m.Show("https://www.docker.com/legal/docker-subscription-service-agreement/"); case Thing.Account: return m.Show("http://localhost:" + port); case Thing.Update: return m.Show("ms-settings:windowsupdate"); case Thing.Log: return m.Show(log);
+                case Thing.Terms: return m.Show("https://www.docker.com/legal/docker-subscription-service-agreement/"); case Thing.Account: return m.Show("http://localhost:" + port); case Thing.Update: return m.Show("ms-settings:windowsupdate"); case Thing.Log: return m.Show(log); case Thing.Guide: return m.Show(Connect.Guide0);
                 default: if (docker == null) FindDocker(true); return isDesktop && m.Show(Desktop);
             }
         }

@@ -25,8 +25,17 @@ namespace PixelRelayHelper
         /// <summary>To the games. A server that was connected is looked for first; one on this PC is a folder, and that is enough.</summary>
         void ToGames()
         {
-            if (!memory.IsUsed && (desk.Server != null || memory.Server == null)) { Go(Page.Games); return; }
+            if (!memory.IsUsed && (desk.Server != null || memory.Server == null)) { Fits(delegate { Go(Page.Games); }); return; }
             page = Page.Connect; connect.Begin(delegate { BeginInvoke((Action)WithConnected); }); if (!IsDisposed) Refresh0();
+        }
+
+        /// <summary>The server that is known to have a RomM the app can use, or that did not answer.</summary>
+        Server fits;
+        /// <summary>To the games of the server that is there now, once it was asked for its version. That is done once for each.</summary>
+        void Fits(Action goes)
+        {
+            Server its = desk.Server; if (its == null || its == fits) { goes(); return; } Action go = delegate { fits = its; goes(); };
+            page = Page.Connect; connect.Fits0(its, delegate { if (InvokeRequired) BeginInvoke(go); else go(); }); if (!IsDisposed) Refresh0();
         }
 
         internal static Guide Ways(bool server)
@@ -127,6 +136,6 @@ namespace PixelRelayHelper
         internal Func<string, Place0> Kinds = Drives.Of;
 
         /// <summary>Where a server on this PC lies, as its own pages say it: the folder its library is in.</summary>
-        static string Lies(string library) { return library != null && library.EndsWith(@"\library", StringComparison.OrdinalIgnoreCase) && library.Length > 11 ? library.Substring(0, library.Length - 8) : library; }
+        internal static string Lies(string library) { return library != null && library.EndsWith(@"\library", StringComparison.OrdinalIgnoreCase) && library.Length > 11 ? library.Substring(0, library.Length - 8) : library; }
     }
 }

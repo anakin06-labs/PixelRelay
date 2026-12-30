@@ -243,8 +243,9 @@ player who has one connects the helper to it. What is there already is left as i
   player chooses whether it is used or another is set up beside it. Nothing in a server that
   is there is changed, and no other program's files, containers or data are touched or
   deleted. A server whose RomM is too old for the app is not called ready, wherever the helper
-  found it: the page says which version is needed and which is there, opens the server's
-  folder, and looks again when asked.
+  found it, and no game is transferred to it: the page says which version is needed and which
+  is there, opens the server's folder and RomM's own guide, and looks again when asked. A
+  server that does not answer cannot be asked, and takes games all the same.
 - **PR-SETUP-4.12** Only what Windows allows an administrator alone runs with those rights:
   turning on Windows' features, installing or updating Windows' own Linux layer, the restart
   into the PC's BIOS, the rule in the firewall and the kind of the network. All else, Docker

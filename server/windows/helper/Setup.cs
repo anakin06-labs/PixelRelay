@@ -129,7 +129,7 @@ namespace PixelRelayHelper
     /// <summary>What goes on inside a step that takes long.</summary>
     public enum Doing { Nothing, Downloading, Installing, Starting }
 
-    public enum Thing { Terms, Account, Docker, Update, Log }
+    public enum Thing { Terms, Account, Docker, Update, Log, Guide }
 
     public interface ISetupPc
     {
@@ -394,7 +394,7 @@ namespace PixelRelayHelper
                         if (what == "Back") after = Leaves; else if (what == "Options") Options0(); else if (what == "Start server") after = Go; else if (what == "Open folder") after = Shows0();
                         break;
                     case At.Ready:
-                        if (what == "Back") after = Leaves; else if (what == "Try again") after = Again; else if (what == "Options") Options0(); else if (what == "Transfer games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
+                        if (what == "Back") after = Leaves; else if (what == "Try again") after = Again; else if (what == "RomM guide") after = delegate { pc.Open(Thing.Guide); }; else if (what == "Options") Options0(); else if (what == "Transfer games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
                         else if (what == "Open folder") after = Shows0(); else if (what == "Allow") after = Allows;
                         break;
                     case At.Problem: after = Solve(what); break;
@@ -605,7 +605,7 @@ namespace PixelRelayHelper
         Guide Ready()
         {
             // The app would refuse it, after all the games were copied.
-            if (found.TooOld != null) { Guide old = new Guide { Title = Connect.Needed, Under = "RomM " + found.TooOld + " found", Says = "I can wait.", Lights = 4 }.Label("Server location").Field(Where, "Open folder"); if (noFolder) old.Warn("Folder not found"); return old.Foot("Try again", true, "Back"); }
+            if (found.TooOld != null) return Connect.TooOld(found.TooOld, "Server location", Where, noFolder);
             // While Windows keeps handhelds out there is one thing to do, and nothing leads past it.
             if (kept.Handhelds && (found.PublicNetwork != null || found.KeptOut))
             {

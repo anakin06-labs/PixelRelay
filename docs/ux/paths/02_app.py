@@ -114,6 +114,7 @@ SET = ('The app\'s pages', [
  ('h9', 'Home: Search open', 'home', '9', [
   (None, 0, 'Types a name in the field', 'The results stand under the field as game cards, grouped under each emulator\'s name, with played games first in each group', None),
   ('The Legend of Zelda: The Minish Cap', 0, 'Presses A on a result', 'That game\'s page opens, in that emulator', 'g1'),
+  ('The Legend of Zelda: Oracle of Ages', 0, 'Presses A on a result that is only on the server', 'Its emulator opens under "On server", with the highlight on that game', 'e3'),
   (None, 0, 'Presses A on a result under another emulator', 'That game\'s page opens, in that emulator', 'g1'),
   (None, 0, 'Presses B, or taps the cross at the end of the field', 'One press closes the keyboard and Search. The tabs are back', 'h1'),
   (None, 0, 'Presses LB or RB', 'Nothing. The tabs are not there while Search is open. B closes Search first', None),
@@ -125,7 +126,7 @@ SET = ('The app\'s pages', [
    ('yes, still reading', 'The place of the results shows "Reading your games" with the moving bar. "No results" is said only once the games have been read', None)]),
   ('?', 'Is the game on this device?', [
    ('yes', 'It is found. The result is the game\'s card as in its emulator\'s grid', None),
-   ('only on the server', 'It is not found here. It is found under its emulator\'s "On server" tab, where it is downloaded', None),
+   ('only on the server', 'It is found too, with its dimmed cover. A on it opens its emulator under "On server", with the highlight on it, where it is downloaded', 'e3'),
    ('here, missing on the server', 'Its card is grayed, with the badge "Missing on server". The highlight passes over it, and a tap on it does nothing', None)]),
   ('?', 'Anything for the bottom card?', [
    ('yes', 'It comes up as on every page. X presses its button', None),
@@ -172,7 +173,7 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses B, Back', 'Home', 'h1'),
   ('Burnout Revenge', 0, 'Moves the highlight onto another game', 'The right side keeps what it shows until that game is ready. Then its cover, details and saves fade over in place, with the saves at the top. "Delete" and the saves stay in the same place', None),
   (None, 0, 'Holds the D-pad down', 'The highlight runs through the list. Only the game it stops on is loaded on the right', None),
-  ('Delete', 0, 'Presses right, then A on Delete', 'Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning', 'e5'),
+  ('Delete', 0, 'Presses right, then A on Delete', 'Right moves the highlight from the game to its details. A on a game moves it there too. A on "Delete" brings up the warning', 'e5'),
   ('Also in NetherSX2', 0, 'Presses right, then A on Also in', 'The other emulator\'s list opens, with the same game in its middle, the highlight on it and its details beside it. B leads back. With two or more others it is the next one', 'e18'),
   ('Restore', 0, 'Presses right, then A on Restore on a save', 'That save is restored. The save it replaces is kept first. The highlight stays on it, and a second A does nothing. Left moves the highlight back to the game', None),
   ('On device', 0, 'Presses RB', 'The games on this device', 'e4'),
@@ -232,10 +233,10 @@ SET = ('The app\'s pages', [
   ('Download', 0, 'Presses X, Download', 'The ticked games are downloaded. The bottom card shows the game that is downloading, how far the queue is, such as "Downloading 2 of 3", and the bar, with Cancel', 'e9'),
   (None, 0, 'Presses X, Cancel, on the bottom card, while a download runs', 'The game that is downloading is canceled. The next one waiting begins by itself. No other Cancel is on the page', None),
   ('C', 0, 'Presses right, onto the letters, and chooses one', 'The first game of that letter comes to the top, with the highlight on it. A letter without a game is dimmed and passed over', None),
-  ('Played', 0, 'Presses LB twice', 'The games played', 'e1'),
-  ('On device', 0, 'Presses LB', 'The games on this device', 'e4'),
-  (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs', 'e7'),
-  (None, 0, 'Presses Select, View, top right', 'The same games as a list', 'e3'),
+  ('Played', 0, 'Presses LB twice', 'The games played. The ticks and their card are gone', 'e1'),
+  ('On device', 0, 'Presses LB', 'The games on this device. The ticks and their card are gone', 'e4'),
+  (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs. The ticks and their card are gone', 'e7'),
+  (None, 0, 'Presses Select, View, top right', 'The same games as a list, with nothing ticked', 'e3'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
   ('?', 'Any game ticked?', [
    ('yes', 'The bottom card shows the count, the size and the room left, then "Ready to download" and where they go, with Download', None),
@@ -330,8 +331,9 @@ SET = ('The app\'s pages', [
    ('yes', 'Nothing scrolls', None),
    ('no', 'The list of games and the saves scroll apart. Each scrolls only while the highlight is in it. The game\'s details stay', None)])]),
  ('g1', 'A game: its page', 'game', '1', [
-  ('ARMSX2', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e1'),
-  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, the same as on the emulator\'s page', 'e5'),
+  ('ARMSX2', 0, 'Presses B, Back', 'The emulator as it was left', 'e1'),
+  ('?', 'Was it opened from elsewhere?', [('no, from its emulator', 'Back carries the emulator\'s icon and name', None), ('yes, from Home, Activity or a notification', 'Back has no name, and leads there', None)]),
+  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, over the page', 'e5'),
   ('Also in NetherSX2', 0, 'Presses A on Also in', 'The same game\'s page in the other emulator. B leads back. With two or more others it is the next one, whose own line leads on', 'g1'),
   ('Restore', 0, 'Presses A on a save that shows Restore', 'That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored". The highlight stays on it, and a second A does nothing', None),
   ('In use', 0, 'Presses A on the save in use', 'Nothing', None),
@@ -407,7 +409,7 @@ SET = ('The app\'s pages', [
    ('no', 'The card stays: "Sync failed", "Trying again by itself". Nothing to press', None)])]),
  ('g7', 'A game: no save yet', 'game', '7', [
   ('melonDS', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e1'),
-  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, the same as on the emulator\'s page', 'e5'),
+  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, over the page', 'e5'),
   ('No saves yet', 0, 'Moves the highlight toward the line', 'Nothing. The line cannot be pressed. The highlight stays on "Delete"', None),
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search, no View and no gear', None),
   ('?', 'Is a first save made?', [
@@ -454,7 +456,7 @@ SET = ('The app\'s pages', [
    ('in the list view', 'The emulator\'s page stays as it was, with the game in its list', 'e2')])]),
  ('g9', 'A game: several discs, before the download', 'game', '9', [
   ('Download', 0, 'Presses A on Download', 'The missing disc is downloaded. The bottom card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. "Download" is not shown while it runs. "Delete" keeps its place', 'g4'),
-  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, the same as on the emulator\'s page', 'e5'),
+  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, over the page', 'e5'),
   ('In use', 0, 'Presses A on the save in use', 'Nothing', None),
   ('RetroArch', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e1'),
   (None, 0, 'Presses X', 'Nothing. No bottom card is up before the download', None),
@@ -926,7 +928,7 @@ SET = ('The app\'s pages', [
    ('no', 'The line and the card stay. "No games found" is never said while the server cannot be asked', None)])]),
  ('g11', 'A game: the saves are being read', 'game', '11', [
   ('melonDS', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e1'),
-  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, the same as on the emulator\'s page', 'e5'),
+  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, over the page', 'e5'),
   ('?', 'What does the server answer?', [
    ('it holds saves', 'They are listed, the newest first', 'g1'),
    ('it holds none', 'The one line "No saves yet"', 'g7'),
@@ -984,7 +986,7 @@ SET = ('The app\'s pages', [
    ('yes', 'Its card is back by itself', 'h1'),
    ('no', 'The card stays hidden', None)])]),
  ('st13', 'Settings: Disko', 'settings', '13', [
-  ('Settings', 0, 'Presses B, Back', '"Emulators", with the highlight on "Disko"', 'st2'),
+  ('Emulators', 0, 'Presses B, Back', '"Emulators", with the highlight on "Disko"', 'st2'),
   ('Show Disko', 0, 'Presses A on Show Disko', 'The switch flips. Off: Disko does not come up over emulators, and syncing goes on', None),
   ('Right', 0, 'Presses left or right on Side', 'He stands on that side of the screen', None),
   ('Starts as', 0, 'Presses left or right on Starts as', 'He starts as himself or as the strip at the edge, every time an emulator is opened', None),
@@ -1086,7 +1088,7 @@ SET = ('The app\'s pages', [
   ('Retry', 0, 'Presses A on Logs', '"Preparing file", with a turning circle in the place of the button', 'st18'),
   ('Settings', 0, 'Presses B, Back', 'The seven rows, with the highlight on "Help"', 'st1')]),
  ('st16', 'Settings: About, a newer version', 'settings', '16', [
-  ('Update', 0, 'Presses A on PixelRelay', 'The same as Update on Home. The bottom card shows the download, with Cancel', None),
+  ('Update', 0, 'Presses A on PixelRelay', 'The new version is fetched. The bottom card shows the download, with Cancel', None),
   ('More', 0, 'Presses B, Back', '"More", with the highlight on "About"', 'st3e'),
   ('?', 'Is it installed?', [
    ('yes', 'The row shows the new version alone', 'st6'),

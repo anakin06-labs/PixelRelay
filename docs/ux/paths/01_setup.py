@@ -17,15 +17,19 @@ SET = ('Setup', [
   ('Next', 0, 'Presses Next', 'The server step opens', 's3.1'),
   ('Back', 0, 'Presses Back', 'Welcome', 's1')]),
  ('s3.1', 'Server: searching', 'setup', '3.1', [
-  ('?', 'Server found on the network?', [('yes', 'It is shown on top, with Connect', 's3.2a'), ('several', 'Each has a row of its own with its own Connect, the newest first', 's3.11'), ('one with no account yet', 'Its row says "Make your account on the PC" and has no button', 's3.12'), ('not yet', 'The page stays as it is, still searching. The highlight is on "I HAVE A SERVER"', None), ('search ended, none found', 'The strip says "No server found" and the two cards stay', 's3.10')]),
+  ('?', 'Server found on the network?', [('yes', 'It is shown on top, with Connect', 's3.2a'), ('several', 'Each has a row of its own with its own Connect, the newest first', 's3.11'), ('one with no account yet', 'Its row says "Make your account on the PC" and has no button', 's3.12'), ('not yet', 'The page goes on searching for as long as it is open. A server that is switched on now is found. The highlight is on "I HAVE A SERVER"', None)]),
   ('Type', 0, 'Presses Type', 'One field for the address stands in place of the two cards, the on-screen keyboard opens, and the main button is Connect', 's3.8'),
   ('Set up', 0, 'Presses Set up', 'The app fetches PixelRelay Helper', 's3.3'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.2a', 'Server: found', 'setup', '3.2a', [
-  ('Connect', 0, 'Presses Connect', 'The app asks the server for a code and shows it', 's3.2b')]),
+  ('Connect', 0, 'Presses Connect', 'The app asks the server for a code and shows it', 's3.2b'),
+  ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
+  ('Set up', 0, 'Presses Set up', 'The app fetches PixelRelay Helper', 's3.3'),
+  ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.2b', 'Server: approve this code', 'setup', '3.2b', [
   ('Open', 0, 'Presses Open', 'The server\'s own page opens in the browser. The player approves the code there', None),
-  ('?', 'Code approved?', [('yes', 'The row says Connected and Next lights up', 's3.2c'), ('refused, or run out', 'The row says "Code refused" or "Code expired" and its button is "Try again"', 's3.13')])]),
+  ('?', 'Code approved?', [('yes', 'The row says Connected and Next lights up', 's3.2c'), ('refused, or run out', 'The row says "Code refused" or "Code expired" and its button is "Try again"', 's3.13')]),
+  ('Back', 0, 'Presses Back', 'The page it was opened from: this one, or "I need a server"', 's3.1')]),
  ('s3.2c', 'Server: connected', 'setup', '3.2c', [
   ('Next', 0, 'Presses Next', 'Set up game library opens', 's4.1')]),
  ('s3.3', 'I need a server: PixelRelay Helper is fetched', 'setup', '3.3', [
@@ -41,22 +45,23 @@ SET = ('Setup', [
   ('?', 'Account made on the PC?', [('yes', 'The strip says "Server found" and Continue lights up', 's3.6'), ('not yet', 'The page stays as it is. Continue stays dim', None)]),
   ('Back', 0, 'Presses Back', 'The first server page', 's3.1')]),
  ('s3.6', 'I need a server: server found', 'setup', '3.6', [
-  ('Continue', 0, 'Presses Continue', 'The first server page, with the new server found', 's3.7'),
-  ('Back', 0, 'Presses Back', 'The first server page', 's3.7')]),
- ('s3.7', 'Server: the new server is found', 'setup', '3.7', [
-  ('Connect', 0, 'Presses Connect', 'The code is shown', 's3.2b')]),
+  ('Continue', 0, 'Presses Continue', 'The app connects to that server: it asks for a code and shows it', 's3.2b'),
+  ('?', 'More than one server there?', [('no', 'Continue leads to the code', 's3.2b'), ('yes', 'Continue leads to the first server page, where the player chooses', 's3.11')]),
+  ('Back', 0, 'Presses Back', 'The first server page, with the new server in a row of its own', 's3.2a')]),
  ('s3.8', 'Server: typing the address', 'setup', '3.8', [
   ('Connect', 0, 'Presses Connect', 'The app asks at that address', None),
   ('?', 'Server at that address?', [('yes', 'The app asks it for a code and shows it', 's3.2b'), ('nothing answers', '"Server not found" stands under the field', 's3.9')]),
-  ('Back', 0, 'Presses Back', 'The keyboard closes and the two cards are back', 's3.1')]),
+  ('?', 'Is the keyboard closed?', [('yes, with an address typed', 'The field keeps what was typed, and Connect has the highlight', 's3.17'), ('yes, with nothing typed', 'The two cards are back', 's3.1')]),
+  ('Back', 0, 'Presses Back', 'The keyboard closes, and what was typed stays', 's3.17')]),
+ ('s3.17', 'Server: the address is typed', 'setup', '3.17', [
+  ('192.0.2.10:8080', 0, 'Presses the address', 'The keyboard opens again, with the address in the field', 's3.8'),
+  ('Connect', 0, 'Presses Connect', 'The app asks at that address', None),
+  ('?', 'Server at that address?', [('yes', 'The app asks it for a code and shows it', 's3.2b'), ('nothing answers', '"Server not found" stands under the field', 's3.9')]),
+  ('Back', 0, 'Presses Back', 'The two cards are back. "Type" brings the address again', 's3.1')]),
  ('s3.9', 'Server: nothing answers at the address', 'setup', '3.9', [
   ('Connect', 0, 'Presses Connect, with the address changed', 'The app asks at that address', None),
   ('?', 'Server at that address?', [('yes', 'The app asks it for a code and shows it', 's3.2b'), ('nothing answers', 'The page stays as it is', None)]),
-  ('Back', 0, 'Presses Back', 'The keyboard closes and the two cards are back', 's3.1')]),
- ('s3.10', 'Server: no server found', 'setup', '3.10', [
-  ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The app fetches PixelRelay Helper', 's3.3'),
-  ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
+  ('Back', 0, 'Presses Back', 'The keyboard closes, and what was typed stays', 's3.17')]),
  ('s3.11', 'Server: several servers found', 'setup', '3.11', [
   ('Connect', 0, 'Presses Connect, on the first row', 'The app asks that server for a code and shows it', 's3.2b'),
   ('Connect', 1, 'Presses Connect, on the second row', 'The app asks that server for a code and shows it', 's3.2b'),
@@ -64,7 +69,7 @@ SET = ('Setup', [
   ('Set up', 0, 'Presses Set up', 'The app fetches PixelRelay Helper', 's3.3'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.12', 'Server: a new server with no account yet', 'setup', '3.12', [
-  ('?', 'Account made on the PC?', [('yes', 'The row has Connect and the highlight moves to it', 's3.7'), ('not yet', 'The row says "Make your account on the PC" and has no button', None)]),
+  ('?', 'Account made on the PC?', [('yes', 'The row has Connect and the highlight moves to it', 's3.2a'), ('not yet', 'The row says "Make your account on the PC" and has no button', None)]),
   ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
   ('Set up', 0, 'Presses Set up', 'The page with PixelRelay Helper', 's3.3'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
@@ -78,111 +83,103 @@ SET = ('Setup', [
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
   ('Next', 0, 'Presses Next', 'The page goes on. Those games are left out until the console is chosen', 's4.3')]),
  ('s4.3', 'Set up game library: comparing', 'setup', '4.3', [
-  ('?', 'Comparing done?', [('yes', 'The consoles on the server stand as tiles under the first of two tabs', 's4.5'), ('yes, and the server has no games', 'The place of the tiles says "No games on your server yet", and the highlight is on Use helper', 's4.11'), ('yes, and every game is in both places', 'Every tile has its green tick, the other tab is "Only on device · 0", and the highlight is on Next', 's4.18'), ('server not reached', 'The strip says "Server not reached" and carries Retry. Next goes on without the comparison', 's4.4')])]),
+  ('?', 'Comparing done?', [('yes', 'The consoles on the server stand as tiles under the first of two tabs', 's4.5'), ('yes, and the server has no games', 'The place of the tiles says "No games on your server yet", and the highlight is on Use helper', 's4.11'), ('yes, and every game is in both places', 'Every tile has its green tick, the other tab says "None", and the highlight is on Next', 's4.18'), ('server not reached', 'The strip says "Server not reached" and carries Retry. Next goes on without the comparison', 's4.4')])]),
  ('s4.4', 'Set up game library: server not reached', 'setup', '4.4', [
   ('Retry', 0, 'Presses Retry', 'The page compares again', 's4.3'),
   ('Next', 0, 'Presses Next', 'Appearance. Nothing is compared and nothing is downloaded', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c'),
   ('?', 'Does the server answer again?', [('yes', 'The page compares by itself', 's4.3'), ('not yet', 'The strip goes on saying "Server not reached"', None)])]),
  ('s4.5', 'Set up game library: the consoles', 'setup', '4.5', [
-  ('Game Boy Advance', 0, 'Presses A on a console', 'Its tile is ticked, and the main button is Download', 's4.6'),
-  ('SD card · 203 GB free', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
-  ('Only on device · 3', 0, 'Presses RB, or taps the tab', 'The other tab opens, with the highlight on its first tile', 's4.28'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
-  ('?', 'Highlight on Use helper?', [('yes', 'Disko says "My helper copies games from your PC." Nothing else on the page changes', 's4.13'), ('no', 'Disko says "Pick what you want here."', None)]),
-  ('Next', 0, 'Presses Next', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
+  ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
+  ('Game Boy Advance', 0, 'Presses A on a console', 'Its tile is ticked, and Download stands where Use helper was', 's4.6'),
+  ('SD card · 203 GB free', 0, 'Presses the storage', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
+  ('Only on device', 0, 'Presses RB, wherever the highlight is, or taps the tab', 'The other tab opens', 's4.28'),
+  ('?', 'Do new games come to the server?', [('yes', 'They come onto the page by themselves', None), ('no', 'The page stays as it is', None)]),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.28', 'Set up game library: only on device', 'setup', '4.28', [
-  ('On server · 9', 0, 'Presses LB, or taps the tab', 'The first tab is open again. What was ticked is ticked still', 's4.5'),
-  ('Game Boy Advance', 0, 'Presses A on a console', 'Its games that the server lacks, by name. Nothing is ticked there', 's4.12'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
-  ('Next', 0, 'Presses Next', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
+  ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
+  ('On server', 0, 'Presses LB, wherever the highlight is, or taps the tab', 'The first tab is open again', 's4.5'),
+  ('Game Boy Advance', 0, 'Presses A on a console', 'Its games that the server lacks, by name. Nothing is ticked there', 's4.12'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.6', 'Set up game library: consoles ticked', 'setup', '4.6', [
-  ('Nintendo DS', 0, 'Presses A on a ticked console', 'Its tick is taken away. With nothing ticked the main button is Next again', None),
-  ('PlayStation', 0, 'Presses A on another console', 'It is ticked too, and the button beside the heading counts it', None),
-  ('?', 'Room for what is ticked?', [('yes', 'Download is lit', None), ('no', 'The button beside the heading says "Not enough storage", and Download is dim', 's4.7')]),
+  ('Nintendo DS', 0, 'Presses A on a ticked console', 'Its tick is taken away. With nothing ticked Use helper stands there again', None),
+  ('PlayStation', 0, 'Presses A on another console', 'It is ticked too', None),
+  ('?', 'Room for what is ticked?', [('yes', 'Download is lit', None), ('no', 'The storage says "Not enough storage", and Download is dim', 's4.7')]),
   ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network. Each tile fills as its games arrive', 's4.8'),
-  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
+  ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.7', 'Set up game library: not enough storage', 'setup', '4.7', [
   ('PlayStation 2', 0, 'Presses A on a ticked console', 'Its tick is taken away. When the rest fits, the room is stated again and Download is lit', 's4.6'),
-  ('Not enough storage', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
+  ('Not enough storage', 0, 'Presses the storage', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
+  ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.8', 'Set up game library: downloading', 'setup', '4.8', [
-  ('Game Boy Advance', 0, 'Presses A on a console that is downloading', 'It is unticked and its downloads stop. The other consoles go on', None),
-  ('?', 'Every game of a console arrived?', [('yes', 'Its tile turns green, with its tick, and cannot be pressed', 's4.9'), ('not yet', 'The tile says how many have arrived, as in "88 of 212", and fills', None)]),
-  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
+  ('Game Boy Advance', 0, 'Presses A on a console that is downloading', 'Its downloads stop, and its tick is gone. The other consoles go on', None),
+  ('?', 'Every game of a console arrived?', [('yes', 'Its tile turns green, with its tick, and cannot be pressed', 's4.9'), ('not yet', 'The tile says how many have arrived, as in "88 of 212 games", and fills', None)]),
   ('Next', 0, 'Presses Next', 'Appearance. The downloads go on', 's5'),
   ('Back', 0, 'Presses Back', 'The server step. The downloads go on', 's3.2c')]),
  ('s4.9', 'Set up game library: a console has arrived', 'setup', '4.9', [
   ('Game Boy Advance', 0, 'Presses A on the green tile', 'Nothing happens. It cannot be pressed', None),
-  ('Nintendo DS', 0, 'Presses A on the console that is still downloading', 'It is unticked and its downloads stop', None),
-  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
+  ('Nintendo DS', 0, 'Presses A on the console that is still downloading', 'Its downloads stop, and its tick is gone', None),
   ('Next', 0, 'Presses Next', 'Appearance. The downloads go on', 's5'),
   ('Back', 0, 'Presses Back', 'The server step. The downloads go on', 's3.2c')]),
  ('s4.10', 'Set up game library: no games folder', 'setup', '4.10', [
-  ('Create folder', 0, 'Presses Create folder', 'A folder named ROMs is made on the SD card, or on internal storage when there is no card. The button says the storage and the room there, and the tiles can be ticked', 's4.5'),
+  ('Create folder', 0, 'Presses Create folder', 'A folder named ROMs is made on the SD card, or on internal storage when there is no card. The storage and the room there stand in its place, and the tiles can be ticked', 's4.5'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens', 's4.14'),
-  ('Next', 0, 'Presses Next', 'Appearance. No folder is made and nothing is downloaded', 's5'),
+  ('Skip', 0, 'Presses Skip', 'Appearance. No folder is made and nothing is downloaded', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.11', 'Set up game library: a server with no games', 'setup', '4.11', [
   ('?', 'Has this handheld games to bring?', [('no', 'The page has no tabs', None), ('yes', 'The two tabs stand as always, and the first says that the server has none', None)]),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Games on the PC are chosen there', 's4.14'),
-  ('SD card · 203 GB free', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
-  ('Next', 0, 'Presses Next', 'Appearance. Nothing is copied', 's5'),
+  ('?', 'Do new games come to the server?', [('yes', 'Their consoles stand there as tiles, by themselves', 's4.5'), ('not yet', 'The page stays as it is', None)]),
+  ('SD card · 203 GB free', 0, 'Presses the storage', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
+  ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is copied', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.12', 'Set up game library: the games of a console missing on the server', 'setup', '4.12', [
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
-  ('Back', 0, 'Presses Back', 'Back at the page, with the same tab open', 's4.28')]),
- ('s4.13', 'Set up game library: the highlight on Use helper', 'setup', '4.13', [
-  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
-  ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network, and the helper is not needed for them', 's4.8'),
-  ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
- ('s4.14', 'Set up game library: the helper\'s page', 'setup', '4.14', [
-  ('?', 'Does the helper see this handheld?', [('yes', 'The page says what to press there next, and "Helper connected"', 's4.24'), ('it works with another handheld', 'The page says "Helper in use"', 's4.27'), ('not yet', 'The page says "Waiting for helper", and the way there on the PC. Nothing has to be typed or pressed here', None), ('server on another device, or Windows was told no', 'The page goes on saying "Waiting for helper". A cable works all the same', None)]),
-  ('?', 'Is the helper opened on the PC?', [('yes', '"Transfer games" leads to the handhelds', 'hw38'), ('not yet', 'The page stays as it is', None)]),
-  ('?', 'Has the server more games now?', [('yes', 'The page says how many it has, with a tick', 's4.25'), ('not yet', 'The app asks the server to look through its library every two minutes', None)]),
-  ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
-  ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
- ('s4.24', 'Set up game library: the helper sees this handheld', 'setup', '4.24', [
+  ('Back', 0, 'Presses Back', 'The tab "Only on device", as it was left', 's4.28')]),
+ ('s4.14', 'Use helper: the three steps', 'setup', '4.14', [
+  ('?', 'Is the helper opened on the PC?', [('yes', '"Transfer games" leads to the two ways', 'hw38'), ('not yet', 'The page stays as it is. Nothing has to be typed or pressed here', None)]),
+  ('?', 'Does the helper see this handheld?', [('yes, over Wi-Fi', 'The page says what to press there next, and "Helper connected"', 's4.24'), ('it works with another handheld', 'The page says "Helper in use"', 's4.27'), ('no', 'The three steps stay. A handheld on a cable, or a server on another device, needs nothing here', None)]),
+  ('?', 'Has the server new games?', [('yes', 'The page says so, with a tick, and has Continue', 's4.25'), ('not yet', 'The app asks the server to look through its library every two minutes', None)]),
+  ('Back', 0, 'Presses Back', 'The page "Use helper" was pressed on. The game library reads and compares again', 's4.5')]),
+ ('s4.24', 'Use helper: the helper sees this handheld', 'setup', '4.24', [
   ('?', 'A button pressed for this handheld?', [('yes', 'The page counts the games as they arrive', 's4.15'), ('not yet', 'The page stays as it is', None)]),
-  ('?', 'Is the helper still there?', [('yes', 'The page stays as it is', None), ('no', 'The page says "Waiting for helper" again', 's4.14')]),
-  ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
-  ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
- ('s4.27', 'Set up game library: the helper works with another handheld', 'setup', '4.27', [
+  ('?', 'Is the helper still there?', [('yes', 'The page stays as it is', None), ('no', 'The three steps are back', 's4.14')]),
+  ('Back', 0, 'Presses Back', 'The page "Use helper" was pressed on. The game library reads and compares again', 's4.5')]),
+ ('s4.27', 'Use helper: the helper works with another handheld', 'setup', '4.27', [
   ('?', 'Is the helper free?', [('yes', 'The page says "Helper connected"', 's4.24'), ('not yet', 'The page stays as it is', None)]),
-  ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
-  ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
- ('s4.15', 'Set up game library: games are being copied', 'setup', '4.15', [
-  ('?', 'Every game arrived?', [('yes', 'The page says "Complete" with how many', 's4.16'), ('all but some', 'The page says how many failed. The reasons stand in the helper', 's4.26'), ('Stop pressed, or the helper closed', 'The page says "Stopped" with how many arrived', 's4.17'), ('Wi-Fi lost, or the handheld asleep', 'The same. The games that arrived whole are kept', 's4.17')]),
-  ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
-  ('Back', 0, 'Presses Back', 'The same as Continue. The games go on moving, also when the player goes on with setup', 's4.5')]),
- ('s4.16', 'Set up game library: every game has arrived', 'setup', '4.16', [
+  ('Back', 0, 'Presses Back', 'The page "Use helper" was pressed on. The game library reads and compares again', 's4.5')]),
+ ('s4.15', 'Use helper: games are being copied', 'setup', '4.15', [
+  ('?', 'Every game arrived?', [('yes', 'The page says "Complete" with how many', 's4.16'), ('all but some', 'The page says how many failed. The reasons stand in the helper', 's4.26'), ('Stop pressed, or the helper closed', 'The page says "Stopped" with how many arrived', 's4.17'), ('Wi-Fi lost, or the handheld asleep', 'The page says "Stopped". The games that arrived whole are kept', 's4.17')]),
+  ('Back', 0, 'Presses Back', 'The page "Use helper" was pressed on. The games go on moving, also when the player goes on with setup', 's4.5')]),
+ ('s4.16', 'Use helper: every game has arrived', 'setup', '4.16', [
   ('?', 'Upload or Download pressed again on the PC?', [('yes', 'The page counts the games of the new run', 's4.15'), ('no', 'The page keeps the result', None)]),
-  ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
-  ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
- ('s4.26', 'Set up game library: some games were not copied', 'setup', '4.26', [
+  ('Continue', 0, 'Presses Continue', 'The game library, which reads and compares again, with the new games in it', 's4.5'),
+  ('Back', 0, 'Presses Back', 'The three steps, for more games', 's4.14')]),
+ ('s4.26', 'Use helper: some games were not copied', 'setup', '4.26', [
   ('?', 'Upload or Download pressed again on the PC?', [('yes', 'The page counts the games of the new run', 's4.15'), ('no', 'The page keeps the result', None)]),
-  ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
-  ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
- ('s4.17', 'Set up game library: the copying stopped early', 'setup', '4.17', [
+  ('Continue', 0, 'Presses Continue', 'The game library, which reads and compares again, with the new games in it', 's4.5'),
+  ('Back', 0, 'Presses Back', 'The three steps, for more games', 's4.14')]),
+ ('s4.17', 'Use helper: the copying stopped early', 'setup', '4.17', [
   ('?', 'Upload or Download pressed again on the PC?', [('yes', 'It goes on with what is left', 's4.15'), ('no', 'The page keeps the result', None)]),
-  ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
-  ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
- ('s4.25', 'Set up game library: the server has more games', 'setup', '4.25', [
+  ('Continue', 0, 'Presses Continue', 'The game library, which reads and compares again, with the new games in it', 's4.5'),
+  ('Back', 0, 'Presses Back', 'The three steps, for more games', 's4.14')]),
+ ('s4.25', 'Use helper: the server has more games', 'setup', '4.25', [
   ('?', 'Has the server still more games?', [('yes', 'The number grows', None), ('no', 'The page stays as it is', None)]),
-  ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
-  ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
+  ('Continue', 0, 'Presses Continue', 'The game library, which reads and compares again, with the new games in it', 's4.5'),
+  ('Back', 0, 'Presses Back', 'The three steps, for more games', 's4.14')]),
  ('s4.18', 'Set up game library: everything in place', 'setup', '4.18', [
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens, for more games from the PC', 's4.14'),
-  ('SD card · 203 GB free', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
+  ('SD card · 203 GB free', 0, 'Presses the storage', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
   ('Next', 0, 'Presses Next', 'Appearance', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.19', 'Set up game library, opened from Settings', 'setup', '4.19', [
-  ('Nintendo DS', 0, 'Presses A on a console', 'Its tile is ticked, and Download stands where Next is in setup', 's4.6'),
-  ('SD card · 171 GB free', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads and compares again', None),
-  ('Only on device · 1', 0, 'Presses RB, or taps the tab', 'The other tab opens, with the highlight on its first tile', 's4.28'),
+  ('Nintendo DS', 0, 'Presses A on a console', 'Its tile is ticked, and Download stands where Use helper was', 's4.6'),
+  ('SD card · 171 GB free', 0, 'Presses the storage', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads and compares again', None),
+  ('Only on device', 0, 'Presses RB, wherever the highlight is, or taps the tab', 'The other tab opens', 's4.28'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Back', 0, 'Presses Back', 'Settings, at "Games"', None)]),
  ('s5', 'Appearance', 'setup', '5', [
@@ -193,7 +190,7 @@ SET = ('Setup', [
   ('Sync', 0, 'Presses Sync', 'The app looks through each emulator and shows it as it goes', 's6.2'),
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('s6.2', 'Your saves: syncing', 'setup', '6.2', [
-  ('?', 'Any emulator locked?', [('no', 'Every emulator has its mark. The button is Done', 's6.4'), ('yes', 'They carry the lock. Unlock is offered once, for all of them', 's6.3'), ('a save needs a decision', 'Its emulator\'s card carries the red mark. The button is Done', 's6.8'), ('a save was passed over', 'The strip counts it, with the gray mark. The button is Done', 's6.9'), ('server not reached', 'The strip says "Server not reached" and the main button is "Sync", as when the page opened', 's6.5')]),
+  ('?', 'Any emulator locked?', [('no', 'Every emulator has its mark. The button is Done', 's6.4'), ('yes', 'They carry the lock. Unlock is offered once, for all of them', 's6.3'), ('a save needs a decision', 'Its emulator\'s card carries the red mark. The button is Done', 's6.8'), ('a save was passed over', 'The strip counts it, with the gray mark. The button is Done', 's6.9'), ('games are missing on the server', 'The strip says how many, with "Use helper"', 's6.10'), ('server not reached', 'The strip says "Server not reached" and the main button is "Sync", as when the page opened', 's6.5')]),
   ('?', 'An emulator with no save yet?', [('yes', 'Its card carries the gray mark', 's6.6'), ('no', 'Its card has its tick', None)])]),
  ('s6.3', 'Your saves: some are locked', 'setup', '6.3', [
   ('Unlock', 0, 'Presses Unlock', 'The Unlock page', 'sU'),
@@ -204,7 +201,7 @@ SET = ('Setup', [
   ('Sync', 0, 'Presses Sync', 'The app tries again', 's6.2'),
   ('Back', 0, 'Presses Back', 'Appearance', 's5'),
   ('?', 'Does the server answer again?', [('yes, and a look got through', 'The step has its result by itself', 's6.4'), ('not yet', 'The page stays as it is', None)]),
-  ('?', 'Did a sync go through here before?', [('yes, and the step was opened again', 'The page says the same, but the main button is "Done". Setup ends and Home opens', None), ('no', 'The main button is "Sync"', None)])]),
+  ('?', 'Did a sync go through here before?', [('yes, and the step was opened again', 'The strip says "Server not reached", and the main button is "Done". Setup ends and Home opens', None), ('no', 'The main button is "Sync"', None)])]),
  ('s6.6', 'Your saves: an emulator with no save yet', 'setup', '6.6', [
   ('Done', 0, 'Presses Done', 'Home. The emulator with the gray mark waits for its first save', None)]),
  ('s6.7', 'Your saves: no emulator found', 'setup', '6.7', [
@@ -216,13 +213,17 @@ SET = ('Setup', [
  ('s6.9', 'Your saves: some saves not synced', 'setup', '6.9', [
   ('Done', 0, 'Presses Done', 'Home. The app tries those saves again by itself', None),
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
+ ('s6.10', 'Your saves: games missing on the server', 'setup', '6.10', [
+  ('Use helper', 0, 'Presses Use helper', 'The helper\'s page opens, with its three steps. Back leads here again', 's4.14'),
+  ('Done', 0, 'Presses Done', 'Home. The saves of those games sync once the server has the games', None),
+  ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('sU', 'The Unlock page', 'setup', 'Ua', [
   ('Open', 0, 'Presses Open, on Enter the pairing code', 'Android\'s own page opens and PixelRelay waits for the code. Wireless debugging is tapped there, then "Pair device with pairing code", and the code is typed into the PixelRelay notification', None),
   ('?', 'Every step done?', [('yes', 'Every row has its tick and the main button Done stands beside Back', 'sUb'), ('not yet', 'Each row ticks by itself as Android reports it', None), ('no Wi-Fi', 'Row 3 says "Turn Wi-Fi on" and has no button until it is on', 'sUc')]),
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
  ('sUb', 'The Unlock page: every row ticked', 'setup', 'Ub', [
   ('Done', 0, 'Presses Done', 'Back to where it was opened from. Your saves shows the unlocked emulators being looked at, then their marks', 's6.2'),
-  ('Back', 0, 'Presses Back', 'The same as Done', 's6.2')]),
+  ('Back', 0, 'Presses Back', 'Back to where it was opened from', 's6.2')]),
  ('sUc', 'The Unlock page: no Wi-Fi', 'setup', 'Uc', [
   ('?', 'Wi-Fi on?', [('yes', 'Row 3 says "Needs Wi-Fi" and has Open again', 'sU'), ('not yet', 'Row 3 says "Turn Wi-Fi on" and has no button', None)]),
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
@@ -248,7 +249,7 @@ SET = ('Setup', [
   (None, 0, 'Presses Tab, then Space', 'Tab goes from one thing to the next, with a thin frame on it. Space presses it', None)]),
  ('hw2', 'PixelRelay Helper: looking at the PC', 'helper', '2', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page. No other page comes up there by itself', 'hw1'),
-  ('?', 'What is on this PC?', [('no server', 'The page with the folder', 'hw3'), ('a server that runs', 'Its address, straight away', 'hw14'), ('one that runs, with no account', 'The page for the account', 'hw13'), ('a server that is stopped', 'The page with Start server', 'hw15'), ('a setup that was begun', 'It goes on at the step it was at', 'hw10')])]),
+  ('?', 'What is on this PC?', [('no server', 'The page with the folder', 'hw3'), ('a server that runs', 'Its address, straight away', 'hw14'), ('one whose RomM is older than 5.5', 'The page says which version is needed', 'hw81'), ('one that runs, with no account', 'The page for the account', 'hw13'), ('a server that is stopped', 'The page with Start server', 'hw15'), ('a setup that was begun', 'It goes on at the step it was at', 'hw10')])]),
  ('hw3', 'PixelRelay Helper: where the server goes', 'helper', '3', [
   ('Change', 0, 'Clicks Change', 'Windows\' own window for choosing a folder opens', None),
   ('Next', 0, 'Clicks Next, or presses Enter', 'The first page of the installation steps, each with its reason', 'hw4'),
@@ -309,7 +310,7 @@ SET = ('Setup', [
   ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw38'),
   ('Options', 0, 'Clicks Options', 'The two options', 'hw7'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1'),
-  ('?', 'Can handhelds reach it?', [('yes', 'The page stays as it is', None), ('no', 'A row says why, with a button', 'hw25'), ('they are not to', 'The address is for this PC only', 'hw26')])]),
+  ('?', 'Can handhelds reach it?', [('yes', 'The page stays as it is', None), ('no', 'The page says what blocks them, with Allow', 'hw25'), ('they are not to', 'The address is for this PC only', 'hw26')])]),
  ('hw15', 'PixelRelay Helper: a server that is stopped', 'helper', '15', [
   ('Start server', 0, 'Clicks Start server, or presses Enter', 'Docker is opened and the server is started', 'hw16'),
   ('Open folder', 0, 'Clicks Open folder', 'The folder opens in Windows', None),
@@ -323,7 +324,7 @@ SET = ('Setup', [
   ('?', 'Does RomM answer?', [('yes', 'Its row has the tick, and the address is looked up', 'hw18'), ('no', 'The page for a known problem', 'hw27')])]),
  ('hw18', 'PixelRelay Helper: starting, the address', 'helper', '18', [
   ('Cancel', 0, 'Clicks Cancel, or closes the window', 'The question whether to stop here', 'hw19'),
-  ('?', 'Is there an account?', [('yes', 'The third tick, and then the page with the address', 'hw14'), ('no', 'RomM opens in the browser', 'hw13')])]),
+  ('?', 'Is there an account?', [('yes', 'The third tick, and then the page with the address', 'hw14'), ('no', 'RomM opens in the browser', 'hw13'), ('its RomM is older than 5.5', 'The page says which version is needed', 'hw81')])]),
  ('hw19', 'PixelRelay Helper: stop the installation', 'helper', '19', [
   ('Stop', 0, 'Clicks Stop', 'The installation steps, where those that are done have their ticks', 'hw4'),
   ('Continue', 0, 'Clicks Continue, or presses Enter', 'The installation goes on', 'hw10')]),
@@ -347,8 +348,8 @@ SET = ('Setup', [
   ('Cancel', 0, 'Clicks Cancel', 'The question whether to stop here', 'hw19'),
   ('?', 'Does Docker run now?', [('yes', 'It goes on by itself with RomM', 'hw11'), ('its window was closed', 'The page "Docker not running"', 'hw27')])]),
  ('hw25', 'PixelRelay Helper: handhelds cannot reach it yet', 'helper', '25', [
-  ('Allow', 0, 'Clicks Allow', 'Windows asks for permission, and handhelds can reach the server', 'hw14'),
-  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways: to the server, or between the server and a handheld', 'hw38'),
+  ('Allow', 0, 'Clicks Allow, or presses Enter', '"Permission required" stands there until Windows has its answer. Cancel leads back here', None),
+  ('?', 'What does the player tell Windows?', [('yes', 'Handhelds can reach the server, and its address is there', 'hw14'), ('no, or it did not go through', 'The page is back, with "Change failed"', None)]),
   ('Options', 0, 'Clicks Options', 'The two options', 'hw7'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
  ('hw26', 'PixelRelay Helper: ready, for this PC only', 'helper', '26', [
@@ -370,7 +371,7 @@ SET = ('Setup', [
   ('This PC', 0, 'Clicks the card This PC', 'Its address and its folder, with nothing typed', 'hw14'),
   ('NAS or another PC', 0, 'Clicks the card NAS or another PC', 'The address and the games folder', 'hw31'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page, or the connected server', 'hw1'),
-  ('?', 'Does the server on this PC run?', [('yes', '"Server ready"', 'hw14'), ('no', '"Server stopped", with one press to start it', 'hw15')])]),
+  ('?', 'Does the server on this PC run?', [('yes', '"Server ready"', 'hw14'), ('no', '"Server stopped", with one press to start it', 'hw15'), ('its RomM is older than 5.5', 'The page says which version is needed', 'hw81')])]),
  ('hw30', 'PixelRelay Helper: connect server, looking on this PC', 'helper', '30', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page. The looking ends', 'hw1'),
   ('?', 'Is RomM on this PC?', [('yes', 'Two cards: this PC, or another', 'hw29'), ('no', 'The two fields', 'hw31'), ('not known yet', 'The ring goes on turning', None)])]),
@@ -379,7 +380,7 @@ SET = ('Setup', [
   ('Browse', 0, 'Clicks Browse', 'Windows\' own window for choosing a folder', None),
   ('RomM guide', 0, 'Clicks RomM guide', 'RomM\'s own guide opens in the browser', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The two cards when RomM is on this PC, else the start page', 'hw1'),
-  ('?', 'Is it a RomM server that can be used?', [('yes', 'A green tick, with its version', None), ('nothing answers', 'One line under the field', 'hw33'), ('no account, too old, or a certificate', 'One line names the one reason. Connect stays dim', None)]),
+  ('?', 'Is it a RomM server that can be used?', [('yes', 'A green tick, with its version', None), ('nothing answers', 'One line under the field', 'hw33'), ('no account, too old, or a certificate', 'One line names the one reason, as in "RomM 5.5 or newer required". Connect stays dim', None)]),
   ('?', 'Is the folder this server\'s library?', [('yes', 'A green tick, with the free room', 'hw32'), ('no', 'One line under the field says what it is', 'hw34'), ('it cannot be written in', 'The line says "No write access"', None)])]),
  ('hw32', 'PixelRelay Helper: connect server, both are right', 'helper', '32', [
   ('Connect', 0, 'Clicks Connect, or presses Enter', 'The server is connected and remembered', 'hw35'),
@@ -461,17 +462,17 @@ SET = ('Setup', [
   ('?', 'Is every game there?', [('yes, copied', 'Disko has arrived', 'hw49'), ('yes, moved', 'Disko has arrived', 'hw50'), ('all but some', 'The count has both numbers, and each game has its reason behind Show', 'hw49'), ('not yet', 'He goes on along the line, and each console gets its color with its first game', None)]),
   ('?', 'Is a folder or a drive gone?', [('yes', 'It stops, and "Not found" stands on that side', 'hw55'), ('no', 'It goes on', None)])]),
  ('hw49', 'PixelRelay Helper: copied', 'helper', '49', [
-  ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
+  ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
   ('Add more', 0, 'Clicks Add more', 'The choice of the source', 'hw40'),
   ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw53'),
   ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw54'),
-  ('Close', 0, 'Clicks Close', 'The window closes', None)]),
+  ('Open RomM', 0, 'Clicks Open RomM', 'RomM opens in the browser', None)]),
  ('hw50', 'PixelRelay Helper: moved', 'helper', '50', [
-  ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
+  ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
   ('Add more', 0, 'Clicks Add more', 'The choice of the source', 'hw40'),
   ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw53'),
   ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw54'),
-  ('Close', 0, 'Clicks Close', 'The window closes', None)]),
+  ('Open RomM', 0, 'Clicks Open RomM', 'RomM opens in the browser', None)]),
  ('hw51', 'PixelRelay Helper: not enough storage', 'helper', '51', [
   ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw44'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw40'),
@@ -532,7 +533,7 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
  ('hw67', 'PixelRelay Helper: a handheld with no games', 'helper', '67', [
   ('Select', 0, 'Clicks Select at SD card', 'The two are compared. The folder is made with the first game', 'hw68'),
-  ('Select', 1, 'Clicks Select at Internal storage', 'The same, on the internal storage', 'hw68'),
+  ('Select', 1, 'Clicks Select at Internal storage', 'The two are compared. The folder is made on the internal storage, with the first game', 'hw68'),
   ('Browse', 0, 'Clicks Browse', 'Windows\' own window, at the handheld', 'hw68'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
  ('hw68', 'PixelRelay Helper: comparing', 'helper', '68', [
@@ -555,13 +556,13 @@ SET = ('Setup', [
   ('?', 'Is "Use helper" open on it again?', [('yes', 'The buttons are lit again', 'hw69'), ('not yet', 'The page stays as it is', None)])]),
  ('hw72', 'PixelRelay Helper: upload', 'helper', '72', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. A scan is still to be done', 'hw73'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw74'), ('not yet', 'Disko goes on along the line', None)]),
+  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. The next step is on the handheld', 'hw73'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw74'), ('not yet', 'Disko goes on along the line', None)]),
   ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw80'), ('no', 'It goes on', None)])]),
  ('hw73', 'PixelRelay Helper: uploaded', 'helper', '73', [
-  ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
+  ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
   ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
-  ('Close', 0, 'Clicks Close', 'The window closes', None),
+  ('Open RomM', 0, 'Clicks Open RomM', 'RomM opens in the browser', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
  ('hw74', 'PixelRelay Helper: uploaded, over Wi-Fi', 'helper', '74', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
@@ -580,13 +581,13 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The three rows. Nothing was copied', 'hw69')]),
  ('hw77', 'PixelRelay Helper: download', 'helper', '77', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, after an upload by cable', 'The three rows. The scan is still said', 'hw78'), ('yes, with none before, or over Wi-Fi', 'The three rows. No scan is needed', 'hw79'), ('not yet', 'Disko goes on, from the right to the left', None)]),
+  ('?', 'Is every game there?', [('yes, after an upload by cable', 'The three rows. The next step is on the handheld', 'hw78'), ('yes, with none before, or over Wi-Fi', 'The three rows', 'hw79'), ('not yet', 'Disko goes on, from the right to the left', None)]),
   ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw80'), ('no', 'It goes on', None)])]),
  ('hw78', 'PixelRelay Helper: downloaded, after an upload by cable', 'helper', '78', [
-  ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
+  ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
   ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
-  ('Close', 0, 'Clicks Close', 'The window closes', None),
+  ('Open RomM', 0, 'Clicks Open RomM', 'RomM opens in the browser', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
  ('hw79', 'PixelRelay Helper: downloaded, nothing uploaded', 'helper', '79', [
   ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
@@ -594,4 +595,9 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
  ('hw80', 'PixelRelay Helper: cable pulled out', 'helper', '80', [
   ('Not connected', 0, 'Connects the cable again', 'The button is lit, and goes on with what is left', 'hw72'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The games that arrived stay', 'hw60')])])
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The games that arrived stay', 'hw60')]),
+ ('hw81', 'PixelRelay Helper: a RomM the app cannot use', 'helper', '81', [
+  ('Try again', 0, 'Clicks Try again, or presses Enter', 'The server is looked at once more', None),
+  ('?', 'Is its RomM 5.5 or newer now?', [('yes', '"Server ready"', 'hw14'), ('not yet', 'The page stays as it is', None)]),
+  ('Open folder', 0, 'Clicks Open folder', 'The server\'s folder opens in Windows, for the update', None),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')])])

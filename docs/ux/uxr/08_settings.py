@@ -27,7 +27,7 @@ CHAPTERS = [
   ('UX-SET-17', 'One emulator\'s own settings (its switch, its folders) are not here. They are in that emulator\'s settings (UX-ALL-21).', 'PR-FIND-6', ''),
  ], [('settings', '2', 'The rows of Emulators'), ('settings', '10', 'Emulators while app storage is locked'), ('settings', '15', 'App storage not needed, and Disko switched off')]),
  ('Disko', [
-  ('UX-SET-77', 'The page "Disko" opens from the row "Disko" of "Emulators". It is a part like the others, with Back and "Settings" on the left and "Disko" on the right. B leads back to that row. It has five rows: "Show Disko", "Side", "Starts as", "Size" and "Transparency".', 'PR-DISKO-1.8', ''),
+  ('UX-SET-77', 'The page "Disko" opens from the row "Disko" of "Emulators". It is a part like the others, with Back and "Emulators" on the left, since it leads there, and "Disko" on the right. B leads back to that row. It has five rows: "Show Disko", "Side", "Starts as", "Size" and "Transparency".', 'PR-DISKO-1.8', ''),
   ('UX-SET-78', '"Show Disko" is a switch, "On" or "Off". Turned off, Disko does not come up over emulators, and syncing goes on.', 'PR-DISKO-1.8', ''),
   ('UX-SET-79', '"Side" is "Left" or "Right". Dragging him to the other side over an emulator changes it.', 'PR-DISKO-1.8', ''),
   ('UX-SET-80', '"Starts as" is "Disko" or "Edge strip", and holds at every opening of an emulator. Moving him to the edge, or out from it, holds until that emulator is left.', 'PR-DISKO-1.8', ''),

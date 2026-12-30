@@ -3,7 +3,7 @@ CHAPTERS = [
 ('uxr-game', 'A game\'s page', [('a game\'s page', 'game'), ('an emulator\'s page', 'emulator'), ('frame, controller', 'controller'), ('the bottom card', 'bottom-card')], [
  ('What is on it', [
   ('UX-GAME-01', 'The page opens from a game\'s card in an emulator\'s grid. It has the same form as the right side of the list view, with the room to itself.', 'PR-SCREEN-5', ''),
-  ('UX-GAME-02', 'The page is one emulator\'s, the one it was opened from. The bar holds Disko and Back with that emulator\'s icon and name. The game\'s name is not in the bar.', 'PR-SCREEN-5.3', ''),
+  ('UX-GAME-02', 'The page is one emulator\'s. The bar holds Disko and Back. Opened from that emulator, Back carries the emulator\'s icon and name, since it leads there. Opened from anywhere else it has no name (UX-ALL-79). The game\'s name is not in the bar.', 'PR-SCREEN-5.3', ''),
   ('UX-GAME-03', 'One layout for every game, top down: the game with its details on top, its saves and save states under it.', 'PR-SCREEN-5', ''),
   ('UX-GAME-04', 'The top part shows the cover and, beside it, the game\'s name, its mark with its words and the time of the save in use, the same as on its row, such as "Synced · 25 Dec, 10:40 PM", the console with the size, such as "PlayStation 2 · 1.9 GB", and then "Game", "Saves" and "States".', 'PR-SCREEN-5', ''),
   ('UX-GAME-05', '"Game", "Saves" and "States" say where the file, the saves and the save states are. Each has its word, one icon for the storage, the SD card or the device\'s own, and then every folder on the way, with a quiet chevron between two. No folder is left out or shortened: a long way goes on below.', 'PR-SCREEN-3.7', ''),

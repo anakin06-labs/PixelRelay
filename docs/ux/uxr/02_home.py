@@ -23,7 +23,7 @@ CHAPTERS = [
  ('What a press does', [
   ('UX-HOME-14', 'Last played: opens that game\'s page.', '', ''),
   ('UX-HOME-15', 'An emulator\'s card: opens the emulator, on its Played tab. One that is not installed asks whether to hide it (UX-HOME-46).', '', ''),
-  ('UX-HOME-16', 'Search (Y): opens Search, which looks through the games of every emulator (UX-HOME-35).', 'PR-GAME-5', ''),
+  ('UX-HOME-16', 'Search (Y): opens Search, which looks through the games of every emulator, on this device and on the server (UX-HOME-35).', 'PR-GAME-5', ''),
   ('UX-HOME-17', 'Disko, top left: nothing, as on every page (UX-ALL-51).', 'PR-DISKO-3.1', ''),
  ]),
  ('The bottom card on Home', [
@@ -64,8 +64,8 @@ CHAPTERS = [
  ('Search', [
   ('UX-HOME-35', 'Search takes the place of the tabs, as it does inside an emulator (UX-EMU-37). Disko, Search and View keep their places. The results stand under it as game cards, grouped under each emulator\'s name, with played games first in each group.', '', ''),
   ('UX-HOME-36', 'The emulators\' names stand in the order of Home\'s cards (UX-HOME-06). An emulator with no result is not named.', '', ''),
-  ('UX-HOME-37', 'A result is the game\'s card as in its emulator\'s grid (UX-EMU-09). A on it opens that game\'s page in that emulator.', 'PR-SCREEN-7', ''),
-  ('UX-HOME-38', 'Search on Home finds the games on this device. A game that is only on the server is found under its emulator\'s "On server" tab, where it is downloaded (UX-EMU-28).', 'PR-GAME-5.1', ''),
+  ('UX-HOME-37', 'A result on this device is the game\'s card as in its emulator\'s grid (UX-EMU-09). A on it opens that game\'s page in that emulator.', 'PR-SCREEN-7', ''),
+  ('UX-HOME-38', 'Search on Home finds the games on this device and those that are only on the server, as Search inside an emulator does (UX-EMU-39). A game that is only on the server looks as under its emulator\'s "On server" tab (UX-EMU-18), without a box to tick. A on it opens that emulator under "On server", with the highlight on that game, where it is downloaded (UX-EMU-28).', 'PR-GAME-5.1', ''),
   ('UX-HOME-39', 'The search field ends in a cross that carries B. One press of B, also while the keyboard is up, or a tap on the cross, closes Search and brings the tabs back.', 'PR-SCREEN-7', ''),
   ('UX-HOME-40', 'Before anything is typed the place of the results shows "Results appear here, played games first". When nothing is found it shows "No results" (UX-EMU-38, UX-EMU-78). While the games are still being read it shows "Reading your games" with the moving bar (UX-ALL-66).', '', ''),
  ], [('home', '9', 'Search open, with results under each emulator\'s name')]),

@@ -82,6 +82,7 @@ CHAPTERS = [
   ('UX-EMU-57', 'A game carries one mark (UX-ALL-30, UX-ALL-31). A synced game carries the tick.', 'PR-SCREEN-3.1', ''),
   ('UX-EMU-58', 'A game on the server carries the download mark, an arrow pointing down, and is grayed.', 'PR-SCREEN-3', ''),
   ('UX-EMU-59', 'A ticked game shows its tick box filled.', '', ''),
+  ('UX-EMU-102', 'Ticks belong to the grid under "On server". Going to another tab or to the list view, opening Search and leaving the emulator take them away, and their card goes with them. X never downloads a game whose tick is not on the page.', 'PR-GAME-5.1', ''),
   ('UX-EMU-60', 'A game that the server lacks is grayed and carries the badge "Missing on server" in the place of its mark line. Nothing of it can be pressed: it has no page, no saves listed and no "Delete".', 'PR-GAME-3.3', ''),
   ('UX-EMU-61', 'Once the server is found to have the game, the badge goes and the game is like any other.', 'PR-GAME-3.4', ''),
   ('UX-EMU-62', 'A game missing on the server is listed under "On device" only, in its place in the order. The highlight passes over it, and over any number of them in a row, to the next game that can be stood on, in the grid in the same column where that has one. When none follows, it stays where it is. A tap on such a game does nothing.', 'PR-GAME-3.3', ''),

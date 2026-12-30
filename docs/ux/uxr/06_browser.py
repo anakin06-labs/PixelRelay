@@ -4,7 +4,7 @@ CHAPTERS = [
  ('What is on it', [
   ('UX-BROW-01', 'The browser opens from "Choose" or "Change" on a folder row of an emulator\'s settings.', 'PR-FIND-1', ''),
   ('UX-BROW-02', '"Choose" on the bottom card of any page and at Disko opens the browser at once, for that emulator\'s save folder.', 'PR-FIND-7.2', ''),
-  ('UX-BROW-03', 'The top holds Disko, Back with the emulator\'s logo and name, and on the right a folder icon with "Saves folder".', 'PR-SCREEN-5', ''),
+  ('UX-BROW-03', 'The top holds Disko, Back with the emulator\'s logo and name when it was opened from that emulator\'s settings, and else without a name (UX-ALL-79), and on the right a folder icon with "Saves folder".', 'PR-SCREEN-5', ''),
   ('UX-BROW-04', 'For an emulator the right piece names the folder that is being chosen: "Saves folder", or "Save states folder" when the browser was opened from the "Save states" row.', '', ''),
   ('UX-BROW-05', 'The content is a list of rows, the same rows as on the settings page it comes from. A folder is one row.', '', ''),
   ('UX-BROW-06', 'A row shows an icon, the folder\'s name, on its right what the app finds in it, and an arrow. It has no button of its own.', '', ''),

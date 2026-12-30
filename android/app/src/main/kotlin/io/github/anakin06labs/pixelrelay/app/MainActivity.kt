@@ -290,7 +290,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         }
         Unit
     }
-    OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }
+    OnPad(PadKey.X, enabled = card?.pressable == true || PageCards.shown != null) { if (card?.pressable == true) pressCard.value() else PageCards.shown?.invoke() }
     // It was seen: it is not offered again before tomorrow.
     androidx.compose.runtime.LaunchedEffect(card?.kind == BottomCards.Kind.UPDATE, newer) { if (card?.kind == BottomCards.Kind.UPDATE && newer != null) Updates.shown(store, newer) }
 

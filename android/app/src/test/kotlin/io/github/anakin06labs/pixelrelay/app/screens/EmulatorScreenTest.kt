@@ -216,6 +216,30 @@ class EmulatorScreenTest {
         none(wrong)
     }
 
+    /** The files of the games of [Stage.THERE] that came to the handheld. */
+    private fun came() = Stage.THERE.filter { File(stage.games, "gba/$it.gba").isFile }
+
+    @Test
+    fun `a tick under On server is gone with its card once the player leaves the tab, the grid or the page, and in the list X downloads the game that is shown`() {
+        val wrong = mutableListOf<String>()
+        library(); stage.open("emu|retroarch"); stage.press(Key.RB, 2)
+        fun tick(where: String) { stage.press(Key.A); if (stage.card()?.name?.contains("1 game chosen") != true) wrong += "$where: a game could not be ticked: ${stage.card()}" }
+        fun none(where: String) { stage.settle(600); if (stage.card()?.name?.contains("chosen") == true) wrong += "$where the card of the ticked games is still up"; if (stage.engine.library.picked.value.isNotEmpty()) wrong += "$where a game is still ticked" }
+        for ((where, away, back) in listOf(Triple("on another tab", Key.LB, Key.RB), Triple("in the list", Key.SELECT, Key.SELECT), Triple("in the emulator's settings", Key.START, Key.B))) {
+            tick(where); stage.press(away); none(where); stage.press(back); if (tab() != "On server") { wrong += "$where: back is on ${tab()}"; return none(wrong) }; none("come back from $where,")
+        }
+        // Search is another list: it begins with nothing ticked, and what is ticked in it goes as it closes.
+        tick("before Search"); stage.press(Key.Y); none("in Search"); stage.type("tower"); stage.toResults { it.startsWith("Glass Tower") }?.let { wrong += it }; tick("in Search"); stage.press(Key.B); none("with Search closed")
+        tick("before Home"); stage.press(Key.B); none("on Home"); stage.open("emu|retroarch")
+        // The list, on another game than the one ticked before: X takes the one whose details are shown.
+        stage.press(Key.RB, 2); tick("before the list"); stage.press(Key.SELECT); stage.press(Key.DOWN); stage.settle(1_000)
+        if (!on().startsWith("Desert Bloom")) wrong += "the highlight is on '${on()}'"
+        stage.press(Key.X)
+        runCatching { stage.until("the game that is shown is on the handheld", 10) { came().isNotEmpty() && stage.engine.library.flow.value.transfers.all { it.done } } }
+        if (came() != listOf("Desert Bloom")) wrong += "X on Desert Bloom in the list downloaded ${came()}"
+        none(wrong)
+    }
+
     @Test
     fun `Search on an emulator's page finds games of all its tabs, a result acts as on its tab, and B leads back to the results and then to the tab`() {
         library(); stage.open("emu|retroarch"); stage.press(Key.RB)

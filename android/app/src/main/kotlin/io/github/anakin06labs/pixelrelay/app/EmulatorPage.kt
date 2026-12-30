@@ -209,6 +209,12 @@ object EmulatorPage {
         return null
     }
 
+    /**
+     * Where games are ticked: in the grid, under "On server" and in Search. A tick stands where it was made and nowhere else: left
+     * for another tab, the list, Search or another page, all of them are gone, and so is their card (PR-GAME-5.4).
+     */
+    fun ticks(tab: Tab, list: Boolean, searching: Boolean): Boolean = !list && (tab == Tab.SERVER || searching)
+
     /** The games ticked that can still be downloaded: one that began to download meanwhile is no longer among them. */
     fun ticked(items: List<Item>, picked: Set<String>, moves: Map<String, Moving>): List<Item> = items.filter { it.onServer && it.key in picked && it.key !in moves }.distinctBy { it.key }
 
@@ -279,6 +285,8 @@ object PageCards {
     var picks by androidx.compose.runtime.mutableIntStateOf(0)
     private var saidAt = 0L
     @Volatile var download: (() -> Unit)? = null
+    /** The game shown beside the list can be downloaded: what X does while no bottom card has a button. With one, X is that button, as the letter on it says. */
+    var shown by mutableStateOf<(() -> Unit)?>(null)
 
     /** A "Delete" was refused: the card says so until the next press. */
     fun refused(game: BottomCards.GameFile, now: Long = System.currentTimeMillis()) { saidAt = now; notDeleted = game }
@@ -404,22 +412,24 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     // The room left where games are downloaded to, and where they go.
     val free by produceState<Long?>(null, library.games) { value = withContext(Dispatchers.IO) { engine.library.freeBytes() } }
     val roots = remember(library.games, library.romsFolder) { engine.library.romsRoots }
-    // The games ticked under "On server": the bottom card has their count, their size and Download.
-    val ticked = remember(items, picked, moves) { EmulatorPage.ticked(items, picked, moves) }
+    val shownNow = LocalShown.current
+    // The games ticked under "On server": the bottom card has their count, their size and Download. Out of sight there are none.
+    val ticks = shownNow && EmulatorPage.ticks(tab, list, searchOpen)
+    val ticked = remember(items, picked, moves, ticks) { if (ticks) EmulatorPage.ticked(items, picked, moves) else emptyList() }
+    LaunchedEffect(tab, list, searchOpen, shownNow) { engine.library.picked.value = emptySet() }
     val download: (List<EmulatorPage.Item>) -> Unit = { which ->
         val games = which.mapNotNull { model?.files?.get(it.key) }
         engine.library.toggle(which.map { it.key }, false)
         if (games.isNotEmpty()) engine.library.download(games)
     }
-    val shownNow = LocalShown.current
     LaunchedEffect(ticked, free, roots, shownNow) {
         // A page opened from this one is on top: the bottom card is that page's.
-        if (!shownNow) return@LaunchedEffect
+        if (!shownNow) { PageCards.ticked = null; return@LaunchedEffect }
         // Without a games folder nothing can be downloaded: the card that asks for one comes up in its place.
         PageCards.ticked = if (roots.isEmpty()) null else EmulatorPage.chosen(ticked, free, shortPlace(roots.first().path))
         PageCards.download = { download(ticked) }
     }
-    DisposableEffect(Unit) { onDispose { PageCards.ticked = null; PageCards.download = null } }
+    DisposableEffect(Unit) { onDispose { PageCards.ticked = null; PageCards.download = null; engine.library.picked.value = emptySet() } }
 
     val openGame: (EmulatorPage.Item) -> Unit = { item -> open(gamePage(item.key, id)) }
     val tick: (EmulatorPage.Item) -> Unit = { item -> engine.library.toggle(listOf(item.key), item.key !in picked) }
@@ -755,6 +765,16 @@ private fun GamesList(
     if (told != null) androidx.compose.runtime.key(told.key) {
         if (told.onServer) ReadServer(engine, model, told, roots, side) else ReadGame(engine, id, told.key, side)
     }
+    // X downloads the game that is shown.
+    val fetches = current?.takeIf { it.onServer && moves[it.key] == null }
+    fun fetch(item: EmulatorPage.Item) {
+        download(listOf(item))
+        // "Download" goes, and the highlight stands on the game's row again.
+        place?.ask = "game:" + item.key
+    }
+    val fetchNow = androidx.compose.runtime.rememberUpdatedState { fetches?.let(::fetch); Unit }
+    val canFetch = shownNow && fetches != null
+    DisposableEffect(canFetch) { val mine = { fetchNow.value() }; if (canFetch) PageCards.shown = mine; onDispose { if (PageCards.shown === mine) PageCards.shown = null } }
     // Right, or A, before the details are the highlighted game's: they are brought at once, and the highlight goes there as they come.
     var going by remember { mutableStateOf(false) }
     LaunchedEffect(current?.key) { going = false }
@@ -821,11 +841,7 @@ private fun GamesList(
                 CompositionLocalProvider(LocalPlace provides if (live) place else null) {
                     Box(Modifier.fillMaxSize().focusProperties { if (!live) onEnter = { cancelFocusChange() } }.focusGroup()) {
                         val view = side.views[key]; val facts = side.server[key]
-                        if (facts != null) ServerDetails(engine, model, facts, moves[key], free) {
-                            download(listOf(facts.item))
-                            // "Download" goes, and the highlight stands on the game's row again.
-                            place?.ask = "game:" + facts.item.key
-                        }
+                        if (facts != null) ServerDetails(engine, model, facts, moves[key], free) { fetch(facts.item) }
                         else if (view != null) DeviceDetails(engine, view, restorings.getOrPut(view.key) { Restoring() }, foot, open)
                     }
                 }

@@ -21,8 +21,8 @@ android {
         minSdk = 33
         targetSdk = 36
         // The one place the app's version is written.
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     // The release build is signed with a key that is never in the repository. Its location and

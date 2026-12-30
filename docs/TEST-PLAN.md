@@ -213,7 +213,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Go through setup to the Server step.
-2. Wait until the strip says No server found.
+2. Wait a minute. The strip says "Searching the network" all the time.
 3. Try to press Next with A and by tap.
 4. Type an address where nothing answers and press Connect.
 5. Try to press Next again.
@@ -513,7 +513,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-058 | manual | PR-SETUP-3.14 | The last step lists the emulators the app found and starts nothing until Sync is pressed |
 | TC-SETUP-059 | manual | PR-SETUP-3.15 | Where saves are locked, Unlock is offered on Your saves, once for all emulators |
 | TC-SETUP-060 | manual | PR-SETUP-3.16 | The home page that follows shows nothing that Your saves did not |
-| TC-SETUP-1111 | manual | PR-SETUP-3.17 | The step says that it is optional and can be done later |
+| TC-SETUP-1111 | manual | PR-SETUP-3.17 | The step can be skipped and done later |
 | TC-SETUP-1112 | manual | PR-SETUP-3.18 | Downloads started in the step go on while setup goes on, and one console can be stopped on its own |
 | TC-SETUP-1113 | manual | PR-SETUP-3.19 | A console that no emulator on this handheld plays is a console like any other |
 | TC-SETUP-1114 | manual | PR-SETUP-3.20 | On a handheld with no games folder the step offers to make one |
@@ -765,7 +765,7 @@ for the build at hand. Results are not kept in this document.
 3. Watch both screens until the games have arrived, and press what is to be pressed on the handheld.
 4. Open "Use helper" again, choose "USB cable" in the helper, and read the handheld's page.
 
-**Expected result.** Does it work: the page has one thing at a time. First "Continue on your PC" with the way "Transfer games", "Sync with handheld", which are the very names on the helper's cards. Then the name the helper lists this handheld under, with "Select". Then the count of the games, and at the end how many were copied. "Continue" is filled, with the highlight on it, only at the end; before that the highlight is on Back, and both can be pressed. With the cable the page goes on waiting and nothing on it turns red. Would a player complain: no. At every moment the person says without a pause which of the two devices waits for them.
+**Expected result.** Does it work: the page has one thing at a time. First three steps, from "Open PixelRelay Helper on your PC" with the address where it is got, to "Add to server" and "Sync with handheld", which are the very names on the helper's cards. Then the name the helper lists this handheld under, with "Select". Then the count of the games, and at the end how many were copied. "Continue" is there only at the end, with the highlight on it; before that Back is the one button. With the cable the page keeps the three steps and nothing on it turns red. Would a player complain: no. At every moment the person says without a pause which of the two devices waits for them.
 
 **TC-SETUP-2017.** Back from the helper's page the game library stands as the games stand now.
 
@@ -802,7 +802,7 @@ for the build at hand. Results are not kept in this document.
 3. On the PC open the helper, choose "Transfer games", "Add to server" and the folder, and press "Copy".
 4. Wait on the handheld until the page changes, up to three minutes after the helper is done, and press "Continue". Do not press Scan in RomM.
 
-**Expected result.** The highlight is on "Use helper", Disko says "Games on your PC? My helper copies them." and the page has no tabs. The helper's page says "Waiting for helper". Once the server has the games it says "Server library updated" with how many. The step then shows the three consoles as tiles.
+**Expected result.** The highlight is on "Use helper" with "Skip" beside it, Disko says "Games on your PC? My helper copies them." and the page has no tabs. The helper's page has its three steps. Once the server has the games, and no more are coming, it says "Server library updated" with how many are new. The step then shows the three consoles as tiles.
 
 **TC-SETUP-057.** The same page opens from Settings afterward, by itself, to get more games.
 
@@ -855,18 +855,18 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** Every emulator on Home has the mark it had on Your saves, and Home lists no other emulator. Nothing on Home is new except a question about a save that needs a decision.
 
-**TC-SETUP-1111.** The step says that it is optional and can be done later.
+**TC-SETUP-1111.** The step can be skipped and done later.
 
 **Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks.
 
 **Steps.**
 
-1. Read the line under the heading.
-2. Press "Next" with nothing ticked and finish setup.
+1. Read the buttons at the foot.
+2. Press "Skip" with nothing ticked and finish setup.
 3. Open Settings, Games, and press "Open" on "Set up game library".
 4. Open an emulator's page and its tab "On server".
 
-**Expected result.** The line under the heading is "Optional. You can also do this later." After setup the same page opens from Settings with the same consoles to tick, and a single game can be downloaded under "On server".
+**Expected result.** "Skip" stands beside "Use helper", which has the accent, and no line explains it. After setup the same page opens from Settings with the same consoles to tick, and a single game can be downloaded under "On server".
 
 **TC-SETUP-1112.** Downloads started in the step go on while setup goes on, and one console can be stopped on its own.
 

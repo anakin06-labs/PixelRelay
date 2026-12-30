@@ -273,7 +273,7 @@ namespace PixelRelayHelper
         void MakeGuide(Guide g)
         {
             Stagehand disko = Put(new Stagehand(), 0, 36, 250, High - 36); disko.Name = "disko"; disko.Show(g.Says, g.Lights, g.Carries, g.Wired);
-            float y = 60; y = Text0(g.Title, 28, 36, true, Style.Ink, y, "title") + 4; if (g.Under.Length > 0) y = Text0(g.Under, 16, 23, false, Style.Soft, y, "under"); y += 18; BitKind last = BitKind.Label; string label = null; bool fields = false;
+            float y = 60; y = Text0(g.Title, 28, 36, true, Style.Ink, y, "title") + 4; if (g.Under.Length > 0) y = Text0(g.Under, 16, 23, g.Leads, g.Leads ? Style.Ink : Style.Soft, y, "under"); y += 18; BitKind last = BitKind.Label; string label = null; bool fields = false;
             foreach (Bit one in g.Bits)
             {
                 // Under a row its own space below is part of the space there.

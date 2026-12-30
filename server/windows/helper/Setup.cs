@@ -32,6 +32,8 @@ namespace PixelRelayHelper
     public sealed class Guide
     {
         public string Title, Under = "", Says; public int Lights; public bool Carries, Wired; public List<Bit> Bits = new List<Bit>();
+        /// <summary>The line under the title is what the player does next, and stands out.</summary>
+        public bool Leads;
         /// <summary>The buttons at the foot: those at the left, and the one at the right.</summary>
         public string[] Left = new string[0]; public string Right; public bool RightIsMain = true, Can = true;
 
@@ -61,7 +63,7 @@ namespace PixelRelayHelper
         {
             get { return Live == null ? ToString() : string.Join("\n", new object[] { Live, Title, string.Join(",", Left), Right, RightIsMain }.Concat(Bits.Select(b => b.Kind == BitKind.Row || b.Kind >= BitKind.Entry ? b.Kind + "|" + string.Join(",", b.Buttons) : (object)b)).Select(o => o == null ? "" : o.ToString()).ToArray()); }
         }
-        public override string ToString() { return string.Join("\n", new object[] { Title, Under, Says, Lights, Carries, Wired, string.Join(",", Left), Right, RightIsMain, Can }.Concat(Bits.Cast<object>()).Select(o => o == null ? "" : o.ToString()).ToArray()); }
+        public override string ToString() { return string.Join("\n", new object[] { Title, Under, Leads, Says, Lights, Carries, Wired, string.Join(",", Left), Right, RightIsMain, Can }.Concat(Bits.Cast<object>()).Select(o => o == null ? "" : o.ToString()).ToArray()); }
     }
 
     // ---- what is asked of the PC ----
@@ -611,10 +613,10 @@ namespace PixelRelayHelper
                 if (found.PublicNetwork != null) shut.Row(Mark.None, "Public network", "\u201C" + found.PublicNetwork + "\u201D \u00B7 Allow only on own network"); else shut.Row(Mark.None, "Windows firewall", "Handhelds blocked"); return refusedAllow ? shut.Warn("Change failed") : shut.Hint("Access on this PC: available");
             }
             // A new server waits for its first handheld, and that comes before any games. One that was ready before is opened for the games.
-            bool next = made != null && Same(made, Where) && kept.Handhelds && found.Address != null; Guide g = new Guide { Title = next ? "Next: open PixelRelay\non your handheld" : "Server ready", Says = next ? "I\u2019ll wait here." : "Now, your games.", Lights = 4, Wired = true }; if (next) g.Foot(null, false, "Back", "Options", "Transfer games"); else g.Foot("Transfer games", true, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
+            bool next = made != null && Same(made, Where) && kept.Handhelds && found.Address != null; Guide g = new Guide { Title = "Server ready", Leads = next, Says = next ? "I\u2019ll wait here." : "Now, your games.", Lights = 4, Wired = true }.Foot("Transfer games", !next, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
             if (!kept.Handhelds) { g.Under = "Access: this PC only"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else if (found.Address == null) { g.Under = "No network connection"; g.Label("Server address on this PC").Field(found.Here, copy); }
-            else { g.Under = next ? "Server ready" : "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("For PixelRelay on handheld, if not detected"); }
+            else { g.Under = next ? "Next: open PixelRelay on your handheld" : "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("For PixelRelay on handheld, if not detected"); }
             if (kept.Handhelds && found.Address != null && found.Guard != null) g.Hint("Not detected: allow port " + found.Address.Substring(found.Address.LastIndexOf(':') + 1) + " in " + found.Guard);
             if (!kept.StartWithWindows) g.Hint("After a restart: start in Set up server"); return kept.Handhelds ? g.Note("Keep PC on and signed in \u00B7 Required for save sync") : g;
         }

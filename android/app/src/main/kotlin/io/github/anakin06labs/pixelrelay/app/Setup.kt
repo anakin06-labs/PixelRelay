@@ -533,29 +533,28 @@ private fun Welcome(again: Boolean, start: () -> Unit, toSettings: () -> Unit) {
         }
         Text(WelcomeStep.LINE, color = Px.Dim, fontFamily = AppFont, fontSize = 18.sp, modifier = Modifier.padding(top = 7.5.dp))
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+            // Three columns of one width: each picture stands in the middle of its own, and its label right under it.
             Row(
                 Modifier.fillMaxWidth().height(128.dp).drawBehind {
                     floor(if (Px.dark) Color(0x8C000000) else Px.Rim, 2.5.dp.toPx())
-                }.padding(horizontal = 22.5.dp),
+                },
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Handheld(true, Modifier.padding(bottom = 3.dp).size(width = 135.5.dp, height = 72.5.dp))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
-                    Column(horizontalAlignment = Alignment.Start) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) { Handheld(true, Modifier.padding(bottom = 3.dp).size(width = 135.5.dp, height = 72.5.dp)) }
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
+                    // As wide as Disko: what he says goes beyond him, and moves nothing.
+                    Column(Modifier.width(54.dp)) {
                         StageSpeech(WelcomeStep.DISKO, Modifier.wrapContentWidth(Alignment.Start, unbounded = true), oneLine = true)
-                        Mascot(Mood.HAPPY, 54.dp, Modifier.padding(start = 6.dp, bottom = 1.dp))
+                        Mascot(Mood.HAPPY, 54.dp, Modifier.padding(bottom = 1.dp))
                     }
+                    StageProp(Prop.SERVER_ON, Modifier.padding(bottom = 2.5.dp).size(width = 89.dp, height = 93.5.dp))
                 }
-                StageProp(Prop.SERVER_ON, Modifier.padding(bottom = 2.5.dp).size(width = 89.dp, height = 93.5.dp))
-                Box(Modifier.weight(1f))
-                Box(Modifier.padding(bottom = 3.dp)) { Handheld(false, Modifier.size(width = 135.5.dp, height = 72.5.dp)) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) { Handheld(false, Modifier.padding(bottom = 3.dp).size(width = 135.5.dp, height = 72.5.dp)) }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp, start = 22.5.dp, end = 22.5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                for ((number, words) in WelcomeStep.LABELS) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(number, color = Px.Accent, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(words, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
-                    }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                for ((number, words) in WelcomeStep.LABELS) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(7.5.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    Text(number, color = Px.Accent, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(words, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
                 }
             }
         }

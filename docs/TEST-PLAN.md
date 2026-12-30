@@ -91,6 +91,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1103 | app | PR-SETUP-1.8 | Allow on each permission opens Android's own screen for it, and one that was allowed says so in its place |
 | TC-SETUP-1104 | app | PR-SETUP-1.15 | Open on Setup runs setup again, and nothing is erased |
 | TC-SETUP-1712 | app | PR-SETUP-1 | the six steps of setup can be read and pressed in both shapes |
+| TC-SETUP-2050 | app | PR-SETUP-1 | on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the nearly square screen |
+| TC-SETUP-2051 | app | PR-SETUP-1 | on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the wide screen |
 | TC-SETUP-1713 | app | PR-SETUP-1.2 | the code to approve is shown whole on the nearly square screen |
 | TC-SETUP-1714 | app | PR-SETUP-1.2 | the code to approve is shown whole on the wide screen |
 | TC-SETUP-1716 | app | PR-SETUP-1.4 | in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step |

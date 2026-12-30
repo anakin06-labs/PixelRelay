@@ -257,4 +257,28 @@ class SetupScreenTest {
         stage.engine.store.setupDone = true; stage.open("pairing"); stage.settle(1_500); look("Unlock"); for (key in listOf(Key.DOWN, Key.DOWN, Key.RIGHT)) { stage.press(key); look("Unlock") }
         assertEquals(emptyList(), wrong.distinct())
     }
+
+    // ---- PR-SETUP-1: Welcome ----
+
+    private fun welcome(size: Size) {
+        stage.setUp(); stage.engine.store.setupDone = false
+        // In the light look the black outline of a picture stands apart from the page behind it.
+        stage.open("home", size, light = true) { putExtra("setupPage", 0) }; stage.settle(1_500); stage.picture("columns")
+        val shot = stage.drawn(); val words = stage.words(); val dp = stage.things().first().scale
+        val labels = listOf("1" to "YOU SAVE", "2" to "IT'S KEPT SAFE", "3" to "READY WHEN YOU ARE").map { (number, label) -> (words.single { it.text == number }.bounds.left + words.single { it.text == label }.bounds.right) / 2 }
+        val foot = (words.single { it.text == "YOU SAVE" }.bounds.top - 17 * dp).toInt()
+        // Each picture, by the first and the last black point of its third of the screen, just above the floor.
+        val pictures = (0..2).map { at ->
+            val third = shot.width / 3; val black = (at * third until (at + 1) * third).filter { x -> (foot - (45 * dp).toInt() until foot).any { y -> shot.getPixel(x, y).let { android.graphics.Color.red(it) + android.graphics.Color.green(it) + android.graphics.Color.blue(it) < 40 } } }
+            (black.first() + black.last()) / 2f
+        }
+        val said = "$size: labels at $labels, pictures at $pictures, the middle of the screen is ${shot.width / 2}"
+        for (at in 0..2) assertTrue(kotlin.math.abs(labels[at] - pictures[at]) <= 4 * dp, "a label is not under its picture. $said")
+        assertTrue(kotlin.math.abs(labels[1] - shot.width / 2) <= 2, said); assertTrue(kotlin.math.abs((labels[1] - labels[0]) - (labels[2] - labels[1])) <= 3, "the three are not equally far apart. $said")
+        assertEquals(emptyList(), LayoutChecks.all(stage))
+    }
+
+    @Test fun `on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the nearly square screen`() = welcome(Size.NOVA)
+
+    @Test fun `on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the wide screen`() = welcome(Size.DUO)
 }

@@ -5236,6 +5236,8 @@ class EngineRulesTest {
         everyLimit(); fun one(title: String) = engine.library.flow.value.games.singleOrNull { it.title == title } ?: error("$title is not among " + engine.library.flow.value.games.map { it.key })
         val dc = one("Shore"); val arcade = one("Cabinet"); val kart = one("Kart")
         engine.atOpen(app(Engine.RETROARCH, "RetroArch")); engine.play.saved(dc.key, System.currentTimeMillis()); assertTrue(engine.light(app(Engine.RETROARCH, "RetroArch"))!!.unsupported); engine.noteRunning(); repeat(2) { engine.sync() }
+        // What follows a look writes its own files: they are read once it is over.
+        until("the look is over") { !engine.busy && !engine.library.flow.value.loading }
         val kept = app.filesDir.walkTopDown().filter { it.isFile && it.length() < 200_000 }.map { it.readText() }.joinToString() + app.getSharedPreferences("pixelrelay", 0).all.toString()
         assertFalse("not supported" in kept.lowercase() || "unsupported" in kept.lowercase(), "it was written down that a game is not supported")
         // The version that supports it: saves were made here meanwhile, one is on the server alone, and of one there are two.

@@ -235,6 +235,7 @@ class SyncRunner(
         val owners = scan.saves.associateWith(::whose)
         lap("their games told")
         if (!planning) owners.forEach(::note)
+        called = owners.entries.mapNotNull { (save, whose) -> (whose as? Whose.Game)?.let { it.rom.id to save.stem } }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
         // A file left from another game of the same name is nobody's to play on, as long as the game has one of its own.
         val copies = owners.entries
             .mapNotNull { (save, whose) -> (whose as? Whose.Game)?.let { it.rom.id to save } }
@@ -285,7 +286,7 @@ class SyncRunner(
                     else safely(rom, followed.relativePath) {
                         val game = (owners.getValue(followed) as? Whose.Game)?.game
                         noteName(rom, followed)
-                        takeUp(rom, followed, savesRoot) ?: bringAlong(rom, followed, present(rom, followed, remote, paused || pausedNow(), game?.signature), savesRoot, paused || pausedNow())
+                        takeUp(rom, followed, savesRoot) ?: bringAlong(rom, followed, present(rom, followed, remote, paused || pausedNow(), game?.signature), savesRoot, paused || pausedNow(), copies.getValue(rom.id))
                     }
                     // Its game is not here: what was played before it went is seen to, and nothing is said of it (PR-MATCH-4).
                     if (where(rom) != Where.NotHere) statuses += status.copy(game = (where(rom) as? Where.Here)?.game?.path)
@@ -380,14 +381,44 @@ class SyncRunner(
 
     // ---- which file is a game's save, for an emulator that keeps saves in more than one folder ----
 
-    /** The folder this emulator will open a game's save from here, or null when nothing says. */
-    private fun opensFrom(rom: RemoteRom): String? = playedIn(rom) ?: playsFrom?.system(rom)
+    /**
+     * The folder this emulator will open a game's save from here, or null when nothing says: where it played this very game last; else where the game's
+     * save lies, or last lay, when any game of its console was played from there; else where its console's games were played last: the save came here
+     * from another device, or there is none yet (PR-FIND-3).
+     */
+    private fun opensFrom(rom: RemoteRom): String? = playedIn(rom) ?: lay(rom).let { lay -> lay?.takeIf { playsFrom!!.uses(rom, it) > 0 } ?: playsFrom?.system(rom) ?: lay }
+    private fun lay(rom: RemoteRom): String? = playsFrom?.let { places -> ledger.record(keyOf(rom))?.sourcePath?.let { places.again(rom, it.substringBeforeLast('/', "")) } }
+
+    /** The names a game's saves have here, as this look found them: one of before its file was renamed among them. */
+    private var called: Map<Long, Set<String>> = emptyMap()
+
+    /** Where it was played under a name its file had before (PR-MATCH-1.9). */
+    private fun playedBefore(rom: RemoteRom): List<String> {
+        val now = stemHere(rom); val names = called[rom.id].orEmpty() + listOfNotNull(ledger.sourcePath(keyOf(rom))?.substringAfterLast('/')?.substringBeforeLast('.'), rom.nameNoExtension)
+        return names.filterNot { it.equals(now, ignoreCase = true) }.firstNotNullOfOrNull { name -> playsFrom?.before(rom, name, fileHere(rom))?.ifEmpty { null } }.orEmpty()
+    }
+
+    /**
+     * The folder a game's save is played from although it is followed in another: where an older file of the same save lies, for a game its emulator was
+     * not seen to play. This app alone copies a save from one folder to the next, and what it copied is the later file (PR-FIND-3.3). Not back into a
+     * folder that fewer games of its console are played from than from this one.
+     */
+    private fun first(rom: RemoteRom, save: LocalSave, copies: List<LocalSave>): String? {
+        if (playsFrom == null || playedIn(rom) != null) return null
+        val uses = playsFrom.uses(rom, save.folders.joinToString("/"))
+        val here = save.file.readBytes(); val record = ledger.record(keyOf(rom)); val hash = BackupLedger.sha256(here)
+        return copies.filter { it.relativePath != save.relativePath && it.stem.equals(save.stem, ignoreCase = true) && it.file.lastModified() < save.file.lastModified() && playsFrom.uses(rom, it.folders.joinToString("/")) > uses }.filter { other ->
+            val there = other.file.readBytes()
+            // The same, or what this one was until a newer save was fetched into it.
+            there.contentEquals(here) || record?.uploadedHash == hash && record.replacedHash == BackupLedger.sha256(there)
+        }.minByOrNull { it.file.lastModified() }?.folders?.joinToString("/")
+    }
 
     /** The folder this game was played from here. Told once a pass: what the pass itself puts in place is no news about it. */
     private val playedFolders = mutableMapOf<Long, String?>()
 
     private fun playedIn(rom: RemoteRom): String? = playedFolders.getOrPut(rom.id) {
-        val found = playsFrom?.game(rom, stemHere(rom), fileHere(rom)).orEmpty()
+        val found = playsFrom?.game(rom, stemHere(rom), fileHere(rom)).orEmpty().ifEmpty { playedBefore(rom) }
         if (found.size <= 1 || root == null) return@getOrPut found.firstOrNull()
         // A file this app has never seen is one the emulator wrote; one it knows, it may have put there itself.
         val key = keyOf(rom)
@@ -438,10 +469,10 @@ class SyncRunner(
      * name: also one that waits to be sent or for a decision, as the player goes on from it all the same. The file it came from stays. A file already there that this device has never seen is
      * somebody's own, and is never written over.
      */
-    private fun bringAlong(rom: RemoteRom, save: LocalSave, status: GameStatus, savesRoot: File, paused: Boolean): GameStatus {
+    private fun bringAlong(rom: RemoteRom, save: LocalSave, status: GameStatus, savesRoot: File, paused: Boolean, copies: List<LocalSave>): GameStatus {
         if (planning || paused || status.state !in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED, GameState.WAITING_FOR_SERVER, GameState.CONFLICT, GameState.HELD)) return status
         val own = save.folders.joinToString("/")
-        val folder = opensFrom(rom) ?: own
+        val folder = first(rom, save, copies) ?: opensFrom(rom) ?: own
         // Its game's file was renamed here: the emulator looks for a save of the new name (PR-MATCH-1).
         val name = stemHere(rom)?.takeIf { !it.equals(save.stem, ignoreCase = true) && (!games.opens(rom, save) || games.byInside(save) && ledger.record(keyOf(rom))?.byFile == true) }?.let { it + "." + save.file.name.substringAfterLast('.') } ?: save.file.name
         if (folder.equals(own, ignoreCase = true) && name == save.file.name) return status
@@ -461,7 +492,8 @@ class SyncRunner(
                 ledger.addVersion(key, there); ledger.addVersion(key, current)
             }
         }
-        writeSafely(target, current)
+        // The same is there already: it is followed from there, and no file gets a new date for it.
+        if (!target.isFile || !target.readBytes().contentEquals(current)) writeSafely(target, current)
         val path = target.relativeTo(savesRoot).invariantSeparatorsPath
         ledger.edit(key) { it.sourcePath = path }
         return status.copy(path = path)

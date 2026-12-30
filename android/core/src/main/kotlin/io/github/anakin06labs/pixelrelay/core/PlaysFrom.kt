@@ -20,8 +20,20 @@ interface PlaysFrom {
      */
     fun game(rom: RemoteRom, nameHere: String?, fileHere: String? = null): List<String>
 
-    /** The folder the games of this game's system were last played from here. */
+    /**
+     * The folder this game was last played from here under the name [called], which its file had before it was renamed (PR-MATCH-1.9): a line whose
+     * file is not here any more, from the folder [fileHere] is in.
+     */
+    fun before(rom: RemoteRom, called: String, fileHere: String?): List<String> = emptyList()
+
+    /** The folder the games of this game's system were last played from here. It counts for a game with no save here alone (PR-FIND-3.4). */
     fun system(rom: RemoteRom): String?
+
+    /** How many games of this game's console the emulator was seen to play here from [folder]. None: only this app ever put a save of that console in it. */
+    fun uses(rom: RemoteRom, folder: String): Int = 1
+
+    /** The place of a save that lay in [folder], for the game as it is here now. */
+    fun again(rom: RemoteRom, folder: String): String? = folder
 
     /** True when each save is kept with its game: no other folder is ever tried for it then. */
     val withGames: Boolean get() = false
@@ -140,6 +152,8 @@ class BesideStates(folders: List<File>) : StateFolder {
     internal fun nameOf(file: File): String? = tree.nameOf(file)
     /** The folder a path of [files] is in. */
     fun folderOf(path: String): File = tree.at(path).parentFile
+    /** Whether a folder of this tree has a state of the game called [stem]. */
+    internal fun holds(folder: String, stem: String): Boolean = tree.at(folder).listFiles().orEmpty().any { it.isFile && StateScanner.parse(it.name)?.first.equals(stem, ignoreCase = true) }
     /** The folders below one of this tree. */
     internal fun below(folder: String): List<String> = tree.at(folder).listFiles().orEmpty().filter { it.isDirectory }.map { it.name }
 }
@@ -198,7 +212,11 @@ class StatePlaces(
         val able = played.filter { runs(it.core)?.contains(system) == true }
         // Its own line, by its file. One of its name from another folder is another game's.
         val folder = File(game.path).parentFile?.name.orEmpty()
-        return (able.firstOrNull { PlayedFiles.same(it, game.path) } ?: able.firstOrNull { it.stem.equals(game.stem, ignoreCase = true) && (it.path.isEmpty() || it.parent.equals(folder, ignoreCase = true)) } ?: able.firstOrNull { Systems.canon(it.parent) == system || runs(it.core)?.size == 1 })?.core
+        val own = (able.firstOrNull { PlayedFiles.same(it, game.path) } ?: able.firstOrNull { it.stem.equals(game.stem, ignoreCase = true) && (it.path.isEmpty() || it.parent.equals(folder, ignoreCase = true)) })?.core; if (own != null) return own
+        // Its states lie with one core here: it is played with that one, whatever another game was tried with (PR-FIND-3.3).
+        val base = at(game.path)?.let { join(it.folder, it.name.takeIf { sorting.byGamesFolder }) }
+        return base?.let { states.below(it).filter { core -> runs(core)?.contains(system) == true && states.holds(join(it, core), game.stem) }.singleOrNull() }
+            ?: able.firstOrNull { Systems.canon(it.parent) == system || runs(it.core)?.size == 1 }?.core
     }
 }
 
@@ -324,6 +342,24 @@ class RetroArchPlaces(
         return played.filter { isOf(it, nameHere, fileHere) && runs(it.core)?.contains(system) != false }.map { foldersOf(it, at) }.firstOrNull { it.isNotEmpty() }.orEmpty()
     }
 
+    override fun before(rom: RemoteRom, called: String, fileHere: String?): List<String> {
+        val at = beside?.let { it(rom) ?: return emptyList() }; val system = Systems.canon(rom.platform); val parent = fileHere?.let { File(it).parentFile?.name }
+        return played.filter { !paths.knows(it) && it.stem.equals(called, ignoreCase = true) && (parent == null || it.parent.isEmpty() || it.parent.equals(parent, ignoreCase = true)) && runs(it.core)?.contains(system) != false }
+            .map { foldersOf(it, at) }.firstOrNull { it.isNotEmpty() }.orEmpty()
+    }
+
+    override fun uses(rom: RemoteRom, folder: String): Int {
+        // In a folder that is no core's nothing depends on the core.
+        val core = folder.split('/').lastOrNull { runs(it) != null } ?: return 1; val system = Systems.canon(rom.platform)
+        return played.filter { it.core.equals(core, ignoreCase = true) && systemOf(it) == system }.distinctBy { it.stem.lowercase() }.size
+    }
+
+    override fun again(rom: RemoteRom, folder: String): String? {
+        // With its game: the game's own folder as it is now, and in it that of the core.
+        val at = beside?.let { it(rom) ?: return null } ?: return folder
+        return join(at.folder, at.name.takeIf { sorting?.byGamesFolder == true }, folder.split('/').lastOrNull { runs(it) != null }.takeIf { sorting?.byCore != false })
+    }
+
     private fun join(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString("/")
 
     /** The system the game of one line of the list is for. Null when that cannot be told. */
@@ -331,6 +367,8 @@ class RetroArchPlaces(
         val able = runs(entry.core)
         byFile[PlayedFiles.plain(entry.path)]?.takeIf { able?.contains(it) != false }?.let { return it }
         return byName[entry.stem.lowercase()].orEmpty().filter { able?.contains(it) != false }.distinct().singleOrNull() ?: able?.singleOrNull()
+            // Its file is gone or has another name now: the folder it was in says for which console it was.
+            ?: Systems.of(entry.parent)?.id?.takeIf { able?.contains(it) == true }
     }
 
     /** The folder last used for each system, worked out once. */

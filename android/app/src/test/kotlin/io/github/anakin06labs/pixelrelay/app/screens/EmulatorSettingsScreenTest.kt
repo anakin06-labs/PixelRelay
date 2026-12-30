@@ -183,11 +183,13 @@ class EmulatorSettingsScreenTest {
         File(stage.sdCard, "Emulation/A folder with quite a long name of its own/another one inside it that is long as well/saves").mkdirs()
         stage.twoFolders()
         fun look(size: Size, what: String) { stage.picture(what); wrong += LayoutChecks.laidOut(stage).map { "$size, $what: $it" } }
+        // Where the highlight stands as a folder opens is asked by itself, above. Here it only has to be somewhere.
+        fun into() { stage.press(Key.A); if (on() == "(nothing)") stage.press(Key.DOWN) }
         for (size in Size.entries) {
             for (id in listOf("retroarch", "ppsspp", "melonds")) { stage.open("link|$id", size); stage.settle(2_000); look(size, "settings-$id"); stage.press(Key.DOWN, 5); look(size, "settings-$id-foot") }
             stage.open("browse|melonds", size); look(size, "places")
-            downTo("SD card"); stage.press(Key.A); look(size, "folders")
-            stage.press(Key.A); downTo("A folder"); stage.press(Key.A); stage.press(Key.A); look(size, "long-way")
+            downTo("SD card"); into(); look(size, "folders")
+            into(); downTo("A folder"); into(); into(); look(size, "long-way")
         }
         none(wrong)
     }

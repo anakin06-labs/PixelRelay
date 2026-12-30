@@ -1444,7 +1444,9 @@ move, once the server has them whole.
 **Details.**
 - **PR-PROJECT-2.1** The console of a game is told by what is in the file; where that says
   nothing, by an ending that only one console has; never by the rest of the name.
-- **PR-PROJECT-2.2** What it cannot tell, it asks once for each folder or leaves.
+- **PR-PROJECT-2.2** What it cannot tell, it asks once for each folder or leaves. About a
+  handheld's files it asks nothing: what cannot be told there is counted among the files that
+  are not included.
 - **PR-PROJECT-2.3** It shows what it found, by console, before it copies anything, how many
   folders need an answer, and how many files are not included, each with its one reason.
 - **PR-PROJECT-2.4** A game RomM has already is known by its files, whatever its name;
@@ -1478,10 +1480,11 @@ move, once the server has them whole.
   there is used under any of the console's names. Where there is none, a new one is made when
   the console's first game is copied: with RomM's name for the console on the server, and on a
   handheld with the name the app gives such a folder. A save is never touched.
-- **PR-PROJECT-2.12** After games were brought to the server the helper says that RomM shows
-  them after a scan, and opens RomM. That stays said until RomM was opened. While "Use helper"
-  is open in it, the app asks the server to look through its library. The saves of those games
-  then start to sync (PR-GAME-3.4).
+- **PR-PROJECT-2.12** RomM shows games that were brought to the server after a scan. After an
+  upload over Wi-Fi the app asks the server for it, and the helper says nothing of it. In every
+  other case the helper says that it is needed, and opens RomM's page for it. That stays said
+  until RomM was opened. While "Use helper" is open in it, the app asks for a scan as well. The
+  saves of those games then start to sync (PR-GAME-3.4).
 - **PR-PROJECT-2.13** Before it copies, it checks the room where the games go. Where there is
   not enough it says so, with the free room and the size of the games, and copies nothing.
 - **PR-PROJECT-2.14** Files that belong together stay together: the discs of a game with their
@@ -1500,7 +1503,8 @@ move, once the server has them whole.
   start with, and how many games and how much that is stands there before anything is copied.
 - **PR-PROJECT-2.19** The server is an address and a games folder, wherever it runs. The
   helper finds the one it set up on this PC, remembers the one that was connected
-  (PR-SETUP-4.20), and always shows which server the games go to. A folder that is not there,
+  (PR-SETUP-4.20), and always shows which server the games go to. With both there it takes the
+  one that was used last, and before that the connected one. A folder that is not there,
   or that is no RomM library, is said, and nothing is copied.
 - **PR-PROJECT-2.20** A game that cannot be copied does not end the run. The others are copied,
   and at the end it says how many were, and of each that was not the one reason.

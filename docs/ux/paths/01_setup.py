@@ -488,40 +488,45 @@ SET = ('Setup', [
   ('?', 'Done?', [('yes', 'Three rows say what is missing where', 'hw58'), ('not yet', 'The count goes on', None)])]),
  ('hw58', 'PixelRelay Helper: what is missing where', 'helper', '58', [
   ('Upload', 0, 'Clicks Upload, or presses Enter', 'The games the server lacks go to it', 'hw59'),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw61'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw49'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52'),
   ('?', 'Does every game fit on the server?', [('yes', 'Upload is lit', None), ('no', 'The server\'s part says "Too full", and Upload is dim', None)])]),
  ('hw59', 'PixelRelay Helper: upload', 'helper', '59', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers', 'hw60'), ('not yet', 'Disko goes on along the line', None)]),
-  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw65'), ('no', 'It goes on', None)])]),
+  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. A scan is still to be done', 'hw60'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw61'), ('not yet', 'Disko goes on along the line', None)]),
+  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw66'), ('no', 'It goes on', None)])]),
  ('hw60', 'PixelRelay Helper: uploaded', 'helper', '60', [
   ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw61'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw49'),
   ('Close', 0, 'Clicks Close', 'The window closes', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
- ('hw61', 'PixelRelay Helper: download, which consoles', 'helper', '61', [
+ ('hw61', 'PixelRelay Helper: uploaded, over Wi-Fi', 'helper', '61', [
+  ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
+  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw49'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
+ ('hw62', 'PixelRelay Helper: download, which consoles', 'helper', '62', [
   ('Game Boy Advance', 0, 'Clicks a console', 'Its tick goes or comes, and the count with it', None),
   ('Select all', 0, 'Clicks Select all', 'Every console is ticked', None),
-  ('Download', 0, 'Clicks Download, or presses Enter', 'The games of the ticked consoles go to the handheld, each into its console\'s folder', 'hw62'),
+  ('Download', 0, 'Clicks Download, or presses Enter', 'The games of the ticked consoles go to the handheld, each into its console\'s folder', 'hw63'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The three rows. Nothing was copied', 'hw58'),
   ('?', 'Is a console ticked, and does it fit?', [('yes', 'Download is lit', None), ('none is ticked', 'Download is dim', None), ('it does not fit', 'The handheld\'s part says "Too full", and Download is dim until a tick is taken off', None)])]),
- ('hw62', 'PixelRelay Helper: download', 'helper', '62', [
+ ('hw63', 'PixelRelay Helper: download', 'helper', '63', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, after an upload', 'The three rows. The scan is still said', 'hw63'), ('yes, with no upload before', 'The three rows. No scan is needed', 'hw64'), ('not yet', 'Disko goes on, from the right to the left', None)]),
-  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw65'), ('no', 'It goes on', None)])]),
- ('hw63', 'PixelRelay Helper: downloaded, after an upload', 'helper', '63', [
+  ('?', 'Is every game there?', [('yes, after an upload by cable', 'The three rows. The scan is still said', 'hw64'), ('yes, with none before, or over Wi-Fi', 'The three rows. No scan is needed', 'hw65'), ('not yet', 'Disko goes on, from the right to the left', None)]),
+  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw66'), ('no', 'It goes on', None)])]),
+ ('hw64', 'PixelRelay Helper: downloaded, after an upload by cable', 'helper', '64', [
   ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw61'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw49'),
   ('Close', 0, 'Clicks Close', 'The window closes', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
- ('hw64', 'PixelRelay Helper: downloaded, nothing uploaded', 'helper', '64', [
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw61'),
+ ('hw65', 'PixelRelay Helper: downloaded, nothing uploaded', 'helper', '65', [
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
- ('hw65', 'PixelRelay Helper: cable pulled out', 'helper', '65', [
+ ('hw66', 'PixelRelay Helper: cable pulled out', 'helper', '66', [
   ('Not connected', 0, 'Connects the cable again', 'The button is lit, and goes on with what is left', 'hw59'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The games that arrived stay', 'hw52')])])

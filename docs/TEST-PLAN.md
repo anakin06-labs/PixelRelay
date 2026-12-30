@@ -6279,7 +6279,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-11 | manual | UX-HELP-159 to UX-HELP-161 | A server that is started |
 | TC-UX-HELP-12 | manual | UX-HELP-97 to UX-HELP-99 | The restart |
 | TC-UX-HELP-13 | manual | UX-HELP-100 to UX-HELP-103 | Virtualization that is off in the PC itself |
-| TC-UX-HELP-14 | manual | UX-HELP-104 to UX-HELP-105 | Docker wants an answer |
+| TC-UX-HELP-14 | manual | UX-HELP-104 to UX-HELP-105, UX-HELP-197 | Docker wants an answer |
 | TC-UX-HELP-15 | manual | UX-HELP-106 to UX-HELP-107 | The account |
 | TC-UX-HELP-16 | manual | UX-HELP-108, UX-HELP-155, UX-HELP-165, UX-HELP-109 to UX-HELP-112 | The server is ready |
 | TC-UX-HELP-17 | manual | UX-HELP-113 to UX-HELP-128 | When something is in the way: one page |
@@ -6298,7 +6298,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-30 | manual | UX-HELP-45 to UX-HELP-46, UX-HELP-183, UX-HELP-24, UX-HELP-184, UX-HELP-140 | Sync with handheld: which one |
 | TC-UX-HELP-31 | manual | UX-HELP-139, UX-HELP-185 | Its games folder, by cable |
 | TC-UX-HELP-32 | manual | UX-HELP-186 to UX-HELP-191, UX-HELP-23 | What is missing where |
-| TC-UX-HELP-33 | manual | UX-HELP-192 to UX-HELP-193 | Upload |
+| TC-UX-HELP-33 | manual | UX-HELP-192 to UX-HELP-193, UX-HELP-196 | Upload |
 | TC-UX-HELP-34 | manual | UX-HELP-47 to UX-HELP-48, UX-HELP-194 | Download |
 | TC-UX-HELP-35 | manual | UX-HELP-50 to UX-HELP-53, UX-HELP-144 | Mouse and keyboard |
 | TC-UX-HELP-36 | manual | UX-HELP-35 to UX-HELP-39 | The look of the window |
@@ -6531,11 +6531,12 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-115 | manual | helper 58 | PixelRelay Helper: what is missing where |
 | TC-FLOW-SETUP-116 | manual | helper 59 | PixelRelay Helper: upload |
 | TC-FLOW-SETUP-117 | manual | helper 60 | PixelRelay Helper: uploaded |
-| TC-FLOW-SETUP-118 | manual | helper 61 | PixelRelay Helper: download, which consoles |
-| TC-FLOW-SETUP-119 | manual | helper 62 | PixelRelay Helper: download |
-| TC-FLOW-SETUP-120 | manual | helper 63 | PixelRelay Helper: downloaded, after an upload |
-| TC-FLOW-SETUP-121 | manual | helper 64 | PixelRelay Helper: downloaded, nothing uploaded |
-| TC-FLOW-SETUP-122 | manual | helper 65 | PixelRelay Helper: cable pulled out |
+| TC-FLOW-SETUP-118 | manual | helper 61 | PixelRelay Helper: uploaded, over Wi-Fi |
+| TC-FLOW-SETUP-119 | manual | helper 62 | PixelRelay Helper: download, which consoles |
+| TC-FLOW-SETUP-120 | manual | helper 63 | PixelRelay Helper: download |
+| TC-FLOW-SETUP-121 | manual | helper 64 | PixelRelay Helper: downloaded, after an upload by cable |
+| TC-FLOW-SETUP-122 | manual | helper 65 | PixelRelay Helper: downloaded, nothing uploaded |
+| TC-FLOW-SETUP-123 | manual | helper 66 | PixelRelay Helper: cable pulled out |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -7837,10 +7838,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Stop: Disko stands still. What arrived whole stays.
-2. When "Is every game there?" is answered "yes, by cable": The three rows, with new numbers. The screen is then "PixelRelay Helper: uploaded".
-3. When "Is every game there?" is answered "not yet": Disko goes on along the line.
-4. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
-5. When "Was the cable pulled out?" is answered "no": It goes on.
+2. When "Is every game there?" is answered "yes, by cable": The three rows, with new numbers. A scan is still to be done. The screen is then "PixelRelay Helper: uploaded".
+3. When "Is every game there?" is answered "yes, over Wi-Fi": The three rows, with new numbers. Nothing is left to do. The screen is then "PixelRelay Helper: uploaded, over Wi-Fi".
+4. When "Is every game there?" is answered "not yet": Disko goes on along the line.
+5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
+6. When "Was the cable pulled out?" is answered "no": It goes on.
 
 **TC-FLOW-SETUP-117.** PixelRelay Helper: uploaded.
 
@@ -7854,9 +7856,20 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Close: The window closes.
 5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
 
-**TC-FLOW-SETUP-118.** PixelRelay Helper: download, which consoles.
+**TC-FLOW-SETUP-118.** PixelRelay Helper: uploaded, over Wi-Fi.
 
 **Precondition.** The screen of drawing helper 61 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Close, or presses Enter: The window closes.
+2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
+3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
+4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
+
+**TC-FLOW-SETUP-119.** PixelRelay Helper: download, which consoles.
+
+**Precondition.** The screen of drawing helper 62 is shown.
 
 **Steps and expected results.**
 
@@ -7868,22 +7881,22 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is a console ticked, and does it fit?" is answered "none is ticked": Download is dim.
 7. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says "Too full", and Download is dim until a tick is taken off.
 
-**TC-FLOW-SETUP-119.** PixelRelay Helper: download.
+**TC-FLOW-SETUP-120.** PixelRelay Helper: download.
 
-**Precondition.** The screen of drawing helper 62 is shown.
+**Precondition.** The screen of drawing helper 63 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Stop: Disko stands still. What arrived whole stays.
-2. When "Is every game there?" is answered "yes, after an upload": The three rows. The scan is still said. The screen is then "PixelRelay Helper: downloaded, after an upload".
-3. When "Is every game there?" is answered "yes, with no upload before": The three rows. No scan is needed. The screen is then "PixelRelay Helper: downloaded, nothing uploaded".
+2. When "Is every game there?" is answered "yes, after an upload by cable": The three rows. The scan is still said. The screen is then "PixelRelay Helper: downloaded, after an upload by cable".
+3. When "Is every game there?" is answered "yes, with none before, or over Wi-Fi": The three rows. No scan is needed. The screen is then "PixelRelay Helper: downloaded, nothing uploaded".
 4. When "Is every game there?" is answered "not yet": Disko goes on, from the right to the left.
 5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 6. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-120.** PixelRelay Helper: downloaded, after an upload.
+**TC-FLOW-SETUP-121.** PixelRelay Helper: downloaded, after an upload by cable.
 
-**Precondition.** The screen of drawing helper 63 is shown.
+**Precondition.** The screen of drawing helper 64 is shown.
 
 **Steps and expected results.**
 
@@ -7893,9 +7906,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Close: The window closes.
 5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
 
-**TC-FLOW-SETUP-121.** PixelRelay Helper: downloaded, nothing uploaded.
+**TC-FLOW-SETUP-122.** PixelRelay Helper: downloaded, nothing uploaded.
 
-**Precondition.** The screen of drawing helper 64 is shown.
+**Precondition.** The screen of drawing helper 65 is shown.
 
 **Steps and expected results.**
 
@@ -7903,9 +7916,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Close, or presses Enter: The window closes.
 3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: a handheld on the cable".
 
-**TC-FLOW-SETUP-122.** PixelRelay Helper: cable pulled out.
+**TC-FLOW-SETUP-123.** PixelRelay Helper: cable pulled out.
 
-**Precondition.** The screen of drawing helper 65 is shown.
+**Precondition.** The screen of drawing helper 66 is shown.
 
 **Steps and expected results.**
 

@@ -801,6 +801,8 @@ Both saves stay in the history.
   save is shown as it stands.
 - **PR-SAFE-2.3** When an emulator goes back to a folder it used before, an older save in it
   that the server already has from this device is not a conflict: it is brought up to date.
+- **PR-SAFE-2.6** The first save of a game is no exception: where two devices each made one, the
+  user is asked, also when both send it at the same moment.
 
 #### PR-SAFE-3 A save that looks wrong is held
 **Requirement.** The app does not send a save that went back, was wiped, lost files

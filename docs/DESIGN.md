@@ -1015,6 +1015,11 @@ it (`BackupLedger.wasBefore`), the one shown is put back from the versions and s
 was made since, or cannot be told: it stays in the game, and the question comes again with it. A
 held save, a save on a memory card and one sent as a package go the same way.
 
+**The first save of a game** has nothing before it that the server could compare it with, so two
+devices can each send one before either knows of the other's. After a first save was sent, the
+list is therefore read once more. If another device's first save stands beside it, the two are a
+conflict like any other (PR-SAFE-2.6), on a memory card too.
+
 **A choice is shown at once** (`Engine.deciding`). From the press until the choice is carried
 out, however that ends, the save counts as on its way: up for the one here, down for the other.
 The pages, the bottom card, Disko and the notifications ask no more (`toDecide`). After that the

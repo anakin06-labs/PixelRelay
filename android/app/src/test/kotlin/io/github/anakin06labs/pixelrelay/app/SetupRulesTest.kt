@@ -143,7 +143,7 @@ class SetupRulesTest {
         assertTrue("CableLink.install(this, engine)" in source("MainActivity.kt"))
         // "Continue" connects the server that is there, which Back does not. While the server is asked it cannot be pressed again.
         val page = part("Setup.kt", "private fun ServerPage(")
-        assertTrue("ServerStep.Page.HELPER -> servers.singleOrNull { !it.fresh }?.let { link.connect(it.url) } ?: run { session.helper = false }" in page); assertFalse(HelperPage.main(there, asked = true).lit)
+        assertTrue("ServerStep.Page.HELPER -> servers.singleOrNull()?.takeIf { !it.fresh }?.let { link.connect(it.url) } ?: run { session.helper = false }" in page); assertFalse(HelperPage.main(there, asked = true).lit)
         // USB debugging is not asked for on this page.
         assertFalse("usbDebugging" in page || "USB" in page)
     }

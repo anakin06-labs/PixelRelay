@@ -348,6 +348,15 @@ class SetupScreenTest {
     }
 
     @Test
+    fun `Continue leads to the list where the network has an old server and the new one still waits for its account`() {
+        Discovery.neighborsForTest = { listOf("192.0.2.5", "192.0.2.6") }; Discovery.lookForTest = { url, _ -> listOf(found, FoundServer("http://192.0.2.6:8080", "5.5.2", fresh = true)).firstOrNull { it.url == url } }
+        try {
+            stage.setUp(); stage.engine.disconnect(); step(3); stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (button("Continue")?.dimmed != false && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+            stage.tap(button("Continue")!!); stage.settle(1_000); assertTrue(heading("Found 2 servers") && heading("I NEED A SERVER"), stage.describe())
+        } finally { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+    }
+
+    @Test
     fun `Continue on the page for a player without a server goes on to the code of the server that was found`() {
         LocalWeb { _, address, _ ->
             if (address.endsWith("/api/auth/device/init")) 201 to """{"device_code":"secret","user_code":"WXYZ-2468","verification_path_complete":"/pair?user_code=WXYZ-2468","expires_in":600,"interval":5}""" else 400 to """{"detail":"authorization_pending"}"""

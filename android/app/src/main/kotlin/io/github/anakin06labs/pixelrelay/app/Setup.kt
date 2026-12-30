@@ -861,7 +861,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
         onMain = {
             when (page) {
                 // On to the code of the server that is there. Where the network has several, the player says which.
-                ServerStep.Page.HELPER -> servers.singleOrNull { !it.fresh }?.let { link.connect(it.url) } ?: run { session.helper = false }
+                ServerStep.Page.HELPER -> servers.singleOrNull()?.takeIf { !it.fresh }?.let { link.connect(it.url) } ?: run { session.helper = false }
                 ServerStep.Page.TYPING -> link.connect(link.address)
                 else -> next?.invoke()
             }

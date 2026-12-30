@@ -68,7 +68,7 @@ class SetupLinesTest {
         assertEquals(Strip("23 games · Missing on server", sign = Sign.AWAY, button = "Use helper"), strip(0, 23)); assertEquals(Strip("84 saves synced · 23 games missing on server", sign = Sign.AWAY, button = "Use helper"), strip(84, 23))
         assertEquals("1 game · Missing on server", strip(0, 1).text); assertEquals("1 save synced · 1 game missing on server", strip(1, 1).text); assertEquals("Your server needs these games.", disko(23))
         // Unlock comes first; a decision is asked about on Home, after setup.
-        assertEquals("Unlock", strip(84, 23, locked = 2).button); assertEquals("Android locks some saves. Unlock them?", disko(23, locked = 2)); assertEquals("Use helper", strip(84, 23, needs = 1).button); assertEquals("Your server needs these games.", disko(23, needs = 1))
+        assertEquals("Unlock", strip(84, 23, locked = 2).button); assertEquals("Android locks some saves. Unlock them?", disko(23, locked = 2)); assertEquals("Use helper", strip(84, 23, needs = 1).button); assertEquals("One save needs you. I'll show you on Home.", disko(23, needs = 1))
         for (missing in 1..3) for (synced in 0..2) for (locked in 0..2) for (needs in 0..2) for (passed in listOf(null, 0, 2)) {
             assertTrue(SavesStep.strip(SavesStep.Phase.ENDED, 5, null, null, null, synced, locked, needs, passed, missing).sign != Sign.SYNCED); assertFalse("All set" in SavesStep.disko(SavesStep.Phase.ENDED, 5, locked, needs, passed, missing).second)
         }

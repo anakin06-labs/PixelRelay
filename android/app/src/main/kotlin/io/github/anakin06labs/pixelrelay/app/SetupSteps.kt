@@ -573,9 +573,9 @@ object SavesStep {
         phase == Phase.SYNCING -> Mood.WORKING to "Finding your saves."
         phase == Phase.NOT_REACHED -> Mood.ALERT to "I can't reach your server."
         locked > 0 -> Mood.ALERT to "Android locks some saves. Unlock them?"
-        missing > 0 -> Mood.ALERT to "Your server needs these games."
         needs == 1 -> Mood.ALERT to "One save needs you. I'll show you on Home."
         needs > 1 -> Mood.ALERT to "$needs saves need you. I'll show you on Home."
+        missing > 0 -> Mood.ALERT to "Your server needs these games."
         passed != 0 -> Mood.DONE to "Saves sync by themselves now."
         else -> Mood.DONE to "All set. Saves sync by themselves now."
     }

@@ -1644,11 +1644,11 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Find the README's table of supported emulators.
-2. For each emulator shown on the app's home page, find its row in the table.
-3. Read the kinds of game file the row names.
+1. Find the blocks of the synced emulators in the README.
+2. For each emulator shown on the app's home page, find its block.
+3. Read the kinds of game file the block names.
 
-**Expected result.** Every emulator the app shows as working has a row in the README's table, and the row names the kinds of game file that emulator was checked with.
+**Expected result.** Every emulator the app shows as working has a block in the README, and the block names the kinds of game file that emulator was checked with.
 
 ### PR-FIND-5 Two versions of one emulator share a save
 

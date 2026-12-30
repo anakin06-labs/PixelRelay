@@ -17,6 +17,24 @@
 
 ---
 
+## What it is
+
+PixelRelay is an Android app for people who play retro games on more than one
+handheld. It does two things:
+
+- **It syncs your saves.** Save on one handheld, and carry on with that save on
+  the next. Save states go along.
+- **It manages your games.** Your collection is kept in one place, and each
+  handheld downloads what you want on it.
+
+Both go through [RomM](https://romm.app), a free server for your own games. It runs
+on a computer at your home, and nobody else has your saves and games. You keep the front
+end and the emulators you already use.
+
+> [!NOTE]
+> PixelRelay is an independent, unofficial companion to RomM. It is not made
+> by, affiliated with or endorsed by the RomM project.
+
 ## Key features
 
 - **Syncs however you play.** Open a game from any front end, or straight from
@@ -25,8 +43,9 @@
   They never have to be on at the same time.
 - **Never lose progress.** Every save is kept with its earlier versions. If two
   saves differ, you choose, and the other one is kept.
-- **Save states too.** Not only for RetroArch.
-- **Finds your saves by itself.** Even when two handhelds use different
+- **Save states too,** for nine of the ten [supported emulators](#supported-emulators).
+  Peanuts Native has none.
+- **Finds your saves by itself.** You point at no folder. Even when two handhelds use different
   RetroArch cores, each save goes where the game will look for it.
 - **Reaches hidden saves, without root.** Some emulators keep them where other
   apps cannot see. [Unlock](#protected-saves) them once.
@@ -35,20 +54,6 @@
 - **Manages your games.** Download a game from your server, or delete one from
   your handheld to make room. [PixelRelay Helper](#pixelrelay-helper), on the PC,
   puts games into the right folders of your server, and of your handheld.
-
----
-
-## What it is
-
-- A save sync and a ROM manager for Android handhelds.
-- Your saves and games are kept on your own RomM server, with earlier versions
-  of each save.
-- You keep the front end and the emulators you already use.
-- Everything is kept by game: its saves, its save states and its file.
-
-> [!NOTE]
-> PixelRelay is an independent, unofficial companion to RomM. It is not made
-> by, affiliated with or endorsed by the RomM project.
 
 ## Start here
 
@@ -61,9 +66,9 @@
   </tr>
   <tr>
     <td><b>What you need</b></td>
-    <td valign="top">A Windows PC at home. PixelRelay Helper looks whether it can run the server.</td>
+    <td valign="top">A Windows PC at home. PixelRelay Helper looks whether it can run the server.<br><br>Or a RomM server <a href="#if-you-have-a-romm-server-already">you have already</a>, version 5.5 or newer.</td>
     <td valign="top">An Android handheld, on Android 13 or newer.<br><br>A <a href="#supported-emulators">supported emulator</a>.</td>
-    <td valign="top">The handheld and the server on the same network.<br><br>Your games, on the handheld or on the server.</td>
+    <td valign="top">The handheld and the server on the same network.<br><br>Your games on the server. A save syncs once the server has its game.</td>
   </tr>
   <tr>
     <td><b>What you do</b></td>
@@ -78,8 +83,6 @@
     <td></td>
   </tr>
 </table>
-
----
 
 ## Why I made it
 
@@ -115,254 +118,6 @@ Android first. Linux handhelds are next, because the little Wi-Fi ones deserve
 this too.
 
 </details>
-
-## The app
-
-Every page has one frame. A slim bar is on top: Disko, three tabs (**Home**,
-**Activity**, **Settings**), and the page's few controls. The content is under
-it. Nothing is fixed at the bottom.
-
-There is a dark and a light theme, and the accent color is yours to pick.
-
-### Home
-
-- **Last played**: one wide card with the cover and the name of the game you
-  played last, its mark, and when that was.
-- **One card for each emulator**: its logo, its name and one mark.
-- **View** switches between a grid and a carousel.
-- **Search** looks through the games of every emulator, played games first.
-
-One mark says how an emulator's saves stand:
-
-| Mark | Means |
-| --- | --- |
-| A green check | Every save of this emulator is synced |
-| Arrows, in the accent color | Saves are being checked, or a save is moving |
-| A gray hourglass | The emulator waits for its first save |
-| A gray pause sign | Sync is off for this emulator |
-| A gray card, "Not installed" | The emulator was uninstalled. Its saves stay on your server; the minus hides the card |
-| A gray cloud, struck through | The server is not reached, or a sync did not go through: the app tries again by itself. Or a game has several saves here, and which one is in use is not known yet |
-| A red lock | Its saves are locked by Android: [Unlock](#protected-saves) |
-| A red exclamation | Something needs you: open the emulator |
-
-### An emulator
-
-An emulator's page lists that emulator's games under three tabs:
-
-| Tab | Lists |
-| --- | --- |
-| **Played** | The games you played in this emulator, last played first |
-| **On device** | Every game on this handheld that this emulator opens |
-| **On server** | The games your server has for it that are not on this handheld |
-
-- **Download** is under **On server**. Tick one game or several; the card at
-  the foot of the page says how many, their size and the room left, and has
-  the **Download** button.
-- A download that is cut off carries on from where it stopped. One that failed
-  stays, says why, and has **Retry**. The one that is running has **Cancel**.
-- **Search** and **View** are in the bar. View switches between a list, with the
-  game's details beside it, and a grid, for every emulator at once.
-- The gear opens the emulator's settings: the **Sync** switch, its saves
-  folder, its save states folder, and **Access**.
-- A game your server lacks is gray, with the badge **Missing on server**. It
-  has nothing to press. See [Games the server lacks](#games-the-server-lacks).
-- A game whose saves cannot be synced says **Not supported**. It is played,
-  downloaded and deleted like any other. See
-  [Not supported yet](#not-supported-yet).
-
-### A game
-
-A game's page is one game in one emulator.
-
-- On top: its cover, its name with its mark, when it was last saved, its
-  console and size, and the folders its file, its saves and its save states
-  are in, each on the SD card or on the device.
-- Under it: one list of its saves and save states in this emulator, the
-  newest first. Each says when it was made, on which device, its size, and
-  the file's own name.
-- The save in use says **In use**. An earlier save has **Restore**. The save
-  that a restore replaces is kept first.
-- **Delete** takes the game off this handheld to make room. The app warns
-  first, then checks that the server holds the same contents. If it does not,
-  the game stays and the reason is said. The save stays in every case, and
-  nothing on the server is touched. The game can be downloaded again.
-- A game in several discs says how many are here, and has **Download** for
-  the rest.
-- When another emulator on this handheld saved the same game, one line,
-  **Also in**, leads to the game there.
-
-### The bottom card
-
-When there is something to show, one card comes up at the foot of the page. It
-says the one thing that needs you, and has one button at most.
-
-| The card says | Its button |
-| --- | --- |
-| Two different saves, or a save that looks wrong | The two saves: pick the one to keep |
-| Newer save found | **Restart** |
-| Not synced: no server connected | **Connect** |
-| Not synced: saves locked by Android | **Unlock** |
-| Not synced: the save folder is to be chosen | **Choose** |
-| Games chosen under On server | **Download** |
-| Downloading | **Cancel** |
-| Not downloaded | **Retry** |
-| Server not reached, or a save uploading or downloading | None |
-| Update ready: a newer version of PixelRelay | **Update** |
-
-When several things wait, the most pressing one is shown first. The card never
-comes up to say that everything is synced; after a save has moved it says
-**Synced** for a moment and goes.
-
-### Activity
-
-Activity is what the app did, by day, newest first. A row is one thing: a save
-uploaded, downloaded or restored, a game downloaded or deleted, a folder
-chosen, followed or added, or a problem. A press on a row opens what it is
-about. **Filter** narrows it to **Saves**
-or **Games**. Rows are kept for thirty days.
-
-### Settings
-
-| Part | Holds |
-| --- | --- |
-| **Server** | The server's address, its website, and the devices that sync with it |
-| **Emulators** | Unlock for app storage, save states on or off, how Disko looks and whether he shows, and how many earlier saves are kept (5, 10, 20 or 50) |
-| **Games** | The games folders, and **Set up game library** |
-| **Appearance** | The theme and the accent color |
-| **Permissions** | What Android allows, and what is still to allow |
-| **Help** | Questions and answers, which open in the browser, and the logs with **Share** |
-| **More** | Setup again, Sign out, Reset app, and About |
-
-**Sign out** and **Reset app** each say what goes and what stays before
-anything is done. Your saves and games stay in both cases. To move to another
-server, press **Change** beside the address, then **Use another**.
-
-## Supported emulators
-
-Support is stated for each emulator, with the kinds of game file it was checked
-with.
-
-### Synced
-
-| System | Synced | Recognized, not synced |
-| --- | --- | --- |
-| **NES, SNES, Game Boy, GBA, Mega Drive and other classics** | RetroArch |  |
-| **Nintendo 64** | RetroArch<br>Gopher64 | Joey64<br>Mupen64Plus FZ |
-| **Nintendo DS** | melonDS<br>WatermelonDS<br>RetroArch | DraStic<br>SeedlessDS |
-| **Nintendo 3DS** | Azahar<br>Azahar RF |  |
-| **GameCube** | Dolphin<br>RetroArch | Dolphin-MMJR2-VBI |
-| **Wii** |  | Dolphin |
-| **Wii U** |  | Cemu |
-| **Nintendo Switch** | Peanuts Native | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron<br>Lemon |
-| **PlayStation** | RetroArch | ARMSX1<br>DuckStation |
-| **PlayStation 2** | ARMSX2<br>NetherSX2 |  |
-| **PlayStation 3** |  | ARMSX3<br>aPS3e<br>RPCSX |
-| **PSP** | PPSSPP<br>RetroArch |  |
-| **PS Vita** |  | Vita3K |
-| **Sega Saturn** |  | Yaba Sanshiro 2 |
-| **Xbox** |  | hakuX<br>xemu |
-| **Xbox 360** |  | X360 Mobile<br>Xendroid |
-| **Game Boy, Game Boy Color, GBA and Nintendo DS** | PokeDaisy |  |
-| **Arcade** |  | RetroArch |
-| **Other** |  | ScummVM<br>Pico8 Android<br>Kirikiroid2<br>Swiff |
-
-What is synced for each, and the kinds of game file a save can be tied to its
-game from:
-
-| Emulator | System | What is synced | Game files |
-| --- | --- | --- | --- |
-| RetroArch | Many | Saves and save states, however RetroArch sorts them into folders | Any |
-| RetroArch, PSP games | PSP | The folders PSP games keep inside RetroArch's saves folder | .iso, .chd, .cso |
-| RetroArch, GameCube games | GameCube | The folders GameCube games keep inside RetroArch's saves folder | .iso, .gcm, .rvz, .wia |
-| ARMSX2 | PlayStation 2 | Memory cards, one game at a time; save states (`.p2s`) | .iso, .chd, .cso |
-| NetherSX2 | PlayStation 2 | Memory cards, one game at a time; save states (`.p2s`) | .iso, .chd |
-| PPSSPP | PSP | Each game's save folders; save states (`.ppst`) | .iso, .chd, .cso |
-| Dolphin | GameCube | One file per save (Dolphin's default); save states (`.s00` to `.s99`) | .iso, .gcm, .rvz, .wia |
-| Azahar, Azahar RF | Nintendo 3DS | Each game's save data; save states (`.cst`) | .3ds, .cci |
-| melonDS, WatermelonDS | Nintendo DS | Each game's `.sav`; save states (`.ml0` to `.ml9`) kept beside it | Any |
-| Gopher64 | Nintendo 64 | Each game's save files; save states (`.state0` to `.state9`) | .z64, .n64, .v64 |
-| Peanuts Native | Nintendo Switch | Each game's save folder, of the first user | .nup |
-| PokeDaisy | Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS | Each game's save; save states (slots 0 to 9) of Game Boy, Advance and DS games | Any |
-
-"Any" means the save is named after its game, so the kind of file does not
-matter.
-
-PokeDaisy is made for Pokémon games, and opens others too. Any Game Boy, Game Boy
-Color, Game Boy Advance or DS game played in it is synced, and is listed under PokeDaisy.
-
-Save states were moved by PixelRelay on real devices for RetroArch, Azahar,
-ARMSX2, NetherSX2, PPSSPP, Dolphin, melonDS, Gopher64 and PokeDaisy. Peanuts
-Native has no save states.
-
-New forks of these are recognized without an app update.
-
-### Recognized, not synced
-
-The app knows the emulators in the last column and leaves their saves alone.
-Missing yours?
-[Open an issue](https://github.com/anakin06-labs/PixelRelay/issues).
-
-### Not supported yet
-
-These games are played as always, and their saves stay on the handheld. Where
-the app can tell, the game itself says **Not supported**: in its emulator's
-list, on its page and at Disko.
-
-| What | Where | What happens | Reason |
-| --- | --- | --- | --- |
-| **Dreamcast games** | RetroArch | **Not supported** | RetroArch's Flycast core keeps the saves of all games on shared memory cards (`vmu_save_A1.bin` and so on), in RetroArch's system folder. An entry on such a card carries a short name that the game chose and no product number, so it cannot be tied to its game with certainty |
-| **Sega CD games** | RetroArch, with the Genesis Plus GX core | **Not supported**. A game played with a core that keeps a save for each game is synced | The core keeps one backup memory for all games of a region. An entry in it carries only a name that the game chose, and different discs use the same one |
-| **Saturn games** | RetroArch, with the YabaSanshiro core | No save is synced | The core keeps one backup memory for all games, and an entry in it carries only a name that the game chose. Beetle Saturn keeps one file for each game, named after it, and that is synced |
-| **Arcade games** | RetroArch | **Not supported** | The cores keep settings, scores and progress in kinds of file the app does not read: `.fs` and `.hi` in FinalBurn Neo, the `nvram` and `hi` folders in MAME |
-| **Wii games** | Dolphin, RetroArch | **Not supported** | Dolphin keeps a Wii save as a folder in the console's own storage, apart from its GameCube saves. The app reads the GameCube saves only, and no Wii save has been through a real device |
-| **PlayStation 2 and Nintendo 3DS games** | RetroArch | No save is synced | These cores are whole emulators and keep their saves their own way: memory cards in RetroArch's system folder, and a copy of the 3DS's storage. The app reads that layout for the PSP and the GameCube core only |
-| **3DS games** | PokeDaisy | **Not supported** | The app knows PokeDaisy's saves as one `.sav` or `.srm` file for each game. How it keeps a 3DS game's save has not been established |
-| **`.gcz` and `.ciso` files** | Dolphin | **Not supported** | A save is filed under the game's code. The app reads that code at its fixed place in an `.iso`, `.gcm`, `.rvz` or `.wia`; these two hold the disc compressed or rearranged, and the app does not read them |
-| **`.cia`, `.cxi` and `.zcci` files** | Azahar | **Not supported** | A save is filed under the game's title number. The app reads it from the header of a `.3ds` or `.cci`; these are other containers, or compressed, and the app does not read them |
-| **Encrypted Switch files**, such as `.xci` | The Switch emulators | Those emulators are not synced. Peanuts Native is | A save is filed under the game's title number, which most of these files give only with the console's keys. The app carries no keys |
-| **One memory card file for all games** | Dolphin | No save is synced. Dolphin's default, one file for each save, is | The app reads GameCube saves as single files (`.gci`), each with its game's code in its name. It does not take a whole card file apart |
-| **Folder cards** | The PlayStation 2 emulators | No save is synced. Card files are, one game at a time | The app reads a memory card as one `.ps2` file. A folder card is a folder of loose files in another layout |
-| **Memory cards under a name of your own**, and one card for each game | The PlayStation 2 emulators | The cards the emulator's settings name are synced, else the standard ones | The app follows the cards that the emulator's settings name for its two slots. Where they name none or cannot be read, it cannot tell which card is in use and takes the standard ones. A card made for one game, named after its disc, is not followed |
-| **Folders set for one core or one game** | RetroArch | Saves in them are not found | The app reads RetroArch's main settings. Settings for one core or one game are kept in files of their own, which it does not read |
-| **A second RetroArch**, or a second PlayStation 2 emulator of the same kind | One handheld | One of the two is looked after | The app keeps one saves folder for RetroArch, and one cards folder for each kind of PlayStation 2 emulator |
-| **Save states over 128 MB** | Every emulator | The state stays on the handheld. The game's saves are synced | The app holds a state whole in memory while it checks and sends it, and stops at that size |
-
-## How a save finds its game
-
-PixelRelay never asks which game a save belongs to. It works that out from
-four things.
-
-| What | It says | Part of who the save is |
-| --- | --- | --- |
-| **Emulator** | Which emulator keeps the save | Yes |
-| **Game** | Which game file it is for, known by what is in the file | Yes |
-| **Unit** | Which piece it is: a file, a folder, or one game's entry on a memory card | Yes |
-| **Location** | Where that piece lies on this handheld | No: only where to find it here |
-
-**A game is its file.** A game is known by its contents, not by its name. The
-same file on two handhelds is the same game, whatever it is called and
-wherever it lies.
-
-**A save is an emulator, its games and its unit.** Those three together say
-which save it is.
-
-**Where a save lies is never who it is.** A location belongs to one handheld.
-
-What follows for you:
-
-- Rename a game on one handheld, and its save still follows.
-- Two different files with the same title never share a save.
-- Each handheld can be laid out differently. A save lands where that
-  handheld's emulator will open it.
-- A saves folder can be moved or chosen anew, and its saves are found again.
-- Two emulators that play the same game keep two saves.
-
-One step is by name: RetroArch for most systems, melonDS and PokeDaisy name a
-save after its game file. On one handheld that name leads to the game file,
-and the file's contents decide from there.
-
-A different copy of a game (another region, or a `.zip` against a `.7z`) is a
-different game, and the two do not share a save.
 
 ## Set up the server
 
@@ -410,10 +165,13 @@ Windows.
 
 ### If you have a RomM server already
 
-PixelRelay connects to it as to any other. For your games, open
+PixelRelay connects to it in the same way. It needs RomM 5.5 or newer. For your games, open
 [PixelRelay Helper](#pixelrelay-helper) on a Windows PC and choose **Connect server**: give the
 address you use in the browser, and RomM's library folder, on a NAS or another PC. Nothing on that
 server is set up or changed.
+
+> [!NOTE]
+> PixelRelay was tried with RomM on a Windows PC. It was not tried with RomM on a NAS.
 
 ### Your games on the server
 
@@ -521,6 +279,8 @@ You need:
 - at least one emulator or app from the [list above](#supported-emulators);
 - the [server](#set-up-the-server) on your home network: RomM, 5.5 or newer.
 
+The app is in English.
+
 ## Connect the app
 
 Open PixelRelay on the handheld. Disko, the mascot, takes you through six
@@ -587,10 +347,264 @@ handheld to the server and back. You choose the way, and the consoles, in the he
 A folder of games whose console the app cannot tell is asked about in this
 step, and can be left as it is.
 
+## Supported emulators
+
+Ten emulators are synced: [RetroArch](#retroarch), [ARMSX2](#armsx2),
+[NetherSX2](#nethersx2), [PPSSPP](#ppsspp), [Dolphin](#dolphin), [Azahar](#azahar),
+[melonDS](#melonds), [Gopher64](#gopher64), [PokeDaisy](#pokedaisy) and
+[Peanuts Native](#peanuts-native). Each has a block below with what is synced, from which
+kinds of game file, and what is not supported.
+
+### By system
+
+| System | Synced | Recognized, not synced |
+| --- | --- | --- |
+| **NES, SNES, Game Boy, GBA, Mega Drive and other classics** | RetroArch |  |
+| **Nintendo 64** | RetroArch<br>Gopher64 | Joey64<br>Mupen64Plus FZ |
+| **Nintendo DS** | melonDS<br>WatermelonDS<br>RetroArch | DraStic<br>SeedlessDS |
+| **Nintendo 3DS** | Azahar<br>Azahar RF |  |
+| **GameCube** | Dolphin<br>RetroArch | Dolphin-MMJR2-VBI |
+| **Wii** |  | Dolphin |
+| **Wii U** |  | Cemu |
+| **Nintendo Switch** | Peanuts Native | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron<br>Lemon |
+| **PlayStation** | RetroArch | ARMSX1<br>DuckStation |
+| **PlayStation 2** | ARMSX2<br>NetherSX2 |  |
+| **PlayStation 3** |  | ARMSX3<br>aPS3e<br>RPCSX |
+| **PSP** | PPSSPP<br>RetroArch |  |
+| **PS Vita** |  | Vita3K |
+| **Sega Saturn** |  | Yaba Sanshiro 2 |
+| **Xbox** |  | hakuX<br>xemu |
+| **Xbox 360** |  | X360 Mobile<br>Xendroid |
+| **Game Boy, Game Boy Color, GBA and Nintendo DS** | PokeDaisy |  |
+| **Arcade** |  | RetroArch |
+| **Other** |  | ScummVM<br>Pico8 Android<br>Kirikiroid2<br>Swiff |
+
+The app knows the emulators in the last column and leaves their saves alone.
+Missing yours?
+[Open an issue](https://github.com/anakin06-labs/PixelRelay/issues).
+
+In the blocks below, "Any" means that a save is named after its game, so the kind of
+file does not matter. With the other emulators the app reads a code out of the game
+file, which it can do for the kinds that are named. A game marked **Not supported** in
+the app is played, downloaded and deleted like any other, and its saves stay on the
+handheld.
+
+### RetroArch
+
+| | |
+| --- | --- |
+| **Systems** | NES, SNES, Game Boy, Game Boy Color, GBA, Nintendo 64, Nintendo DS, Mega Drive, PlayStation, PSP, GameCube and other classics |
+| **Game files** | Any. PSP: .iso, .chd, .cso. GameCube: .iso, .gcm, .rvz, .wia |
+| **Saves** | Each game's own save, however RetroArch sorts them into folders, also beside the games. A Game Boy clock (`.rtc`) goes with its save |
+| **Save states** | Yes. A state opens only in the core that made it |
+| **Unlock** | Only where RetroArch saves in its own app storage |
+
+**Not supported**
+
+- **Dreamcast games.** The Flycast core keeps the saves of all games on shared memory cards, and an entry on them does not say for certain which game it is from. In the app such a game says **Not supported**.
+- **Sega CD games played with the Genesis Plus GX core,** for the same reason: one memory for all games. In the app such a game says **Not supported**. Played with a core that keeps a save for each game, it is synced.
+- **Saturn games played with the YabaSanshiro core,** for the same reason. Beetle Saturn keeps a save for each game, and that is synced.
+- **Arcade games.** Their cores keep scores and progress in kinds of file the app does not read. In the app such a game says **Not supported**.
+- **Wii games.** In the app such a game says **Not supported**.
+- **PlayStation 2 and Nintendo 3DS games.** These cores are whole emulators with folders of their own, which the app does not read.
+- **GameCube games in `.gcz` or `.ciso`.** In the app such a game says **Not supported**.
+- **Folders set for one core or one game.** The app reads RetroArch's main settings alone.
+- **A second RetroArch** on the same handheld. One of the two is looked after.
+
+### ARMSX2
+
+| | |
+| --- | --- |
+| **System** | PlayStation 2 |
+| **Game files** | .iso, .chd, .cso |
+| **Saves** | The memory cards in the two slots, one game at a time |
+| **Save states** | Yes (`.p2s`) |
+| **Unlock** | Needed |
+
+**Not supported**
+
+- **Folder cards.** Only card files (`.ps2`) are read.
+- **One card for each game,** named after its disc.
+- **A card your emulator's settings do not name.** The cards in its two slots are synced. Where the settings cannot be read, the standard ones are.
+- **A `.chd` packed with Zstandard.** The app cannot read the game's code out of it.
+- **A second version of ARMSX2** on the same handheld. One of them is looked after.
+
+### NetherSX2
+
+| | |
+| --- | --- |
+| **System** | PlayStation 2 |
+| **Game files** | .iso, .chd |
+| **Saves** | The memory cards in the two slots, one game at a time |
+| **Save states** | Yes (`.p2s`) |
+| **Unlock** | Needed |
+
+**Not supported**
+
+- **`.cso` files.** NetherSX2 itself did not open them when it was tried.
+- **Folder cards.** Only card files (`.ps2`) are read.
+- **One card for each game,** named after its disc.
+- **A card your emulator's settings do not name.** The cards in its two slots are synced. Where the settings cannot be read, the standard ones are.
+- **A `.chd` packed with Zstandard.** The app cannot read the game's code out of it.
+- **A second version of NetherSX2** on the same handheld. One of them is looked after.
+
+### PPSSPP
+
+| | |
+| --- | --- |
+| **System** | PSP |
+| **Game files** | .iso, .chd, .cso |
+| **Saves** | All save folders of a game, together |
+| **Save states** | Yes (`.ppst`) |
+| **Unlock** | Not needed |
+
+**Not supported**
+
+- **Other kinds of game file,** such as `.pbp`. The app cannot read the game's code out of them.
+- **A `.chd` packed with Zstandard,** for the same reason.
+- **A copy of its folder as the only one there.** Without Unlock, a backup copy of PPSSPP's folder can be taken for the one in use when no other is on the handheld.
+
+### Dolphin
+
+| | |
+| --- | --- |
+| **System** | GameCube |
+| **Game files** | .iso, .gcm, .rvz, .wia |
+| **Saves** | One file for each save (`.gci`), which is Dolphin's default |
+| **Save states** | Yes (`.s00` to `.s99`). Another version of Dolphin refuses them |
+| **Unlock** | Needed |
+
+**Not supported**
+
+- **Wii games.** The app reads the GameCube saves alone. In the app such a game says **Not supported**.
+- **`.gcz` and `.ciso` files.** The app cannot read the game's code out of them. In the app such a game says **Not supported**.
+- **One memory card file for all games.** Leave Dolphin on its default, a folder of single files.
+
+### Azahar
+
+Azahar RF is synced as well.
+
+| | |
+| --- | --- |
+| **System** | Nintendo 3DS |
+| **Game files** | .3ds, .cci |
+| **Saves** | Each game's save data, with its extra data |
+| **Save states** | Yes (`.cst`). Another version of Azahar refuses them |
+| **Unlock** | Not needed |
+
+**Not supported**
+
+- **`.cia`, `.cxi` and `.zcci` files.** The app cannot read the game's number out of them. In the app such a game says **Not supported**.
+- **A copy of its folder as the only one there.** Without Unlock, a backup copy of Azahar's folder can be taken for the one in use when no other is on the handheld.
+
+### melonDS
+
+WatermelonDS is synced as well.
+
+| | |
+| --- | --- |
+| **System** | Nintendo DS |
+| **Game files** | Any |
+| **Saves** | Each game's `.sav` |
+| **Save states** | Yes (`.ml0` to `.ml9`), kept beside the saves |
+| **Unlock** | Not needed |
+
+**Not supported**
+
+- **A save state between two versions.** One made in WatermelonDS did not open in melonDS. The save itself did.
+
+### Gopher64
+
+| | |
+| --- | --- |
+| **System** | Nintendo 64 |
+| **Game files** | .z64, .n64, .v64 |
+| **Saves** | Each game's save files |
+| **Save states** | Yes (`.state0` to `.state9`) |
+| **Unlock** | Needed |
+
+**Not supported**
+
+- **Zipped games.** The app cannot tie a save to them. Unpack them first.
+
+### PokeDaisy
+
+Made for Pokémon games. Other games played in it are synced as well, and are listed under PokeDaisy.
+
+| | |
+| --- | --- |
+| **Systems** | Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS |
+| **Game files** | Any |
+| **Saves** | Each game's save |
+| **Save states** | Yes (slots 0 to 9) |
+| **Unlock** | Needed |
+
+**Not supported**
+
+- **3DS games.** How PokeDaisy keeps their saves is not known to the app. In the app such a game says **Not supported**.
+
+### Peanuts Native
+
+| | |
+| --- | --- |
+| **System** | Nintendo Switch |
+| **Game files** | .nup |
+| **Saves** | Each game's save folder, of the first user. A folder picked for one game is followed |
+| **Save states** | It has none |
+| **Unlock** | Needed |
+
+**Not supported**
+
+- **More than one user.** Only the first user's saves are synced.
+- **Other kinds of game file.**
+
+### In every emulator
+
+- **A save state over 128 MB** stays on the handheld. The game's saves are synced.
+- **A save state from another version of the emulator** may not open. The save does.
+- **Two emulators keep two saves** of the same game.
+- **Emulators that need [Unlock](#protected-saves)** wait after a restart of the handheld until
+  Wi-Fi has been on once.
+
+New versions and forks of these emulators can be recognized without an update of the app.
+
+## Setup guide: do and do not
+
+Do:
+
+1. Fill the server on the PC first, or copy your games there with
+   [PixelRelay Helper](#pixelrelay-helper).
+2. Use the same game files on the server and on every handheld.
+3. Keep games in folders named after their system, such as `gba` or
+   `Game Boy Advance`.
+4. Allow **Files** and **Background**. Allow **Usage access** too, so a save
+   goes the moment you leave a game.
+5. Do the [Unlock](#protected-saves) once if you use ARMSX2, NetherSX2, Dolphin,
+   Gopher64, PokeDaisy or Peanuts Native.
+6. Keep an emulator on the same version on your devices if you share save
+   states.
+7. Leave the PC on, and signed in to Windows, when your handhelds are to sync.
+
+Do not:
+
+1. Do not play one game in two different emulators and expect one save. melonDS on
+   one handheld and RetroArch on the other keep two.
+2. Do not expect a save to sync for a game the server lacks. Add the game to
+   the server first.
+3. Do not use a different copy of a game (another region, or a `.zip` against
+   a `.7z`) on another handheld and expect one save. They are two games.
+4. Do not rely on memory that all games share: Dolphin's single memory card
+   file, folder cards on PlayStation 2, or the Dreamcast's card in RetroArch.
+5. Do not keep disc images with a shared ending (`.iso`, `.chd`) loose in a
+   folder that names no system. The app cannot tell their console there, and
+   leaves them out.
+6. Do not copy a save by hand into a second folder and expect both to sync.
+   The save the emulator uses is the one that counts; a copy is left alone.
+
 ## Protected saves
 
-Some emulators keep saves in a folder Android hides from other apps. The PS2
-emulators, Dolphin and Gopher64 are among them. To reach those,
+Some emulators keep saves in a folder Android hides from other apps: ARMSX2,
+NetherSX2, Dolphin, Gopher64, PokeDaisy and Peanuts Native. To reach those,
 PixelRelay pairs once with the device's own Wireless debugging, using the
 six-digit code Android shows. **No cable or computer is involved.** Unlock is
 done once and opens every such emulator.
@@ -616,6 +630,127 @@ emulator's settings, and under **Settings**, **Emulators**.
 After a restart of the device, the emulators behind Unlock wait until Wi-Fi
 has been on once, and say so. When PixelRelay is taken off the paired devices in
 Android's settings, Unlock is offered again.
+
+## The app
+
+Every page has one frame. A slim bar is on top: Disko, three tabs (**Home**,
+**Activity**, **Settings**), and the page's few controls. The content is under
+it. Nothing is fixed at the bottom.
+
+There is a dark and a light theme, and the accent color is yours to pick.
+
+### Home
+
+- **Last played**: one wide card with the cover and the name of the game you
+  played last, its mark, and when that was.
+- **One card for each emulator**: its logo, its name and one mark.
+- **View** switches between a grid and a carousel.
+- **Search** looks through the games of every emulator, played games first.
+
+One mark says how an emulator's saves stand:
+
+| Mark | Means |
+| --- | --- |
+| A green check | Every save of this emulator is synced |
+| Arrows, in the accent color | Saves are being checked, or a save is moving |
+| A gray hourglass | The emulator waits for its first save |
+| A gray pause sign | Sync is off for this emulator |
+| A gray card, "Not installed" | The emulator was uninstalled. Its saves stay on your server; the minus hides the card |
+| A gray cloud, struck through | The server is not reached, or a sync did not go through: the app tries again by itself. Or a game has several saves here, and which one is in use is not known yet |
+| A red lock | Its saves are locked by Android: [Unlock](#protected-saves) |
+| A red exclamation | Something needs you: open the emulator |
+
+### An emulator
+
+An emulator's page lists that emulator's games under three tabs:
+
+| Tab | Lists |
+| --- | --- |
+| **Played** | The games you played in this emulator, last played first |
+| **On device** | Every game on this handheld that this emulator opens |
+| **On server** | The games your server has for it that are not on this handheld |
+
+- **Download** is under **On server**. Tick one game or several; the card at
+  the foot of the page says how many, their size and the room left, and has
+  the **Download** button.
+- A download that is cut off carries on from where it stopped. One that failed
+  stays, says why, and has **Retry**. The one that is running has **Cancel**.
+- **Search** and **View** are in the bar. View switches between a list, with the
+  game's details beside it, and a grid, for every emulator at once.
+- The gear opens the emulator's settings: the **Sync** switch, its saves
+  folder, its save states folder, and **Access**.
+- A game your server lacks is gray, with the badge **Missing on server**. It
+  has nothing to press. See [Games the server lacks](#games-the-server-lacks).
+- A game whose saves cannot be synced says **Not supported**. It is played,
+  downloaded and deleted like any other. See
+  [Supported emulators](#supported-emulators).
+
+### A game
+
+A game's page is one game in one emulator.
+
+- On top: its cover, its name with its mark, when it was last saved, its
+  console and size, and the folders its file, its saves and its save states
+  are in, each on the SD card or on the device.
+- Under it: one list of its saves and save states in this emulator, the
+  newest first. Each says when it was made, on which device, its size, and
+  the file's own name.
+- The save in use says **In use**. An earlier save has **Restore**. The save
+  that a restore replaces is kept first.
+- **Delete** takes the game off this handheld to make room. The app warns
+  first, then checks that the server holds the same contents. If it does not,
+  the game stays and the reason is said. The save stays in every case, and
+  nothing on the server is touched. The game can be downloaded again.
+- A game in several discs says how many are here, and has **Download** for
+  the rest.
+- When another emulator on this handheld saved the same game, one line,
+  **Also in**, leads to the game there.
+
+### The bottom card
+
+When there is something to show, one card comes up at the foot of the page. It
+says the one thing that needs you, and has one button at most.
+
+| The card says | Its button |
+| --- | --- |
+| Two different saves, or a save that looks wrong | The two saves: pick the one to keep |
+| Newer save found | **Restart** |
+| Not synced: no server connected | **Connect** |
+| Not synced: saves locked by Android | **Unlock** |
+| Not synced: the save folder is to be chosen | **Choose** |
+| Games chosen under On server | **Download** |
+| Downloading | **Cancel** |
+| Not downloaded | **Retry** |
+| Server not reached, or a save uploading or downloading | None |
+| Update ready: a newer version of PixelRelay | **Update** |
+
+When several things wait, the most pressing one is shown first. The card never
+comes up to say that everything is synced; after a save has moved it says
+**Synced** for a moment and goes.
+
+### Activity
+
+Activity is what the app did, by day, newest first. A row is one thing: a save
+uploaded, downloaded or restored, a game downloaded or deleted, a folder
+chosen, followed or added, or a problem. A press on a row opens what it is
+about. **Filter** narrows it to **Saves**
+or **Games**. Rows are kept for thirty days.
+
+### Settings
+
+| Part | Holds |
+| --- | --- |
+| **Server** | The server's address, its website, and the devices that sync with it |
+| **Emulators** | Unlock for app storage, save states on or off, how Disko looks and whether he shows, and how many earlier saves are kept (5, 10, 20 or 50) |
+| **Games** | The games folders, and **Set up game library** |
+| **Appearance** | The theme and the accent color |
+| **Permissions** | What Android allows, and what is still to allow |
+| **Help** | Questions and answers, which open in the browser, and the logs with **Share** |
+| **More** | Setup again, Sign out, Reset app, and About |
+
+**Sign out** and **Reset app** each say what goes and what stays before
+anything is done. Your saves and games stay in both cases. To move to another
+server, press **Change** beside the address, then **Use another**.
 
 ## What it does
 
@@ -738,6 +873,43 @@ nothing else. All are silent.
 
 </details>
 
+## How a save finds its game
+
+PixelRelay never asks which game a save belongs to. It works that out from
+four things.
+
+| What | It says | Part of who the save is |
+| --- | --- | --- |
+| **Emulator** | Which emulator keeps the save | Yes |
+| **Game** | Which game file it is for, known by what is in the file | Yes |
+| **Unit** | Which piece it is: a file, a folder, or one game's entry on a memory card | Yes |
+| **Location** | Where that piece lies on this handheld | No: only where to find it here |
+
+**A game is its file.** A game is known by its contents, not by its name. The
+same file on two handhelds is the same game, whatever it is called and
+wherever it lies.
+
+**A save is an emulator, its games and its unit.** Those three together say
+which save it is.
+
+**Where a save lies is never who it is.** A location belongs to one handheld.
+
+What follows for you:
+
+- Rename a game on one handheld, and its save still follows.
+- Two different files with the same title never share a save.
+- Each handheld can be laid out differently. A save lands where that
+  handheld's emulator will open it.
+- A saves folder can be moved or chosen anew, and its saves are found again.
+- Two emulators that play the same game keep two saves.
+
+One step is by name: RetroArch for most systems, melonDS and PokeDaisy name a
+save after its game file. On one handheld that name leads to the game file,
+and the file's contents decide from there.
+
+A different copy of a game (another region, or a `.zip` against a `.7z`) is a
+different game, and the two do not share a save.
+
 ## Meet Disko
 
 Disko is the save disk with a face and two feet.
@@ -767,35 +939,20 @@ without him.
   </tr>
 </table>
 
-## Setup guide: do and do not
+## Good to know
 
-Do:
-
-1. Fill the server on the PC first, or copy your games there with
-   [PixelRelay Helper](#pixelrelay-helper).
-2. Use the same game files on the server and on every handheld.
-3. Keep games in folders named after their system, such as `gba` or
-   `Game Boy Advance`.
-4. Allow **Files** and **Background**. Allow **Usage access** too, so a save
-   goes the moment you leave a game.
-5. Do the Unlock once if you use the PS2 emulators, Dolphin or Gopher64.
-6. Keep an emulator on the same version on your devices if you share save
-   states.
-7. Leave the PC on, and signed in to Windows, when your handhelds are to sync.
-
-Do not:
-
-1. Do not expect a save to sync for a game the server lacks. Add the game to
-   the server first.
-2. Do not use a different copy of a game (another region, or a `.zip` against
-   a `.7z`) on another handheld and expect one save. They are two games.
-3. Do not rely on memory that all games share: Dolphin's single memory card
-   file, folder cards on PlayStation 2, or the Dreamcast's card in RetroArch.
-4. Do not keep disc images with a shared ending (`.iso`, `.chd`) loose in a
-   folder that names no system. The app cannot tell their console there, and
-   leaves them out.
-5. Do not copy a save by hand into a second folder and expect both to sync.
-   The save the emulator uses is the one that counts; a copy is left alone.
+- Syncing between devices needs your RomM server, which the app reaches on
+  your home network.
+- A save follows its game: the game has to be in your RomM library.
+- Saves carry across emulator versions. Save states do not always: a state
+  made by one version of an emulator may not load in another.
+  Azahar and Dolphin are the strictest: any other version refuses the state.
+- A save state opens only in the emulator, and for RetroArch the core, that
+  made it. The newest state of a slot wins on every device; nothing is asked.
+- An emulator's settings show its save states folder, where it can be changed.
+- The app is laid out for a handheld held sideways. Home shows four emulator
+  cards across on a wide screen, and three on a nearly square one.
+- Unlock uses Android's Wireless debugging. It needs no root.
 
 ## Privacy
 
@@ -815,22 +972,9 @@ Do not:
 - Crash reports and logs stay on the device unless you save or share them
   yourself.
 
-## Good to know
-
-- Syncing between devices needs your RomM server, which the app reaches on
-  your home network.
-- A save follows its game: the game has to be in your RomM library.
-- Saves carry across emulator versions. Save states do not always: a state
-  made by one version of an emulator may not load in another.
-  Azahar and Dolphin are the strictest: any other version refuses the state.
-- A save state opens only in the emulator, and for RetroArch the core, that
-  made it. The newest state of a slot wins on every device; nothing is asked.
-- An emulator's settings show its save states folder, where it can be changed.
-- The app is laid out for a handheld held sideways. Home shows four emulator
-  cards across on a wide screen, and three on a nearly square one.
-- Unlock uses Android's Wireless debugging. It needs no root.
-
 ## Help
+
+[Questions and answers](docs/HELP.md) has the most common ones.
 
 Found a problem? In the app, open **Settings, then Help**, and
 choose **Share** beside **Logs**. It makes one file with what the app was

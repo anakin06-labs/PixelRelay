@@ -25,7 +25,15 @@ later version.
 2. Plug in the test device by USB, back up its saves, and run
    `bash android/qa/check.sh --device`. About an hour. It changes the saves
    named in your private configuration and puts them back.
-3. Run every test case of the [Master Test Plan](TEST-PLAN.md) on this build.
+3. Run the tests by hand that belong to this release, on two handhelds:
+   - **always:** a save both ways in every synced emulator, two handhelds that played apart, an
+     earlier save restored, and a new user's way to the first synced save;
+   - **what changed:** the cases of every feature and emulator that a change since the last
+     release touches. For PixelRelay Helper, only when it changed;
+   - **everything,** when the change reaches the part that decides about every save.
+
+   The cases are in the [Master Test Plan](TEST-PLAN.md). Each has two answers: does it work, and
+   would a player complain. "It works, but" is no pass.
 4. Look at every screen of this build as somebody who was told nothing. If it is
    right, `bash android/qa/check.sh --walked` with the names of the screens; without
    them it says which are left.
@@ -42,10 +50,11 @@ later version.
 ## Publishing
 
 1. Set the version in `android/app/build.gradle.kts` and its date in
-   `CHANGELOG.md`. This changes the build, so steps 1 to 5 are run once more.
+   `CHANGELOG.md`. This changes the build, so steps 1, 2, 4 and 5 are run once more, and of step 3
+   what is always run.
 2. Look through what will be public for addresses, names, serial numbers and keys.
-   Compare the table of emulators in the README with the app: the same emulators,
-   each with the game file types that `Sources.kt` names for it.
+   Compare the blocks of the emulators in the README with the app: the same emulators,
+   each with the game file types and the limits that `Sources.kt` names for it.
 3. Build the signed app and `PixelRelay-Helper.exe`, and run
    `python android/qa/apk-private.py --final` with the names of the very files that will be
    attached. It opens each one and refuses private data, names and folders of the computer it
@@ -55,6 +64,9 @@ later version.
    and one file for the PC to the release: `PixelRelay-Helper.exe`, which
    `server/windows/helper/build.cmd` makes. The README links to it by name. The release is the latest one and no prerelease:
    the app offers no other.
-5. On a device that has the version before it, press Update in the app. It must find this
-   version, install that very file and come back by itself. Saves, folders and the sign-in
-   must still be there.
+5. Get the app the way a user does: download it from the release on a device, and install it. Open
+   the links of the README, and in the app **Settings**, **Help**, **Questions**.
+6. Where an earlier version was released: on a device that has it, press Update in the app. It must
+   find this version, install that very file and come back by itself. Saves, folders and the sign-in
+   must still be there. The first release has no version before it, so this is checked for the first
+   time with the second.

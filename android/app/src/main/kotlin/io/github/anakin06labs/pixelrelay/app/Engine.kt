@@ -4586,6 +4586,10 @@ class Engine private constructor(private val context: Context) {
                 pausedNow = { store.pausedAll },
                 only = statesOnly,
                 places = places,
+                // A list that is no longer kept says what was played long ago.
+                cores = RetroArchRecord.keepsList(context).let { kept -> io.github.anakin06labs.pixelrelay.core.StateCores(
+                    if (kept) played else emptyList(), if (kept) RetroArchRecord.lastStarted()?.first else null, RetroArchRecord.stateSorting(context, closedAt), RetroArchRecord::logged, RetroArchRecord.listHolds(context),
+                ) },
             ).run(folder)
             raStates = statesOfGame(result, raStates)
             moved += result

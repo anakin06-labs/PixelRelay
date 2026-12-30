@@ -37,7 +37,7 @@ class StateSyncTest {
         fun put(path: String, bytes: ByteArray, at: Long = now - 300_000) = File(root, path).apply { parentFile.mkdirs(); writeBytes(bytes); setLastModified(at) }
         var reads = 0
         fun paths() = StateSyncRunner(ledger, listOf(rom), server, keep, clock = { now }).run(root).map { it.path }
-        fun sync(wanted: Boolean = true) = StateSyncRunner(ledger, listOf(rom), server, keep, mayWrite = { !open }, wanted = { wanted }, clock = { now }, read = { reads++; it.readBytes() }, pausedNow = { pausedNow }).run(root)
+        fun sync(wanted: Boolean = true) = StateSyncRunner(ledger, listOf(rom), server, keep, mayWrite = { !open }, wanted = { wanted }, clock = { now }, read = { reads++; it.readBytes() }, pausedNow = { pausedNow }, cores = StateCores(listOf(Played("Game", "", "mGBA")))).run(root)
             .associate { it.slot to it.outcome }
     }
 

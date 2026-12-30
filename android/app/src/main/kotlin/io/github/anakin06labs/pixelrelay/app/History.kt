@@ -265,7 +265,7 @@ internal fun historyFor(engine: Engine, emulator: String, saves: List<GameStatus
         // A state filed under RetroArch's name for a system kept on memory cards is not RetroArch's: it has no such save (PR-SCREEN-5).
         val owners = filedOwners(state.emulator).let { all -> if (Engine.RETROARCH in all && Engine.onCard(engine.library.flow.value.games.firstOrNull { it.rom?.id == state.romId }?.system)) all - Engine.RETROARCH else all }
         if (emulator !in owners) { also += owners.filter { it in installed }; continue }
-        rows += HistoryRow("state:${state.id}", true, name, state.emulator?.let { filed[it] }?.name ?: state.folder ?: state.emulator?.let(Emulators::nameOf).orEmpty(), state.updatedAtMillis, state.fromDeviceId?.let { server?.devices?.get(it) }, state.sizeBytes)
+        rows += HistoryRow("state:${state.id}", true, name, state.emulator?.let { filed[it] }?.name ?: state.folder?.substringAfter('/') ?: state.emulator?.let(Emulators::nameOf).orEmpty(), state.updatedAtMillis, state.fromDeviceId?.let { server?.devices?.get(it) }, state.sizeBytes)
     }
     // The newest first: the save in use is told by its row, wherever it stands.
     return GameHistory(rows.sortedByDescending { it.at }, (also.filterNot(engine::gone).toSet() - emulator - "" - Library.OTHER).sortedBy { Emulators.nameOf(it).lowercase() })

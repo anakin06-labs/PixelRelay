@@ -221,29 +221,6 @@ namespace PixelRelayHelper
         }
     }
 
-    /// <summary>A handheld in the list of those that are there, or the place of one that is not there yet.</summary>
-    sealed class Wide : Pressed
-    {
-        readonly string right; readonly bool none;
-        public Wide(string text, string right, bool none)
-        {
-            this.right = right; this.none = none; Text = text; AccessibleName = text + ", " + right;
-            if (none) { TabStop = false; SetStyle(ControlStyles.Selectable, false); Cursor = Cursors.Default; AccessibleRole = AccessibleRole.StaticText; }
-        }
-        protected override void OnMouseEnter(EventArgs e) { if (!none) base.OnMouseEnter(e); }
-        public override void Draw(Graphics g)
-        {
-            Color fill = Up ? Style.CardUp : Style.Card; if (Down) fill = Style.Mix(fill, Style.Page, 0.15f);
-            Style.Panel(g, 0, 0, W, H, 20, fill, none ? fill : Up ? Style.RimUp : Style.Rim, 2);
-            if (none) using (GraphicsPath path = Style.Round(Style.R(1, 1, W - 2, H - 2), 19 * Style.Scale)) using (Pen pen = new Pen(Style.Rim, 2 * Style.Scale) { DashPattern = new[] { 2f, 1.6f } }) { g.SmoothingMode = SmoothingMode.AntiAlias; g.DrawPath(pen, path); }
-            Icons.Draw(g, "Handheld", 26, (H - 40) / 2, 40, none ? Style.OffIcon : Style.Ink, fill);
-            // A long name of a handheld is written smaller, not cut.
-            float room = W - 82 - Style.Wide(right, 16, false) - 50, size = Style.Wide(Text, 20, true) <= room ? 20 : 16;
-            Style.Say(g, Style.Fit(Text, size, true, room), size, true, none ? Style.Label : Style.Ink, 82, 0, W, H, -1); Style.Say(g, right, 16, false, Style.Soft, 0, 0, W - 26, H, 1);
-            if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 15);
-        }
-    }
-
     /// <summary>A place games can come from, or a device: what it is and one line under that. Dashed, it is not there yet.</summary>
     sealed class Site : Drawn
     {
@@ -285,30 +262,6 @@ namespace PixelRelayHelper
         {
             Style.Say(g, text, 15, true, Style.Ink, 0, 0, W, H, -1); Style.Say(g, "Searching", 14, false, Style.Soft, 0, 0, W, H, 1); float x = W - Style.Wide("Searching", 14, false) - 24; g.SmoothingMode = SmoothingMode.AntiAlias; RectangleF ring = Style.R(x, (H - 13) / 2, 13, 13);
             using (Pen pen = new Pen(Style.Ahead, 2.4f * Style.Scale)) g.DrawEllipse(pen, ring); using (Pen pen = new Pen(Style.Accent, 2.4f * Style.Scale)) g.DrawArc(pen, ring, 45 + turn, 270);
-        }
-    }
-
-    // ---- from and to ----
-
-    /// <summary>The panel one side of the way is chosen on.</summary>
-    sealed class Side : Drawn
-    {
-        readonly string label; public Side(string label) { this.label = label; AccessibleName = label; }
-        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, 22, Style.Bar, Style.Rim, 2); string all = label.ToUpperInvariant(); for (int i = 0; i < all.Length; i++) Style.Say(g, all[i].ToString(), 13, true, Style.Label, 22 + Style.Wide(all.Substring(0, i), 13, true) + 0.8f * i, 22, 60, 16, -1); }
-    }
-
-    /// <summary>What a side can be: the PC, a handheld or the server.</summary>
-    sealed class Pick : Pressed
-    {
-        readonly string icon; bool chosen;
-        public Pick(string icon, string text, string side) { this.icon = icon; Text = text; AccessibleName = side + " " + text; AccessibleRole = AccessibleRole.RadioButton; On = Style.Bar; }
-        public void Show(bool on, bool can) { Set(ref chosen, on); Enabled = can; }
-        protected override bool? Ticked { get { return chosen; } }
-        public override void Draw(Graphics g)
-        {
-            Color fill = chosen ? Style.Chosen : Up ? Style.CardUp : Style.Card; if (Down) fill = Style.Mix(fill, Style.Page, 0.15f); float t = Enabled ? 1 : 0.35f; Func<Color, Color> over = c => Style.Mix(Style.Bar, c, t); fill = over(fill);
-            Style.Panel(g, 0, 0, W, H, 16, fill, over(chosen ? Style.Accent : Up ? Style.RimUp : Style.Rim), 2); Icons.Draw(g, icon, (W - 40) / 2, 19, 40, over(chosen ? Style.Accent : Style.Soft), fill);
-            Style.Say(g, Text, 16, true, over(chosen ? Color.White : Style.Soft), 0, 67, W, 19, 0); if (HasFrame) Style.Frame(g, 4, 4, W - 8, H - 8, 12);
         }
     }
 

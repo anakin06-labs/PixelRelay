@@ -17,7 +17,7 @@ namespace PixelRelayHelper
         string came;
         DateTime seen;
 
-        void ToSync() { adding = false; from = new Side0(); to = new Side0(); refused = null; Go(Page.Handhelds); }
+        void ToSync() { adding = false; refused = null; Go(Page.Handhelds); }
 
         // ---- which handheld ----
 
@@ -72,14 +72,10 @@ namespace PixelRelayHelper
 
         void Aim(bool up)
         {
-            Side0 there = new Side0 { Kind = Kind0.Handheld, On = hand, Air = air }, server = new Side0 { Kind = Kind0.Server, Folders = { desk.Server.Root } }; if (handFolder != null) there.Folders.Add(handFolder); from = up ? there : server; to = up ? server : there; opens = desk.Server.Scan;
-            if (air) { helper.Folder = desk.Server.Folder; helper.Take(up); } else desk.Aim(up ? Way.HandheldToServer : Way.ServerToHandheld);
+            opens = desk.Server.Scan; if (air) { helper.Folder = desk.Server.Folder; helper.Take(up); } else desk.Aim(up ? Way.HandheldToServer : Way.ServerToHandheld);
         }
-        void Upload() { Aim(true); Moves0(); Go(Page.Work); }
+        void Upload() { Aim(true); if (air ? helper.Start(hand.Name) : desk.Copy()) scan |= !air; Go(Page.Work); }
         void Download() { Aim(false); Go(Page.Work); }
-        /// <summary>The press that lets the games go, for the handheld that was picked and for one way.</summary>
-        void Moves0() { if (air ? helper.Start(hand.Name) : desk.Copy()) { if (Scans0(from.Kind == Kind0.Handheld ? Way.HandheldToServer : Way.ServerToHandheld)) scan = true; } Refresh0(); }
-
         /// <summary>One way is over: back to what is missing where, with the new numbers. After an upload over Wi-Fi the app has the server look through its library first, and that has a page of its own.</summary>
         bool Over(View v)
         {

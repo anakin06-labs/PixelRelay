@@ -18,7 +18,7 @@ namespace PixelRelayHelper
         /// <summary>The page a list was opened from.</summary>
         Page listOf = Page.Work;
         /// <summary>Why the folder that was chosen is not looked through, or null.</summary>
-        string refused;
+        string refused, refusedFolder;
 
         // ---- which way ----
 
@@ -63,15 +63,15 @@ namespace PixelRelayHelper
         /// <summary>These folders are looked through for the server. One that cannot be used is said, and nothing is looked through.</summary>
         void Source(IEnumerable<string> chosen)
         {
-            Server at = desk.Server; if (at == null) { Go(Page.Games); return; } adding = true; refused = null; from = new Side0 { Kind = Kind0.Pc }; to = new Side0 { Kind = Kind0.Server, Folders = { at.Root } }; opens = at.Scan;
-            foreach (string one in chosen) { string not; from.Folders = Sorting.With(from.Folders, one, at.Root, out not); if (not != null) { refused = not; from.Folders = new List<string> { one }; break; } }
+            Server at = desk.Server; if (at == null) { Go(Page.Games); return; } adding = true; refused = null; List<string> all = new List<string>(); opens = at.Scan;
+            foreach (string one in chosen) { string not; all = Sorting.With(all, one, at.Root, out not); if (not != null) { refused = not; refusedFolder = one; break; } }
             // A server that somebody else of this PC set up may not take anything from this person.
-            if (refused == null && !beside.Ask("right at " + at.Root, at.Folder.MayWrite, true, true)) refused = "No write access";
-            desk.Begin(Way.PcToServer, null, refused == null ? from.Folders : null); Go(Page.Work);
+            if (refused == null && !beside.Ask("right at " + at.Root, at.Folder.MayWrite, true, true)) { refused = "No write access"; refusedFolder = all[0]; }
+            desk.Begin(Way.PcToServer, null, refused == null ? all : null); Go(Page.Work);
         }
 
         /// <summary>Back from what was found: to where it was chosen. What arrived stays.</summary>
-        void BackToSource() { refused = null; desk.Begin(Way.PcToServer, null); Go(adding ? Page.Source : Page.Ends); }
+        void BackToSource() { refused = null; desk.Begin(Way.PcToServer, null); Go(Page.Source); }
 
         // ---- moving ----
 

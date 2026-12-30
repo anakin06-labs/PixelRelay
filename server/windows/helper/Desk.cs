@@ -8,7 +8,7 @@ using System.Threading;
 
 namespace PixelRelayHelper
 {
-    public enum Way { PcToServer, HandheldToServer, ServerToHandheld, PcToHandheld }
+    public enum Way { PcToServer, HandheldToServer, ServerToHandheld }
     public enum Stage { Idle, Looking, Ready, Copying, Stopped, Done }
 
     /// <summary>A handheld that is connected by cable.</summary>
@@ -32,7 +32,7 @@ namespace PixelRelayHelper
     public sealed class View
     {
         public Stage Stage; public Way Way; public bool ToHandheld { get { return Desk.ToHandheld(Way); } }
-        public bool FromPc { get { return Way == Way.PcToServer || Way == Way.PcToHandheld; } }
+        public bool FromPc { get { return Way == Way.PcToServer; } }
         public List<string> Sources = new List<string>(); public Device Handheld;
         /// <summary>The files looked at so far.</summary>
         public int Files;
@@ -76,7 +76,7 @@ namespace PixelRelayHelper
             watcher = new Thread(Watch) { IsBackground = true, Name = "looks for a handheld" }; watcher.SetApartmentState(ApartmentState.STA); watcher.Start();
         }
 
-        public static bool ToHandheld(Way way) { return way == Way.ServerToHandheld || way == Way.PcToHandheld; }
+        public static bool ToHandheld(Way way) { return way == Way.ServerToHandheld; }
         static bool WithHandheld(Way way) { return way != Way.PcToServer; }
 
         // ---- handhelds by cable, and folders that may go away ----
@@ -108,7 +108,7 @@ namespace PixelRelayHelper
                         connected = now; Device same = handheld == null ? null : now.FirstOrDefault(d => d.Root == handheld.Root);
                         // It is back: the copying can go on, and a look that was cut off is made again.
                         if (same != null) handheld = same;
-                        back = stage == Stage.Stopped && gone && (!WithHandheld(way) || same != null); mine = turn; from = way == Way.PcToServer || way == Way.PcToHandheld ? sources : new List<string>(); at = way == Way.PcToHandheld ? null : server;
+                        back = stage == Stage.Stopped && gone && (!WithHandheld(way) || same != null); mine = turn; from = way == Way.PcToServer ? sources : new List<string>(); at = server;
                     }
                     if (back && (at == null || !Copying.IsGone(at.Root)) && !from.Any(Copying.IsGone)) lock (gate) if (turn == mine) { gone = false; again = comparing ? two == null : plan == null || plan.Go.Count == 0; }
                     if (again && comparing) Compare(handheld, own); else if (again) Look();
@@ -202,7 +202,7 @@ namespace PixelRelayHelper
                 try
                 {
                     to = ToHandheld(which) ? Shelf.OfHandheld(on) : Shelf.OfServer(at.Folder); if (compared != null) to.Compared = compared; to.Go = delegate { if (turn != mine) throw new StoppedException(); };
-                    if (which == Way.ServerToHandheld) made = FromServer.Plan(at.Folder, to, step); else { now = now ?? Sorting.Look(roots, which == Way.PcToHandheld ? null : at.Root, step); made = now.Plan(to); }
+                    if (which == Way.ServerToHandheld) made = FromServer.Plan(at.Folder, to, step); else { now = now ?? Sorting.Look(roots, at.Root, step); made = now.Plan(to); }
                     if (which == Way.PcToServer) { may = Moving.May(roots, at.Root) && !made.Go.Any(m => m.Pieces.Any(p => PcSetup.InOneDrive(p.From))); if (may) one = roots.Where(r => Moving.OneDrive0(r, at.Root)).ToList(); }
                     room = to.Place.Free(to.Root); if (which == Way.HandheldToServer) there = Places.Of(roots[0]).Free(roots[0]);
                 }
@@ -210,7 +210,7 @@ namespace PixelRelayHelper
                 catch (IOException) { lost = true; }
                 catch (UnauthorizedAccessException) { lost = true; }
                 catch (System.Runtime.InteropServices.COMException) { lost = true; }
-                bool its = lost && at != null && which != Way.PcToHandheld && Copying.IsGone(at.Root);
+                bool its = lost && at != null && Copying.IsGone(at.Root);
                 lock (gate) { if (turn != mine) return; serverGone = its; mayMove = may; onOne = one; moves = false; sorting = now; shelf = to; plan = made ?? new Plan(); free = room; freeFrom = there; gone = lost; stage = lost ? Stage.Stopped : Stage.Ready; }
             });
         }
@@ -236,7 +236,7 @@ namespace PixelRelayHelper
             {
                 End end = run.Run(); long room = long.MaxValue; bool there = true;
                 try { room = shelf.Place.Free(shelf.Root); } catch (IOException) { there = false; }
-                Server at = way == Way.PcToHandheld ? null : Server; bool its = end == End.Gone && at != null && Copying.IsGone(at.Root);
+                Server at = Server; bool its = end == End.Gone && at != null && Copying.IsGone(at.Root);
                 lock (gate)
                 {
                     serverGone = its; if (copying == run) copying = null; if (turn != mine) return;

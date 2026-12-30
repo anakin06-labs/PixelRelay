@@ -121,8 +121,8 @@ class SetupRulesTest {
         val lapsed = page.lines().single { "button = ServerStep.AGAIN" in it }
         assertTrue("sign = Sign.NEEDS" in lapsed && "code =" !in lapsed)
         // Approved: the page does not go on by itself. It is drawn again, and "Next" lights up for the player to press.
-        assertTrue("if (current != null && link.awaitApproval(current, inSetup = step != null)) changed()" in page)
-        assertFalse(Regex("awaitApproval\\(current[^)]*\\)\\) (next|forward)").containsMatchIn(page))
+        assertTrue("if (current != null && link.awaitApproval(current, inSetup = step != null)) { session.helper = false; changed() }" in page)
+        assertFalse(Regex("awaitApproval\\(current[^)]*\\)\\) \\{? ?(next|forward)").containsMatchIn(page))
     }
 
     // ---- PR-SETUP-4, I need a server ----
@@ -159,9 +159,9 @@ class SetupRulesTest {
         assertTrue("if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(" in source("GameLibrary.kt") && "CableLink.install(this, engine)" in source("MainActivity.kt"))
         assertEquals(HelperPage.Card("Download on PC: ", address = ServerGuideWords.ADDRESS), HelperPage.card(null))
         assertEquals("Waiting for server", HelperPage.strip(null, none)!!.text); assertEquals("Let's set one up.", HelperPage.disko(null, none).second)
-        // "Continue" goes back to the first page of the step, where the new server is already found. It does not connect by itself.
+        // "Continue" connects the server that is there, which Back does not. While the server is asked it cannot be pressed again.
         val page = part("Setup.kt", "private fun ServerPage(")
-        assertTrue("ServerStep.Page.HELPER -> session.helper = false" in page)
+        assertTrue("ServerStep.Page.HELPER -> servers.singleOrNull { !it.fresh }?.let { link.connect(it.url) } ?: run { session.helper = false }" in page); assertFalse(HelperPage.main(there, asked = true).lit)
         // USB debugging is not asked for on this page.
         assertFalse("usbDebugging" in page || "USB" in page)
     }

@@ -322,4 +322,21 @@ class SetupScreenTest {
             stage.press(Key.A); stage.settle(600); keyboard(true); keyboard(false); assertEquals("Connect", stage.highlighted()?.name, stage.describe())
         }
     }
+
+    @Test
+    fun `Continue on the page for a player without a server goes on to the code of the server that was found`() {
+        LocalWeb { _, address, _ ->
+            if (address.endsWith("/api/auth/device/init")) 201 to """{"device_code":"secret","user_code":"WXYZ-2468","verification_path_complete":"/pair?user_code=WXYZ-2468","expires_in":600,"interval":5}""" else 400 to """{"detail":"authorization_pending"}"""
+        }.forEveryAddress().use { web ->
+            HelperPage.fetch = object : HelperFetch { override val state = MutableStateFlow<HelperFetch.State>(HelperFetch.State.Fetched); override fun fetch() = Unit }
+            serverStep(java.util.concurrent.atomic.AtomicReference(found)) {
+                HelperPage.fetch = object : HelperFetch { override val state = MutableStateFlow<HelperFetch.State>(HelperFetch.State.Fetched); override fun fetch() = Unit }
+                stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (!heading("Server found") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+                stage.tap(button("Continue")!!); most = 30; while (!heading("WXYZ-2468") && most-- > 0) { stage.step(200); Thread.sleep(40) }
+                assertTrue(heading("WXYZ-2468"), "it does not lead to the code: " + stage.describe()); assertTrue(web.asked.any { it == "POST http://192.0.2.5:8080/api/auth/device/init" }, web.asked.toString())
+                // B leads back one page.
+                stage.press(Key.B); assertTrue(heading("Server found"), stage.describe())
+            }
+        }
+    }
 }

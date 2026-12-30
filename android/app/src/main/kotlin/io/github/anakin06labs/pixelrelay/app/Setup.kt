@@ -805,14 +805,14 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     // The helper's page waits for the server to appear on the network, and follows nothing else (PR-SETUP-4.7).
     val looks = page == ServerStep.Page.FIRST || page == ServerStep.Page.HELPER
     LaunchedEffect(looks) { if (looks) { if (link.found.isEmpty()) link.search(); link.watch() } }
-    LaunchedEffect(current?.deviceCode) { if (current != null && link.awaitApproval(current, inSetup = step != null)) changed() }
-    // B goes back one page: from the field, the code or the helper's page to the first page of the step, and from there to Access.
+    LaunchedEffect(current?.deviceCode) { if (current != null && link.awaitApproval(current, inSetup = step != null)) { session.helper = false; changed() } }
+    // B goes back one page: from the field or the helper's page to the first page of the step, from the code to the page that asked for it, and from the first page to Access.
     val within = page == ServerStep.Page.TYPING || page == ServerStep.Page.CODE || page == ServerStep.Page.HELPER
     val up: () -> Unit = {
         when (page) {
             ServerStep.Page.TYPING -> { link.typing = false; link.message = null }
             ServerStep.Page.CODE -> { link.pairing = null; link.lapsed = null; link.message = null; link.typing = false }
-            ServerStep.Page.HELPER -> session.helper = false
+            ServerStep.Page.HELPER -> { session.helper = false; link.message = null }
             else -> back()
         }
     }
@@ -822,7 +822,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     val fetched = fetch?.state?.collectAsState()?.value
     val seen = HelperPage.server(servers); val found = seen == HelperPage.Server.THERE
     val main = when {
-        page == ServerStep.Page.HELPER -> HelperPage.main(seen)
+        page == ServerStep.Page.HELPER -> HelperPage.main(seen, link.busy)
         page == ServerStep.Page.TYPING -> ServerStep.main(page, link.address, link.busy)
         next == null -> null
         else -> ServerStep.main(page)
@@ -835,7 +835,8 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
         up, main, if (page == ServerStep.Page.TYPING) typed.takeIf { main?.lit == true } else if (main?.lit == true) page.name + found else null, field = page == ServerStep.Page.TYPING,
         onMain = {
             when (page) {
-                ServerStep.Page.HELPER -> session.helper = false
+                // On to the code of the server that is there. Where the network has several, the player says which.
+                ServerStep.Page.HELPER -> servers.singleOrNull { !it.fresh }?.let { link.connect(it.url) } ?: run { session.helper = false }
                 ServerStep.Page.TYPING -> link.connect(link.address)
                 else -> next?.invoke()
             }
@@ -882,7 +883,8 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 }
                 // Words only: the app does not see what is done on the PC, and none is ticked.
                 for ((at, one) in HelperPage.steps(fetched).withIndex()) HelperStepCard(at + 1, one)
-                HelperPage.strip(fetched, seen)?.let { HelperStrip(it) }
+                HelperPage.strip(fetched, seen)?.let { HelperStrip(if (link.busy) it.copy(bar = true, sign = null) else it) }
+                Trouble(link.message)
             }
             ServerStep.Page.FIRST -> {
                 val target = ServerStep.highlight(servers)
@@ -893,7 +895,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 // The two ways on are on the page from the first moment. The search goes on behind them, and a server that is found appears above.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     WayCard(ServerStep.HAVE, ServerStep.HAVE_LINE, ServerStep.HAVE_BUTTON, Modifier.weight(1f), if (target == null) Unit else null) { link.message = null; link.typing = true }
-                    WayCard(ServerStep.NEED, ServerStep.NEED_LINE, ServerStep.NEED_BUTTON, Modifier.weight(1f), null) { session.helper = true }
+                    WayCard(ServerStep.NEED, ServerStep.NEED_LINE, ServerStep.NEED_BUTTON, Modifier.weight(1f), null) { link.message = null; session.helper = true }
                 }
                 SetupStrip(ServerStep.strip(link.searching, servers.size))
                 Trouble(link.message)

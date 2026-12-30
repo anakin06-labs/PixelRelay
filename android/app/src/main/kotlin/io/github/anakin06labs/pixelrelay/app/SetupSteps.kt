@@ -268,8 +268,8 @@ object HelperPage {
         Server.NONE -> Strip("Waiting for server", bar = true, line = "Same Wi-Fi network required")
     }
 
-    /** "Continue" is dim until there is a server to connect. */
-    fun main(server: Server): Main = Main("Continue", server == Server.THERE)
+    /** "Continue" goes on to connect the server: dim until there is one, and while it is being asked. */
+    fun main(server: Server, asked: Boolean = false): Main = Main("Continue", server == Server.THERE && !asked)
 
     /** The server beside him gets its lights as it comes. */
     fun prop(server: Server): Prop = when (server) { Server.NONE -> Prop.SERVER_DARK; Server.NO_ACCOUNT -> Prop.SERVER_STARTING; Server.THERE -> Prop.SERVER_ON }

@@ -222,7 +222,8 @@ player who has one connects the helper to it. What is there already is left as i
   With no internet that is the one it fetched earlier, if it is whole.
 - **PR-SETUP-4.7** The app does not follow the helper's work: it waits for the server to
   appear on the network, says when its account is still missing and when it is ready, and
-  the player goes on from there.
+  "Continue" then goes on to the code of that server. Where the network has several, the
+  player chooses among them.
 - **PR-SETUP-4.8** What Windows and Docker themselves ask is answered on the PC. The helper
   says that Windows will ask for permission before it does, and says so when it waits for an
   answer.

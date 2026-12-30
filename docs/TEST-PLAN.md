@@ -1822,6 +1822,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-806 | app | PR-FIND-7.2 | a save folder that cannot be reached is Not synced with Choose on the card and on its row, and an emulator switched off asks for nothing |
 | TC-FIND-1501 | app | PR-FIND-7.2 | saves found in two folders are said with the same reason and button on Home, on the emulator's page and in its settings, and X opens the browser from each |
 | TC-FIND-1503 | app | PR-FIND-7.2 | a locked emulator is unlocked from its row and with X, both leading to the same page, and B back to the settings |
+| TC-FIND-3101 | app | PR-FIND-7.5 | after a restart without Wi-Fi and with the SD card out, Home, the emulator and its settings say what the saves wait for, and none asks for a folder |
+| TC-FIND-3102 | app | PR-FIND-7.5 | with the SD card out, and after a restart before Wi-Fi was on, Disko stays gray, says what the saves wait for, and asks for no folder |
 
 #### TS-FIND-7.2 By hand
 

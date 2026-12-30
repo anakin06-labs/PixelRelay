@@ -59,7 +59,7 @@ object BottomCards {
      * What a card can be about, most pressing first: the order they come up in, one at a time. A "Delete" that was refused and a
      * restore that failed are said first, for they go with the next press. "Game still open" comes before a download that failed.
      */
-    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, /** The player has paused all of it. */ PAUSED, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, STOPPED, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER, UPDATE, UPDATE_FAILED, UPDATING }
+    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, /** The player has paused all of it. */ PAUSED, LOCKED, SAVE_FOLDER, /** A folder that is the right one is out of reach for a while. */ SAVES_WAIT, GAMES_FOLDER, BACKGROUND, STOPPED, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER, UPDATE, UPDATE_FAILED, UPDATING }
 
     /** The picture on the left: the game's cover, the emulator's logo, or a plain sign for what has no picture of its own. */
     enum class Picture { GAME, EMULATOR, EMULATORS, DEVICE, SERVER, GAMES, DOWNLOAD, APP }
@@ -122,7 +122,7 @@ object BottomCards {
     data class Failed(val status: GameStatus, val emulator: String)
 
     /** An emulator that needs something, by its id and the name it is installed under. [reason] is what is so of its saves. */
-    data class Emulator(val id: String, val name: String, val reason: String = "", /** The folder to choose is that of its save states. */ val states: Boolean = false, /** Its folder cannot be got at now. */ val unreachable: Boolean = false)
+    data class Emulator(val id: String, val name: String, val reason: String = "", /** The folder to choose is that of its save states. */ val states: Boolean = false, /** Its folder cannot be got at now. */ val unreachable: Boolean = false, /** What it waits for, where nothing is chosen. */ val then: String = "")
 
     /** What the last check left, as far as a card is made of it. */
     data class Facts(
@@ -133,6 +133,8 @@ object BottomCards {
         val locked: List<Emulator> = emptyList(),
         /** The emulators whose save folder is to be chosen. */
         val choose: List<Emulator> = emptyList(),
+        /** The emulators whose folder waits for Wi-Fi after a restart, or for its SD card: nothing is to be chosen. */
+        val held: List<Emulator> = emptyList(),
         val gamesFolder: Boolean = true,
         /** The app may run in the background. */
         val background: Boolean = true,
@@ -242,6 +244,7 @@ object BottomCards {
         if (locked.size == 1) locked.single().let { add(Card(Kind.LOCKED, Picture.EMULATOR, it.name, LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock to sync its saves", button = "Unlock", emulator = it.id)) }
         if (locked.size > 1) add(Card(Kind.LOCKED, Picture.EMULATORS, "${locked.size} emulators", LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock once, for all of them", button = "Unlock"))
         for (one in facts.choose.filter { mine(it.id) }) add(Card(Kind.SAVE_FOLDER, Picture.EMULATOR, one.name, one.reason, Sign.NEEDS, NOT_SYNCED, "Choose its save folder", button = "Choose", emulator = one.id, states = one.states))
+        for (one in facts.held.filter { mine(it.id) }.sortedBy { it.then != EmulatorSettings.Need.RESTARTED.then }) add(Card(Kind.SAVES_WAIT, Picture.EMULATOR, one.name, one.reason, Sign.WAITING, NOT_SYNCED, one.then, emulator = one.id))
         if (!facts.gamesFolder) add(Card(Kind.GAMES_FOLDER, Picture.GAMES, "Games", "", Sign.NEEDS, "Games not found", button = "Choose"))
         if (!facts.background) add(Card(Kind.BACKGROUND, Picture.DEVICE, "This device", "", Sign.NEEDS, "Sync stops in games", button = "Allow"))
         // Where emulators are locked their card is up, and its Unlock settles this as well.
@@ -426,8 +429,8 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
     val snapshot = snapshot.value
     val locked = installed.filter { needsUnlock(it.emulator.id) }
     // The one reason, the same as on the row of its settings (PR-FIND-7): found in several folders, out of reach, or no new save.
-    val choose = installed.filter { found -> locked.none { it.packageName == found.packageName } }.mapNotNull { found ->
-        needOf(found.emulator.id)?.takeIf { it.need != EmulatorSettings.Need.LOCKED }?.let { BottomCards.Emulator(found.emulator.id, found.label, it.card, it.states, it.need == EmulatorSettings.Need.UNREACHABLE) }
+    val stopped = installed.filter { found -> locked.none { it.packageName == found.packageName } }.mapNotNull { found ->
+        needOf(found.emulator.id)?.takeIf { it.need != EmulatorSettings.Need.LOCKED }?.let { BottomCards.Emulator(found.emulator.id, found.label, it.card, it.states, it.need == EmulatorSettings.Need.UNREACHABLE, it.need.then) }
     }
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
     val away = snapshot.standing.away
@@ -439,7 +442,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
         off = installed.filter { skipped(it.emulator.id) && Emulators.synced(it.emulator.id) }.map { BottomCards.Emulator(it.emulator.id, it.label) },
         server = store.paired && !refused,
         locked = locked.map { BottomCards.Emulator(it.emulator.id, it.label) },
-        choose = choose,
+        choose = stopped.filter { it.then.isEmpty() }, held = stopped.filter { it.then.isNotEmpty() },
         gamesFolder = library.romsRoots.isNotEmpty(),
         background = backgroundAllowed(context),
         stops = runCatching { StayRunning.stopsWhenClosed(context) }.getOrDefault(false),

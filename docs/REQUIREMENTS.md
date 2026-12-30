@@ -482,6 +482,9 @@ settles it with one press, wherever they are.
 - **PR-FIND-7.4** When an update of an emulator changes where it saves, the app follows
   (PR-FIND-2), and nothing there is called synced until the emulator was seen to write a
   save (PR-SYNC-5).
+- **PR-FIND-7.5** A folder is asked for only where its storage is there and the folder is not.
+  Where app storage opens again only once Wi-Fi was on after a restart, or the SD card is
+  out, the app says what the saves wait for, in gray, and asks for nothing.
 
 #### PR-FIND-8 A game whose saves cannot be synced says so
 **Requirement.** A game that an emulator plays and whose saves the app cannot sync is "Not

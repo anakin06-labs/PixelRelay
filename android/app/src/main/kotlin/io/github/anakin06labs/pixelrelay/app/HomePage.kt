@@ -104,7 +104,7 @@ object HomePage {
         tile.say == Engine.TileSay.OFF || tile.say == Engine.TileSay.PAUSED -> Sign.PAUSED
         tile.say == Engine.TileSay.LOCKED -> Sign.LOCKED
         tile.id in choose || tile.say in setOf(Engine.TileSay.UNREACHABLE, Engine.TileSay.STATES_UNREACHABLE, Engine.TileSay.USAGE, Engine.TileSay.REFUSED) -> Sign.NEEDS
-        tile.say in setOf(Engine.TileSay.SAVE_ONCE, Engine.TileSay.NO_SAVES) -> Sign.WAITING
+        tile.say in setOf(Engine.TileSay.SAVE_ONCE, Engine.TileSay.NO_SAVES, Engine.TileSay.WAITS) -> Sign.WAITING
         // It has saves, and whether they are the ones in use is not known before the next save in the game: gray, and nothing is asked (PR-SYNC-5.3).
         tile.say in setOf(Engine.TileSay.NO_ANSWER, Engine.TileSay.FAILED, Engine.TileSay.NO_FILES, Engine.TileSay.UNTOLD, Engine.TileSay.LAST_SAVE) -> Sign.AWAY
         tile.mark == Engine.Mark.NEEDS -> Sign.NEEDS
@@ -129,6 +129,8 @@ object HomePage {
     fun said(tile: Engine.Tile, sign: Sign): String = when (tile.say) {
         // Everything is paused, and this emulator's sync was not switched off.
         Engine.TileSay.PAUSED -> BottomCards.PAUSED
+        // It has saves, and waits for its storage.
+        Engine.TileSay.WAITS -> BottomCards.NOT_SYNCED
         else -> sign.word
     }
 

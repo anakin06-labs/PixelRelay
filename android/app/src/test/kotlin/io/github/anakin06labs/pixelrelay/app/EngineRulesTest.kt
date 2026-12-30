@@ -7235,6 +7235,20 @@ class EngineRulesTest {
     // ---- PR-SCREEN-3 ----
 
     @Test
+    fun `with the SD card out, and after a restart before Wi-Fi was on, Disko stays gray, says what the saves wait for, and asks for no folder`() {
+        val here = app("ppsspp", "PPSSPP"); Engine.installedForTest = { listOf(here) }; engine.pairedForTest = true; engine.unlockedForTest = true
+        try {
+            for ((folder, shut, then) in listOf(Triple("/storage/1A2B-3C4D/PSP/SAVEDATA", false, "SD card not found"), Triple("/storage/emulated/0/Android/data/org.ppsspp.ppsspp/files/PSP/SAVEDATA", true, "Turn Wi-Fi on once"))) {
+                engine.give("ppsspp", folder, "PPSSPP"); engine.store.setFlag("look:ppsspp", false); engine.store.setFlag("live:ppsspp", true); engine.sync(); ProtectedAccess.shut = shut
+                Foreground.frontForTest = { here.packageName }; engine.atOpen(here)
+                val facts = engine.diskoFacts(here, engine.light(here), ask = false); val bubble = DiskoBubbles.bubble(facts)
+                assertNull(facts.emulator.matter, then); assertNull(bubble.button, then); assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.look(facts), then)
+                assertTrue("Not synced · $then" in (bubble.cards.flatMap { card -> card.lines.map { it.text } } + bubble.note), "$bubble")
+            }
+        } finally { ProtectedAccess.shut = false; engine.pairedForTest = null }
+    }
+
+    @Test
     fun `an emulator whose folder cannot be reached is not called synced anywhere, and is again once it is back`() {
         val away = { folder: File -> File(folder.path + ".out").also { assertTrue(folder.renameTo(it)) } }
         // One whose saves are files, one with memory cards, and RetroArch: whatever the emulator, the same is said.

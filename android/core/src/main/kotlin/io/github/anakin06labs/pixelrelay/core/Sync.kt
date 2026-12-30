@@ -638,7 +638,7 @@ class SyncRunner(
                 // either way (a game that rewrites its whole save every time is always as far from both), and
                 // is ordinary progress made after the fetch.
                 if (old != null && fetched != null && Suspicion.rewritten(old, captured.data).first < Suspicion.rewritten(fetched, captured.data).first) {
-                    return conflict(key, captured.hash, server, "A newer save arrived while this game was still open here, and the game has now saved over it. " + sides(captured.data, server), ::status)
+                    return conflict(key, captured.hash, server, (if (record.replacedBy != null) "The save here and the one on your server both changed since they last matched. " else "A newer save arrived while this game was still open here, and the game has now saved over it. ") + sides(captured.data, server), ::status)
                 }
             }
             if (reasons.isNotEmpty()) {
@@ -947,7 +947,7 @@ class SyncRunner(
                 settle(key, captured.hash, RommClient.md5(captured.data))
                 if (sentBefore) runCatching { server.pin(rom.id, result.saveId) }
                     .onFailure { log("${rom.nameNoExtension}: the copy sent again could not be set aside on the server, so it takes a place in the history there (${it.message ?: it.javaClass.simpleName})") }
-                ledger.edit(key) { it.replacedHash = null; it.beforeFetch = null }
+                ledger.edit(key) { it.beforeFetch = null; if (it.replacedBy != captured.hash) { it.replacedHash = null; it.replacedBy = null } }
                 moved("${rom.nameNoExtension}: uploaded", rom.id)
                 status(GameState.SENT, "Uploaded.")
             }
@@ -989,7 +989,7 @@ class SyncRunner(
         // The way back, before anything is written.
         val replaced = current?.let { ledger.addVersion(key, it) }
         val run = running()
-        ledger.edit(key) { it.beforeFetch = Agreed(it.uploadedHash, it.syncedMd5); it.replacedHash = replaced; it.replacedRun = run; it.replacedAtMillis = System.currentTimeMillis() }
+        ledger.edit(key) { it.beforeFetch = Agreed(it.uploadedHash, it.syncedMd5); it.replacedHash = replaced; it.replacedBy = null; it.replacedRun = run; it.replacedAtMillis = System.currentTimeMillis() }
         writeSafely(target, data)
         val hash = ledger.addVersion(key, data, server.madeAt)
         // The game whose save made way for this one has none here any more. It comes back with that game.
@@ -1156,8 +1156,12 @@ class SyncRunner(
                 }
             }
         }
+        val before = save.file.takeIf { it.isFile }?.readBytes()?.takeIf { !Suspicion.hasNoData(it) }?.let(BackupLedger::sha256)?.takeIf { it != hash }
+        val run = running()
         putNow(key, save, data)
         ledger.edit(key) { it.held = null; it.conflict = null; it.declined.remove(hash) }
+        // The game may still be open behind this app, with the progress of before in memory: what that run writes is held against it, as after a save that arrived (PR-SYNC-2).
+        ledger.edit(key) { it.replacedHash = before; it.replacedBy = hash; it.replacedRun = run; it.replacedAtMillis = System.currentTimeMillis() }
         moved("${rom.nameNoExtension}: an earlier save was restored at your request", rom.id)
         // The user chose this version, so it is sent as the current save without being judged.
         val captured = Captured(hash, data, isNew = false)

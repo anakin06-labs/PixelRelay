@@ -168,7 +168,7 @@ namespace PixelRelayHelper
                 {
                     to = ToHandheld(which) ? Shelf.OfHandheld(on) : Shelf.OfServer(at.Folder); if (compared != null) to.Compared = compared; to.Go = delegate { if (turn != mine) throw new StoppedException(); };
                     if (which == Way.ServerToHandheld) made = FromServer.Plan(at.Folder, to, step); else { now = now ?? Sorting.Look(roots, which == Way.PcToHandheld ? null : at.Root, step); made = now.Plan(to); }
-                    if (which == Way.PcToServer) { may = Moving.May(roots, at.Root); if (may) one = roots.Where(r => Moving.OneDrive0(r, at.Root)).ToList(); }
+                    if (which == Way.PcToServer) { may = Moving.May(roots, at.Root) && !made.Go.Any(m => m.Pieces.Any(p => PcSetup.InOneDrive(p.From))); if (may) one = roots.Where(r => Moving.OneDrive0(r, at.Root)).ToList(); }
                     room = to.Place.Free(to.Root); if (which == Way.HandheldToServer) there = Places.Of(roots[0]).Free(roots[0]);
                 }
                 catch (StoppedException) { return; }

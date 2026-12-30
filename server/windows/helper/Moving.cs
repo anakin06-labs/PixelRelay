@@ -54,7 +54,7 @@ namespace PixelRelayHelper
                 IntPtr at = new IntPtr((all.ToInt64() + 4095) & ~4095L); byte[] block = new byte[size]; using (SafeFileHandle from = CreateFileW(Files.Long(file), 0x80000000, 1, IntPtr.Zero, 3, 0x28000000, IntPtr.Zero)) using (SHA256 sha = new SHA256CryptoServiceProvider())
                 {
                     if (from.IsInvalid) throw new IOException("not opened to compare", Marshal.GetHRForLastWin32Error());
-                    while (true) { go(); int got; if (!ReadFile(from, at, size, out got, IntPtr.Zero)) { int why = Marshal.GetLastWin32Error(); if (why == 38) break; throw new IOException("not read to compare", unchecked((int)0x80070000 | why)); } if (got == 0) break; Marshal.Copy(at, block, 0, got); sha.TransformBlock(block, 0, got, null, 0); }
+                    while (true) { go(); int got; if (!ReadFile(from, at, size, out got, IntPtr.Zero)) { int why = Marshal.GetLastWin32Error(); if (why == 38) break; throw new IOException("not read to compare", unchecked((int)0x80070000 | why)); } Marshal.Copy(at, block, 0, got); sha.TransformBlock(block, 0, got, null, 0); /* Less than was asked for is the end: from there on no whole sector begins. */ if (got < size) break; }
                     sha.TransformFinalBlock(block, 0, 0); return sha.Hash;
                 }
             }

@@ -107,6 +107,12 @@ static class MoveTests
             Check("it is on the server, it lies in the old folder still, and that is said: " + one.Kept, one.Arrived && one.Kept != null && File.Exists(Path.Combine(pile, "gba", "Game 2.gba")) && Lost(before, server) == null); Check("the others are moved", plan.Go.Where(m => m != one).All(m => m.Arrived && m.Kept == null));
         });
 
+        Case("Two lists that name the same disc are one game, and it goes as one", delegate
+        {
+            Put(pile, "Quest.bin", Psx(1)); foreach (string list in new[] { "Quest", "Quest (fixed)" }) Put(pile, list + ".cue", Encoding.ASCII.GetBytes("FILE \"Quest.bin\" BINARY\r\n  TRACK 01 MODE2/2352\r\n    INDEX 01 00:00:00\r\n")); Dictionary<string, string> before = All(pile); End end = Move(); Dictionary<string, string> there = All(roms);
+            Check("both lists and the disc are together: " + string.Join(", ", there.Keys), end == End.Done && All(pile).Count == 0 && there.Count == 3 && there.Keys.Select(Path.GetDirectoryName).Distinct().Count() == 1 && before.All(b => there.Values.Contains(b.Value)));
+        });
+
         Case("The drive is nearly full: a move needs room for one game at a time, and one that runs full loses nothing", delegate
         {
             for (int n = 0; n < 5; n++) Put(pile, "Game " + n + ".gba", Game(1000000 + n, n)); Dictionary<string, string> before = All(pile), server = All(roms); long room = (1L << 30) + 1500000; Files.Says = (at, free) => room; Desk desk = new Desk(null); desk.Server = GamesFolder.Of(roms); Func<Func<bool>, bool> soon = so => { for (int i = 0; i < 1000 && !so(); i++) Thread.Sleep(10); return so(); };
@@ -117,7 +123,10 @@ static class MoveTests
         Case("Where moving is offered", delegate
         {
             string cloud = Path.Combine(home, "Cloud"); Directory.CreateDirectory(Path.Combine(cloud, "Games")); string had = Environment.GetEnvironmentVariable("OneDrive"); Environment.SetEnvironmentVariable("OneDrive", cloud);
-            try { Check("on this PC", Moving.May(new[] { pile }, roms)); Check("not from OneDrive, where it would take the games off every PC", !Moving.May(new[] { pile, Path.Combine(cloud, "Games") }, roms)); Check("not from the network, and not to it", !Moving.May(new[] { @"\\NAS\games" }, roms) && !Moving.May(new[] { pile }, @"\\NAS\romm\roms")); } finally { Environment.SetEnvironmentVariable("OneDrive", had); }
+            try { Check("on this PC", Moving.May(new[] { pile }, roms)); Check("not from OneDrive, where it would take the games off every PC", !Moving.May(new[] { pile, Path.Combine(cloud, "Games") }, roms)); Check("not from the network, and not to it", !Moving.May(new[] { @"\\NAS\games" }, roms) && !Moving.May(new[] { pile }, @"\\NAS\romm\roms"));
+                // Somebody chooses their whole user folder, with OneDrive in it.
+                Put(home, "Mine/Downloads/A.gba", Game(5000, 1)); Environment.SetEnvironmentVariable("OneDrive", Path.Combine(home, "Mine", "OneDrive")); Func<bool> offered = delegate { Desk desk = new Desk(null); desk.Server = GamesFolder.Of(roms); desk.Begin(Way.PcToServer, null, new[] { Path.Combine(home, "Mine") }); for (int i = 0; i < 1000 && desk.View.Stage != Stage.Ready; i++) Thread.Sleep(10); bool may = desk.View.MayMove && desk.View.CanCopy; desk.Dispose(); return may; };
+                Check("a folder with games of this PC alone", offered()); Put(home, "Mine/OneDrive/B.gba", Game(5000, 2)); Check("and not once one of them lies in OneDrive below it", !offered()); } finally { Environment.SetEnvironmentVariable("OneDrive", had); }
         });
 
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed"); return failed;

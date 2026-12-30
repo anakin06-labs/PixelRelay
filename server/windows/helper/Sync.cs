@@ -98,7 +98,7 @@ namespace PixelRelayHelper
         bool Over(View v)
         {
             if (page != Page.Work || hand == null || adding || v.Stage != Stage.Done) return false;
-            string word = v.ToHandheld ? " downloaded" : " uploaded"; came = (v.Arrived == v.Games ? Words.Number(v.Games) : Words.Number(v.Arrived) + " of " + Words.Number(v.Games)) + word; seen = DateTime.UtcNow; rests = air && !v.ToHandheld ? 180 : 8; if (v.Arrived == 0 && !v.ToHandheld) scan = false; page = Page.Compared; ended = null; return true;
+            string word = v.ToHandheld ? " downloaded" : " uploaded"; came = (v.Arrived == v.Games ? Words.Number(v.Games) : Words.Number(v.Arrived) + " of " + Words.Number(v.Games)) + word; seen = DateTime.UtcNow; rests = !air ? 8 : v.ToHandheld ? 60 : 180; if (v.Arrived == 0 && !v.ToHandheld) scan = false; page = Page.Compared; ended = null; return true;
         }
 
         /// <summary>How the two stand, or null while that is not known.</summary>

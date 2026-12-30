@@ -231,8 +231,9 @@ steps:
    saves of every emulator but RetroArch then go up later, up to 15 minutes, unless you
    open PixelRelay.
 3. **Server.** The app looks for your server on your network; you can also
-   type its address. It shows a code, and **Open** opens RomM's page in the
-   browser, where you sign in and approve the code. With no server yet, **I need a server** fetches
+   type its address. It then shows a code to approve in RomM: scan the QR code with your
+   phone, on the same Wi-Fi and with its VPN off, or press **Open here** to do it in the
+   handheld's browser. With no server yet, **I need a server** fetches
    [PixelRelay Helper](#set-up-the-server) and waits until the new server is found.
 4. **Set up game library.** The app reads the games on the handheld, compares
    them with the server, and shows your consoles. Tick

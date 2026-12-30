@@ -386,9 +386,9 @@ internal fun Modifier.takesHighlight(key: Any?): Modifier {
  * its letter; what the highlight is on is pressed with A, and that is not said (PR-SCREEN-7.2).
  */
 @Composable
-private fun FootButton(text: String, onClick: () -> Unit, enabled: Boolean = true, main: Boolean = true, back: Boolean = false, focus: Any? = null) {
+internal fun FootButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, main: Boolean = true, back: Boolean = false, focus: Any? = null) {
     val requester = remember { FocusRequester() }
-    PixelButton(text, onClick, Modifier.focusRequester(requester), enabled = enabled, primary = main, icon = PxIcon.Left.takeIf { back }, key = PadKey.B.takeIf { back && enabled })
+    PixelButton(text, onClick, modifier.focusRequester(requester), enabled = enabled, primary = main, icon = PxIcon.Left.takeIf { back }, key = PadKey.B.takeIf { back && enabled })
     // After the button has begun to listen: given to it any sooner, the highlight would be on it and not be seen.
     if (focus != null) LaunchedEffect(focus) { runCatching { requester.requestFocus() } }
 }
@@ -452,7 +452,7 @@ internal fun ButtonLook(text: String, next: Boolean = false) = RowButton(text, n
 @Composable
 internal fun SetupRow(
     icon: PxIcon?, name: String, line: String, modifier: Modifier = Modifier, nameWidth: Dp = if (LocalTight.current) 112.dp else 143.dp,
-    lead: (@Composable () -> Unit)? = null, note: String? = null, code: String? = null, small: String? = null,
+    lead: (@Composable () -> Unit)? = null, note: String? = null, small: String? = null,
     sign: Sign? = null, bar: Boolean = false, button: String? = null,
     focus: Any? = null, reach: Boolean = false, onFocus: (() -> Unit)? = null,
     /** A lower row, for a page with many of them. */
@@ -478,7 +478,6 @@ internal fun SetupRow(
         if (!under) named(Modifier.width(nameWidth))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (under) 0.dp else 2.dp)) {
             if (under) named(Modifier)
-            if (code != null) Text(code, color = Px.Accent, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 2.sp, maxLines = 1)
             if (line.isNotEmpty()) Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = if (under) 15.sp else 16.sp)
             if (small != null) Text(small, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, maxLines = 1)
             if (note != null) Text(note, color = Px.Need, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
@@ -882,13 +881,16 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 Warnings.ask(SettingsParts.SIGN_OUT) { signOut.launch { withContext(Dispatchers.IO) { engine.disconnect() }; changed() } }
             }
             ServerStep.Page.CODE -> {
-                SetupRow(PxIcon.Server, ServerStep.SERVER, ServerStep.address(link.chosen))
-                if (current != null) SetupRow(PxIcon.Key, ServerStep.APPROVE, "", code = current.userCode, button = ServerStep.OPEN, focus = current.deviceCode, under = LocalTight.current) {
+                if (current != null) {
+                    SetupRow(null, ServerStep.SERVER, ServerStep.address(link.chosen), nameWidth = 50.dp)
                     // The server's own page opens in the browser, never inside the app (PR-SETUP-3.13).
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) }
+                    ApprovalCard(current) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) } }
+                    SetupStrip(ApprovalWords.WAITING)
+                } else {
+                    SetupRow(PxIcon.Server, ServerStep.SERVER, ServerStep.address(link.chosen))
+                    // Refused, or run out: said, with no code, and the one button that asks for a new one. None is asked for by itself.
+                    SetupRow(PxIcon.Key, link.lapsed.orEmpty(), "", sign = Sign.NEEDS, bar = link.busy, button = ServerStep.AGAIN, focus = link.lapsed, onClick = if (link.busy) null else ({ link.again() }))
                 }
-                // Refused, or run out: said, with no code, and the one button that asks for a new one. None is asked for by itself.
-                else SetupRow(PxIcon.Key, link.lapsed.orEmpty(), "", sign = Sign.NEEDS, bar = link.busy, button = ServerStep.AGAIN, focus = link.lapsed, onClick = if (link.busy) null else ({ link.again() }))
                 Trouble(link.message)
             }
             ServerStep.Page.TYPING -> {

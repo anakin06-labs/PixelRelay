@@ -106,6 +106,12 @@ class SyncService : Service() {
     }
     private var asking: kotlinx.coroutines.Job? = null
 
+    /**
+     * App storage that no connection reaches is tried for again. Where that changes what is to be said, a look follows (PR-SETUP-2.5). Not while
+     * the player is at Unlock: a try switches Wireless debugging on and off, and their code would go with it.
+     */
+    private fun askUnlock(now: Boolean = false) { if (PairingService.stage.value.let { it is PairingService.Stage.Idle || it is PairingService.Stage.Done || it is PairingService.Stage.Failed } && !engine.store.pausedAll && runCatching { ProtectedAccess.again(this, now) }.getOrDefault(false)) request(0) }
+
     /** An app was installed or taken off this device. One that is only updated is neither. */
     private val apps = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -128,7 +134,7 @@ class SyncService : Service() {
     private val network = object : ConnectivityManager.NetworkCallback() {
         // Android names the network that is already there as soon as it is asked: that is not one coming back, and the
         // look at the start is enough (PR-SYNC-6).
-        override fun onAvailable(network: Network) { if (network == atStart) atStart = null else lookIfNews("network back") }
+        override fun onAvailable(network: Network) { if (network == atStart) atStart = null else { lookIfNews("network back"); scope.launch(Dispatchers.IO) { kotlinx.coroutines.delay(NETWORK_MILLIS); askUnlock(now = true) } } }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -187,6 +193,10 @@ class SyncService : Service() {
         scope.launch(Dispatchers.IO) {
             val power = getSystemService(android.os.PowerManager::class.java)
             while (true) { kotlinx.coroutines.delay(unseenMillis); if (power.isInteractive) askUnseen(awake = false) }
+        }
+        scope.launch(Dispatchers.IO) {
+            val power = getSystemService(android.os.PowerManager::class.java)
+            while (true) { kotlinx.coroutines.delay(unlockMillis); if (power.isInteractive) askUnlock() }
         }
         engine.awayNews = { OpenDisko.refresh(this, engine) }
         // A question had no answer: it is asked again soon, and nothing is said before the break has lasted (PR-SYNC-4.1).
@@ -448,11 +458,15 @@ class SyncService : Service() {
         private const val WHOLE_LATER_MILLIS = 8_000L
         /** How soon a save another device says it sent is fetched. */
         private const val HEARD_MILLIS = 200L
+        /** Android names a network a moment before anything can be asked of it. */
+        private const val NETWORK_MILLIS = 2_000L
         private const val FALLBACK_MILLIS = 15 * 60_000L
         /** How often the server's list is asked about while the screen is on. A test asks sooner. */
         @Volatile internal var listMillis = 30_000L
         /** How often the emulators nothing tells of are asked about while the screen is on. A test asks sooner. */
         @Volatile internal var unseenMillis = 120_000L
+        /** How often app storage that is out of reach is tried for again while the screen is on. A test asks sooner. */
+        @Volatile internal var unlockMillis = 120_000L
         private const val UNSEEN_AWAKE_MILLIS = 20_000L
         const val ACTION_SYNC = "io.github.anakin06labs.pixelrelay.SYNC"
         const val ACTION_PAUSE = "io.github.anakin06labs.pixelrelay.PAUSE"

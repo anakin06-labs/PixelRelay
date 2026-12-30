@@ -1579,14 +1579,18 @@ class EngineRulesTest {
     /** The device's own debugging service: [answers] are what the next connections come to, and the last one stays. Null opens. */
     private class Device(var wifi: Boolean = true, vararg answers: Exception?) : DeviceWay {
         val next = answers.toMutableList(); var tries = 0; val pauses = mutableListOf<Long>()
-        override fun port(context: android.content.Context) = 37_000.takeIf { wifi }
+        /** Whether Android has opened its port. */
+        var opened = true; var at = 0L
+        override fun port(context: android.content.Context) = 37_000.takeIf { wifi && opened }
+        override fun onWifi(context: android.content.Context) = wifi
+        override fun clock() = at
         override fun pairingPort(context: android.content.Context) = 38_000
         override fun shell(port: Int, command: String, connectMillis: Int, answerMillis: Int): String {
             if (port == 5555) throw java.net.ConnectException("Connection refused")
             tries++; (if (next.size > 1) next.removeAt(0) else next.first())?.let { throw it }; return "ok\n"
         }
         override fun pair(port: Int, code: String) { if (code != "123456") throw java.io.IOException("Pairing required or trust missing"); next.clear(); next += null }
-        override fun pause(millis: Long) { pauses += millis }
+        override fun pause(millis: Long) { pauses += millis; at += millis }
     }
     private val turnedDown get() = javax.net.ssl.SSLProtocolException("Read error: ssl=0x7a: Failure in SSL library, usually a protocol error\nerror:10000416:SSL routines:OPENSSL_internal:SSLV3_ALERT_CERTIFICATE_UNKNOWN")
     /** Unlock was done on this device, whose debugging service is [device]. */
@@ -1624,6 +1628,54 @@ class EngineRulesTest {
         } }
         // Reset app lets go of it.
         unlockedOn(Device(true, turnedDown)) { app -> ProtectedAccess.atPort(app) { }; assertTrue(ProtectedAccess.forget(app)); assertFalse(File(app.noBackupFilesDir, "bridge-key.pem").exists() || app.getSharedPreferences("protected", 0).getBoolean("refused", false)) }
+    }
+
+    @Test
+    fun `where no connection opens for minutes although Wi-Fi is there, Unlock is offered whatever the reason, and goes by itself with a connection`() {
+        val minute = 60_000L
+        fun tried(app: android.app.Application, device: Device, times: Int, apart: Long) = repeat(times) { assertNull(ProtectedAccess.atPort(app) { "open" }); device.at += apart }
+        val reasons = listOf(java.net.ConnectException("Connection refused"), java.net.SocketTimeoutException("timeout"), java.io.EOFException(), javax.net.ssl.SSLException("Verbindung abgelehnt"), java.io.IOException("KEY_NOT_KNOWN"), IllegalStateException("?"), null)
+        for (reason in reasons) Device(true, reason).let { device -> unlockedOn(device) { app ->
+            // Null: Android never opens its port, as with its developer options switched off.
+            if (reason == null) device.opened = false
+            tried(app, device, 3, 2 * minute); assertTrue(ProtectedAccess.paired(app), "too soon: $reason"); assertTrue(ProtectedAccess.shut)
+            tried(app, device, 1, 0); assertFalse(ProtectedAccess.paired(app), "never offered: $reason"); assertFalse(app.getSharedPreferences("protected", 0).getBoolean("refused", false))
+            // It is tried for again, seldom, and not without Wi-Fi: that takes nothing back either.
+            val tries = device.pauses.size; device.at += minute; assertFalse(ProtectedAccess.again(app)); assertEquals(tries, device.pauses.size); device.at += 20 * minute; assertFalse(ProtectedAccess.again(app)); assertTrue(device.pauses.size > tries)
+            device.wifi = false; val then = device.pauses.size; assertFalse(ProtectedAccess.again(app, now = true)); assertEquals(then, device.pauses.size); assertFalse(ProtectedAccess.paired(app))
+            // Reset app keeps the key, as with any connection that cannot be opened now.
+            device.wifi = true; assertFalse(ProtectedAccess.forget(app)); assertTrue(File(app.noBackupFilesDir, "bridge-key.pem").isFile)
+            device.opened = true; device.next.clear(); device.next += null; assertTrue(ProtectedAccess.again(app, now = true)); assertTrue(ProtectedAccess.paired(app)); assertFalse(ProtectedAccess.shut); assertEquals("open", ProtectedAccess.atPort(app) { "open" })
+        } }
+    }
+
+    @Test
+    fun `no Wi-Fi, a restart, a handheld that just woke and a single failure never lead to Unlock`() {
+        val minute = 60_000L; val broken = java.net.ConnectException("Connection refused")
+        fun stays(what: String, device: Device = Device(true, broken), then: (Device, () -> Unit) -> Unit) = unlockedOn(device) { app -> then(device) { ProtectedAccess.atPort(app) { "open" } }; assertTrue(ProtectedAccess.paired(app), what) }
+        stays("one failure") { _, look -> look() }
+        stays("every emulator of one look") { device, look -> repeat(20) { look(); device.at += 1_000 } }
+        stays("a day without Wi-Fi", Device(false, null)) { device, look -> repeat(100) { look(); device.at += 15 * minute } }
+        stays("Android opens its port two minutes after a restart") { device, look -> device.opened = false; repeat(8) { look(); device.at += 15_000 }; device.opened = true; device.next.clear(); device.next += null; look() }
+        stays("woken again and again, each time with one failure") { device, look -> repeat(10) { look(); device.at += 60 * minute } }
+        stays("Wi-Fi goes in between") { device, look -> repeat(10) { repeat(3) { device.wifi = true; look(); device.at += 2 * minute }; device.wifi = false; look(); device.at += minute } }
+        stays("it opens in between") { device, look -> repeat(5) { device.next.clear(); device.next += broken; repeat(3) { look(); device.at += 2 * minute }; device.next.clear(); device.next += null; look() } }
+    }
+
+    @Test
+    fun `an emulator that no connection reaches for minutes is locked everywhere, and its save made meanwhile goes up once one opens`() {
+        twoEmulators(); val device = Device(true, null)
+        unlockedOn(device) { app ->
+            val own = pokeFile.parentFile; inAppStorage { ProtectedAccess.atPort(app) { own } }; repeat(2) { lookNow() }
+            fun tile() = engine.tiles().single { it.id == "pokedaisy" }
+            assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); val other = ofRetroArch()
+            device.next.clear(); device.next += java.io.IOException("in words nobody knows"); pokeFile.writeBytes(ByteArray(400) { 78 }); pokeFile.setLastModified(System.currentTimeMillis() - 90_000); val sent = server.uploads
+            lookNow(); assertEquals(Engine.TileSay.UNREACHABLE, tile().say); assertFalse(engine.needsUnlock("pokedaisy"))
+            repeat(4) { device.at += 120_000; lookNow() }
+            assertEquals(Engine.TileSay.LOCKED, tile().say); assertNull(tile().mark); assertEquals(EmulatorSettings.Need.LOCKED, engine.needOf("pokedaisy")?.need); assertEquals(sent, server.uploads); assertEquals(other, ofRetroArch(), "the other emulator was touched")
+            device.next.clear(); device.next += null; assertTrue(ProtectedAccess.again(app, now = true)); repeat(2) { lookNow() }
+            assertFalse(engine.needsUnlock("pokedaisy")); assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); assertEquals(1, pokeThere(ByteArray(400) { 78 }), soFar()); assertTrue(engine.snapshot.value.needUser.isEmpty())
+        }
     }
 
     @Test

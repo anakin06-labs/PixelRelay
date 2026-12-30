@@ -347,6 +347,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1711 | app | PR-SETUP-2 | once unlocked the Unlock page shows every step ticked and everything Unlock is used for |
 | TC-SETUP-2020 | app | PR-SETUP-2.4 | only a key that the device turns down twice takes Unlock away, and nothing that may be a matter of Wi-Fi does |
 | TC-SETUP-2021 | app | PR-SETUP-2.4 | an emulator whose pairing was taken away in Android is locked everywhere, and unlocked again its save made meanwhile goes up |
+| TC-SETUP-2090 | app | PR-SETUP-2.5 | where no connection opens for minutes although Wi-Fi is there, Unlock is offered whatever the reason, and goes by itself with a connection |
+| TC-SETUP-2091 | app | PR-SETUP-2.5 | no Wi-Fi, a restart, a handheld that just woke and a single failure never lead to Unlock |
+| TC-SETUP-2092 | app | PR-SETUP-2.5 | an emulator that no connection reaches for minutes is locked everywhere, and its save made meanwhile goes up once one opens |
+| TC-SETUP-2093 | app | PR-SETUP-2.5 | app storage that is out of reach is tried for again by itself while the screen is on, and as a network comes back |
 
 #### TS-SETUP-2.2 On a handheld
 

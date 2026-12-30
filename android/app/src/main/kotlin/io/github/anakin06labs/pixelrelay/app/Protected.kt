@@ -56,6 +56,10 @@ internal interface DeviceWay {
     fun shell(port: Int, command: String, connectMillis: Int, answerMillis: Int): String
     fun pair(port: Int, code: String)
     fun pause(millis: Long) = Thread.sleep(millis)
+    /** Whether the device is in a Wi-Fi network: with none Android opens no port, however long it is waited for. That Wi-Fi is only switched on is not enough. */
+    fun onWifi(context: Context): Boolean
+    /** A clock that runs on while the device sleeps, and begins anew with it. */
+    fun clock(): Long = android.os.SystemClock.elapsedRealtime()
 
     companion object {
         /**
@@ -94,7 +98,7 @@ object ProtectedAccess {
 
     /** True once the device has approved this app's key and the app can manage Wireless debugging by itself. */
     fun paired(context: Context): Boolean =
-        !pretendLocked && File(context.noBackupFilesDir, KEY_FILE).isFile && canChangeSettings(context) && !refused(context)
+        !pretendLocked && File(context.noBackupFilesDir, KEY_FILE).isFile && canChangeSettings(context) && !refused(context) && !offered(context)
 
     /**
      * True once this device has turned the app's key down: the pairing was taken away in Android's settings, and Unlock has to be done
@@ -102,7 +106,26 @@ object ProtectedAccess {
      */
     private fun refused(context: Context) = flags(context).getBoolean(REFUSED, false)
     private const val REFUSED = "refused"
-    private fun opens(context: Context) { shut = false; if (refused(context)) flags(context).edit().remove(REFUSED).commit() }
+    private fun opens(context: Context) { shut = false; tries = 0; if (refused(context) || offered(context)) flags(context).edit().remove(REFUSED).remove(OFFERED).commit() }
+
+    /**
+     * True once no connection has opened for minutes although Wi-Fi was there, whatever the reason was called (PR-SETUP-2.5): Unlock is offered
+     * then, as it is the one way on. The key may still be good, so it is tried for [again], and a connection that opens ends it.
+     */
+    private fun offered(context: Context) = flags(context).getBoolean(OFFERED, false)
+    private const val OFFERED = "offered"
+
+    /**
+     * What a wait may look like that is none for the player: every emulator of one look tries by itself, so tries are counted a minute APART. One try
+     * waits some 20 seconds for Android to open its port, and Wi-Fi is back within a minute of a restart or of waking: the STRETCH is several
+     * times that, with the TRIES the app makes in it every two minutes. Longer than UNBROKEN with no try, the device slept: counted anew.
+     */
+    private const val TRIES = 4
+    private const val APART = 60_000L
+    private const val STRETCH = 5 * 60_000L
+    private const val UNBROKEN = 10 * 60_000L
+    /** Once Unlock is offered: Android may ask the player about the network each time Wireless debugging is switched on. */
+    private const val SELDOM = 15 * 60_000L
 
     private object Real : DeviceWay {
         override fun port(context: Context) = wirelessPort(context)
@@ -111,10 +134,15 @@ object ProtectedAccess {
             try { Kadb.create(LOOPBACK, port, connectMillis, answerMillis).use { it.shell(command).output } }
             // What the library makes of the same alerts when they come during the handshake.
             catch (error: com.flyfishxu.kadb.exception.AdbPairAuthException) { throw javax.net.ssl.SSLHandshakeException("certificate_unknown").apply { initCause(error) } }
+        override fun onWifi(context: Context) = runCatching {
+            val networks = context.getSystemService(android.net.ConnectivityManager::class.java)
+            @Suppress("DEPRECATION") networks.allNetworks.any { networks.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true }
+        }.getOrDefault(false)
         override fun pair(port: Int, code: String) { runBlocking { Kadb.pair(LOOPBACK, port, code, "PixelRelay") } }
     }
     /** Tests only: a stand-in for the device's debugging service. */
     @Volatile internal var wayForTest: DeviceWay? = null
+        set(value) { field = value; tries = 0; triedAt = null }
     private val way: DeviceWay get() = wayForTest ?: Real
 
     /** Whether the device turns the app's key down at [port]. Once may be chance: it is asked a second time, after a pause and at the port of then. */
@@ -123,6 +151,37 @@ object ProtectedAccess {
         if (!once(port)) return false
         way.pause(2_000)
         return once(way.port(context) ?: return false)
+    }
+
+    // The tries that came to nothing since the last connection: how many were counted, and when the first and the last of them were.
+    private var tries = 0
+    private var firstAt = 0L
+    private var lastAt = 0L
+    /** When a connection was last tried for that did not stand already. */
+    @Volatile private var triedAt: Long? = null
+
+    /** No connection opened in a try: app storage is out of reach, and after enough of them Unlock is offered. */
+    private fun failed(context: Context, why: String) {
+        shut = true
+        if (!way.onWifi(context)) { tries = 0; return }
+        val now = way.clock(); val since = now - lastAt
+        if (tries > 0 && since in 0 until APART) return
+        if (tries == 0 || since !in 0..UNBROKEN) { tries = 0; firstAt = now }
+        tries++; lastAt = now
+        if (tries < TRIES || now - firstAt < STRETCH || offered(context)) return
+        flags(context).edit().putBoolean(OFFERED, true).commit()
+        Diag.note("No connection to this device in $tries tries on Wi-Fi ($why): Unlock is offered")
+    }
+
+    /**
+     * Tries for a connection where the last one did not open: for the service, every few minutes, and [now], as a network is back. Nothing without
+     * Wi-Fi. True when something is to be shown in another way: app storage is within reach again, or Unlock is offered from now on.
+     */
+    fun again(context: Context, now: Boolean = false): Boolean {
+        val was = paired(context)
+        if (!shut && !offered(context) || !way.onWifi(context)) return false
+        if (!now && offered(context) && triedAt?.let { way.clock() - it in 0 until SELDOM } == true) return false
+        return atPort(context, again = true) { true } == true || paired(context) != was
     }
 
     private fun canChangeSettings(context: Context) =
@@ -177,13 +236,14 @@ object ProtectedAccess {
     fun <T> withDevice(context: Context, work: (Kadb) -> T): T? = atPort(context) { port -> Kadb.create(LOOPBACK, port, 3_000, 60_000).use(work) }
 
     /** [withDevice], with the port alone. */
-    internal fun <T> atPort(context: Context, work: (Int) -> T): T? = synchronized(lock) {
-        if (!paired(context)) return null
+    internal fun <T> atPort(context: Context, /** Also while Unlock is offered because none opened. */ again: Boolean = false, work: (Int) -> T): T? = synchronized(lock) {
+        if (!paired(context) && !(again && offered(context) && !pretendLocked && !refused(context) && canChangeSettings(context))) return null
         if (wayForTest == null) configure(context)
         if (alive(LOCAL_PORT)) return reached(context, LOCAL_PORT, work)
         keptPort?.let { port -> if (alive(port)) return reached(context, port, work) else keptPort = null }
         // Whether a connection opened in this try: only when none did is app storage out of reach.
         opened = false
+        triedAt = way.clock()
         val wasOn = wirelessDebuggingOn(context)
         try {
             if (!wasOn) {
@@ -192,7 +252,7 @@ object ProtectedAccess {
             }
             var port: Int? = null
             repeat(6) { if (port == null) { way.pause(1_200); port = way.port(context) } }
-            val found = port ?: run { shut = true; return null }
+            val found = port ?: run { failed(context, "no port"); return null }
             // The pairing is gone: not a matter of Wi-Fi, and nothing opens before Unlock is done again.
             if (turnedDown(context, found)) { flags(context).edit().putBoolean(REFUSED, true).commit(); keptPort = null; Diag.note("Android has turned down this app's key: Unlock has to be done again"); return null }
             // With USB debugging on, ask for a port that keeps working without Wi-Fi until the next restart.
@@ -211,7 +271,7 @@ object ProtectedAccess {
             reached(context, again, work)
         } catch (error: Exception) {
             // No connection could be opened. Work that failed on an open one says nothing about the way there.
-            if (!opened) shut = true
+            if (!opened) failed(context, error.javaClass.simpleName)
             null
         } finally {
             if (!wasOn && !kept) {
@@ -258,6 +318,7 @@ object ProtectedAccess {
         runCatching { Settings.Global.putLong(context.contentResolver, "adb_allowed_connection_time", 7L * 24 * 60 * 60 * 1000) }
         runCatching { StayRunning.giveUp(context) }
         val switchedOn = !wirelessDebuggingOn(context)
+        if (offered(context)) runCatching { again(context, now = true) }
         val reached = runCatching {
             withDevice(context) { adb ->
                 // Everything in one command, because the first part takes away the right to do the rest
@@ -274,7 +335,7 @@ object ProtectedAccess {
         if (!reached && canChangeSettings(context) && !refused(context)) return false
         File(context.noBackupFilesDir, KEY_FILE).delete()
         configured = false
-        flags(context).edit().remove("switchedOn").remove(REFUSED).apply()
+        flags(context).edit().remove("switchedOn").remove(REFUSED).remove(OFFERED).apply()
         return true
     }
 

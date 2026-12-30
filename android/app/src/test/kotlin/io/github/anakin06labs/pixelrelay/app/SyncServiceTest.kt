@@ -79,7 +79,7 @@ class SyncServiceTest {
     @After
     fun tearDown() {
         runCatching { running?.destroy() }
-        SyncService.listMillis = 30_000L; SyncService.unseenMillis = 120_000L; Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
+        SyncService.listMillis = 30_000L; SyncService.unseenMillis = 120_000L; SyncService.unlockMillis = 120_000L; ProtectedAccess.wayForTest = null; ProtectedAccess.shut = false; Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
     }
 
     // ---- PR-SYNC-2: a save this device was not told of ----
@@ -134,6 +134,24 @@ class SyncServiceTest {
         val save = File(nds, "Fourth.sav").apply { writeBytes(ByteArray(400) { (it * 3 % 250 + 1).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
         engine.give("melonds", nds.path, "melonDS"); start(); until("the save that waited is sent") { server.saves.any { it.romId == 8L } && !engine.snapshot.value.running && engine.store.firstSyncDone }; quiet()
         return save to engine.library.flow.value.games.first { it.title == "Fourth" }.key
+    }
+
+    @Test
+    fun `app storage that is out of reach is tried for again by itself while the screen is on, and as a network comes back`() {
+        File(app.noBackupFilesDir, "bridge-key.pem").apply { parentFile?.mkdirs(); writeText("key") }; shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        val opens = java.util.concurrent.atomic.AtomicInteger()
+        ProtectedAccess.wayForTest = object : DeviceWay {
+            override fun port(context: android.content.Context) = 37_000
+            override fun pairingPort(context: android.content.Context) = null
+            override fun shell(port: Int, command: String, connectMillis: Int, answerMillis: Int): String { if (port == 5555) throw java.net.ConnectException("Connection refused"); opens.incrementAndGet(); return "ok" }
+            override fun pair(port: Int, code: String) {}
+            override fun pause(millis: Long) {}
+            override fun onWifi(context: android.content.Context) = true
+        }
+        SyncService.unlockMillis = 300; settled(); quiet(); val before = opens.get(); Thread.sleep(900); assertEquals(before, opens.get(), "tried for although nothing is out of reach")
+        val from = server.asked.size; ProtectedAccess.shut = true; until("it is tried for") { !ProtectedAccess.shut }; until("a look follows") { server.asked.size > from }
+        running!!.destroy(); running = null; SyncService.unlockMillis = 120_000L; start(); quiet(); ProtectedAccess.shut = true
+        shadowOf(app.getSystemService(android.net.ConnectivityManager::class.java)).networkCallbacks.single().onAvailable(org.robolectric.shadows.ShadowNetwork.newInstance(78)); until("it is tried for as a network is back", 10) { !ProtectedAccess.shut }
     }
 
     @Test

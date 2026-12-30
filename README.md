@@ -224,7 +224,9 @@ steps:
 2. **Access.** Two things Android has to allow: **Files**, to read saves and
    games, and **Background**, to sync while you play. Three more are
    recommended, each with what it adds: **Notifications**, **Over other apps**
-   and **Usage access**.
+   and **Usage access**. Without **Usage access** PixelRelay is not told that you left a game:
+   saves of every emulator but RetroArch then go up later, up to 15 minutes, unless you
+   open PixelRelay.
 3. **Server.** The app looks for your server on your network; you can also
    type its address. It shows a code, and **Open** opens RomM's page in the
    browser, where you sign in and approve the code. With no server yet, **I need a server** fetches

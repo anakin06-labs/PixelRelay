@@ -225,7 +225,7 @@ namespace PixelRelayHelper
     sealed class Site : Drawn
     {
         readonly string icon, name, says; readonly bool? connected;
-        public Site(string icon, string name, string says, bool? connected) { this.icon = icon; this.name = name; this.says = says; this.connected = connected; AccessibleName = name + ", " + says + (connected == true ? ", Connected" : ""); }
+        public Site(string icon, string name, string says, bool? connected) { this.icon = icon; this.name = name; this.says = says; this.connected = connected; AccessibleName = name + (says.Length == 0 ? "" : ", " + says) + (connected == true ? ", Connected" : ""); }
         public override void Draw(Graphics g)
         {
             bool none = connected == null; Style.Panel(g, 0, 0, W, H, 14, none ? Style.Ground : Style.Card, none ? Style.Ground : Style.Rim, 2);
@@ -259,11 +259,13 @@ namespace PixelRelayHelper
     /// <summary>One of the ways to a handheld, as a large card: its icon, its name, and what it means.</summary>
     sealed class Tile0 : Pressed
     {
-        readonly string icon, says; public Tile0(string icon, string text, string says) { this.icon = icon; Text = text; this.says = says; AccessibleName = text + ". " + says; }
+        readonly string icon; readonly string[] says; readonly int rows;
+        /// <summary>Its line may be of two. Of several cards all have the room for as many as the longest has.</summary>
+        public Tile0(string icon, string text, string says, int rows = 1) { this.icon = icon; Text = text; this.says = says.Split('\n'); this.rows = rows; AccessibleName = text + ". " + says.Replace('\n', ' '); }
         public override void Draw(Graphics g)
         {
             float t = Enabled ? 1 : 0.4f; Func<Color, Color> over = c => Style.Mix(Style.Ground, c, t); Color fill = over(Up ? Style.CardUp : Style.Card); if (Down) fill = Style.Mix(fill, Style.Page, 0.15f);
-            Style.Panel(g, 0, 0, W, H, 22, fill, Up ? Style.Accent : over(Style.Rim), 2); float y = (H - 144) / 2; Icons.Draw(g, icon, (W - 64) / 2, y, 64, over(Style.Ink), fill); Style.Say(g, Text, 24, true, over(Style.Ink), 0, y + 80, W, 32, 0); Style.Say(g, says, 16, false, over(Style.Soft), 0, y + 120, W, 24, 0);
+            Style.Panel(g, 0, 0, W, H, 22, fill, Up ? Style.Accent : over(Style.Rim), 2); float y = (H - 122 - 22 * rows) / 2; Icons.Draw(g, icon, (W - 64) / 2, y, 64, over(Style.Ink), fill); Style.Say(g, Text, rows == 1 ? 24 : 21, true, over(Style.Ink), 0, y + 80, W, 32, 0); for (int i = 0; i < says.Length; i++) Style.Say(g, says[i], 16, false, over(Style.Soft), 0, y + 121 + 22 * i, W, 22, 0);
             if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 17);
         }
     }

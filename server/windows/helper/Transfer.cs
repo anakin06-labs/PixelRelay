@@ -37,15 +37,19 @@ namespace PixelRelayHelper
 
         // ---- from where ----
 
+        /// <summary>Of the three places the USB drive was chosen: then only drives are on the page.</summary>
+        bool drives;
         void MakeSource(Scene s)
         {
-            middle = Put(new Scroller(), Margin0, Top0, Inner + 16, Foot - Top0 - 12); middle.TabStop = false; float y = 0;
-            Site0("Pc", "This PC", "Folder on any drive", false, "Browse", "Browse This PC", ref y, delegate { ChooseSource(PixelRelay.FolderWindow.ThisPc); }); Site0("Network", "Network", "NAS or shared folder", false, "Browse", "Browse Network", ref y, delegate { ChooseSource(PixelRelay.FolderWindow.Network); });
-            Middle(new Line(15, true, -1), 0, y, Inner, 20).Show("Connected devices", Style.Ink, false).Name = "connected"; y += 26;
-            foreach (Stick one in s.Sticks) { Stick stick = one; Site0("Usb", one.Name, "USB drive", true, "Browse", "Browse " + one.Root, ref y, delegate { ChooseSource(stick.Root); }); }
-            if (s.Sticks.Count == 0) Site0("Usb", "USB drive", "Appears when connected", null, null, null, ref y, null);
-            foreach (Device one in s.Cable) Site0("Handheld", one.Name, "Handheld", true, "Open sync", "Open sync " + one.Root, ref y, delegate { chosen = ByCable; ToSync(); });
-            middle.Fits(y - 6); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Games); });
+            if (!s.Drives)
+            {
+                const float wide = (Inner - 32) / 3f; Action<int, string, string, string, string, EventHandler> tile = (at, icon, text, says, called, does) => { Tile0 one = Put(new Tile0(icon, text, says, 2), Margin0 + at * (wide + 16), Top0, wide, 262); one.Name = called; one.Click += does; };
+                tile(0, "Pc", "This PC", "Select the folder\nwith your games", "Browse This PC", delegate { ChooseSource(PixelRelay.FolderWindow.ThisPc); }); tile(1, "Network", "NAS or network", "Select the shared folder\nwith your games", "Browse Network", delegate { ChooseSource(PixelRelay.FolderWindow.Network); });
+                tile(2, "Usb", "USB drive", s.Sticks.Count > 0 ? Words.Number(s.Sticks.Count) + " connected" : "Plug a USB drive\ninto this PC", "way USB drive", delegate { drives = true; Refresh0(); }); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Games); }); return;
+            }
+            Put(new Head("Usb", "USB drive", s.Sticks.Count > 0 ? "Select your drive" : ""), Margin0, Top0, Inner, 32).Name = "head"; back = Button("Back", false, false, Margin0, Foot, delegate { drives = false; Refresh0(); });
+            if (s.Sticks.Count == 0) { Put(new Todo("", "Plug a USB drive ", "into this PC", false, 20, 0), Margin0, 296, Inner, 64).Name = "ask"; return; }
+            List0(); float y = 0; foreach (Stick one in s.Sticks) { Stick stick = one; Site0("Usb", one.Name, "", false, "Browse", "Browse " + one.Root, ref y, delegate { ChooseSource(stick.Root); }, 58); } middle.Fits(y - 9);
         }
 
         /// <summary>One place or device: with a button, or dashed while it is not there. What is connected has a green point.</summary>

@@ -274,7 +274,8 @@ class Library(private val context: Context, private val engine: Engine) {
     private fun readAgain() {
         fun here() = state.value.games.mapNotNull { it.local?.path }.toSet()
         val before = here(); refreshNow()
-        if (here() != before) SyncService.look(context)
+        // In setup nothing syncs before the player presses Sync (PR-SETUP-3.14).
+        if (store.setupDone && here() != before) SyncService.look(context)
     }
 
     /** The folders in the games folder as they lay there when it was last read, each with when something in it last came or went. */

@@ -292,6 +292,9 @@ class Stage(private val rule: ComposeTestRule) {
         if (settled) settle()
     }
 
+    /** The handheld was started again since a connection to it last opened, or was not, and is on Wi-Fi, or is not. */
+    fun since(restarted: Boolean, wifi: Boolean) = io.github.anakin06labs.pixelrelay.app.sinceLast(app, restarted, wifi)
+
     /** Tells the stand-in for Android whether the screen was last touched by a finger. */
     private fun touchMode(touch: Boolean) {
         org.robolectric.shadows.ShadowWindowManagerGlobal::class.java.getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, touch)

@@ -7239,12 +7239,16 @@ class EngineRulesTest {
         val here = app("ppsspp", "PPSSPP"); Engine.installedForTest = { listOf(here) }; engine.pairedForTest = true; engine.unlockedForTest = true
         try {
             for ((folder, shut, then) in listOf(Triple("/storage/1A2B-3C4D/PSP/SAVEDATA", false, "SD card not found"), Triple("/storage/emulated/0/Android/data/org.ppsspp.ppsspp/files/PSP/SAVEDATA", true, "Turn Wi-Fi on once"))) {
+                sinceLast(RuntimeEnvironment.getApplication(), restarted = true, wifi = false)
                 engine.give("ppsspp", folder, "PPSSPP"); engine.store.setFlag("look:ppsspp", false); engine.store.setFlag("live:ppsspp", true); engine.sync(); ProtectedAccess.shut = shut
                 Foreground.frontForTest = { here.packageName }; engine.atOpen(here)
                 val facts = engine.diskoFacts(here, engine.light(here), ask = false); val bubble = DiskoBubbles.bubble(facts)
                 assertNull(facts.emulator.matter, then); assertNull(bubble.button, then); assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.look(facts), then)
                 assertTrue("Not synced · $then" in (bubble.cards.flatMap { card -> card.lines.map { it.text } } + bubble.note), "$bubble")
             }
+            // It is said only where both are so: started again since a connection last opened, and not on Wi-Fi. Else no connection opens for another reason.
+            for ((restarted, wifi) in listOf(false to false, true to true, false to true)) { sinceLast(RuntimeEnvironment.getApplication(), restarted, wifi); assertEquals(EmulatorSettings.Need.UNREACHABLE, engine.needOf("ppsspp")?.need, "restarted $restarted, on Wi-Fi $wifi") }
+            sinceLast(RuntimeEnvironment.getApplication(), restarted = true, wifi = false); assertEquals(EmulatorSettings.Need.RESTARTED, engine.needOf("ppsspp")?.need)
         } finally { ProtectedAccess.shut = false; engine.pairedForTest = null }
     }
 

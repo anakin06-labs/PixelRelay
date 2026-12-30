@@ -102,7 +102,7 @@ object ProtectedAccess {
      */
     private fun refused(context: Context) = flags(context).getBoolean(REFUSED, false)
     private const val REFUSED = "refused"
-    private fun opens(context: Context) { shut = false; if (refused(context)) flags(context).edit().remove(REFUSED).commit() }
+    private fun opens(context: Context) { shut = false; opensNow(context); if (refused(context)) flags(context).edit().remove(REFUSED).commit() }
 
     private object Real : DeviceWay {
         override fun port(context: Context) = wirelessPort(context)
@@ -147,6 +147,14 @@ object ProtectedAccess {
      * cannot be reached, and nothing in it is called reachable.
      */
     @Volatile var shut = false
+
+    /** Which start of the handheld it is, as Android counts them; null where it does not say. */
+    private fun start(context: Context): Int? = global(context, Settings.Global.BOOT_COUNT).takeIf { it > 0 }
+    /** A connection has opened: kept with the start of the handheld it was in. */
+    internal fun opensNow(context: Context) { val now = start(context) ?: return; if (flags(context).getInt(OPENED_IN, 0) != now) flags(context).edit().putInt(OPENED_IN, now).apply() }
+    /** The handheld was started again since a connection last opened: only then is it a matter of the restart that none does. */
+    internal fun restarted(context: Context): Boolean = flags(context).getInt(OPENED_IN, 0).let { then -> then > 0 && start(context).let { it != null && it != then } }
+    private const val OPENED_IN = "openedIn"
 
     /** [work] at a port where a connection has just opened: app storage is within reach again. */
     private fun <T> reached(context: Context, port: Int, work: (Int) -> T): T { opened = true; opens(context); if (port == LOCAL_PORT) localOpened = true; return work(port) }

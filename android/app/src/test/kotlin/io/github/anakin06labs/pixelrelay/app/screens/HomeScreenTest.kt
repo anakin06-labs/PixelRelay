@@ -395,6 +395,7 @@ class HomeScreenTest {
             for (size in Size.entries) for ((id, name, folder) in listOf(Triple("nethersx2", "NetherSX2", "/storage/emulated/0/Android/data/xyz.aethersx2.android/files/memcards"), Triple("ppsspp", "PPSSPP", "/storage/1A2B-3C4D/PSP/SAVEDATA"))) {
                 val restarted = id == "nethersx2"; val reason = if (restarted) "Saves are locked after a restart" else "Saves cannot be reached"; val then = if (restarted) "Turn Wi-Fi on once" else "SD card not found"
                 stage.setUp(); stage.engine.store.setFlag("home:carousel", false); stage.engine.pairedForTest = true; access.shut = restarted
+                stage.since(restarted = true, wifi = false)
                 stage.engine.give(id, folder, name); stage.engine.store.setFlag("look:$id", false); stage.engine.store.setFlag("live:$id", true)
                 stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }; access.shut = restarted
                 fun said() = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }

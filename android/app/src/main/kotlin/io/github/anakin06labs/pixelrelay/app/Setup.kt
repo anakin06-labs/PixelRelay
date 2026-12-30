@@ -1099,6 +1099,14 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     val synced = engine.store.text(SetupSession.SYNCED_WITH).let { it != null && it == engine.store.serverUrl }
     // Once it was synced here, or "Sync" was pressed, the line, Disko and the cards all go by how the server stands now.
     val phase = SavesStep.phase(session.running, (session.pressed || synced) && snapshot.standing != LookEnd.FINE, synced)
+    // The service that asks the server again runs only once setup is done: until then this page does, and goes on by itself (PR-SETUP-3.28).
+    LaunchedEffect(phase) {
+        while (phase == SavesStep.Phase.NOT_REACHED) {
+            delay(4_000)
+            if (session.running || !withContext(Dispatchers.IO) { runCatching { WakeLook.afresh(engine::serverMoved) }.getOrDefault(false) }) continue
+            if (session.pressed) session.sync() else withContext(Dispatchers.IO) { runCatching { engine.sync() } }
+        }
+    }
     val cards = SavesStep.cards(home, phase, session.inHand?.id, session.done)
     val (saves, needs, passed) = remember(snapshot, tiles) { engine.savesCounted() }
     val locked = home.count { it.sign == Sign.LOCKED }

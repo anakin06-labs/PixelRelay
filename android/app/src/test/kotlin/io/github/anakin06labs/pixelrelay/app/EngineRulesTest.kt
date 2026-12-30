@@ -4164,7 +4164,7 @@ class EngineRulesTest {
     @Test
     fun `the service hears the screen go off, and what is written after it`() {
         val service = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/SyncService.kt").readText()
-        assertTrue("addAction(Intent.ACTION_SCREEN_OFF)" in service && "Intent.ACTION_SCREEN_OFF) { slept = true; engine.screen(on = false); return sleep.off() }" in service && "woke = true; engine.screen(on = true)" in service && "sleep.wrote(); request(" in service)
+        assertTrue("addAction(Intent.ACTION_SCREEN_OFF)" in service && "Intent.ACTION_SCREEN_OFF) { slept = true; engine.screen(on = false); sleep.off(); return askUnseen(awake = true) }" in service && "woke = true; engine.screen(on = true)" in service && "sleep.wrote(); request(" in service)
         assertTrue("android.permission.WAKE_LOCK" in File("src/main/AndroidManifest.xml").readText())
     }
 

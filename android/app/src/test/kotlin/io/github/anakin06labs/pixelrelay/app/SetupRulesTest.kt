@@ -225,11 +225,14 @@ class SetupRulesTest {
         assertEquals(Strip("No emulators found"), SavesStep.strip(SavesStep.Phase.OPEN, 0, null, null, null, 0, 0, 0)); assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.OPEN, 0))
         assertEquals("No emulators here yet.", SavesStep.disko(SavesStep.Phase.OPEN, 0, 0, 0).second)
         // Nothing on the page starts the sync but the press of "Sync"; the one other start is the return from the Unlock page with Unlock done.
-        val page = part("Setup.kt", "private fun SavesPage(")
+        // One that did not reach the server goes on by itself once it answers: only while that is said, and as the player had started it.
+        val whole = part("Setup.kt", "private fun SavesPage("); val again = whole.substringAfter("    LaunchedEffect(phase) {\n").substringBefore("\n    }\n")
+        assertTrue(again.trimStart().startsWith("while (phase == SavesStep.Phase.NOT_REACHED) {") && "if (session.pressed) session.sync() else" in again, again)
+        val page = whole.replace(again, "")
         assertEquals(1, Regex("session\\.sync\\(\\)").findAll(page).count())
         assertTrue("onMain = { if (main.text == \"Sync\") session.sync() else finish() }" in page)
         assertFalse("engine.sync(" in page, "the page syncs by itself")
-        val setup = source("Setup.kt")
+        val setup = source("Setup.kt").replace(again, "")
         assertEquals(1, Regex("engine\\.sync\\(").findAll(setup).count(), "something else in setup starts a sync")
         assertEquals(2, Regex("session\\.sync\\(\\)").findAll(setup).count())
         assertTrue("if (was == \"unlock\" && !session.unlockedBefore && ProtectedAccess.paired(context)) session.sync()" in setup)

@@ -155,7 +155,7 @@ namespace PixelRelayHelper
 
         static HttpWebRequest Request(string address, int seconds)
         {
-            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; HttpWebRequest ask = (HttpWebRequest)WebRequest.Create(address); ask.Timeout = ask.ReadWriteTimeout = seconds * 1000; ask.UserAgent = "PixelRelay-Helper"; if (ask.RequestUri.IsLoopback) ask.Proxy = null; else if (ask.Proxy != null) ask.Proxy.Credentials = CredentialCache.DefaultCredentials; return ask;
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; HttpWebRequest ask = (HttpWebRequest)WebRequest.Create(address); ask.Timeout = ask.ReadWriteTimeout = seconds * 1000; ask.UserAgent = "PixelRelay-Helper"; if (Web.IsNear(ask.RequestUri)) ask.Proxy = null; else if (ask.Proxy != null) ask.Proxy.Credentials = CredentialCache.DefaultCredentials; return ask;
         }
         public string Page(string address, int seconds)
         {

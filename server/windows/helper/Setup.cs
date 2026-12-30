@@ -13,7 +13,7 @@ namespace PixelRelayHelper
 {
     // ---- what a page holds ----
 
-    public enum BitKind { Card, Label, Field, Hint, Warn, Note, Row, Log, Buttons }
+    public enum BitKind { Card, Label, Field, Hint, Warn, Note, Row, Log, Buttons, Entry, Place, Found, Aside }
 
     /// <summary>One part of a page, from the top down.</summary>
     public sealed class Bit
@@ -52,12 +52,14 @@ namespace PixelRelayHelper
         public Guide Row(string number, string text, string says) { return Add(new Bit { Kind = BitKind.Row, Mark = Mark.Number, Number = number, Text = text, Under = says }); }
         public Guide Row(Mark mark, string text, string says) { return Add(new Bit { Kind = BitKind.Row, Mark = mark, Text = text, Under = says }); }
         public Guide Choice(string text, string says, string button) { return Add(new Bit { Kind = BitKind.Row, Text = text, Under = says, Buttons = new[] { button } }); }
+        /// <summary>Whether something answers: by its value and one word, with a tick when it does.</summary>
+        public Guide Reach(string icon, string text, string value, bool there) { return Add(new Bit { Kind = BitKind.Row, Mark = there ? Mark.Done : Mark.None, Icon = icon, Text = text, Number = value, Under = there ? "Reached" : "Not reached" }); }
         public Guide Switch(string text, string says, bool on) { return Add(new Bit { Kind = BitKind.Row, Text = text, Under = says, On = on }); }
         public Guide Foot(string right, bool isMain, params string[] left) { Right = right; RightIsMain = isMain; Left = left; return this; }
         /// <summary>All that stands on it: when that is the same, the page stays as it is.</summary>
         public string Parts
         {
-            get { return Live == null ? ToString() : string.Join("\n", new object[] { Live, Title, string.Join(",", Left), Right, RightIsMain, Can }.Concat(Bits.Select(b => b.Kind == BitKind.Row ? b.Kind + "|" + string.Join(",", b.Buttons) : (object)b)).Select(o => o == null ? "" : o.ToString()).ToArray()); }
+            get { return Live == null ? ToString() : string.Join("\n", new object[] { Live, Title, string.Join(",", Left), Right, RightIsMain }.Concat(Bits.Select(b => b.Kind == BitKind.Row || b.Kind >= BitKind.Entry ? b.Kind + "|" + string.Join(",", b.Buttons) : (object)b)).Select(o => o == null ? "" : o.ToString()).ToArray()); }
         }
         public override string ToString() { return string.Join("\n", new object[] { Title, Under, Says, Lights, Carries, Wired, string.Join(",", Left), Right, RightIsMain, Can }.Concat(Bits.Cast<object>()).Select(o => o == null ? "" : o.ToString()).ToArray()); }
     }

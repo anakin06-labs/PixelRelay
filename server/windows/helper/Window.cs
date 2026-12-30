@@ -24,6 +24,7 @@ namespace PixelRelayHelper
         /// <summary>A size as the app says it.</summary>
         public static string Size(long bytes)
         {
+            if (bytes >= 1L << 40) return (bytes / (double)(1L << 40)).ToString("0.0", CultureInfo.InvariantCulture) + " TB";
             if (bytes >= 100L << 30) return (bytes >> 30) + " GB";
             if (bytes >= 10L << 30) return (bytes / (double)(1L << 30)).ToString("0.#", CultureInfo.InvariantCulture) + " GB";
             if (bytes >= 1L << 30) return (bytes / (double)(1L << 30)).ToString("0.0", CultureInfo.InvariantCulture) + " GB";
@@ -37,7 +38,7 @@ namespace PixelRelayHelper
     }
 
     /// <summary>The first page and those of the setup, from and to, which handheld, what was found and what became of it, and what is to be checked.</summary>
-    public enum Page { Start, Setup, Ends, Which, Work, Check, Failed }
+    public enum Page { Start, Setup, Connect, Ends, Which, Work, Check, Failed }
 
     public enum Kind0 { None, Pc, Handheld, Server }
 
@@ -69,7 +70,7 @@ namespace PixelRelayHelper
         // The pages with Disko: he has the left, the words the right.
         const int Beside = 280, Words1 = Wide - 36 - Beside;
 
-        readonly Desk desk; readonly Helper helper; readonly Setup setup; readonly Func<Scene> scene; readonly Timer timer = new Timer { Interval = 150 }, moves = new Timer { Interval = 30 }; readonly System.Diagnostics.Stopwatch since = new System.Diagnostics.Stopwatch(); readonly ToolTip tip = new ToolTip();
+        readonly Desk desk; readonly Helper helper; readonly Setup setup; readonly Connect connect; readonly Func<Scene> scene; readonly Timer timer = new Timer { Interval = 150 }, moves = new Timer { Interval = 30 }; readonly System.Diagnostics.Stopwatch since = new System.Diagnostics.Stopwatch(); readonly ToolTip tip = new ToolTip();
         readonly Bar bar = new Bar(); readonly List<Drawn> parts = new List<Drawn>();
         Scroller middle; Press main, back; string made; bool stopping, changed, asked, noAir;
         // Where the player is, what was chosen, and what is kept while a page is open.
@@ -86,6 +87,7 @@ namespace PixelRelayHelper
             Opens = delegate(string what) { try { System.Diagnostics.Process.Start(what); } catch (System.ComponentModel.Win32Exception) { } };
             Listens = delegate { return helper.TryListen(System.Net.IPAddress.Any, Helper.Port); };
             if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Copies = CopyAfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false); return one.Length == 0 ? null : one[0]; } };
+            connect = new Connect(this.memory) { Leaves = delegate { Go(Page.Start); }, Transfers = WithConnected, Clip = text => Clip(text), Chooses = delegate { string[] one = Folders("Select RomM library", false); return one.Length == 0 ? null : one[0]; }, Opens = delegate(string what) { bool web = what.StartsWith("http"); if (web || Directory.Exists(what)) { Opens(what); return true; } return false; } };
             timer.Tick += delegate { Refresh0(); }; timer.Start();
             // Everything that moves is moved from here, by the time that has really passed. After a longer wait it goes on from where it was seen last.
             moves.Tick += delegate { double passed = Math.Min(0.1, since.Elapsed.TotalSeconds); since.Restart(); if (WindowState != FormWindowState.Minimized) foreach (Drawn one in Every().ToList()) one.Pass(passed); }; since.Start(); moves.Start();
@@ -133,7 +135,7 @@ namespace PixelRelayHelper
             if (page == Page.Which && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
             if (view.Stage != Stage.Copying) stopping = false;
             Picture one = helper.Look(); Server server = desk.Server;
-            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Setup ? setup.Show() : page == Page.Failed ? Broken() : null, View = view, From = from, To = to, Wrong = page == Page.Ends ? Wrong() : null, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked, NoCableOnly = from.Kind == Kind0.Pc && choosing == to,
+            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, From = from, To = to, Wrong = page == Page.Ends ? Wrong() : null, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked, NoCableOnly = from.Kind == Kind0.Pc && choosing == to,
                 Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, Opens = opens, ServerFree = desk.ServerFree, Asks = asks, Stays = stays };
         }
         string opens; bool barShown;
@@ -161,7 +163,7 @@ namespace PixelRelayHelper
             string key = s.Page + "|" + s.View.Way + "|";
             switch (s.Page)
             {
-                case Page.Start: case Page.Setup: case Page.Failed: return key + s.Guide.Parts;
+                case Page.Start: case Page.Setup: case Page.Connect: case Page.Failed: return key + s.Guide.Parts;
                 case Page.Which: return key + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + "|" + s.Blocked + "|" + s.NoCableOnly;
                 case Page.Work: return key + s.View.Stage + "|" + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + (s.View.ToCheck > 0) + "|" + s.View.Have + "|" + s.Opens;
                 case Page.Check: return key + s.Asks.Count + "|" + s.Stays.Count;
@@ -177,6 +179,9 @@ namespace PixelRelayHelper
         internal Page Here { get { return page; } }
         internal string Told { get { return bar.AccessibleName; } }
         internal Setup Setting { get { return setup; } }
+        /// <summary>This PC's own address in the network.</summary>
+        internal Func<string> Mine { set { connect.Mine = value; } }
+        internal Connect Connecting { get { return connect; } }
 
         internal void Refresh0()
         {
@@ -200,7 +205,7 @@ namespace PixelRelayHelper
             bar.Visible = barShown = s.Page == Page.Work || s.Page == Page.Check;
             switch (s.Page)
             {
-                case Page.Start: case Page.Setup: case Page.Failed: MakeGuide(s.Guide); break;
+                case Page.Start: case Page.Setup: case Page.Connect: case Page.Failed: MakeGuide(s.Guide); break;
                 case Page.Ends: MakeEnds(); break;
                 case Page.Which: MakeWhich(s); break;
                 case Page.Check: MakeCheck(s); break;
@@ -220,7 +225,16 @@ namespace PixelRelayHelper
         {
             Stagehand disko = Part("disko") as Stagehand; if (disko != null) disko.Show(g.Says, g.Lights, g.Carries, g.Wired); Words0 under = Part("under") as Words0; if (under != null) under.Show(g.Under);
             List<Step> rows = parts.OfType<Step>().ToList(); int row = 0;
-            foreach (Bit bit in g.Bits) if (bit.Kind == BitKind.Row) rows[row++].Show(bit.Text, bit.Under, bit.Mark, bit.Number, bit.Faint);
+            if (main != null) main.Enabled = g.Can; foreach (Bit bit in g.Bits) if (bit.Kind >= BitKind.Entry) Fill(bit); else if (bit.Kind == BitKind.Row) rows[row++].Show(bit.Text, bit.Under, bit.Mark, bit.Number, bit.Faint);
+        }
+
+        /// <summary>The parts of a page that is being filled in.</summary>
+        void Fill(Bit bit)
+        {
+            if (bit.Kind == BitKind.Entry) { Typing entry = (Typing)Part("entry"); if (entry.Text0 != bit.Text) entry.Text0 = bit.Text; }
+            else if (bit.Kind == BitKind.Place) { Field field = (Field)Part("field Games folder"); field.Show(bit.Text.Length > 0 ? bit.Text : bit.Under, bit.Text.Length > 0, bit.Text.Length == 0); Tell(field, field.Cut ? bit.Text : null); }
+            else if (bit.Kind == BitKind.Found) ((Verdict)Part("found " + bit.Icon)).Show(bit.Text, bit.Mark, bit.Faint);
+            else { Drawn text = Part("aside"), link = Part(bit.Buttons[0]); if (link.Off != bit.Faint) { text.Off = link.Off = bit.Faint; text.Visible = link.Visible = !bit.Faint; } }
         }
 
         // ---- the pages with Disko ----
@@ -229,10 +243,16 @@ namespace PixelRelayHelper
         void Pressed0(string what)
         {
             if (page == Page.Failed) { if (what == "Close") { asked = true; Close(); } else if (what == "Details") details = true; else if (what == "Copy") Clip(failure); if (!IsDisposed) Refresh0(); return; }
-            if (page == Page.Start) { if (what == "Transfer games") Go(Page.Ends); else if (setup != null) { page = Page.Setup; setup.Begin(); } }
+            if (page == Page.Connect) { connect.Press(what); Connected(); if (!IsDisposed) Refresh0(); return; }
+            if (page == Page.Start) { if (what == "Transfer games") { if (memory.IsUsed) { page = Page.Connect; connect.Begin(delegate { BeginInvoke((Action)WithConnected); }); } else Go(Page.Ends); } else if (what == "Connect server") { page = Page.Connect; connect.Begin(); } else if (setup != null) { page = Page.Setup; setup.Begin(); } }
             else setup.Press(what);
             if (!IsDisposed) Refresh0();
         }
+        /// <summary>The server that was just connected is the one from now on.</summary>
+        void Connected() { if (memory.IsUsed && desk.Server != memory.Server) Serve(memory.Server); }
+        /// <summary>To the games, with the connected server. One that was looked for and is there goes on only while that page is open still.</summary>
+        void WithConnected() { if (page != Page.Connect) return; memory.IsUsed = true; Serve(memory.Server); from = new Side0(); to = new Side0 { Kind = Kind0.Server, Folders = { memory.Server.Root } }; Go(Page.Ends); }
+
         // ---- when the program itself fails ----
 
         string failure; bool details; internal Action<string> Clip = delegate(string text) { try { Clipboard.SetText(text); } catch (ExternalException) { } };
@@ -260,7 +280,7 @@ namespace PixelRelayHelper
                 Bit bit = one; string button = bit.Buttons.FirstOrDefault();
                 switch (bit.Kind)
                 {
-                    case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under), bit.Text), Beside, y, Words1, high).Enabled = desk == null || bit.Text != "Connect server" && (setup != null || bit.Text == "Transfer games"); y += high + 12; break; }
+                    case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under), bit.Text), Beside, y, Words1, high).Enabled = desk == null || setup != null || bit.Text != "Set up server"; y += high + 12; break; }
                     case BitKind.Label: label = fields ? bit.Text : null; if (fields) y += 14; y = Text0(bit.Text, 16, 19, true, Style.Ink, y, "label") + 8; break;
                     case BitKind.Hint: y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
                     case BitKind.Warn: y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;
@@ -274,7 +294,7 @@ namespace PixelRelayHelper
                     }
                     case BitKind.Row:
                     {
-                        bool agrees = bit.Agree != null; float right = agrees ? 0 : bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; Step row = new Step(bit.Text, bit.Under, bit.Mark, bit.Number, bit.Faint, right, Words1, agrees ? Step.Agrees : 0); float high = row.High;
+                        bool agrees = bit.Agree != null; float right = agrees ? 0 : bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; string says = bit.Icon == null ? bit.Under : Style.FitPath(bit.Number, 15, false, Words1 - 74 - Style.Wide(" \u00B7 " + bit.Under, 15, false)) + " \u00B7 " + bit.Under; Step row = new Step(bit.Text, says, bit.Mark, bit.Number, bit.Faint, right, Words1, agrees ? Step.Agrees : 0) { Icon = bit.Icon }; float high = row.High;
                         if (agrees)
                         {
                             // The parts that can be pressed lie on the row, and come before it for the keyboard.
@@ -283,6 +303,14 @@ namespace PixelRelayHelper
                         else if (bit.On != null) Put(Named(new Switch(bit.Text, bit.On.Value), bit.Text), Beside + Words1 - 14 - 52, y + (high - 36) / 2, 56, 36); else if (button != null) Put(Named(new Press(button, false, true) { On = Style.Card, AccessibleName = button + ", " + bit.Text }, bit.Text), Beside + Words1 - 16 - right, y + (high - 36) / 2, right, 36);
                         Put(row, Beside, y, Words1, high).Name = "row " + bit.Text; y += high + 7; break;
                     }
+                    case BitKind.Entry: case BitKind.Place:
+                    {
+                        float wide = Press.Wide(button, true); Put(Named(new Press(button, false, true) { On = Style.Well }, button), Beside + Words1 - 10 - wide, y + 9, wide, 36); fields = true;
+                        if (bit.Kind == BitKind.Place) Put(new Field(18, true) { Aside = wide + 18 }, Beside, y, Words1, 54).Name = "field Games folder"; else { Typing entry = Put(new Typing(label ?? "Server address", bit.Under, wide + 18), Beside, y, Words1, 54); entry.Name = "entry"; entry.Text0 = bit.Text; entry.Typed += delegate { connect.Write(entry.Text0); Refresh0(); }; }
+                        Fill(bit); y += 54; break;
+                    }
+                    case BitKind.Found: Put(new Verdict(), Beside, y + 9, Words1, 22).Name = "found " + bit.Icon; Fill(bit); y += bit.Icon == "folder" ? 0 : 33; break;
+                    case BitKind.Aside: { Words0 text = new Words0(bit.Text, 15, 20, false, Style.Soft, Words1); Put(text, Beside, y + 10, Style.Wide(bit.Text, 15, false) + 2, 20).Name = "aside"; Put(Named(new Link(button) { Small = true }, button), Beside + Style.Wide(bit.Text, 15, false) + 1, y + 8, Style.Wide(button, 15, true) + 9, 23); Fill(bit); break; }
                     case BitKind.Log: { Written log = new Written(bit.Text.Split('\n'), Words1); Put(log, Beside, y + 4, Words1, log.High).Name = "log"; y += log.High + 4; break; }
                     case BitKind.Buttons: { float x = Beside; foreach (string name in bit.Buttons) { float wide = Press.Wide(name, true); Put(Named(new Press(name, false, true), name), x, y + 10, wide, 36); x += wide + 10; } y += 46; break; }
                 }
@@ -384,7 +412,7 @@ namespace PixelRelayHelper
 
         void CopyAfterSetup()
         {
-            GamesFolder its = GamesFolder.Served(setup.Folder); if (its != null) Serve(its); from = new Side0(); to = new Side0 { Kind = Kind0.Server }; if (desk.Server != null) to.Folders.Add(desk.Server.Root); Go(Page.Ends);
+            GamesFolder its = GamesFolder.Served(setup.Folder); if (its != null) { Serve(its); memory.IsUsed = false; } from = new Side0(); to = new Side0 { Kind = Kind0.Server }; if (desk.Server != null) to.Folders.Add(desk.Server.Root); Go(Page.Ends);
         }
 
         T Middle<T>(T one, float x, float y, float w, float h) where T : Drawn { one.At(x, y, w, h); middle.Put(one); return one; }
@@ -515,6 +543,8 @@ if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Games(s.View.Have
             if (plain == Keys.Tab && (key & (Keys.Control | Keys.Alt)) == 0) { bool first = !Drawn.Framed; Drawn.Framed = true; SelectNextControl(ActiveControl, (key & Keys.Shift) == 0, true, true, true); if (first) Invalidate(true); return true; }
             if (key == Keys.Enter)
             {
+                // In a field it is the end of what is typed.
+                if (page == Page.Connect && ActiveControl is TextBox) { Pressed0("Check"); return true; }
                 // Enter is the main button's, unless Tab went to another one.
                 Pressed on = ActiveControl as Pressed; if (Drawn.Framed && on != null && (on is Press || on is Card || on is Choice)) on.Press(); else if (main != null) main.Press();
                 return true;
@@ -536,7 +566,7 @@ if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Games(s.View.Have
         public Bitmap Picture()
         {
             Bitmap picture = new Bitmap(ClientSize.Width, ClientSize.Height);
-            using (Graphics g = Graphics.FromImage(picture)) { DrawPage(g); foreach (Drawn one in Controls.OfType<Drawn>().Reverse()) if (one == bar && !barShown) continue; else if (parts.IndexOf(one) < 0 || one != middle || !(middle.All<Drawn>().Count() == 0)) one.Picture(g); }
+            using (Graphics g = Graphics.FromImage(picture)) { DrawPage(g); foreach (Drawn one in Controls.OfType<Drawn>().Reverse()) if (one.Off) continue; else if (one == bar && !barShown) continue; else if (parts.IndexOf(one) < 0 || one != middle || !(middle.All<Drawn>().Count() == 0)) one.Picture(g); }
             return picture;
         }
 

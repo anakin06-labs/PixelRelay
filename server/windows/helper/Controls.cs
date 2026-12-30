@@ -25,6 +25,8 @@ namespace PixelRelayHelper
         protected float W { get { return Width / Style.Scale; } }
         protected float H { get { return Height / Style.Scale; } }
 
+        /// <summary>It is on the page and not shown now.</summary>
+        internal bool Off;
         /// <summary>The color it lies on, where that is not the page.</summary>
         public Color? On;
 
@@ -273,7 +275,7 @@ namespace PixelRelayHelper
         public void Show(string said, bool isPath, bool isHint) { Set(ref path, isPath); Set(ref hint, isHint); if (Set(ref text, said ?? "")) AccessibleName = text; }
         float Room { get { return W - 18 - Aside; } }
         public bool Cut { get { return Style.Wide(text, size, bold) > Room; } }
-        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, bold ? 16 : 14, Style.Well, Style.Ahead, 2); Style.Say(g, path ? Style.FitPath(text, size, bold, Room) : Style.Fit(text, size, bold, Room), size, bold, hint ? Style.Label : Style.Ink, bold ? 20 : 18, 0, W, H, -1); }
+        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, bold ? 16 : 14, Style.Well, Style.Ahead, 2); Style.Say(g, path ? Style.FitPath(text, size, bold, Room) : Style.Fit(text, size, bold && !hint, Room), size, bold && !hint, hint ? Style.Label : Style.Ink, bold ? 20 : 18, 0, W, H, -1); }
     }
 
     // ---- the pages with Disko at their left ----
@@ -301,6 +303,45 @@ namespace PixelRelayHelper
     {
         public Note(string text) { AccessibleName = text; }
         public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, 10, Style.Low, Style.Low, 0); Style.Fill(g, Style.Low, 0, 0, 12, H); Style.Fill(g, Style.Ahead, 0, 0, 4, H); Style.Say(g, AccessibleName, 15.5f, false, Style.Said, 18, 0, W, H, -1); }
+    }
+
+    /// <summary>A field to type in. What is typed is Windows' own to edit: copying, pasting and marking work as anywhere.</summary>
+    sealed class Typing : Drawn
+    {
+        readonly TextBox box; readonly string hint; readonly float aside; public event Action Typed;
+        public Typing(string name, string hint, float aside)
+        {
+            this.hint = hint; this.aside = aside; box = new TextBox { BorderStyle = BorderStyle.None, BackColor = Style.Well, ForeColor = Style.Ink, Font = Style.Typed(18), AccessibleName = name + ", " + hint, MaxLength = 200, TabIndex = 0 }; AccessibleName = box.AccessibleName;
+            box.TextChanged += delegate { Seen0(); if (Typed != null) Typed(); }; box.GotFocus += delegate { Seen0(); }; box.LostFocus += delegate { Seen0(); }; Controls.Add(box); Cursor = Cursors.IBeam; Seen0();
+        }
+        public string Text0 { get { return box.Text; } set { box.Text = value; } }
+        // Empty and not typed in, the field says what belongs there.
+        void Seen0() { box.Visible = true; box.Width = box.Text.Length == 0 && !box.Focused ? 1 : Wide0; Invalidate(); }
+        int Wide0 { get { return Math.Max(1, Width - Style.S(20 + aside)); } }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); if (box == null) return; box.Left = Style.S(20); box.Top = (Height - box.Height) / 2; Seen0(); }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); box.Width = Wide0; box.Focus(); }
+        public override void Draw(Graphics g)
+        {
+            Style.Panel(g, 0, 0, W, H, 16, Style.Well, box.Focused ? Style.BorderUp : Style.Ahead, 2); string says = box.Text.Length == 0 ? hint : box.Text;
+            // In the window the text is the box's own; it stands here for a picture of the page.
+            if (box.Text.Length == 0 && !box.Focused || !box.IsHandleCreated) Style.Say(g, Style.Fit(says, 18, box.Text.Length > 0, W - 20 - aside), 18, box.Text.Length > 0, box.Text.Length == 0 ? Style.Label : Style.Ink, 20, 0, W, H, -1);
+        }
+    }
+
+    /// <summary>What a field came to: a green tick with what was measured, or in orange what is wrong.</summary>
+    sealed class Verdict : Drawn
+    {
+        string text = ""; Mark mark; bool bad; float turn;
+        public void Show(string said, Mark how, bool wrong) { bool is0 = Set(ref text, said) | Set(ref mark, how) | Set(ref bad, wrong); if (is0) AccessibleName = text; }
+        internal override void Pass(double seconds) { base.Pass(seconds); if (mark != Mark.Works) return; turn = (turn + (float)(360 * seconds)) % 360; Invalidate(); }
+        public override void Draw(Graphics g)
+        {
+            if (text.Length == 0) return; g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (mark == Mark.Works) { RectangleF ring = Style.R(4, 4, 14, 14); using (Pen pen = new Pen(Style.Ahead, 3 * Style.Scale)) g.DrawEllipse(pen, ring); using (Pen pen = new Pen(Style.Accent, 3 * Style.Scale)) g.DrawArc(pen, ring, 45 + turn, 270); }
+            else if (bad) { Style.Panel(g, 1, 1, 20, 20, 10, Style.Accent, Style.Accent, 0); Style.Say(g, "!", 14, true, Style.Page, 1, 1, 20, 20, 0); }
+            else { Style.Panel(g, 2, 2, 18, 18, 9, Style.Good, Style.Good, 0); Func<float, float, PointF> at = (a, b) => new PointF((2 + a) * Style.Scale, (2 + b) * Style.Scale); using (Pen pen = new Pen(Color.White, 1.8f * Style.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(5.6f, 9.4f), at(8, 12), at(12.4f, 6.4f) }); }
+            Style.Say(g, Style.Fit(text, 15, false, W - 29), 15, false, bad ? Style.Ask : Style.Said, 29, 0, W, H, -1);
+        }
     }
 
     /// <summary>One of the cards that lead on.</summary>
@@ -348,7 +389,9 @@ namespace PixelRelayHelper
             AccessibleName = title + ". " + says + (mark == Mark.Done ? " Done." : mark == Mark.Works ? " At work." : "");
         }
         public float High { get { return Math.Max(57, 16 + 22 + 20 * under.Count) + below; } }
-        public float Lead { get { return mark == Mark.None ? 16 : 58; } }
+        /// <summary>A picture in the place of a mark, or null.</summary>
+        public string Icon;
+        public float Lead { get { return mark == Mark.None && Icon == null ? 16 : 58; } }
         /// <summary>The ring goes round once in a second.</summary>
         internal override void Pass(double seconds) { base.Pass(seconds); if (mark != Mark.Works) return; turn = (turn + (float)(360 * seconds)) % 360; Invalidate(new Rectangle(Style.S(14), 0, Style.S(34), Height)); }
         public override void Draw(Graphics g)
@@ -359,6 +402,7 @@ namespace PixelRelayHelper
                 g.SmoothingMode = SmoothingMode.AntiAlias; RectangleF ring = Style.R(18, y + 2, 24, 24);
                 using (Pen pen = new Pen(Style.Ahead, 4 * Style.Scale)) g.DrawEllipse(pen, ring); using (Pen pen = new Pen(Style.Accent, 4 * Style.Scale)) g.DrawArc(pen, ring, 45 + turn, 270);
             }
+            else if (mark == Mark.None && Icon != null) Icons.Draw(g, Icon, 16, (high - 30) / 2, 30, over(Style.Ink), fill);
             else if (mark != Mark.None)
             {
                 Color dot = mark == Mark.Done ? Style.Good : over(Style.Number); Style.Panel(g, 16, y, 28, 28, 14, dot, dot, 0);
@@ -392,8 +436,10 @@ namespace PixelRelayHelper
     /// <summary>A word that leads to a page in the browser.</summary>
     sealed class Link : Pressed
     {
+        /// <summary>Beside a small line it is as small.</summary>
+        public bool Small; float Size0 { get { return Small ? 15 : 16; } }
         public Link(string text) { Text = text; AccessibleName = text; AccessibleRole = AccessibleRole.Link; }
-        public override void Draw(Graphics g) { Color ink = Up ? Style.AccentUp : Style.Ink; Style.Say(g, Text, 16, true, ink, 4, 0, W, H, -1); Style.Fill(g, ink, 4, H - 3, W - 9, 1.2f); if (HasFrame) Style.Frame(g, 0, 0, W, H, 6); }
+        public override void Draw(Graphics g) { Color ink = Up ? Style.AccentUp : Style.Ink; Style.Say(g, Text, Size0, true, ink, 4, 0, W, H, -1); Style.Fill(g, ink, 4, H - 3, W - 9, 1.2f); if (HasFrame) Style.Frame(g, 0, 0, W, H, 6); }
     }
 
     /// <summary>The last lines of what was written down.</summary>

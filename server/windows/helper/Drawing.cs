@@ -31,6 +31,10 @@ namespace PixelRelayHelper
         static readonly FontFamily plainFace = Load("Roboto-Regular.ttf"), boldFace = Load("Roboto-Bold.ttf");
         static readonly Dictionary<string, Font> made = new Dictionary<string, Font>();
 
+        // A field to type in is drawn by an older part of Windows, which has to be told of the typeface as well.
+        [DllImport("gdi32.dll")] static extern IntPtr AddFontMemResourceEx(IntPtr font, uint size, IntPtr reserved, ref uint many);
+        public static Font Typed(float size) { return Of(size, true); }
+
         static FontFamily Load(string name)
         {
             using (Stream from = typeof(Style).Assembly.GetManifestResourceStream(name))
@@ -38,7 +42,7 @@ namespace PixelRelayHelper
                 if (from == null) return new FontFamily("Segoe UI");
                 byte[] all = new byte[from.Length]; from.Read(all, 0, all.Length); PrivateFontCollection fonts = new PrivateFontCollection();
                 // Kept for as long as the program runs: Windows reads the letters from it.
-                IntPtr at = Marshal.AllocCoTaskMem(all.Length); Marshal.Copy(all, 0, at, all.Length); fonts.AddMemoryFont(at, all.Length); kept.Add(fonts);
+                IntPtr at = Marshal.AllocCoTaskMem(all.Length); Marshal.Copy(all, 0, at, all.Length); fonts.AddMemoryFont(at, all.Length); kept.Add(fonts); uint many = 0; AddFontMemResourceEx(at, (uint)all.Length, IntPtr.Zero, ref many);
                 return fonts.Families[0];
             }
         }
@@ -207,6 +211,7 @@ namespace PixelRelayHelper
             all["Handheld"] = new[] { Fill(Box(1.6f, 5.4f, 20.8f, 13.2f, 3.4f)), Cut(Box(7, 7.8f, 10, 8.4f, 1)), Cut(Dot(4.4f, 12, 1.2f)), Cut(Dot(19.6f, 12, 1.2f)) };
             all["Server"] = new[] { Fill(Box(2.5f, 3.6f, 19, 7.4f, 2.2f)), Fill(Box(2.5f, 13, 19, 7.4f, 2.2f)), Cut(Dot(6.8f, 7.3f, 1.4f)), Cut(Dot(6.8f, 16.7f, 1.4f)) };
             all["Network"] = new[] { Line(1.9f, "M12 8v8M5 18.5V16h14v2.5"), Fill(Box(8.4f, 2.2f, 7.2f, 6.4f, 1.2f)), Fill(Box(1.6f, 17.4f, 6.8f, 5, 1.2f)), Fill(Box(15.6f, 17.4f, 6.8f, 5, 1.2f)), CutLine(1.2f, "M10.9 4.6v1.6M13.1 4.6v1.6") };
+            all["Folder"] = new[] { Line(2, "M3.2 6h5.8l2 2.5h9.800V18.800H3.200z") };
             all["Usb"] = new[] { Fill(Box(8, 8, 8, 8.6f, 2)), Fill(Box(9.4f, 2.6f, 5.2f, 6, 1)), CutLine(1.3f, "M10.9 4.8v1.8M13.1 4.8v1.8"), Line(2.4f, "M12 16.6v4.8") };
             all["Wifi"] = new[] { Line(2.9f, "M2.8 9.4a13.4 13.4 0 0 1 18.4 0M6.6 13.6a7.8 7.8 0 0 1 10.8 0"), Fill(Dot(12, 18, 2.1f)) };
             all["Cartridge"] = new[] { Fill("M6 2.6h12a2 2 0 0 1 2 2v14.8a2 2 0 0 1-2 2h-2.2v-2.2H8.2v2.2H6a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2z"), Cut(Box(7, 5.6f, 10, 7.6f, 1)) };

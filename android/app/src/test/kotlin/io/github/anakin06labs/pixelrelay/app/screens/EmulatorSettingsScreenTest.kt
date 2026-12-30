@@ -151,6 +151,16 @@ class EmulatorSettingsScreenTest {
     }
 
     @Test
+    fun `B out of a folder leads onto that folder, also while the folders above are still being counted`() {
+        stage.twoFolders(); for (name in listOf("assets", "presets", "themes")) File(stage.sdCard, "Emulation/$name/one.txt").apply { parentFile!!.mkdirs(); writeText("x") }
+        stage.open("browse|melonds"); downTo("SD card"); stage.press(Key.A); downTo("Emulation"); stage.press(Key.A); downTo("themes")
+        fun goes(key: Key) { stage.send(key, between = { stage.live(50) }); stage.live(1_800) }
+        // Read at once, longer than it takes to look for a lost highlight, and longer than the page waits before it shows the names alone.
+        val stood = try { listOf(0L, 170L, 200L, 230L, 300L, 400L, 500L, 600L).map { slow -> FolderBrowser.slowForTest = 0; goes(Key.A); FolderBrowser.slowForTest = slow; goes(Key.B); (slow to on().substringBefore(":")).also { if (it.second != "themes") downTo("themes") } } } finally { FolderBrowser.slowForTest = 0 }
+        assertEquals(emptyList(), stood.filter { it.second != "themes" }, "after B the highlight is elsewhere, by how long the counting took: $stood")
+    }
+
+    @Test
     fun `a folder left with B changes nothing`() {
         stage.twoFolders(); stage.open("link|ppsspp"); stage.settle(2_000)
         val given = stage.engine.given("ppsspp")

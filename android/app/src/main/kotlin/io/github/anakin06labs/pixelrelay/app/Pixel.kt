@@ -282,7 +282,8 @@ fun Modifier.place(id: String): Modifier {
     }
     val asked = place.ask == id
     LaunchedEffect(asked) {
-        if (asked) { androidx.compose.runtime.withFrameNanos { }; place.ask = null; runCatching { requester.requestFocus() } }
+        // Another thing may have been asked for meanwhile: that one still gets its turn.
+        if (asked) { androidx.compose.runtime.withFrameNanos { }; if (place.ask == id) place.ask = null; runCatching { requester.requestFocus() } }
     }
     return focusRequester(requester).onFocusChanged { if (it.hasFocus) { place.last.value = id; place.owed = null } }
 }

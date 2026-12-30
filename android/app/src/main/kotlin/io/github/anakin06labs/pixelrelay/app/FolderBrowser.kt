@@ -116,6 +116,9 @@ object FolderBrowser {
     /** Folders that hold saves come first; the others follow, dimmed. Among each the order is by name, A to Z. */
     fun order(folders: List<Folder>): List<Folder> = folders.sortedWith(compareBy<Folder>({ it.count == 0 }, { it.name.lowercase() }, { it.name }))
 
+    /** Tests only: so long the counting takes, as in a large folder on a card. */
+    @Volatile internal var slowForTest = 0L
+
     /** The folders before anything in them was counted: by name, A to Z. */
     fun uncounted(names: List<String>): List<Folder> = names.sortedWith(compareBy<String>({ it.lowercase() }, { it })).map { Folder(it, 0, known = false) }
 
@@ -330,7 +333,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
             val own = if (Systems.of(top.name) != null && RomFolders.score(top) == 0) all.size else all.count { File(it.path).parentFile == top }
             return Seen(FolderBrowser.order(folders), FolderBrowser.Held(if (own == all.size) own else 0, all.size))
         }
-        val listing = read(folder, names) ?: return null
+        val listing = read(folder) { names(it); if (FolderBrowser.slowForTest > 0) Thread.sleep(FolderBrowser.slowForTest) } ?: return null
         val folders = listing.folders.map { sub -> listing.below(sub).let { below -> FolderBrowser.Folder(sub, below?.let { if (leads) SavePlaces.within(it) { some -> savesIn(some) } else savesIn(it) } ?: 0, below?.size) } }
         return Seen(FolderBrowser.order(folders), if (listing.whole) FolderBrowser.held(listing.files, leads, ::savesIn) else null)
     }
@@ -448,9 +451,10 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         } else if (seen != null && seenOf == stood) {
             val to = folders.indexOfFirst { "$stood/${it.name}" == left }.takeIf { it >= 0 } ?: 0
             val first = folders.getOrNull(to)
-            place?.first = folders.firstOrNull()?.let { "folder:" + it.name }
+            // Whoever looks for a lost highlight meanwhile leads to the same folder.
+            place?.first = first?.let { "folder:" + it.name }
             if (first == null) { if (removable) runCatching { FolderCards.other.requestFocus() } }
-            else { runCatching { list.scrollToItem(to) }; place?.ask = "folder:" + first.name; put = ("folder:" + first.name) to list.firstVisibleItemIndex }
+            else { place?.last?.value = "folder:" + first.name; runCatching { list.scrollToItem(to) }; place?.ask = "folder:" + first.name; put = ("folder:" + first.name) to list.firstVisibleItemIndex }
         }
     }
 

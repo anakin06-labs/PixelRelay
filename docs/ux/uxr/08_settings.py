@@ -45,7 +45,7 @@ CHAPTERS = [
   ('UX-SET-22', 'The first row is "Games folder": the icon of its storage, the full path beside the name, as in "/storage/1A2B-3C4D/ROMs", and "Change", which opens Games folder (UX-GFOL-48).', 'PR-GAME-1.1', ''),
   ('UX-SET-74', 'Until the games folder has been read, "reading" stands in the place of its number of games on the row "Games" among the seven. "0 games" is said only once it is known. A folder that is read again keeps the number it had.', 'PR-SCREEN-2.10', ''),
   ('UX-SET-55', 'Under it stands the row "Set up game library", "Your games, by console". Its button is "Open". It opens the game library page of setup (UX-SLIB-62), by itself, and leaving that page leads back to "Games".', 'PR-SETUP-3.12', ''),
- ], [('settings', '3b', 'The rows of Games')]),
+ ], [('settings', '3b', 'The rows of Games'), ('settings', '5', 'With no games folder')]),
  ('Appearance', [
   ('UX-SET-24', '"Theme" is two choices side by side: "Dark" and "Light". The chosen one is marked.', 'PR-SCREEN-6', ''),
   ('UX-SET-25', '"Color" is eight colors in a row. The chosen one is marked.', 'PR-SCREEN-6', ''),

@@ -22,7 +22,7 @@ SET = ('The app\'s pages', [
    ('save folder to choose', 'The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator\'s save folder', 'b1'),
    ('locked after a restart', 'The emulator, "Not synced" and "Turn Wi-Fi on once". Nothing to press', 'p4'),
    ('the SD card is out', 'The emulator, "Not synced" and "SD card not found". Nothing to press', 'p5'),
-   ('no games folder', '"Games not found", with Choose. Choose opens the folder browser for the games folder', 'b1'),
+   ('no games folder', '"Games not found", with Choose. Choose opens Games folder', 'gf1'),
    ('background not allowed', '"Sync stops in games", with Allow. Allow opens Android\'s own screen', None),
    ('app stopped when closed', '"Sync stops when closed", with Unlock. Unlock opens the Unlock page', None),
    ('the app itself failed', '"This device", "Sync failed", "Trying again by itself". Nothing to press', None),
@@ -586,7 +586,7 @@ SET = ('The app\'s pages', [
   ('?', 'Which folder is being chosen?', [
    ('a saves folder', 'The right piece says "Saves folder". A folder says how many saves the app finds in it', 'b2'),
    ('a save states folder', 'The right piece says "Save states folder". A folder says how many save states the app finds in it', 'b6'),
-   ('a games folder', 'The left piece is Back with "Settings". The right piece says "Add folder", or the name of the folder that is changed. A folder says how many games the app finds in it', 'b10')])]),
+   ('a games folder', 'Back says "Games folder", and the right piece says "Browse". A folder says how many games the app finds in it', 'b10')])]),
  ('b2', 'The folder browser: inside a folder', 'browser', '2', [
   ('SAVEDATA', 0, 'Presses A on a folder', 'The folder opens', 'b3'),
   ('TEXTURES', 0, 'Presses A on a dimmed folder', 'The folder opens. The card says "No saves here"', 'b5a'),
@@ -643,20 +643,16 @@ SET = ('The app\'s pages', [
    ('in this folder', 'The card shows the count and "in this folder", with the tick', None),
    ('none here or below', 'The card says "No save states here". A folder that holds none says how many files it holds, as any other', 'b8'),
    ('an added save states folder', 'The card shows the count, with Remove and Select', 'b5b')])]),
- ('b7', 'The folder browser: a games folder, changed', 'browser', '7', [
-  ('Remove', 0, 'Presses down from the last row, onto Remove, and presses A', 'The app no longer looks in that folder for games. The folder and its games stay on the handheld. It does not ask first. The "Games" part of Settings is shown again without that folder', 'st3b'),
-  ('Select', 0, 'Presses X, Select', 'The folder stood in takes the place of that row\'s folder. The "Games" part of Settings is shown again', 'st5'),
+ ('b7', 'The folder browser: in a folder of games', 'browser', '7', [
+  ('Select', 0, 'Presses X, Select', 'Games folder again, with the folder stood in ticked', 'gf1'),
   ('gba', 0, 'Presses A on a folder', 'The folder opens. The card says how many games the app finds, with "in this folder"', None),
   ('bios', 0, 'Presses A on a dimmed folder', 'The folder opens. The app finds no games in it. The card has Select', None),
   ('SD card', 0, 'Taps a step of the way walked', 'That folder is shown. The highlight never stands on a step', None),
-  ('Settings', 0, 'Presses B, Back', 'Up one folder. On the places to start from, B goes back to "Games" in Settings, and nothing is changed', 'b1'),
+  ('Games folder', 0, 'Presses B, Back', 'Up one folder, and from the storages back to Games folder, with nothing changed', 'b10'),
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search and no View', None),
-  ('?', 'Is the folder in use?', [
-   ('yes', '"Remove" stands on the card beside "Select"', None),
-   ('no', 'The card has "Select" and nothing else', None)]),
-  ('?', 'Was it the last games folder?', [
-   ('yes', 'In "Games", "Games folder" says "No games folder" and has Choose. On the other pages the bottom card says "Games not found", with Choose', 'st3b'),
-   ('no', '"Games" lists the folders that are left', 'st3b')])]),
+  ('?', 'Is the folder empty?', [
+   ('yes', 'It can be picked too. Downloads go into it', None),
+   ('no', 'The card says how many games are in it and below', None)])]),
  ('b8', 'The folder browser: no save states here', 'browser', '8', [
   ('Select', 0, 'Presses X, Select', 'The folder is chosen. It does not ask first. The app finds the save states there once the emulator writes one. The emulator\'s settings are shown again, with the "Save states" row found', 'es4'),
   ('?', 'Is the folder left with B?', [
@@ -679,9 +675,6 @@ SET = ('The app\'s pages', [
   ('?', 'Is the emulator of a row not installed?', [
    ('yes', 'Nothing opens. "Not installed" stands in the row for a moment, in the place of what happened', None),
    ('no', 'The row opens what it is about', None)]),
-  ('?', 'Did the app find a games folder?', [
-   ('yes', 'A row "Folder added" with its name and where it is. A on it opens the part Games of Settings, and B leads back to the row', 'st3b'),
-   ('no', 'No such row', None)]),
   ('?', 'Same thing several times on end?', [
    ('yes', 'One row, with the number after the word, such as "Uploaded ×3". It shows the time of the last of them', None),
    ('no', 'One row each', None)]),
@@ -782,19 +775,11 @@ SET = ('The app\'s pages', [
    ('yes', 'Address shows it. Devices lists each device', None),
    ('no', '"Address" says "Not connected", carries the red mark and has the button Connect, which opens the server page. "Server website" and "Devices" are not shown', 'st9')])]),
  ('st3b', 'Settings: Games', 'settings', '3b', [
-  ('Change', 0, 'Presses A on a games folder', 'The folder browser opens in that folder, with Remove and Select in view. Its right piece is the folder\'s name', 'b7'),
-  ('Choose', 0, 'Presses A on Add folder', 'The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders', 'b10'),
+  ('Change', 0, 'Presses A on Games folder', 'Games folder opens, with the pick ticked', 'gf1'),
   ('Open', 0, 'Presses A on Set up game library', 'The game library page of setup opens, by itself. Leaving that page leads back to "Games"', None),
-  ('?', 'Did the app find a folder by itself?', [
-   ('yes', 'It has its row here like any other, and Activity has a row "Folder added". One that was taken away is not added again by the app', None),
-   ('no', 'The rows stay as they are', None)]),
-  ('?', 'How many games folders?', [
-   ('one', 'One row, named by the folder, with the icon of its storage and how many games are in it. Under it stand "Add folder" and "Set up game library"', None),
-   ('several', 'One such row for each, with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser', 'st5'),
-   ('none found', '"Games folder" says "No games folder" and has the button Choose, which opens the folder browser', 'b10')]),
-  ('?', 'Has the folder been read yet?', [
-   ('yes', 'Its row says how many games are in it. "0 games" is said only then', None),
-   ('no, it was just added', 'Its row says "reading" in the place of the number, as in "ROMs" with "reading"', None)])]),
+  ('?', 'Is there a games folder?', [
+   ('yes', 'Its row has the icon of its storage and the full path', None),
+   ('no', 'The row says "No games folder" and has Choose', 'st5')])]),
  ('st3c', 'Settings: Appearance', 'settings', '3c', [
   ('Theme', 0, 'Presses A on Theme', 'The other one is taken. The look changes at once', None),
   ('Light', 0, 'Presses right on Theme, or taps Light', 'The choice moves. The look changes at once. The chosen one is marked', None),
@@ -821,20 +806,10 @@ SET = ('The app\'s pages', [
   ('?', 'Is the button pressed a second time?', [
    ('yes', 'Nothing more. No act is confirmed by a second press', None),
    ('no', 'The warning waits in the middle, the page behind it dimmed', None)])]),
- ('st5', 'Settings: Games, several folders', 'settings', '5', [
-  ('Change', 0, 'Presses A on the first folder', 'The folder browser opens in that folder. "Select" puts the folder stood in in the place of this row\'s folder', 'b7'),
-  ('Change', 1, 'Presses A on the second folder', 'The folder browser opens in that folder, the same for this row', 'b7'),
-  ('Choose', 0, 'Presses A on Add folder', 'The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders', 'b10'),
-  ('Open', 0, 'Presses A on Set up game library', 'The game library page of setup opens, by itself. Leaving that page leads back to "Games"', None),
-  ('Settings', 0, 'Presses B, Back', 'The seven rows, with the highlight on "Games". The row says the number of folders and the games of all of them, such as "2 folders · 4,229 games"', 'st1'),
-  (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back to the seven rows first', None),
-  ('?', 'Is a folder to be taken away?', [
-   ('yes', '"Change" on its row, and then "Remove" on the card of that folder in the folder browser. No row of "Games" has a button that removes', 'b7'),
-   ('no', 'The rows stay as they are', None)]),
-  ('?', 'How many folders are left?', [
-   ('several', 'One row for each', None),
-   ('one', 'One row. "Add folder" and "Set up game library" stay under it', 'st3b'),
-   ('none', '"Games folder" says "No games folder" and has the button Choose, which opens the folder browser', 'st3b')])]),
+ ('st5', 'Settings: Games, no games folder', 'settings', '5', [
+  ('Choose', 0, 'Presses A on Games folder', 'Games folder opens, and the handheld is searched', 'gf1'),
+  ('Open', 0, 'Presses A on Set up game library', 'The game library page of setup opens, by itself. It offers "Create folder"', None),
+  ('Settings', 0, 'Presses B, Back', 'The seven rows, with the highlight on "Games". The row says "No games folder"', 'st1')]),
  ('st6', 'Settings: About', 'settings', '6', [
   ('PixelRelay', 0, 'Moves the highlight onto the name', 'The highlight stops on the row. With no newer version the row has nothing to press, and A does nothing', None),
   ('?', 'Is a newer version there?', [
@@ -957,7 +932,7 @@ SET = ('The app\'s pages', [
  ('a6', 'Activity: the menu of Filter', 'activity', '6', [
   ('All', 0, 'Presses A on All', 'The menu closes. Every row is shown, with the highlight on the first', 'a1'),
   ('Saves', 0, 'Presses A on Saves', 'The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored, not synced. The highlight is on the first, and the button is filled and says "Saves"', 'a2'),
-  ('Games', 0, 'Presses A on Games', 'The menu closes. The rows about games are shown: downloaded, deleted, not downloaded, and the games folders that were added. The highlight is on the first, and the button is filled and says "Games"', None),
+  ('Games', 0, 'Presses A on Games', 'The menu closes. The rows about games are shown: downloaded, deleted, not downloaded. The highlight is on the first, and the button is filled and says "Games"', None),
   (None, 0, 'Presses up or down', 'The highlight moves among the three and stops at both ends. It does not leave the menu', None),
   (None, 0, 'Presses B or Y, or taps beside the menu', 'The menu closes and nothing is changed. The highlight is back on the row it was on', 'a1'),
   ('?', 'Has the picked choice any rows?', [
@@ -1028,13 +1003,18 @@ SET = ('The app\'s pages', [
   ('?', 'Is an emulator found that needs it?', [
    ('yes', 'The row says "Locked by Android" with the red lock and Unlock', 'st10'),
    ('no', 'The row stays in its place and says "Not needed"', None)])]),
- ('b10', 'The folder browser: add a games folder', 'browser', '10', [
-  ('This device', 0, 'Presses A on a place', 'The place opens. Its folders are listed, each with how many games the app finds in it', None),
+ ('gf1', 'Games folder, opened from Settings or from a card', 'setup', '4.34', [
+  ('Select', 0, 'Presses A on a folder', 'It is the games folder at once. The tick goes to it, and the page stays', None),
+  ('Browse', 0, 'Presses Browse', 'The folder browser opens on the storages', 'b10'),
+  ('Rescan', 0, 'Presses Rescan', 'This handheld is searched again. The rows and the tick stay', None),
+  ('Back', 0, 'Presses Back', 'The page it was opened from: "Games" in Settings, or the page with the card', 'st3b'),
+  ('?', 'Do games come down just now?', [
+   ('yes', 'Those on their way begin anew in the new folder', None),
+   ('no', 'The next download goes into the new folder', None)])]),
+ ('b10', 'The folder browser: opened with Browse', 'browser', '10', [
+  ('This device', 0, 'Presses A on a place', 'The place opens. Its folders are listed, each with how many games the app finds in it', 'b7'),
   ('SD card', 0, 'Presses A on SD card', 'The place opens', None),
-  ('Settings', 0, 'Presses B, Back', '"Games" in Settings. Nothing is changed', 'st3b'),
-  ('?', 'Is "Select" pressed in a folder?', [
-   ('yes', 'The folder is added to the games folders, and "Games" is shown with its row', 'st5'),
-   ('no', 'Nothing is added', None)])]),
+  ('Games folder', 0, 'Presses B, Back', 'Games folder. Nothing is changed', 'gf1')]),
  ('e19', 'An emulator: a game that is not supported', 'emulator', '19', [
   ('Shenmue', 0, 'Moves the highlight onto the game', 'Its details say "Not supported". In the place of the saves stands "Saves stay on this device"', None),
   ('Delete', 0, 'Presses right, then A on Delete', 'The warning comes up, as for any game', 'e5'),

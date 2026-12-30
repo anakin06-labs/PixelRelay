@@ -11,7 +11,7 @@ CHAPTERS = [
   ('UX-BROW-51', 'Opened for save states, a folder says how many save states the app finds in it, as in "4 save states", and the card of the folder stood in counts them the same way. A folder that holds none says how many files it holds, as any other.', 'PR-STATE-2', ''),
   ('UX-BROW-50', 'Opened with "Browse" on Games folder, the browser is the same page. Back says "Games folder", the right piece says "Browse", and a folder says how many games the app finds in it, as in "118 games".', 'PR-GAME-1', ''),
   ('UX-BROW-52', 'For the games folder, the card of the folder stood in shows its name, its full path, as in "/storage/1A2B-3C4D/Emulation/ROMs", and how many games, as in "233 games" with "in the folders below" or "in this folder". To press: "Select", and nothing else.', 'PR-GAME-1', ''),
- ], [('browser', '6', 'Opened for a save states folder')]),
+ ], [('browser', '6', 'Opened for a save states folder'), ('browser', '7', 'Opened with Browse, in a folder of games'), ('browser', '10', 'Opened with Browse, on the storages')]),
  ('The places to start from', [
   ('UX-BROW-07', 'The browser opens on the places to start from: "This device", "SD card", "App storage on this device", "App storage on the SD card".', '', ''),
   ('UX-BROW-08', 'The place this emulator normally saves in is listed first.', '', ''),

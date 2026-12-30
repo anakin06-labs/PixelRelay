@@ -53,7 +53,7 @@ CHAPTERS = [
   ('UX-DGAME-53', 'A game started from outside the games folder: the same card with the game\'s name, and his line "Not in your games folder. Saves won\'t sync." The folder it came from is not taken.', 'PR-DISKO-1.4, PR-GAME-1.1', ''),
   ('UX-DGAME-54', 'In both cases he carries the gray mark, and at the edge his strip is broken into pieces, as for a game that is missing on the server (UX-DGAME-49). No other game and no other game\'s save is named. Once the game is known, the bubble is the usual one.', 'PR-DISKO-1.4, PR-DISKO-1.7', ''),
   ('UX-DGAME-55', 'While the emulator was not yet seen to save on this device, a save that is the server\'s too is not called synced: the line is "Not synced · Save once in the game". After the next save in the game it is "Synced". Home and the game carry the same "Not synced" (UX-HOME-61, UX-GAME-65).', 'PR-SYNC-5.7', ''),
- ], [('disko', '14', 'A game he cannot name'), ('disko', '15', 'A game from a folder the player took out')]),
+ ], [('disko', '14', 'A game he cannot name'), ('disko', '15', 'A game from outside the games folder')]),
  ('The Sync button', [
   ('UX-DGAME-23', '"Sync" in a game syncs that game only, never the whole library.', 'PR-DISKO-1.3', ''),
   ('UX-DGAME-24', 'While it runs, the badge on Disko shows the turning mark, then the arrow when a save moves, then the tick (UX-DEMU-69, UX-DEMU-03, UX-DEMU-04).', 'PR-SCREEN-2, PR-DISKO-1.9', ''),

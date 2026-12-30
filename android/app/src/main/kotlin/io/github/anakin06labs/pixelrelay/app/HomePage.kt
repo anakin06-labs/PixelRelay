@@ -68,7 +68,9 @@ import kotlinx.coroutines.withContext
  */
 object HomePage {
     /** One emulator's card: its icon, its name and its mark with its words, so every card is the same. */
-    data class Card(val id: String, val name: String, val sign: Sign, /** When it was last saved in. */ val at: Long = 0, /** Of one that is not installed: what the large card says under it. */ val note: String = "") {
+    data class Card(val id: String, val name: String, val sign: Sign, /** When it was last saved in. */ val at: Long = 0, /** Of one that is not installed: what the large card says under it. */ val note: String = "", /** What stands beside the mark. */ val said: String = sign.word) {
+        /** The same for a screen reader: the mark's own words, unless the card says something else. */
+        val spoken: String get() = if (said == sign.word) sign.spoken else said
         /** Its emulator is not installed: it stands gray, and asks to be hidden when it is pressed. */
         val gone: Boolean get() = sign == Sign.GONE
     }
@@ -121,7 +123,14 @@ object HomePage {
      */
     fun cards(tiles: List<Engine.Tile>, order: List<String>, choose: Set<String> = emptySet()): List<Card> =
         tiles.withIndex().sortedWith(compareBy({ (_, tile) -> order.indexOf(Emulators.familyOf(tile.id)).let { if (it < 0) Int.MAX_VALUE else it } }, { it.index }))
-            .map { (_, tile) -> Card(tile.id, tile.name, sign(tile, choose), tile.at, tile.note) }
+            .map { (_, tile) -> sign(tile, choose).let { sign -> Card(tile.id, tile.name, sign, tile.at, tile.note, said(tile, sign)) } }
+
+    /** What an emulator's card says beside its mark: the mark's word, or what is so of it where that word would say something else. */
+    fun said(tile: Engine.Tile, sign: Sign): String = when (tile.say) {
+        // Everything is paused, and this emulator's sync was not switched off.
+        Engine.TileSay.PAUSED -> BottomCards.PAUSED
+        else -> sign.word
+    }
 
     /** The line of "Last played": the time of day for today, else the day. */
     fun lastLine(at: Long, long: (Long) -> String, day: (Long) -> String): String = "Last played · " + if (day(at) == "Today") long(at).removePrefix("Today, ") else day(at)
@@ -324,10 +333,10 @@ private fun EmulatorCard(card: HomePage.Card, icon: ImageBitmap?, modifier: Modi
     Box {
     CardParts(
         if (card.gone) Px.PanelHi else Look.plate(rememberTint("icon:" + card.id, icon)), card.name, focused,
-        modifier.highlight(focused).semantics(mergeDescendants = true) { contentDescription = card.name + ": " + card.sign.spoken }
+        modifier.highlight(focused).semantics(mergeDescendants = true) { contentDescription = card.name + ": " + card.spoken }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
         { EmulatorIcon(icon, 66.dp, gray = card.gone) },
-    ) { MarkWords(card.sign, card.sign.word) }
+    ) { MarkWords(card.sign, card.said) }
     // There as long as the card is: a finger puts the highlight away as it comes down, and its press must not go with it.
     if (card.gone) MinusTouch(card.name, Modifier.align(Alignment.TopEnd).offset(x = Minus.Touch / 2 - Minus.In, y = Minus.In - Minus.Touch / 2), onClick)
     }
@@ -443,7 +452,7 @@ private fun HomeCarousel(
                     TurnCard(far, { Turn.x(stop, slid.value, true) }, true, tap, picture.plate(), last.title, stop == here, last.sign, last.line, "", "Last played: " + last.title) { GamePicture(picture, 126.dp, 160.dp) }
                 } else cards[stop - if (last != null) 1 else 0].let { card ->
                     val icon = icons[card.id]
-                    TurnCard(far, { Turn.x(stop, slid.value, last != null) }, false, tap, if (card.gone) Px.PanelHi else Look.plate(rememberTint("icon:" + card.id, icon)), card.name, stop == here, card.sign, card.sign.word, if (card.gone) card.note else HomePage.played(counts[card.id] ?: 0, card.at, ::savedLong), card.name + ": " + card.sign.spoken) { EmulatorIcon(icon, 116.dp, gray = card.gone) }
+                    TurnCard(far, { Turn.x(stop, slid.value, last != null) }, false, tap, if (card.gone) Px.PanelHi else Look.plate(rememberTint("icon:" + card.id, icon)), card.name, stop == here, card.sign, card.said, if (card.gone) card.note else HomePage.played(counts[card.id] ?: 0, card.at, ::savedLong), card.name + ": " + card.spoken) { EmulatorIcon(icon, 116.dp, gray = card.gone) }
                 }
             }
             // What the controller is on: the card in the middle. Left and right move one card, A opens it.

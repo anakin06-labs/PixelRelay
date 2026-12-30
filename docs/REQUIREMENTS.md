@@ -664,7 +664,8 @@ theirs: a conflict, or a save that looks wrong.
 - **PR-SYNC-1.2** Nothing is confirmed first.
 - **PR-SYNC-1.3** The user is asked in two cases only: a conflict (PR-SAFE-2) and a save
   that looks wrong (PR-SAFE-3).
-- **PR-SYNC-1.4** Pause stops everything, games too, until it is ended.
+- **PR-SYNC-1.4** Pause stops everything, games too, until it is ended. While it lasts every
+  page says so in the one card, which also ends it, and no emulator's own sync is called off.
 
 #### PR-SYNC-2 A save follows you in seconds
 **Requirement.** A save is on the server, and Disko says so, under five seconds after

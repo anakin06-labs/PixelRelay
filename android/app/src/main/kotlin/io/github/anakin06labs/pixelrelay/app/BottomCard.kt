@@ -59,7 +59,7 @@ object BottomCards {
      * What a card can be about, most pressing first: the order they come up in, one at a time. A "Delete" that was refused and a
      * restore that failed are said first, for they go with the next press. "Game still open" comes before a download that failed.
      */
-    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, STOPPED, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER, UPDATE, UPDATE_FAILED, UPDATING }
+    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, /** The player has paused all of it. */ PAUSED, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, STOPPED, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER, UPDATE, UPDATE_FAILED, UPDATING }
 
     /** The picture on the left: the game's cover, the emulator's logo, or a plain sign for what has no picture of its own. */
     enum class Picture { GAME, EMULATOR, EMULATORS, DEVICE, SERVER, GAMES, DOWNLOAD, APP }
@@ -158,6 +158,8 @@ object BottomCards {
         val gameOpen: GameSave? = null,
         /** A restore that failed, until the next press. */
         val notRestored: GameSave? = null,
+        /** All syncing was paused by the player, in the notification. */
+        val paused: Boolean = false,
         /** A newer version of the app, once it is due on the page shown, or on its way (PR-PROJECT-4). */
         val update: UpdateState = UpdateState.None,
     ) {
@@ -227,6 +229,8 @@ object BottomCards {
             button = "Restart".takeIf { one.restart }, emulator = one.emulator, status = one.status, shown = one.tile,
         ))
         if (!facts.server) add(Card(Kind.NO_SERVER, Picture.SERVER, "Server", "Not connected", Sign.NEEDS, NOT_SYNCED, "Connect your server", button = "Connect"))
+        // One card for all emulators, the same on every page (PR-SYNC-1.4).
+        if (facts.paused) add(Card(Kind.PAUSED, Picture.APP, APP, "", Sign.PAUSED, PAUSED, button = "Resume"))
         val locked = if (emulator == null) facts.locked else facts.locked.filter { it.id == emulator }
         if (locked.size == 1) locked.single().let { add(Card(Kind.LOCKED, Picture.EMULATOR, it.name, LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock to sync its saves", button = "Unlock", emulator = it.id)) }
         if (locked.size > 1) add(Card(Kind.LOCKED, Picture.EMULATORS, "${locked.size} emulators", LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock once, for all of them", button = "Unlock"))
@@ -275,6 +279,7 @@ object BottomCards {
     }
 
     const val APP = "PixelRelay"
+    const val PAUSED = "Paused"
     /** What keeps a whole look from being held against the server, and is said by a card. */
     private val STOPS = setOf(LookEnd.NO_ANSWER, LookEnd.SERVER_ERROR, LookEnd.FAILED)
 
@@ -299,6 +304,8 @@ object BottomCards {
         /** Closes the emulator, puts the newer save in place, and opens it again. */
         data class Restart(val emulator: String) : Act
         data class TurnOn(val emulator: String, val name: String) : Act
+        /** Ends the pause of all syncing. */
+        object Resume : Act
         /** Asks Android to let the app run in the background. */
         object Allow : Act
         /** With two saves to pick from: moves the highlight onto them. */
@@ -319,6 +326,7 @@ object BottomCards {
         card.kind == Kind.NEWER -> card.emulator?.let { Act.Restart(it) }
         card.kind == Kind.SYNC_OFF -> card.emulator?.let { Act.TurnOn(it, card.name) }
         card.kind == Kind.BACKGROUND -> Act.Allow
+        card.kind == Kind.PAUSED -> Act.Resume
         card.kind == Kind.FOLDER -> Act.Select
         card.kind == Kind.UPDATE || card.kind == Kind.UPDATE_FAILED -> Act.Update
         card.kind == Kind.UPDATING -> Act.CancelUpdate
@@ -367,7 +375,7 @@ object BottomCards {
         syncing -> Mood.WORKING
         card?.kind == Kind.SYNCED -> Mood.DONE
         card?.sign?.tone == SignTone.NEEDS -> Mood.ALERT
-        card?.kind == Kind.SERVER_AWAY -> Mood.ASLEEP
+        card?.kind == Kind.SERVER_AWAY || card?.kind == Kind.PAUSED -> Mood.ASLEEP
         else -> Mood.HAPPY
     }
 }
@@ -469,7 +477,7 @@ fun cardFacts(engine: Engine, refresh: Int): BottomCards.Facts {
     }
     // What is moving is read as it changes: the save, and the download with how far it is.
     val (download, failed) = remember(library.transfers, library.games) { downloadFacts(library) }
-    return slow.copy(moving = moving, download = download, failedDownloads = failed)
+    return slow.copy(moving = moving, download = download, failedDownloads = failed, paused = engine.store.pausedAll)
 }
 
 /** How tall the bottom card is, in every case, and the room a list keeps at its foot while the card is up. */

@@ -2402,6 +2402,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-016 | pc | PR-SYNC-1.4 | Pause in the middle of a look at save states stops the rest of it |
 | TC-SYNC-1007 | pc | PR-SYNC-1.1 | a save is fetched as this device, and a fetch the server refuses is an error |
 | TC-SYNC-1016 | app | PR-SYNC-1.4 | Pause from the notification holds every save and says so, and Resume sends what waited |
+| TC-SYNC-3101 | app | PR-SYNC-1.4 | while everything is paused one card says so on every page, no emulator says that its sync is off, and Resume ends it |
 
 #### TS-SYNC-1.2 On a handheld
 

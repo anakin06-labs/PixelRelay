@@ -285,6 +285,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             is BottomCards.Act.Restart -> scope.background { engine.installedHere().firstOrNull { it.emulator.id == act.emulator }?.let { runCatching { engine.restartToLoad(it) } } }
             BottomCards.Act.Update -> updater.update()
             BottomCards.Act.CancelUpdate -> updater.cancel()
+            BottomCards.Act.Resume -> { engine.store.pausedAll = false; engine.again(); SyncService.send(context, SyncService.ACTION_RESUME); refresh++ }
             is BottomCards.Act.TurnOn -> { engine.turnOn(act.emulator, act.name); refresh++ }
             null -> Unit
         }

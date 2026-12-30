@@ -359,6 +359,30 @@ class HomeScreenTest {
         none(wrong)
     }
 
+    @Test
+    fun `while everything is paused one card says so on every page, no emulator says that its sync is off, and Resume ends it`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.library(); stage.engine.store.setFlag("home:carousel", false); stage.engine.store.pausedAll = true
+            stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }
+            fun said() = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }
+            for (page in listOf("home", "history", "settings", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"), "link|retroarch", "about")) {
+                stage.open(page, size); stage.settle(1_500); stage.picture("paused")
+                if (said() != listOf("PixelRelay", "Paused", "X", "Resume")) wrong += "$size, $page: the card says ${said()}"
+                if (stage.words().any { it.text == "Sync off" }) wrong += "$size, $page says that a sync is off"
+                wrong += LayoutChecks.laidOut(stage).map { "$size, $page: $it" }
+            }
+            stage.open("home", size); stage.settle(1_500)
+            if (stage.begins("RetroArch: ")?.name != "RetroArch: Paused") wrong += "$size: Home says '${stage.begins("RetroArch: ")?.name}'"
+            stage.press(Key.X); stage.settle(1_000)
+            if (stage.engine.store.pausedAll || "Paused" in said()) wrong += "$size: X did not end the pause: ${said()}"
+            stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }; stage.settle(1_500)
+            if (stage.words().any { it.text == "Paused" }) wrong += "$size: resumed, and Home still says Paused"
+            stage.close()
+        }
+        none(wrong)
+    }
+
     /** What is wrong with Back, which leads to a page called [name], or to one it has no name for; and with who the bar says the page is about. */
     private fun back(where: String, name: String?, whose: String): List<String> {
         stage.settle(800); val said = stage.begins("Back")?.words ?: return listOf("$where there is no Back:\n" + stage.describe())

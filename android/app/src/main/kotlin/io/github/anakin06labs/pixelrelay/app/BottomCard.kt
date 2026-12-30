@@ -202,7 +202,14 @@ object BottomCards {
      * emulator's own page only, and last. On a game's page ([game]) they are kept to that game and its emulator, and the
      * card shows the game where it would show the server. A save's file name stands on the game's page alone (PR-SCREEN-3).
      */
-    fun all(facts: Facts, emulator: String? = null, game: OneGame? = null): List<Card> = buildList {
+    fun all(facts: Facts, emulator: String? = null, game: OneGame? = null): List<Card> = listed(facts, emulator, game).let { cards ->
+        // While everything is paused, what answers the player's own press comes before that it is: a restore, a download, an update (PR-SYNC-1.4).
+        val (own, rest) = cards.partition { facts.paused && it.kind in OWN }; val at = rest.indexOfFirst { it.kind == Kind.PAUSED }
+        if (own.isEmpty()) cards else rest.take(at) + own + rest.drop(at)
+    }
+    private val OWN = setOf(Kind.GAME_OPEN, Kind.DOWNLOAD_FAILED, Kind.UPDATE_FAILED, Kind.UPDATING)
+
+    private fun listed(facts: Facts, emulator: String?, game: OneGame?): List<Card> = buildList {
         val emulator = emulator ?: game?.emulator
         fun mine(id: String?) = emulator == null || id == null || id == emulator
         fun ofGame(status: GameStatus) = game == null || GamePage.saveId(status) in game.saves

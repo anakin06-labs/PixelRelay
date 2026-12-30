@@ -667,6 +667,7 @@ theirs: a conflict, or a save that looks wrong.
   that looks wrong (PR-SAFE-3).
 - **PR-SYNC-1.4** Pause stops everything, games too, until it is ended. While it lasts every
   page says so in the one card, which also ends it, and no emulator's own sync is called off.
+  What answers the player's own press on a restore, a download or an update is said all the same.
 
 #### PR-SYNC-2 A save follows you in seconds
 **Requirement.** A save is on the server, and Disko says so, under five seconds after

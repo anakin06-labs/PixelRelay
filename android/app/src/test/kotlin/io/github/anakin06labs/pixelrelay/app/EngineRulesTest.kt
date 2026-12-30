@@ -4265,6 +4265,24 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `what answers the player's own press stands above Paused while everything is paused, and never above Unlock, Choose or Games not found otherwise`() {
+        val release = Release("0.9.2", 1, "", ""); val file = BottomCards.GameFile("gba/a.gba", "Astro Boy", "gba", 8, why = "no", noRoom = true)
+        val facts = BottomCards.Facts(locked = listOf(BottomCards.Emulator("ppsspp", "PPSSPP")), choose = listOf(BottomCards.Emulator("melonds", "melonDS", "Saves cannot be reached")), gamesFolder = false, server = false,
+            gameOpen = BottomCards.GameSave("Metroid", ""), failedDownloads = listOf(file), update = UpdateState.Failed(release, "no", again = true))
+        fun kinds(facts: BottomCards.Facts) = BottomCards.all(facts).map { it.kind.name }
+        val own = listOf("GAME_OPEN", "DOWNLOAD_FAILED", "UPDATE_FAILED"); val blocks = listOf("LOCKED", "SAVE_FOLDER", "GAMES_FOLDER")
+        assertEquals(listOf("NO_SERVER") + blocks + own, kinds(facts))
+        assertEquals(listOf("NO_SERVER") + own + "PAUSED" + blocks, kinds(facts.copy(paused = true)))
+        // An update on its way as well.
+        for (going in listOf(UpdateState.Downloading(release, 0.5f), UpdateState.Installing(release))) {
+            assertEquals(blocks + "UPDATING", kinds(facts.copy(server = true, gameOpen = null, failedDownloads = emptyList(), update = going)))
+            assertEquals(listOf("UPDATING", "PAUSED") + blocks, kinds(facts.copy(server = true, gameOpen = null, failedDownloads = emptyList(), update = going, paused = true)))
+        }
+        // A game that downloads by itself, and a save on its way, are no answer: they stay behind.
+        assertEquals(listOf("PAUSED", "DOWNLOADING"), kinds(BottomCards.Facts(paused = true, download = BottomCards.Download(file, 1, 1, 0.5f))))
+    }
+
+    @Test
     fun `the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced`() {
         fun status(state: GameState, detail: String = "") = io.github.anakin06labs.pixelrelay.core.GameStatus("gba/zelda", "The Minish Cap (USA)", "gba", "mGBA/The Minish Cap (USA).srm", state, detail)
         val tiles = listOf(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS))

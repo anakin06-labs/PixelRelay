@@ -5232,6 +5232,11 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-2008 | app | PR-SCREEN-7.1 | down and up lead over a stretch of missing games longer than the screen, in the grid and in the list, and stop whole on the screen before one that ends the list |
 | TC-SCREEN-2012 | app | PR-SCREEN-7.1 | however fast down and up are pressed in the grid, the highlight stays in its column, and up leads back to the game it came from |
 | TC-SCREEN-2013 | app | PR-SCREEN-7.1 | with down and up held in any column, at any speed, the outline has the sides of that column in every frame |
+| TC-SCREEN-2100 | app | PR-SCREEN-7.1 | in a folder that is gone into the highlight stands on its first folder, and B goes up onto the folder just come out of |
+| TC-SCREEN-2101 | app | PR-SCREEN-7.1 | B out of a folder leads onto that folder, also while the folders above are still being counted |
+| TC-SCREEN-2102 | app | PR-SCREEN-7.1 | B leads onto the folder just come out of also in a long list, where that folder moves far as the counts come in |
+| TC-SCREEN-2103 | app | PR-SCREEN-7.1 | B in a games folder that Change opened goes up onto that folder |
+| TC-SCREEN-2104 | app | PR-SCREEN-7.1 | after a Delete the highlight stands on a game of the page that is led to |
 
 #### TS-SCREEN-7.2 On a handheld
 

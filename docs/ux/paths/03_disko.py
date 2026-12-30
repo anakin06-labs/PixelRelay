@@ -153,7 +153,8 @@ SET = ('Disko, over an emulator', [
   ('?', 'Three saves synced in this emulator?', [
    ('yes', 'The three newest are shown, the newest first', None),
    ('fewer than three', 'The bubble holds as many cards as there are', 'dn1'),
-   ('none', 'The bubble says "No saves yet"', 'dn2'),
+   ('none, and that is known', 'The bubble says "No saves yet"', 'dn2'),
+   ('that is not known', 'The line in its place is "Not synced" with the reason, such as "Server not reached", "Paused", "Sync off" or "Save once in the game"', None),
    ('a game is missing on the server', 'It is not among the cards', None)]),
   ('?', 'A save needs the player?', [
    ('yes', 'Its card stands apart on top, and the two newest synced saves follow', 'd1b'),
@@ -254,6 +255,7 @@ SET = ('Disko, over an emulator', [
    ('being checked', 'The line is "Checking"', 'dn7'),
    ('waiting for the server, or server not reached', 'The line is "Not synced · Server not reached". Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app\'s bottom card', 'dn8'),
    ('the sync failed', 'The line is "Not synced · Sync failed". The app tries again by itself. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app\'s bottom card', 'dn10'),
+   ('the server has a save, and it is not known yet where the emulator saves', 'The line is "Not synced · Save once in the game"', None),
    ('the game has no save yet', 'The bubble shows the game\'s cover and name and the line "No save yet"', 'dn9')]),
   ('?', 'Way to the game\'s earlier saves?', [
    ('from Disko', 'There is none. Earlier saves are on the game\'s page in the app', None)]),
@@ -427,7 +429,7 @@ SET = ('Disko, over an emulator', [
    ('a save that looks wrong', 'His badge is red, and the bubble asks for a pick, naming what looks wrong', 'dn6'),
    ('the server is not reached', 'The line is "Not synced · Server not reached"', 'dn8'),
    ('the sync fails', 'The line is "Not synced · Sync failed"', 'dn10'),
-   ('no save of this game', 'The line is "No save yet"', 'dn9')]),
+   ('no save of this game, here or on the server', 'The line is "No save yet"', 'dn9')]),
   ('?', 'Emulator left?', [
    ('yes', 'With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The look goes on', None),
    ('no', 'He stays', None)])]),

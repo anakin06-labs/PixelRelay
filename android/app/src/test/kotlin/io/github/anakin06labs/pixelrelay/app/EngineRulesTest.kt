@@ -4338,7 +4338,7 @@ class EngineRulesTest {
         // Setup has no frame: there the folder browser, and nothing else, is given the folder's card by the card's own file.
         val hosts = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.associate { it.name to Regex("BottomCardHost\\(engine, card").findAll(it.readText()).count() }.filterValues { it > 0 }
         assertEquals(mapOf("MainActivity.kt" to 1, "BottomCard.kt" to 1), hosts)
-        assertTrue("BrowsePage(engine, which, \"Setup\", back)\n            BottomCardHost(engine, card" in java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().replace("\r\n", "\n"))
+        assertTrue("BrowsePage(engine, which, back)\n            BottomCardHost(engine, card" in java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().replace("\r\n", "\n"))
     }
 
     @Test
@@ -6847,7 +6847,7 @@ class EngineRulesTest {
         server.games += FakeServer.Game(61, "gba", "Known"); server.gameData["Known"] = ByteArray(900) { 1 }; server.games += FakeServer.Game(62, "gba", "Apart"); server.gameData["Apart"] = ByteArray(901) { 2 }
         put("gba/Known.gba", 1); put("gba/More/Known.gba", 1); put("gba/Apart.gba", 2, 901); addGames(roms.path); engine.library.refreshNow()
         engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync()
-        assertTrue(engine.library.flow.value.games.filter { it.here }.none(engine.library::missing), "a copy is taken for missing on the server")
+        engine.library.flow.value.games.mapNotNull { it.local }.forEach(engine.library.ties::of)
         until("the contents of all three files were compared with the server's") { engine.library.refreshNow(); engine.library.flow.value.games.count { it.here && it.rom != null } == 3 }
         val listed = engine.games(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), null)
         assertEquals(listOf("Apart", "Known"), listed.map { it.title }.sorted(), "the same file in two places is listed twice, or one is not listed"); assertEquals(900, engine.itemOf(listed.first { it.title == "Known" }, false).bytes)

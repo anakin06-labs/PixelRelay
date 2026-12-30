@@ -1822,8 +1822,6 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-806 | app | PR-FIND-7.2 | a save folder that cannot be reached is Not synced with Choose on the card and on its row, and an emulator switched off asks for nothing |
 | TC-FIND-1501 | app | PR-FIND-7.2 | saves found in two folders are said with the same reason and button on Home, on the emulator's page and in its settings, and X opens the browser from each |
 | TC-FIND-1503 | app | PR-FIND-7.2 | a locked emulator is unlocked from its row and with X, both leading to the same page, and B back to the settings |
-| TC-FIND-3101 | app | PR-FIND-7.5 | after a restart without Wi-Fi and with the SD card out, Home, the emulator and its settings say what the saves wait for, and none asks for a folder |
-| TC-FIND-3102 | app | PR-FIND-7.5 | with the SD card out, and after a restart before Wi-Fi was on, Disko stays gray, says what the saves wait for, and asks for no folder |
 
 #### TS-FIND-7.2 By hand
 
@@ -2780,7 +2778,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2025 | app | PR-SYNC-5.7 | saves in a folder its emulator was never seen to write in are said to be not synced in the same way on Home, on the game and at Disko, until one save in the game |
 | TC-SYNC-2029 | app | PR-SYNC-5.7 | while it is not known for which game a folder was picked only the games saved since are called synced, and one save in that game settles it for all |
 | TC-SYNC-2039 | app | PR-SYNC-5.1 | an emulator nobody tells the app of is looked at as the app is opened, and is not called synced before |
-| TC-SYNC-3102 | app | PR-SYNC-5.7 | after a folder was chosen by hand Home and the game say to save once in the game, until one save there settles it |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 
@@ -4287,7 +4284,6 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-712 | app | PR-DISKO-1.5 | a newer save, two different saves and a save held back are the action form, where the choice is the only thing to press |
 | TC-DISKO-3101 | app | PR-DISKO-1.5 | before Restart closes the emulator the card says that it does, on Home, on the emulator's page and on the game's, on both screens |
 | TC-DISKO-3102 | app | PR-DISKO-1.5 | without Unlock a newer save says to close the emulator, never speaks of a restart, and has nothing to press |
-| TC-DISKO-3103 | app | PR-DISKO-1.5 | with Unlock done and no connection to this device Restart is not offered |
 | TC-DISKO-713 | app | PR-DISKO-1.7 | with no game the bubble holds three cards, what needs the player first and then the newest synced saves |
 | TC-DISKO-714 | app | PR-DISKO-1 | a tap on the card that needs the player opens that game's choice under it, and the header's icon is Back |
 | TC-DISKO-715 | app | PR-DISKO-1 | an emulator that needs the player has its own bubble, alone, with Unlock or Choose and never Sync |

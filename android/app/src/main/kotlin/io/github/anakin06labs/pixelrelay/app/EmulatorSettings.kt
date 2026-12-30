@@ -57,16 +57,11 @@ object EmulatorSettings {
     const val SET_IN_RETROARCH = "Set in RetroArch"
 
     /** What stands in the way of an emulator's saves: the reason on its row, the same reason on the bottom card, and the one button. */
-    enum class Need(val row: String, val card: String, val button: String, val sign: Sign, /** What it waits for: the folder is the right one, and nothing is chosen. Empty for one that needs the player's answer. */ val then: String = "") {
+    enum class Need(val row: String, val card: String, val button: String, val sign: Sign) {
         LOCKED("Locked by Android", BottomCards.LOCKED_BY_ANDROID, "Unlock", Sign.LOCKED),
         SEVERAL("Found in %d folders", "Saves found in %d folders", "Choose", Sign.NEEDS),
         UNREACHABLE("Cannot be reached", "Saves cannot be reached", "Choose", Sign.NEEDS),
         NO_NEW_SAVES("No new saves here", "No new saves here", "Choose", Sign.NEEDS),
-        /** App storage opens again only once Wi-Fi was on after a restart of the handheld (PR-SETUP-2). */
-        RESTARTED("Locked after a restart", "Saves are locked after a restart", "", Sign.WAITING, "Turn Wi-Fi on once"),
-        CARD_OUT("SD card not found", "Saves cannot be reached", "", Sign.WAITING, "SD card not found");
-
-        val waits: Boolean get() = then.isNotEmpty()
     }
 
     /** The one reason an emulator needs the player, with how many folders its saves were found in where that is the reason. */
@@ -81,11 +76,11 @@ object EmulatorSettings {
      * The one reason, the most pressing first (PR-FIND-7): "Unlock" comes before "Choose". None when nothing stands in the
      * way. That no new save came is said only once the check has flagged it; nothing is said before.
      */
-    fun reason(locked: Boolean, several: Int, unreachable: Boolean, noNewSaves: Boolean, statesLost: Boolean = false, /** Why its folder is out of reach. */ out: Need = Need.UNREACHABLE): Reason? = when {
+    fun reason(locked: Boolean, several: Int, unreachable: Boolean, noNewSaves: Boolean, statesLost: Boolean = false): Reason? = when {
         locked -> Reason(Need.LOCKED)
         several > 0 -> Reason(Need.SEVERAL, several)
-        unreachable -> Reason(out)
-        statesLost -> Reason(out, states = true)
+        unreachable -> Reason(Need.UNREACHABLE)
+        statesLost -> Reason(Need.UNREACHABLE, states = true)
         noNewSaves -> Reason(Need.NO_NEW_SAVES)
         else -> null
     }
@@ -111,8 +106,6 @@ object EmulatorSettings {
         /** The folder RetroArch's settings name that cannot be reached. */
         val wants: String? = null,
         val statesFolder: String? = null, val statesFollowed: Boolean = false,
-        /** What its save states' folder waits for, where the saves' folder waits too. */
-        val statesWait: Need? = null,
         val cores: List<Core> = emptyList(),
         /** This handheld was unlocked. */
         val unlocked: Boolean = false,
@@ -142,7 +135,7 @@ object EmulatorSettings {
         val press: Press = Press.NOTHING,
     ) {
         /** Said aloud by a screen reader. */
-        val spoken: String get() = listOf(name, thing + tail, under, sign?.takeIf { it != Sign.WAITING }?.spoken.orEmpty(), button.orEmpty(), switch?.let { if (it) "On" else "Off" }.orEmpty()).filter { it.isNotBlank() }.joinToString(". ")
+        val spoken: String get() = listOf(name, thing + tail, under, sign?.spoken.orEmpty(), button.orEmpty(), switch?.let { if (it) "On" else "Off" }.orEmpty()).filter { it.isNotBlank() }.joinToString(". ")
     }
 
     /** "1 save", "12 saves". */
@@ -164,10 +157,8 @@ object EmulatorSettings {
         fun button(word: String, press: Press): Pair<String?, Press> = if (f.retroArch) null to Press.NOTHING else word to press
         add(Row("sync", PxIcon.Sync, "Sync", syncs(f.states), switch = f.on, press = Press.SWITCH))
 
-        val shownFolder = (if (reason?.need == Need.UNREACHABLE || reason?.need?.waits == true) f.wants else null) ?: f.folder
+        val shownFolder = (if (reason?.need == Need.UNREACHABLE) f.wants else null) ?: f.folder
         val (word, press) = when {
-            // The folder is the right one: there is nothing to choose.
-            reason?.need?.waits == true -> null to Press.NOTHING
             reason?.need == Need.LOCKED -> button("Unlock", Press.UNLOCK)
             reason != null || shownFolder == null || (f.waiting && f.on) -> button("Choose", Press.SAVES)
             else -> button("Change", Press.SAVES)
@@ -184,8 +175,7 @@ object EmulatorSettings {
             val states = f.statesFolder
             add(when {
                 reason != null && reason.need == Need.LOCKED -> button("Unlock", Press.UNLOCK).let { (its, does) -> Row("states", PxIcon.State, "Save states", reason.row, sign = reason.need.sign, button = its, press = does) }
-                reason?.need?.waits == true && f.statesWait != null && states != null -> Row("states", PxIcon.State, "Save states", shortPlace(states), TilePlace.icon(states), under = f.statesWait.row, sign = f.statesWait.sign)
-                lost != null -> (if (lost.need.waits) null to Press.NOTHING else button("Choose", Press.STATES)).let { (its, does) -> Row("states", PxIcon.State, "Save states", states?.let(::shortPlace) ?: lost.row, states?.let(TilePlace::icon), under = if (states == null) "" else lost.row, sign = lost.need.sign, button = its, press = does) }
+                lost != null -> button("Choose", Press.STATES).let { (its, does) -> Row("states", PxIcon.State, "Save states", states?.let(::shortPlace) ?: lost.row, states?.let(TilePlace::icon), under = if (states == null) "" else lost.row, sign = lost.need.sign, button = its, press = does) }
                 states == null -> button("Choose", Press.STATES).let { (its, does) -> Row("states", PxIcon.State, "Save states", WAITING, button = its, press = does) }
                 else -> button("Change", Press.STATES).let { (its, does) -> Row("states", PxIcon.State, "Save states", shortPlace(states), TilePlace.icon(states), under = if (f.retroArch && f.statesFollowed) SET_IN_RETROARCH else "", button = its, press = does) }
             })
@@ -221,18 +211,7 @@ internal fun Engine.needOf(id: String): EmulatorSettings.Reason? {
         // Opened again and again with no new save: its saves are somewhere else.
         noNewSaves = added && useOf(id).flagged,
         statesLost = statesLost(id),
-        out = outWaits(id, states = !outOfReach(id)) ?: EmulatorSettings.Need.UNREACHABLE,
     )
-}
-
-/**
- * What an emulator's folder that is out of reach waits for, where the folder itself is the right one: its card is out, or it is in app storage,
- * which opens again only once Wi-Fi was on after a restart (PR-FIND-7.5). Null where its storage is there and the folder is not.
- */
-internal fun Engine.outWaits(id: String, states: Boolean = false): EmulatorSettings.Need? {
-    val folder = (if (states) statesFolderOf(id) else retroArchWants.takeIf { id == Engine.RETROARCH } ?: given(id)) ?: return null
-    return if (SettingsParts.removable(folder) && Storage.roots().none { folder == it.path || folder.startsWith(it.path + "/") }) EmulatorSettings.Need.CARD_OUT
-    else if (locked(folder) && !reachable(folder) && ProtectedAccess.shut) EmulatorSettings.Need.RESTARTED else null
 }
 
 /** Everything an emulator's settings show. It looks at folders, so never on the screen's own thread. */
@@ -247,7 +226,6 @@ internal fun Engine.settingsFacts(context: android.content.Context, snapshot: Sn
         waiting = waiting(id) || !chosen(id) || unplaced(id), reason = reason,
         followed = retroArch && followed(states = false), wants = if (retroArch) retroArchWants else null,
         statesFolder = statesFolderOf(id).takeUnless { unplaced(id) }, statesFollowed = retroArch && followed(states = true),
-        statesWait = outWaits(id, states = true),
         // Inside RetroArch's saves folder, where the core itself put it: there is nothing to point at.
         cores = if (!retroArch || !on) emptyList() else SaveSources.under(Engine.RETROARCH).mapNotNull { core ->
             (treeOf(core) as? FileTree)?.path?.takeIf { File(it).isDirectory }?.let { path -> EmulatorSettings.Core(core.label ?: core.id, path, snapshot.statuses.count { it.source == core.id && it.path != null }) }

@@ -4283,12 +4283,6 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `with Unlock done and no connection to this device Restart is not offered`() {
-        val app = RuntimeEnvironment.getApplication(); File(app.noBackupFilesDir, "bridge-key.pem").apply { parentFile?.mkdirs(); writeText("key") }; org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
-        try { ProtectedAccess.shut = false; assertTrue(engine.canRestart()); ProtectedAccess.shut = true; assertFalse(engine.canRestart()) } finally { ProtectedAccess.shut = false; File(app.noBackupFilesDir, "bridge-key.pem").delete() }
-    }
-
-    @Test
     fun `the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced`() {
         fun status(state: GameState, detail: String = "") = io.github.anakin06labs.pixelrelay.core.GameStatus("gba/zelda", "The Minish Cap (USA)", "gba", "mGBA/The Minish Cap (USA).srm", state, detail)
         val tiles = listOf(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS))
@@ -7233,20 +7227,6 @@ class EngineRulesTest {
     }
 
     // ---- PR-SCREEN-3 ----
-
-    @Test
-    fun `with the SD card out, and after a restart before Wi-Fi was on, Disko stays gray, says what the saves wait for, and asks for no folder`() {
-        val here = app("ppsspp", "PPSSPP"); Engine.installedForTest = { listOf(here) }; engine.pairedForTest = true; engine.unlockedForTest = true
-        try {
-            for ((folder, shut, then) in listOf(Triple("/storage/1A2B-3C4D/PSP/SAVEDATA", false, "SD card not found"), Triple("/storage/emulated/0/Android/data/org.ppsspp.ppsspp/files/PSP/SAVEDATA", true, "Turn Wi-Fi on once"))) {
-                engine.give("ppsspp", folder, "PPSSPP"); engine.store.setFlag("look:ppsspp", false); engine.store.setFlag("live:ppsspp", true); engine.sync(); ProtectedAccess.shut = shut
-                Foreground.frontForTest = { here.packageName }; engine.atOpen(here)
-                val facts = engine.diskoFacts(here, engine.light(here), ask = false); val bubble = DiskoBubbles.bubble(facts)
-                assertNull(facts.emulator.matter, then); assertNull(bubble.button, then); assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.look(facts), then)
-                assertTrue("Not synced · $then" in (bubble.cards.flatMap { card -> card.lines.map { it.text } } + bubble.note), "$bubble")
-            }
-        } finally { ProtectedAccess.shut = false; engine.pairedForTest = null }
-    }
 
     @Test
     fun `an emulator whose folder cannot be reached is not called synced anywhere, and is again once it is back`() {

@@ -151,13 +151,11 @@ internal class GameView(
     val missing: Boolean,
     /** Its saves in this emulator cannot be synced, and there is none that is (PR-FIND-8). */
     val unsupported: Boolean = false,
-    /** What settles it that its save is not synced, where one thing does: said in the place of its time. */
-    val why: String = "",
     /** When it was last played in this emulator, or nothing: the same time as on Home and in the list. An earlier save put back does not change it. */
     val played: String,
 ) {
     /** What stands beside the mark: its words, and the time of the save in use. The time alone while the emulator's sync is off. */
-    fun said(): String = listOf(sign?.word.orEmpty(), why.ifEmpty { at }).filter { it.isNotEmpty() }.joinToString(" · ")
+    fun said(): String = listOf(sign?.word.orEmpty(), at).filter { it.isNotEmpty() }.joinToString(" · ")
     /** The same beside the list, where the game's row has the mark in view: a tick is not said twice, only what is not as it should be. */
     fun saidBeside(): String = if (sign == null || sign == Sign.SYNCED) (if (played.isEmpty()) "" else "Last played · $played") else said()
 }
@@ -249,7 +247,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
         GamePage.ways((here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, savesFolder.takeIf { !unsupported }, statesFolder.takeIf { !unsupported }),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),
         GamePage.others(owner, history?.also.orEmpty()), history?.rows?.distinctBy(GamePage::rowId), asked, asking, mine, discs,
-        missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported, why = if (mark == Sign.AWAY && !off && game?.let(engine::standOf)?.because == io.github.anakin06labs.pixelrelay.core.Because.UNSEEN) DiskoBubbles.SAVE_ONCE else "", played = game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
+        missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported, played = game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
     )
 }
 

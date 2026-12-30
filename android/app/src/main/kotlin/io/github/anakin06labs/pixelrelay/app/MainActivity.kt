@@ -282,7 +282,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             // The game that is downloading is canceled, and the next one waiting begins by itself (PR-GAME-4).
             is BottomCards.Act.Cancel -> scope.background { engine.library.cancel(act.game) }
             is BottomCards.Act.Retry -> scope.background { engine.library.goNow(act.game) }
-            is BottomCards.Act.Restart -> scope.background { engine.installedHere().firstOrNull { it.emulator.id == act.emulator }?.let { runCatching { engine.restartToLoad(it) } }; engine.again() }
+            is BottomCards.Act.Restart -> scope.background { engine.installedHere().firstOrNull { it.emulator.id == act.emulator }?.let { runCatching { engine.restartToLoad(it) } } }
             BottomCards.Act.Update -> updater.update()
             BottomCards.Act.CancelUpdate -> updater.cancel()
             BottomCards.Act.Resume -> { engine.store.pausedAll = false; engine.again(); SyncService.send(context, SyncService.ACTION_RESUME); refresh++ }

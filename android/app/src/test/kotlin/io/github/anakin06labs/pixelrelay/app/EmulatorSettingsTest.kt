@@ -88,7 +88,7 @@ class EmulatorSettingsTest {
         assertEquals(listOf<Any?>("Found in 2 folders", "", Sign.NEEDS, "Choose"), shown(saves(S.Facts("PPSSPP", waiting = true, reason = S.Reason(S.Need.SEVERAL, 2)))))
         assertEquals(listOf<Any?>("SD card/saves/psp", "Cannot be reached", Sign.NEEDS, "Choose"), shown(saves(S.Facts("PPSSPP", folder = "/storage/1A2B-3C4D/saves/psp", reason = S.Reason(S.Need.UNREACHABLE)))))
         assertEquals(listOf<Any?>("PPSSPP/PSP/SAVEDATA", "No new saves here", Sign.NEEDS, "Choose"), shown(saves(S.Facts("PPSSPP", folder = folder, saves = 12, reason = S.Reason(S.Need.NO_NEW_SAVES)))))
-        for (need in S.Need.entries.filter { !it.waits }) {
+        for (need in S.Need.entries) {
             val rows = S.rows(S.Facts("PPSSPP", states = true, folder = folder, statesFolder = "$folder/../PPSSPP_STATE", reason = S.Reason(need, 2), unlocked = need != S.Need.LOCKED))
             for (one in rows) {
                 // A mark appears only on a row that needs the player, and such a row has "Unlock" or "Choose" and no other button.
@@ -174,18 +174,12 @@ class EmulatorSettingsTest {
         assertEquals(S.Reason(S.Need.SEVERAL, 3), S.reason(locked = false, several = 3, unreachable = true, noNewSaves = true))
         assertEquals(S.Need.UNREACHABLE, S.reason(locked = false, several = 0, unreachable = true, noNewSaves = true)!!.need)
         assertEquals(S.Need.NO_NEW_SAVES, S.reason(locked = false, several = 0, unreachable = false, noNewSaves = true)!!.need)
-        // One whose folder is the right one says what it waits for, in gray, and has nothing to press on any row.
-        for (need in S.Need.entries.filter { it.waits }) {
-            assertEquals(S.Reason(need), S.reason(locked = false, several = 0, unreachable = true, noNewSaves = true, out = need)); assertEquals("", need.button)
-            val rows = S.rows(S.Facts("PPSSPP", states = true, folder = "/storage/1A2B-3C4D/PSP/SAVEDATA", statesFolder = "/storage/1A2B-3C4D/PSP/PPSSPP_STATE", reason = S.Reason(need), statesWait = need)).filter { it.id == "saves" || it.id == "states" }
-            assertEquals(List(2) { listOf<Any?>(need.row, Sign.WAITING, null, S.Press.NOTHING) }, rows.map { listOf(it.under, it.sign, it.button, it.press) })
-        }
         // The row and the bottom card say the same reason, and there are two buttons and no third.
         assertEquals("Found in 2 folders" to "Saves found in 2 folders", S.Reason(S.Need.SEVERAL, 2).let { it.row to it.card })
         assertEquals("Cannot be reached" to "Saves cannot be reached", S.Reason(S.Need.UNREACHABLE).let { it.row to it.card })
         assertEquals("No new saves here" to "No new saves here", S.Reason(S.Need.NO_NEW_SAVES).let { it.row to it.card })
         assertEquals("Locked by Android" to "Saves locked by Android", S.Reason(S.Need.LOCKED).let { it.row to it.card })
-        assertEquals(setOf("Unlock", "Choose"), S.Need.entries.filter { !it.waits }.map { it.button }.toSet())
+        assertEquals(setOf("Unlock", "Choose"), S.Need.entries.map { it.button }.toSet())
     }
 
     @Test

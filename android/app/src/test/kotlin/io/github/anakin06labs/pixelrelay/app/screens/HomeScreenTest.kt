@@ -388,53 +388,6 @@ class HomeScreenTest {
         none(wrong)
     }
 
-    @Test
-    fun `after a restart without Wi-Fi and with the SD card out, Home, the emulator and its settings say what the saves wait for, and none asks for a folder`() {
-        val wrong = mutableListOf<String>(); val access = io.github.anakin06labs.pixelrelay.app.ProtectedAccess
-        try {
-            for (size in Size.entries) for ((id, name, folder) in listOf(Triple("nethersx2", "NetherSX2", "/storage/emulated/0/Android/data/xyz.aethersx2.android/files/memcards"), Triple("ppsspp", "PPSSPP", "/storage/1A2B-3C4D/PSP/SAVEDATA"))) {
-                val restarted = id == "nethersx2"; val reason = if (restarted) "Saves are locked after a restart" else "Saves cannot be reached"; val then = if (restarted) "Turn Wi-Fi on once" else "SD card not found"
-                stage.setUp(); stage.engine.store.setFlag("home:carousel", false); stage.engine.pairedForTest = true; access.shut = restarted
-                stage.engine.give(id, folder, name); stage.engine.store.setFlag("look:$id", false); stage.engine.store.setFlag("live:$id", true)
-                stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }; access.shut = restarted
-                fun said() = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }
-                for (page in listOf("home", "emu|$id", "link|$id")) {
-                    stage.open(page, size); stage.settle(1_500); stage.picture("waits-" + if (restarted) "wifi" else "card")
-                    if (said() != listOf(name, reason, "Not synced", then)) wrong += "$size, $page: the card says ${said()}"
-                    if (stage.words().any { it.text == "Choose" }) wrong += "$size, $page asks for a folder:\n" + stage.describe()
-                    // An emulator with no games here has nothing for the highlight.
-                    wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$size, $page: $it" }
-                    if (page == "home" && stage.begins("$name: ")?.name != "$name: Not synced") wrong += "$size: Home says '${stage.begins("$name: ")?.name}'"
-                    if (page.startsWith("link") && stage.words().none { it.text == if (restarted) "Locked after a restart" else then }) wrong += "$size: the settings do not say it:\n" + stage.describe()
-                }
-                access.shut = false; stage.close()
-            }
-        } finally { access.shut = false }
-        none(wrong)
-    }
-
-    @Test
-    fun `after a folder was chosen by hand Home and the game say to save once in the game, until one save there settles it`() {
-        val wrong = mutableListOf<String>()
-        for (size in Size.entries) {
-            stage.setUp(); stage.engine.store.setFlag("home:carousel", false); stage.engine.store.setFlag("live:retroarch", false); stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }
-            fun words() = stage.words().map { it.text }
-            stage.open("home", size); stage.settle(1_500); stage.picture("save-once"); wrong += LayoutChecks.laidOut(stage).map { "$size, Home: $it" }
-            if (stage.begins("RetroArch: ")?.name != "RetroArch: Save once in the game") wrong += "$size: Home says '${stage.begins("RetroArch: ")?.name}'"
-            stage.press(Key.SELECT); if ("Save once in the game" !in words()) wrong += "$size: the carousel does not say it: ${words()}"; stage.press(Key.SELECT)
-            for (list in listOf(true, false)) {
-                stage.engine.store.setFlag("emu:list", list); stage.open("emu|retroarch", size); if (!list) stage.press(Key.A); stage.settle(1_500); stage.picture("save-once-" + if (list) "list" else "page")
-                if ("Not synced · Save once in the game" !in words()) wrong += "$size, ${if (list) "in the list" else "on its page"} the game says ${words().filter { "sync" in it.lowercase() }}"
-                wrong += LayoutChecks.laidOut(stage).map { "$size, list $list: $it" }
-            }
-            // The save that settles it: at the end, as the next scene begins with none.
-            if (size == Size.entries.last()) { stage.play("Game", 5, 61); stage.open("home", size); stage.settle(1_500)
-            if (stage.begins("RetroArch: ")?.name != "RetroArch: Synced") wrong += "$size: after a save in the game Home says '${stage.begins("RetroArch: ")?.name}'" }
-            stage.close()
-        }
-        none(wrong)
-    }
-
     /** What is wrong with Back, which leads to a page called [name], or to one it has no name for; and with who the bar says the page is about. */
     private fun back(where: String, name: String?, whose: String): List<String> {
         stage.settle(800); val said = stage.begins("Back")?.words ?: return listOf("$where there is no Back:\n" + stage.describe())

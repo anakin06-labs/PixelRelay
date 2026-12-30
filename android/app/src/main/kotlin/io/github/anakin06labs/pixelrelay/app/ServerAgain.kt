@@ -21,9 +21,9 @@ import androidx.compose.ui.platform.LocalContext
 fun ServerRoute(engine: Engine, refresh: Int, back: () -> Unit, changed: () -> Unit) {
     val snapshot by engine.snapshot.collectAsState()
     // A code for the server that is known is still being approved, also when Android closed the app meanwhile.
-    var again by remember { mutableStateOf(engine.standing == LookEnd.REFUSED || engine.store.paired && PendingCode.kept(engine.store)?.first == engine.store.serverUrl) }
+    var again by remember { mutableStateOf(engine.refused || engine.store.paired && PendingCode.kept(engine.store)?.first == engine.store.serverUrl) }
     // Asked of the engine itself: what is drawn may be a moment behind an approval.
-    LaunchedEffect(snapshot.standing) { if (engine.standing == LookEnd.REFUSED) again = true }
+    LaunchedEffect(snapshot.standing) { if (engine.refused) again = true }
     if (again) ServerAgainPage(engine, back) { again = false; changed() } else SetupServerPage(engine, refresh, back, changed)
 }
 

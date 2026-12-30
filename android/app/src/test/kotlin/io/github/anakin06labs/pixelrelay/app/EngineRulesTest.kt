@@ -7316,6 +7316,48 @@ class EngineRulesTest {
         server.down = true; engine.sync(); assertEquals(null to "Server cannot be reached", tile()); server.down = false; engine.sync(); assertEquals(good, tile())
     }
 
+    @Test
+    fun `a save made while the server refuses this device is not called synced after it was approved again before it went up`() {
+        val here = retroArchOpen(); Engine.installedForTest = { listOf(here) }; engine.sync(); assertEquals(Engine.Mark.SYNCED, engine.tiles().single { it.id == Engine.RETROARCH }.mark)
+        fun called() = engine.snapshot.value.statuses.any(engine::calledSynced) || engine.tiles().single { it.id == Engine.RETROARCH }.mark == Engine.Mark.SYNCED || engine.allInSync(Engine.RETROARCH)
+        var refused = true; val early = mutableListOf<String>()
+        server.trouble = { if (refused) answer(401) else { if (server.uploads < 3 && called()) early += it; null } }
+        engine.sync(); assertFalse(engine.cardFacts(RuntimeEnvironment.getApplication()).server)
+        save(saves, "mGBA/Game.srm", 5); engine.wrote(Engine.RETROARCH, System.currentTimeMillis() - 200_000); engine.sync(); assertFalse(called())
+        refused = false; engine.connect(engine.store.serverUrl!!, "new", engine.store.deviceId!!)
+        // Connected again at once, and nothing is said of the saves before they were looked at.
+        assertTrue(engine.cardFacts(RuntimeEnvironment.getApplication()).server, "still not connected after it was approved"); assertFalse(called(), "called synced before any look: " + soFar())
+        engine.sync(); until("the save goes up") { server.uploads == 3 && !engine.snapshot.value.running }; assertEquals(emptyList(), early); assertTrue(called(), soFar())
+    }
+
+    @Test
+    fun `the same of a save on a memory card - made while the server refuses this device, it is not called synced before it went up`() {
+        server.games += FakeServer.Game(8, "ps2", "Racer"); val disc = ps2Disc("SLUS_200.01"); server.gameData["Racer"] = disc
+        File(games, "ps2").mkdirs(); File(games, "ps2/Racer.iso").writeBytes(disc); val cards = File(games, "memcards").apply { mkdirs() }; val card = File(cards, "Mcd001.ps2")
+        fun write(step: Int) { card.writeBytes(io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { if (it < 40) step.toByte() else 50 })))); card.setLastModified(System.currentTimeMillis() - 600_000) }
+        write(1); val ps2 = app("nethersx2", "NetherSX2"); Engine.installedForTest = { listOf(ps2) }
+        val pushed = java.util.concurrent.atomic.AtomicInteger(); var refused = false; val early = mutableListOf<String>()
+        fun called() = engine.snapshot.value.statuses.any(engine::calledSynced) || engine.tiles().single { it.id == "nethersx2" }.mark == Engine.Mark.SYNCED || engine.allInSync("nethersx2")
+        fun current(at: Int) = "{\"id\":$at,\"channel_id\":\"c1\",\"save\":{\"id\":${900 + at},\"content_hash\":\"$at\",\"updated_at\":\"2026-01-01T00:00:00\"}}"
+        var watched = false
+        server.trouble = { asked ->
+            if (watched && pushed.get() < 2 && called()) early += asked
+            when {
+                refused -> answer(401)
+                "/api/roms?platform_ids" in asked && "with_files=true" in asked -> HttpResponse(200, "{\"items\":[{\"id\":8,\"fs_name_no_ext\":\"Racer\",\"fs_name\":\"Racer.iso\",\"fs_size_bytes\":${disc.size},\"save_target\":\"BASLUS-20001\",\"files\":[{\"id\":80}]}],\"total\":1}".toByteArray())
+                asked.startsWith("POST /api/snapshots") -> HttpResponse(201, current(pushed.incrementAndGet()).toByteArray())
+                "/api/channels" in asked -> HttpResponse(200, pushed.get().let { at -> if (at == 0) "[]" else "[{\"id\":\"c1\",\"rom_file_id\":80,\"label\":\"nethersx2\",\"is_own\":true,\"current_snapshot_id\":$at,\"current\":${current(at)}}]" }.toByteArray())
+                else -> null
+            }
+        }
+        addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2")
+        until("the first save is sent") { engine.sync(); pushed.get() == 1 && !engine.snapshot.value.running }; engine.store.setFlag("live:nethersx2", true); engine.sync(); assertTrue(called(), soFar())
+        refused = true; engine.sync(); write(2); engine.wrote("nethersx2", System.currentTimeMillis() - 200_000); engine.sync(); assertFalse(called())
+        refused = false; watched = true; engine.connect(engine.store.serverUrl!!, "new", engine.store.deviceId!!)
+        assertTrue(engine.cardFacts(RuntimeEnvironment.getApplication()).server); assertFalse(called(), "called synced before any look: " + soFar())
+        until("the save goes up") { engine.sync(); pushed.get() == 2 && !engine.snapshot.value.running }; engine.sync(); assertEquals(emptyList(), early); assertTrue(called(), soFar())
+    }
+
     // ---- PR-SETUP-5, PR-GAME-4: queues ----
 
     @Test

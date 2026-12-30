@@ -787,13 +787,20 @@ class Engine private constructor(private val context: Context) {
     /** What every page, Disko and the cards say of the server and of the app as a whole. */
     val standing: LookEnd get() = state.value.standing
 
+    /**
+     * The server that is known does not take this device: to the player it is not connected. That is over as soon as the device was approved. What it
+     * said of the saves is not: they stand as after any break, and none is called synced before a whole look had every answer (PR-SYNC-5.1).
+     */
+    val refused: Boolean get() = standing == LookEnd.REFUSED && !accepted
+    @Volatile private var accepted = false
+
     /** The server was asked, or the app tried: [end] is what came of it. */
     private fun hears(end: LookEnd) {
         heard = end
         when (end) {
             LookEnd.FINE -> return
             // Only the player can mend these: they are said at once.
-            LookEnd.REFUSED, LookEnd.NO_FILES -> { broken = true; shows(end) }
+            LookEnd.REFUSED, LookEnd.NO_FILES -> { broken = true; if (end == LookEnd.REFUSED) accepted = false; shows(end) }
             else -> { broken = true; val first = calm.silent(); if (calm.away) shows(end) else if (first) silentNews(); planShown() }
         }
     }
@@ -3189,7 +3196,7 @@ class Engine private constructor(private val context: Context) {
                 trouble.containsKey(id) -> Tile(id, name(id), null, trouble.getValue(id), true)
                 needs > 0 -> Tile(id, name(id), Mark.NEEDS, TileSay.DECISION, false, words = if (needs == 1) "1 game needs your decision" else "$needs games need your decision")
                 // How they stood before says nothing of what the server has now (PR-SYNC-5).
-                standing != LookEnd.FINE -> Tile(id, name(id), null, TileSay.of(standing), true)
+                standing != LookEnd.FINE -> Tile(id, name(id), null, TileSay.of(if (standing == LookEnd.REFUSED && !refused) LookEnd.NO_ANSWER else standing), true)
                 id in CARD_EMULATORS && cannotTell() && saves.any { it.state == GameState.WAITING_FOR_EMULATOR } -> Tile(id, name(id), null, TileSay.USAGE, true)
                 // Not known yet how it stands, and a look is under way: it is being checked, and is not shown as if something were wrong (PR-SCREEN-2).
                 // After the player's own press, or before the first look has ended: a look in the background is not seen (PR-SYNC-5.4).
@@ -3984,9 +3991,9 @@ class Engine private constructor(private val context: Context) {
             store.token = token
             store.deviceId = deviceId
             store.scopes = scopes.toSet()
-            // It has just taken this device: that it refused it is over, on every page at once.
-            if (standing == LookEnd.REFUSED) { hears(LookEnd.FINE); shows(LookEnd.FINE) }
+            accepted = true
             activity.add("This device was approved again on ${named()}.")
+            again()
             return@atOnce
         }
         firstSyncAsked = false
@@ -4002,6 +4009,7 @@ class Engine private constructor(private val context: Context) {
         forgetServer()
         // A server connected is when every emulator is looked for (PR-FIND-1).
         store.clearFlags("looked:")
+        accepted = true
         activity.add("Connected to ${named()}.")
         publish(emptyList(), null)
     }

@@ -1232,6 +1232,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1110 | app | PR-SETUP-5.3 | Sign out asks first with Cancel highlighted and B as Cancel, and only its own red button signs out, and its row then says Not connected with Connect |
 | TC-SETUP-1726 | app | PR-SETUP-5.3 | Reset app takes the server, the folders, Unlock and the earlier saves, leaves every save and game as it was, and the app opens at More with Connect |
 | TC-SETUP-3101 | app | PR-SETUP-5.5 | a device the server refuses is not connected on every page, and Connect asks for a code of that server, after which all is as before |
+| TC-SETUP-3102 | app | PR-SETUP-5.5 | a save made while the server refuses this device is not called synced after it was approved again before it went up |
+| TC-SETUP-3103 | app | PR-SETUP-5.5 | the same of a save on a memory card - made while the server refuses this device, it is not called synced before it went up |
 
 #### TS-SETUP-5.2 By hand
 

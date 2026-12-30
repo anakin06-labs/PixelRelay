@@ -349,7 +349,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             dark = Px.dark, color = Px.Accents.indexOf(Px.picked), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
             diskoLeft = store.flag(OpenDisko.LEFT), diskoEdge = store.flag(OpenDisko.STARTS_AT_EDGE), diskoSize = OpenDisko.choice(store, OpenDisko.SIZE), diskoClear = OpenDisko.choice(store, OpenDisko.CLEARNESS),
-            devices = devices, devicesSaid = devicesSaid, noBrowser = noBrowser, logs = logs, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null, refused = snapshot.standing == LookEnd.REFUSED,
+            devices = devices, devicesSaid = devicesSaid, noBrowser = noBrowser, logs = logs, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null, refused = engine.refused,
         )
     }
     val place = LocalPlace.current

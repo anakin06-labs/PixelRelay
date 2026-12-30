@@ -77,6 +77,19 @@ class GameScreenTest {
     }
 
     @Test
+    fun `after Restore the page that stays open says Synced once the server has the save, and with the time things are shown on a handheld`() {
+        // With no patience at all, as every other page is tried, what is shown for a moment is never seen to stay.
+        stage.calm = { io.github.anakin06labs.pixelrelay.core.Calm { System.nanoTime() / 1_000_000 } }; stage.library(); fromPlayed(); val sent = stage.server.uploads
+        fun checking() = stage.things().filter { "Checking" in it.name }.map { it.name }
+        stage.until("the page is read") { stage.settle(300); checking().isEmpty() && sides() == EARLIER }; stage.press(Key.DOWN, 2)
+        // As over Wi-Fi: the upload takes its time, and it is seen to be on its way.
+        stage.server.trouble = { asked -> if (asked.startsWith("POST /api/saves")) Thread.sleep(900); null }; stage.press(Key.A)
+        stage.until("the earlier save is back, and on the server") { stage.settle(300); inUse() == 41.toByte() && stage.server.uploads > sent && !stage.engine.snapshot.value.running && sides().contains("Restored") }
+        val end = System.currentTimeMillis() + 8_000; while (checking().isNotEmpty() && System.currentTimeMillis() < end) { Thread.sleep(100); stage.settle(100) }
+        assertEquals(emptyList(), checking(), "the server has it for seconds, and the page still says so: " + stage.describe()); assertTrue(stage.things().any { it.name.startsWith("Synced") || "Synced ·" in it.name }, stage.describe())
+    }
+
+    @Test
     fun `Delete asks first, and A pressed at once, B and a tap beside the warning all delete nothing`() {
         stage.library()
         for (way in listOf("A", "B", "a tap beside it")) {

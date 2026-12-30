@@ -194,7 +194,8 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     // The mark and when it was last played are that emulator's, as its saves are.
     val game = remember(parts, allStates, owner) { engine.games(parts, owner).firstOrNull() }
     val mine = remember(saves, owner) { saves.filter { engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner } }
-    val mark = remember(game) { game?.takeIf { it.played }?.let(engine::signOf) }
+    // Asked anew each time the page is drawn: how a save stands changes with the time it is shown for, while the game stays as it is (PR-SYNC-5.4).
+    val mark = game?.takeIf { it.played }?.let(engine::signOf)
     // Where this emulator's saves of the game lie on this device: the folder of its save, else the emulator's own (PR-SCREEN-3).
     val savesFolder by produceState<String?>(null, mine, owner) {
         value = if (engine.unplaced(owner)) null else withContext(Dispatchers.IO) { mine.firstNotNullOfOrNull { runCatching { engine.savePlace(it) }.getOrNull() } ?: runCatching { engine.given(owner) }.getOrNull() }

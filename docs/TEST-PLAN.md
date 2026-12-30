@@ -1,6 +1,6 @@
 # PixelRelay test register
 
-## How this plan is used
+## How this register is used
 
 [REQUIREMENTS.md](REQUIREMENTS.md) says what the app has to do, and the UXR guide says what
 each screen shows. This register holds the test cases that prove both. A test case belongs to a

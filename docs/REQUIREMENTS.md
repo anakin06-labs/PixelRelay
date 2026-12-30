@@ -1492,7 +1492,8 @@ move, once the server has them whole.
   app: the app says which games the handheld has and lacks and how much room it has, and puts
   each game that comes into its console's folder itself, so no folder is asked for. With a
   server on another device games go by cable, and the page says so. The search over Wi-Fi
-  begins as the player chooses Wi-Fi, and not before.
+  begins as the player chooses Wi-Fi, and not before. When the handheld goes away, the helper
+  says so and where to press in the app.
 - **PR-PROJECT-2.10** No game is copied or moved before the player has pressed the button that
   names it: "Copy", "Move", "Upload" or "Download". "Upload" and "Download" are also the
   permission for the handheld the player picked, and for no other.

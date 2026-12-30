@@ -1215,9 +1215,10 @@ for the build at hand. Results are not kept in this document.
 1. Open the helper and press "Transfer games". Read the page and say what is to be done.
 2. Press "RomM guide" and "Open folder".
 3. Go "Back". Press "Set up server", and then "Connect server" and "This PC".
-4. Press "Try again". Update RomM, and press "Try again" once more.
+4. Press "Try again". Go "Back" and press "Transfer games". Update RomM, and press "Try again".
+5. Put the older RomM back and open the helper again. Press "Set up server", update RomM, and press "Try again".
 
-**Expected result.** Does it work: every way leads to "RomM 5.5 or newer required" with the version that is there, never to "Server ready", and no game could be chosen before. The guide and the server's folder open. "Try again" stays on the page until RomM is updated, and then "Server ready" comes. Would a player complain: no. The person knows that RomM is what has to be updated, and has lost no time with copying.
+**Expected result.** Does it work: while RomM is too old every way leads to "RomM 5.5 or newer required" with the version that is there, never to "Server ready", and no game could be chosen before. The guide and the server's folder open. "Try again" stays on the page until RomM is updated. Then the person goes on where they pressed: from "Transfer games" to its two cards, and from "Set up server" to "Server ready". Would a player complain: no. The person knows that RomM is what has to be updated, and has lost no time with copying.
 
 ### PR-SETUP-5 Another server gets everything
 
@@ -8389,11 +8390,12 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Try again, or presses Enter: The server is looked at once more.
-2. When "Is its RomM 5.5 or newer now?" is answered "yes": "Server ready". The screen is then "PixelRelay Helper: a server that was ready before".
-3. When "Is its RomM 5.5 or newer now?" is answered "not yet": The page stays as it is.
-4. Clicks RomM guide: RomM's own guide opens in the browser.
-5. Clicks Open folder: The server's folder opens in Windows, for the update.
-6. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+2. When "Is its RomM 5.5 or newer now?" is answered "yes, from Set up server or Connect server": "Server ready". The screen is then "PixelRelay Helper: a server that was ready before".
+3. When "Is its RomM 5.5 or newer now?" is answered "yes, from Transfer games": The two ways games go. The screen is then "PixelRelay Helper: transfer games".
+4. When "Is its RomM 5.5 or newer now?" is answered "not yet": The page stays as it is.
+5. Clicks RomM guide: RomM's own guide opens in the browser.
+6. Clicks Open folder: The server's folder opens in Windows, for the update.
+7. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
 **TC-FLOW-SETUP-141.** PixelRelay Helper: a server that was ready before.
 

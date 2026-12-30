@@ -599,7 +599,7 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The games that arrived stay', 'hw60')]),
  ('hw81', 'PixelRelay Helper: a RomM the app cannot use', 'helper', '81', [
   ('Try again', 0, 'Clicks Try again, or presses Enter', 'The server is looked at once more', None),
-  ('?', 'Is its RomM 5.5 or newer now?', [('yes', '"Server ready"', 'hw82'), ('not yet', 'The page stays as it is', None)]),
+  ('?', 'Is its RomM 5.5 or newer now?', [('yes, from Set up server or Connect server', '"Server ready"', 'hw82'), ('yes, from Transfer games', 'The two ways games go', 'hw38'), ('not yet', 'The page stays as it is', None)]),
   ('RomM guide', 0, 'Clicks RomM guide', 'RomM\'s own guide opens in the browser', None),
   ('Open folder', 0, 'Clicks Open folder', 'The server\'s folder opens in Windows, for the update', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),

@@ -191,8 +191,6 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // server is connected, and its one button connects one (PR-SETUP-5).
     val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess()) }
     val inSetup = needsSetup || !skipSetup && MainActivity.setupOpen.value
-    // Setup has no frame: there a button of the controller means what Android takes it for.
-    androidx.compose.runtime.DisposableEffect(inSetup) { val me = Any(); Pad.frame(me, !inSetup); onDispose { Pad.unframe(me) } }
     if (inSetup) {
         Onboarding(engine, refresh, MainActivity.setupOpen.value, startPage) { refresh++ }
         return

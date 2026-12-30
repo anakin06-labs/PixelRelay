@@ -877,6 +877,8 @@ class Engine private constructor(private val context: Context) {
         // Written, and nothing it is known for: its first save.
         ?: Verdict(Stand.MOVING, Because.WRITTEN).takeIf { writePending(emulatorId) } ?: Verdict(Stand.NOT_SYNCED, Because.UNPLACED).takeIf { unplaced(emulatorId) }
 
+    /** The save as it is here is not on the server: written since it was last read, or waiting to go up. One whose game is not known says nothing. */
+    fun onlyHere(status: GameStatus): Boolean = written(status, ownedBy(status)) || status.state == GameState.WRITING || status.state == GameState.FAILED || status.state == GameState.WAITING_FOR_SERVER && !status.uncompared
     /** Whether this save was written since it was last read. Where nothing says which of an emulator's saves it was, none of them is called synced. */
     private fun written(status: GameStatus, owner: String): Boolean {
         if (!writePending(owner)) return false

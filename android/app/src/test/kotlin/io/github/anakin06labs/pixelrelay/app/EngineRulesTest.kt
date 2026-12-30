@@ -7046,6 +7046,19 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a save made while the server is out of reach has a mark from the moment it is made until it is on the server, and nothing else has one`() {
+        val file = synced(onTop = true); inPlay(); assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look)
+        server.down = true; engine.syncAsked(); again(); assertEquals("Server cannot be reached", shows()?.second); assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look, "a mark with every save on the server: nothing waits")
+        // As it was on the handheld: the network is gone already, and the player saves.
+        play(file); file.setLastModified(System.currentTimeMillis()); engine.wrote(Engine.RETROARCH); engine.found(Engine.RETROARCH, file); again()
+        assertEquals(DiskoBubbles.Look.MISSING, OpenDisko.look, "the save just made waits, and nothing shows it: ${shows()}"); assertEquals(listOf("Not synced · Server not reached"), OpenDisko.bubble!!.cards.single().lines.map { it.text })
+        // Looks that reach nobody, a minute, his bubble opened and closed: it still waits.
+        repeat(2) { engine.syncAsked(); again(); assertEquals(DiskoBubbles.Look.MISSING, OpenDisko.look, "gone after a look that reached nobody: ${shows()}") }; pass(60_000); again(); assertEquals(DiskoBubbles.Look.MISSING, OpenDisko.look)
+        val sent = server.uploads; server.down = false; Thread.sleep(1_200); engine.syncAsked(); until("it is on the server") { again(); server.uploads == sent + 1 && shows()?.second == "Synced" }
+        pass(4_000); again(); assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look)
+    }
+
+    @Test
     fun `the tick is shown for three seconds once a save arrived, and then he rests`() {
         val file = synced(onTop = true); inPlay()
         play(file); engine.sync(); pass(200)

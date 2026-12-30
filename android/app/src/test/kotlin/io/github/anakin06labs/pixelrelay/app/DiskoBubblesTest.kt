@@ -193,6 +193,8 @@ class DiskoBubblesTest {
         assertEquals(Look.DONE, DiskoBubbles.look(resting, arrived = true)); assertEquals(Look.FOUND, DiskoBubbles.look(resting.copy(found = true))); assertEquals(Look.UP, DiskoBubbles.look(resting.copy(found = true), moving = true))
         // The server out of reach, a sync that failed, a look that runs: nothing the player can do. He rests.
         for (stand in listOf(Stand.AWAY, Stand.FAILED, Stand.CHECKING, Stand.NO_SAVE, Stand.NOT_SYNCED)) assertEquals(Look.RESTING, DiskoBubbles.look(Facts(retroArch, game(stand))), stand.name)
+        // But the save just made is still on this device alone: that is seen without a press, by the gray mark, and what needs the player goes before it.
+        for (stand in listOf(Stand.AWAY, Stand.FAILED)) { assertEquals(Look.MISSING, DiskoBubbles.look(Facts(retroArch, game(stand).copy(waits = true))), stand.name); assertEquals(Look.UP, DiskoBubbles.look(Facts(retroArch, game(stand).copy(waits = true)), moving = true)); assertEquals(Look.NEEDS, DiskoBubbles.look(Facts(retroArch.copy(matter = Matter.LOCKED), game(stand).copy(waits = true)))) }
         // What needs the player is red: a choice, a newer save, the emulator itself. He carries one badge at most, so it stays red while a save moves.
         for (stand in listOf(Stand.NEWER, Stand.TWO, Stand.HELD)) { assertEquals(Look.NEEDS, DiskoBubbles.look(Facts(retroArch, game(stand)))); assertEquals(Look.NEEDS, DiskoBubbles.look(Facts(retroArch, game(stand)), moving = true, arrived = true)) }
         assertEquals(Look.NEEDS, DiskoBubbles.look(Facts(retroArch, needs = listOf(game(Stand.TWO)))))

@@ -8438,7 +8438,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "What does the bottom card show?" is answered "nothing to say": No card. The card never comes up to say that all is synced.
 9. When "What does the bottom card show?" is answered "two different saves": The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save. The screen is then "A game: two different saves".
 10. When "What does the bottom card show?" is answered "a save held back": The same card with the same two tiles. Its first line is the reason, such as "Smaller save". The screen is then "A game: a save held back".
-11. When "What does the bottom card show?" is answered "a newer save": The game, "Newer save found" and "Restart to load it", with Restart.
+11. When "What does the bottom card show?" is answered "a newer save": The game, "Newer save found" and "Closes RetroArch to load it", with Restart.
 12. When "What does the bottom card show?" is answered "no server": "Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself.
 13. When "What does the bottom card show?" is answered "emulators locked": The emulators, "Not synced", with one Unlock for all of them. The screen is then "Home: emulators are locked".
 14. When "What does the bottom card show?" is answered "save folder to choose": The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator's save folder. The screen is then "The folder browser: places to start from".

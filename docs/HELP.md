@@ -442,7 +442,7 @@ Some of what it says:
 
 | The card says | Its button |
 | --- | --- |
-| Two different saves, or a save that looks wrong | The two saves: pick the one to keep |
+| Two different saves, or a save that looks wrong | The two saves: pick the one to play. Both are kept |
 | Newer save found | **Restart** |
 | Not synced: no server connected | **Connect** |
 | Not synced: saves locked by Android | **Unlock** |
@@ -529,7 +529,7 @@ pops up over your game.
   under it are the saves synced last. Its **Sync** button is for the whole
   emulator.
 - **A newer save** is shown with **Restart**.
-- **Two different saves** are shown as two tiles: tap the one to keep.
+- **Two different saves** are shown as two tiles: tap the one to play. Both are kept.
 - **An emulator that needs you** has one button, **Unlock** or **Choose**.
 
 A tap anywhere else closes the bubble. It is the same whether you start a game

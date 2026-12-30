@@ -37,7 +37,7 @@ A new version of an emulator often needs no version of PixelRelay: it is tested,
 
 1. A new decision changes [REQUIREMENTS.md](REQUIREMENTS.md) first, at the
    requirement it belongs to. The test case that will prove it is added to the
-   [Master Test Plan](TEST-PLAN.md); a requirement without a test case keeps the
+   [test register](TEST-PLAN.md); a requirement without a test case keeps the
    build from being READY.
 2. A bug gets a check that fails because of it, then the fix.
 3. An emulator added to the app is added to `android/qa/emulators.txt`, and is
@@ -62,8 +62,7 @@ later version.
      release touches. For PixelRelay Helper, only when it changed;
    - **everything,** when the change reaches the part that decides about every save.
 
-   The cases are in the [Master Test Plan](TEST-PLAN.md). Each has two answers: does it work, and
-   would a player complain. "It works, but" is no pass.
+   Each is played as a player plays it, and has two answers: does it work, and would a player complain. "It works, but" is no pass.
 4. Look at every screen of this build as somebody who was told nothing. If it is
    right, `bash android/qa/check.sh --walked` with the names of the screens; without
    them it says which are left.

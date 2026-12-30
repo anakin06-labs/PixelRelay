@@ -32,7 +32,7 @@ than a setting. An emulator can be added when its saves can be told apart by gam
    [REQUIREMENTS.md](docs/REQUIREMENTS.md), and why it does it that way in [DESIGN.md](docs/DESIGN.md). A
    change of behavior changes the requirement in the same pull request.
 4. **A test fails before the change and passes after it.** The cases are in the
-   [Master Test Plan](docs/TEST-PLAN.md). How to build and test is in [BUILDING.md](docs/BUILDING.md).
+   [test register](docs/TEST-PLAN.md). How to build and test is in [BUILDING.md](docs/BUILDING.md).
 5. **The checks on GitHub are green.** A change that touches saves is also tried on real
    handhelds before it is merged.
 

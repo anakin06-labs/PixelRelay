@@ -7,7 +7,7 @@ is wrong.
   belongs to; it is not added beside it.
 - What does not hold everywhere is said beside the requirement, or in the table
   of emulators, or under the accepted limits. Nowhere else.
-- [TEST-PLAN.md](TEST-PLAN.md) is the Master Test Plan: the test cases that prove each requirement.
+- [TEST-PLAN.md](TEST-PLAN.md) is the test register: the test cases that prove each requirement.
   [DESIGN.md](DESIGN.md) says how each one is built.
 
 ## 1. The goal

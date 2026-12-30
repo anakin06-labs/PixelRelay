@@ -1,9 +1,9 @@
-# PixelRelay Master Test Plan
+# PixelRelay test register
 
 ## How this plan is used
 
 [REQUIREMENTS.md](REQUIREMENTS.md) says what the app has to do, and the UXR guide says what
-each screen shows. This plan holds the test cases that prove both. A test case belongs to a
+each screen shows. This register holds the test cases that prove both. A test case belongs to a
 test suite, and a suite belongs to one requirement or to one page of the UXR guide.
 
 | ID | What it names | Example |

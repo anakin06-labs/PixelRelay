@@ -1336,7 +1336,8 @@ meaning. What cannot be undone is said before it is done.
   four words. A line is a label, a value or a short instruction, and its parts are divided
   by " · ". There are no full sentences, no "you", "your" or "it", and no question but one
   that asks to confirm. What a line has to explain stays: what it is, why, and what comes
-  next. This holds for the app and for PixelRelay Helper.
+  next. This holds for the app and for PixelRelay Helper, which says "your handheld" on the
+  pages where one is connected and nowhere else.
 - **PR-SCREEN-4.6** Only Disko talks, in sentences of his own, and nothing that is needed is
   said by him alone.
 

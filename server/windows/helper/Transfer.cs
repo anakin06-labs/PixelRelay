@@ -39,20 +39,20 @@ namespace PixelRelayHelper
 
         void MakeSource(Scene s)
         {
-            middle = Put(new Scroller(), Margin0, 184, Inner + 16, Foot - 184 - 12); middle.TabStop = false; float y = 4;
+            middle = Put(new Scroller(), Margin0, Top0, Inner + 16, Foot - Top0 - 12); middle.TabStop = false; float y = 0;
             Site0("Pc", "This PC", "Folder on any drive", false, "Browse", "Browse This PC", ref y, delegate { ChooseSource(PixelRelay.FolderWindow.ThisPc); }); Site0("Network", "Network", "NAS or shared folder", false, "Browse", "Browse Network", ref y, delegate { ChooseSource(PixelRelay.FolderWindow.Network); });
-            Middle(new Heading("Connected devices"), 0, y, Inner, 20).Name = "connected"; y += 26;
+            Middle(new Line(15, true, -1), 0, y, Inner, 20).Show("Connected devices", Style.Ink, false).Name = "connected"; y += 26;
             foreach (Stick one in s.Sticks) { Stick stick = one; Site0("Usb", one.Name, "USB drive", true, "Browse", "Browse " + one.Root, ref y, delegate { ChooseSource(stick.Root); }); }
             if (s.Sticks.Count == 0) Site0("Usb", "USB drive", "Appears when connected", null, null, null, ref y, null);
-            foreach (Device one in s.Cable) Site0("Handheld", one.Name, "Handheld", true, "Open sync", "Open sync " + one.Root, ref y, delegate { ToSync(); });
+            foreach (Device one in s.Cable) Site0("Handheld", one.Name, "Handheld", true, "Open sync", "Open sync " + one.Root, ref y, delegate { chosen = ByCable; ToSync(); });
             middle.Fits(y - 6); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Games); });
         }
 
         /// <summary>One place or device: with a button, or dashed while it is not there. What is connected has a green point.</summary>
-        void Site0(string icon, string name, string says, bool? connected, string button, string called, ref float y, EventHandler does)
+        void Site0(string icon, string name, string says, bool? connected, string button, string called, ref float y, EventHandler does, float high = 50)
         {
-            if (button != null) { float wide = Math.Max(84, (float)Math.Ceiling(Style.Wide(button, 14, true)) + 28); Press press = Middle(new Press(button, false, true) { Letter = 14, On = Style.Card, AccessibleName = button + ", " + name }, Inner - 14 - wide, y + 9, wide, 32); press.Name = called; press.Click += does; }
-            Middle(new Site(icon, name, says, connected), 0, y, Inner, 50).Name = "site " + name; y += 56;
+            if (button != null) { float wide = Math.Max(84, (float)Math.Ceiling(Style.Wide(button, 14, true)) + 28); Press press = Middle(new Press(button, false, true) { Letter = 14, On = Style.Card, AccessibleName = button + ", " + name }, Inner - 14 - wide, y + (high - 32) / 2, wide, 32); press.Name = called; press.Click += does; }
+            Middle(new Site(icon, name, says, connected), 0, y, Inner, high).Name = "site " + name; y += high == 50 ? 56 : high + 9;
         }
 
         void ChooseSource(string begins)
@@ -80,7 +80,7 @@ namespace PixelRelayHelper
         /// <summary>Asked once, with what is deleted and what stays. There is no main button here: Enter does nothing.</summary>
         void MakeMove(Scene s)
         {
-            List<string> all = s.View.Sources; string where = all.Count == 1 ? all[0] : all.Count + " folders"; string[][] rows = { new[] { SourceCell(all).Icon, where, "Games deleted after verified copy" }, new[] { "Save", "Saves and other files", "Remain in " + where } }; float y = 196;
+            List<string> all = s.View.Sources; string where = all.Count == 1 ? all[0] : all.Count + " folders"; string[][] rows = { new[] { SourceCell(all).Icon, where, "Games deleted after verified copy" }, new[] { "Save", "Saves and other files", "Remain in " + where } }; float y = Top0;
             foreach (string[] one in rows) { Put(new Site(one[0], one[1], one[2], false), Margin0, y, Inner, 56).Name = "site " + one[1]; y += 66; }
             back = Button("Cancel", false, false, Margin0, Foot, delegate { Go(Page.Work); }); MoveButton(Margin0 + Inner, 124, delegate { Move0(); });
         }

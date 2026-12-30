@@ -13,8 +13,18 @@ namespace PixelRelayHelper
 {
     static class Style
     {
-        public static readonly Color Page = Hex(0x12110F), Glow = Hex(0x40281A), Bar = Hex(0x1E1B18), Card = Hex(0x24211E), CardUp = Hex(0x302C28), Rim = Hex(0x35312D), RimUp = Hex(0x57514B), Border = Hex(0x57514B), BorderUp = Hex(0x7A7269),
+        public static readonly Color Page = Hex(0x12110F), Glow = Hex(0x40281A), Bar = Hex(0x1E1B18), card = Hex(0x24211E), CardUp = Hex(0x302C28), rim = Hex(0x35312D), RimUp = Hex(0x57514B), border = Hex(0x57514B), BorderUp = Hex(0x7A7269),
             Low = Hex(0x1A1715), Live = Hex(0x4CC271), Said = Hex(0xC9C0B6), Ink = Hex(0xF4F1EC), Soft = Hex(0xB5ACA2), Label = Hex(0x8F887F), Faint = Hex(0x6D6760), Title = Hex(0xC9C2BA), Accent = Hex(0xFF7A0A), AccentUp = Hex(0xFF9238), Ask = Hex(0xFF9A45), Ahead = Hex(0x4A443E), Off = Hex(0x262320), OffIcon = Hex(0x5D5750), Empty = Hex(0x1B1917), Well = Hex(0x0F0E0C), Chosen = Hex(0x3A291D), Number = Hex(0x3A3530), Good = Hex(0x4F9A2F), Edge = Hex(0x2B2723), Paper = Hex(0xF0EEEA), OnPaper = Hex(0x17130F);
+
+        /// <summary>Whether the page has the workspace: one lighter surface below the bar, which stays while its content changes. What lies on it is darker than it.</summary>
+        public static bool Desk;
+        public const float DeskTop = 176;
+        static readonly Color deskTop = Hex(0x3A322B), deskLow = Hex(0x2E2823), deskEdge = Hex(0x5A5047);
+        public static Color Card { get { return Desk ? Bar : card; } }
+        public static Color Rim { get { return Desk ? Hex(0x4A423B) : rim; } }
+        public static Color Border { get { return Desk ? Hex(0x6B6158) : border; } }
+        /// <summary>The color a part lies on that lies on nothing else.</summary>
+        public static Color Ground { get { return Desk ? Mix(deskTop, deskLow, 0.5f) : Page; } }
 
         /// <summary>How much larger than drawn everything is. Set once, before anything is made.</summary>
         public static float Scale = 1;
@@ -176,20 +186,24 @@ namespace PixelRelayHelper
 
         // ---- the page behind everything: dark, with the accent's glow from its top edge ----
 
-        static Bitmap behind;
-        public static void Behind(Graphics g, int x, int y, int w, int h)
+        static readonly Bitmap[] behinds = new Bitmap[2];
+        /// <summary>The page's color at this place, in the measures of 100 percent.</summary>
+        public static Color At(float x, float y) { Bitmap all = Whole0(); return all.GetPixel(Math.Max(0, Math.Min(all.Width - 1, S(x))), Math.Max(0, Math.Min(all.Height - 1, S(y)))); }
+        public static void Behind(Graphics g, int x, int y, int w, int h) { g.DrawImage(Whole0(), new Rectangle(0, 0, w, h), new Rectangle(x, y, w, h), GraphicsUnit.Pixel); }
+        static Bitmap Whole0()
         {
-            if (behind == null)
+            int which = Desk ? 1 : 0; Bitmap behind = behinds[which]; if (behind != null) return behind;
+            int wide = S(Window.Wide), high = S(Window.High); behind = new Bitmap(wide, high, System.Drawing.Imaging.PixelFormat.Format32bppRgb); int[] row = new int[wide * high];
+            for (int py = 0; py < high; py++) for (int px = 0; px < wide; px++)
             {
-                int wide = S(Window.Wide), high = S(Window.High); behind = new Bitmap(wide, high, System.Drawing.Imaging.PixelFormat.Format32bppRgb); int[] row = new int[wide * high];
-                for (int py = 0; py < high; py++) for (int px = 0; px < wide; px++)
-                {
-                    double dx = (px / Scale - Window.Wide / 2f) / 900, dy = (py / Scale + 40) / 300, t = Math.Min(1, Math.Sqrt(dx * dx + dy * dy) / 0.78);
-                    row[py * wide + px] = Mix(Glow, Page, (float)t).ToArgb();
-                }
-                System.Drawing.Imaging.BitmapData data = behind.LockBits(new Rectangle(0, 0, wide, high), System.Drawing.Imaging.ImageLockMode.WriteOnly, behind.PixelFormat); Marshal.Copy(row, 0, data.Scan0, row.Length); behind.UnlockBits(data);
+                double dx = (px / Scale - Window.Wide / 2f) / 900, dy = (py / Scale + 40) / 300, t = Math.Min(1, Math.Sqrt(dx * dx + dy * dy) / 0.78);
+                row[py * wide + px] = Mix(Glow, Page, (float)t).ToArgb();
             }
-            g.DrawImage(behind, new Rectangle(0, 0, w, h), new Rectangle(x, y, w, h), GraphicsUnit.Pixel);
+            System.Drawing.Imaging.BitmapData data = behind.LockBits(new Rectangle(0, 0, wide, high), System.Drawing.Imaging.ImageLockMode.WriteOnly, behind.PixelFormat); Marshal.Copy(row, 0, data.Scan0, row.Length); behind.UnlockBits(data);
+            // Its lower corners lie outside the window.
+            if (Desk) using (Graphics g = Graphics.FromImage(behind)) using (GraphicsPath edge = Round(R(0, DeskTop, Window.Wide, Window.High - DeskTop + 60), 30 * Scale)) using (GraphicsPath path = Round(R(0, DeskTop + 2, Window.Wide, Window.High - DeskTop + 60), 30 * Scale))
+            using (Brush rimmed = new SolidBrush(deskEdge)) using (LinearGradientBrush brush = new LinearGradientBrush(R(0, DeskTop - 1, Window.Wide, Window.High - DeskTop + 2), deskTop, deskLow, LinearGradientMode.Vertical) { WrapMode = WrapMode.TileFlipXY }) { g.SmoothingMode = SmoothingMode.AntiAlias; g.FillPath(rimmed, edge); g.FillPath(brush, path); }
+            behinds[which] = behind; return behind;
         }
     }
 
@@ -219,6 +233,7 @@ namespace PixelRelayHelper
             all["Left"] = new[] { Line(2.6f, "M20 12H5M11 6l-6 6 6 6") };
             all["Both"] = new[] { Line(2.3f, "M3 8.500h15M13.500 4l4.500 4.500-4.500 4.500M21 16H6M10.500 11.500L6 16l4.500 4.500") };
             all["Usb"] = new[] { Line(1.9f, "M7 9h10v10a2.4 2.4 0 0 1-2.400 2.400H9.400A2.4 2.4 0 0 1 7 19zM8.800 9V2.800h6.400V9M11 5.700h.1M13 5.700h.1") };
+            all["Cable"] = new[] { Line(1.9f, "M12 20V4M12 16.500L6.500 12.500V9.500M12 14L17.500 10.500V7.500"), Fill("M12 0.800l3 4.600H9z"), Fill(Dot(12, 20.500f, 2.4f)), Fill(Dot(6.5f, 8.6f, 2)), Fill(Box(15.6f, 4, 3.8f, 3.8f, 0.3f)) };
             all["Wifi"] = new[] { Line(2.9f, "M2.8 9.4a13.4 13.4 0 0 1 18.4 0M6.6 13.6a7.8 7.8 0 0 1 10.8 0"), Fill(Dot(12, 18, 2.1f)) };
             all["Cartridge"] = new[] { Fill("M6 2.6h12a2 2 0 0 1 2 2v14.8a2 2 0 0 1-2 2h-2.2v-2.2H8.2v2.2H6a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2z"), Cut(Box(7, 5.6f, 10, 7.6f, 1)) };
             all["Disc"] = new[] { Fill(Dot(12, 12, 10)), Cut(Dot(12, 12, 3)), CutLine(1.5f, "M6.4 12A5.6 5.6 0 0 1 12 6.4") };

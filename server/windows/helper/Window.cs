@@ -55,6 +55,8 @@ namespace PixelRelayHelper
         public bool Files, Scan; public string Refused;
         /// <summary>With a handheld: its name, its games folder as it is said, the places it may keep games in, what is missing where, and what the last way came to.</summary>
         public string Hand = "", HandFolder, Came; public List<Home> Homes; public Pair Pair; public bool Searching, Lost;
+        /// <summary>The way to a handheld that was chosen, or null.</summary>
+        public string By;
     }
 
     public sealed partial class Window : Form
@@ -125,11 +127,11 @@ namespace PixelRelayHelper
             bool names = page == Page.Work && Air; desk.Watching = names || page == Page.Source || page == Page.Handhelds || page == Page.Homes || page == Page.Compared || (page == Page.Work && view.Gone) ? 1000 : 0;
             if (names && desk.Server != null) desk.Watch(new[] { desk.Server.Root });
             // Windows' firewall may keep this program from being reached, since somebody once said no. It is looked at beside the window, and again while the list is open.
-            if (page == Page.Handhelds && searching && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
+            if (page == Page.Handhelds && searching && chosen == OnWifi && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
             if (view.Stage != Stage.Copying) stopping = false;
             Picture one = helper.Look(); Server server = desk.Server;
             return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked,
-                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, Opens = opens, ServerFree = desk.ServerFree, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, Files = files, Sticks = desk.Sticks, Scan = scan, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching,
+                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, Opens = opens, ServerFree = desk.ServerFree, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, Files = files, Sticks = desk.Sticks, Scan = scan, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
                 Hand = hand == null ? "" : hand.Name, HandFolder = handFolder == null || hand == null ? null : handFolder.Substring(Math.Min(handFolder.Length, hand.Root.Length + 1)).Replace("\\", " \\ "), Homes = page == Page.Homes ? desk.Homes : null, Pair = hand != null && !adding && (page == Page.Compared || page == Page.Work || page == Page.Check && listOf == Page.Compared) ? Compared0() : null, Came = came, Lost = Lost };
         }
         string opens; bool barShown;
@@ -145,9 +147,9 @@ namespace PixelRelayHelper
             switch (s.Page)
             {
                 case Page.Start: case Page.Setup: case Page.Connect: case Page.Games: case Page.Failed: return key + s.Guide.Parts;
-                case Page.Handhelds: return key + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + s.Blocked + s.Searching + s.Far;
+                case Page.Handhelds: return key + s.By + "|" + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + s.Blocked + s.Searching + s.Far;
                 case Page.Homes: return key + s.Refused + "|" + (s.Homes == null ? "?" : string.Join(",", s.Homes.Select(h => h.Root + h.Free).ToArray()));
-                case Page.Compared: { Pair p = s.Pair; return key + (p == null ? "?" : string.Join("|", new object[] { p.Up, p.UpSize, p.Down, p.DownSize, p.Both, p.NotIncluded, p.Connected, p.Fits, s.Scan, s.Came })); }
+                case Page.Compared: { Pair p = s.Pair; return key + s.Lost + (p == null ? "?" + s.View.Gone : string.Join("|", new object[] { p.Up, p.UpSize, p.Down, p.DownSize, p.Both, p.NotIncluded, p.Connected, p.Fits, s.Scan, s.Came })); }
                 case Page.Source: return key + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + string.Join(",", s.Sticks.Select(d => d.Root + d.Name).ToArray());
                 case Page.Work: return key + s.Refused + "|" + s.Scan + "|" + s.View.Stage + "|" + s.View.MayMove + s.View.Moves + "|" + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + s.View.Asked + "|" + s.View.Out + "|" + s.View.Have + "|" + s.Opens;
                 case Page.Check: return key + s.Files + "|" + s.Asks.Count + "|" + s.Stays.Count;
@@ -187,6 +189,7 @@ namespace PixelRelayHelper
             foreach (Drawn one in parts) { Controls.Remove(one); one.Dispose(); } parts.Clear(); middle = null; main = back = null;
             // A window that is not shown yet calls every part of it not visible: what it shows is kept beside that.
             bar.Visible = barShown = s.Page == Page.Work || s.Page >= Page.Source && s.Page <= Page.Compared || s.Page == Page.Check;
+            bool desked = Style.Desk; Style.Desk = barShown; HashSet<string> feet = new HashSet<string>(footed); footed.Clear();
             switch (s.Page)
             {
                 case Page.Start: case Page.Setup: case Page.Connect: case Page.Games: case Page.Failed: MakeGuide(s.Guide); break;
@@ -202,8 +205,14 @@ namespace PixelRelayHelper
             Drawn again = had.Length == 0 ? null : parts.Concat(middle == null ? new Drawn[0] : middle.All<Drawn>()).FirstOrDefault(p => p.Name == had && p.CanSelect); ActiveControl = again;
             // Another page fades in where the old one was. What stands on both stays as it is, and so do Disko and the heading.
             if (desk != null && old != null && guide != null && (old != guide || live || lives)) foreach (Drawn one in parts) if (!(one is Stagehand) && one.Name != "title" && one.Name != "under" && !stood.Contains(Same(one))) one.Seen = 0;
-            ResumeLayout(); Invalidate(true);
+            // In the workspace the next page comes from the right, and on the way back from the left. A button at the foot that stood there stays.
+            string now = s.Page + "|" + s.By; int step = Depth(s); footed.UnionWith(parts.Where(p => p is Press && p.Top >= Style.S(Foot)).Select(p => p.Name));
+            if (barShown && desk != null && now != stands) foreach (Drawn one in parts) if (!(one is Press && one.Top >= Style.S(Foot) && desked && feet.Contains(one.Name))) { one.ComeFrom(step < deep ? -160 : 160); one.Seen = 0; }
+            stands = now; deep = step; ResumeLayout(); Invalidate(true);
         }
+        string stands = ""; int deep; readonly HashSet<string> footed = new HashSet<string>();
+        /// <summary>How far on the way a page is.</summary>
+        static int Depth(Scene s) { switch (s.Page) { case Page.Handhelds: return s.By == null ? 1 : 2; case Page.Source: return 2; case Page.Homes: return 3; case Page.Compared: return 4; case Page.Work: return 5; case Page.Move: case Page.Check: return 6; default: return 0; } }
         string guide; bool lives;
         static string Same(Drawn one) { return one.GetType().Name + "|" + one.Name + "|" + one.AccessibleName + "|" + one.Bounds + "|" + one.Enabled; }
 
@@ -231,7 +240,7 @@ namespace PixelRelayHelper
         {
             if (page == Page.Failed) { if (what == "Close") { asked = true; Close(); } else if (what == "Details") details = true; else if (what == "Copy") Clip(failure); if (!IsDisposed) Refresh0(); return; }
             if (page == Page.Connect) { connect.Press(what); Connected(); if (!IsDisposed) Refresh0(); return; }
-            if (page == Page.Games && what == "Back") { Go(Page.Start); return; } if (page == Page.Games && what == "Add to server") { Go(Page.Source); return; } if (page == Page.Games && what == "Sync with handheld") { ToSync(); return; }
+            if (page == Page.Games && what == "Back") { Go(Page.Start); return; } if (page == Page.Games && what == "Add to server") { Go(Page.Source); return; } if (page == Page.Games && what == "Sync with handheld") { chosen = null; ToSync(); return; }
             if (page == Page.Start || page == Page.Games) { if (what == "Transfer games") { ToGames(); return; } else if (what == "Connect server") { page = Page.Connect; connect.Begin(); } else if (setup != null) { page = Page.Setup; setup.Begin(); } }
             else setup.Press(what);
             if (!IsDisposed) Refresh0();
@@ -438,7 +447,7 @@ namespace PixelRelayHelper
                 // In a field it is the end of what is typed.
                 if (page == Page.Connect && ActiveControl is TextBox) { Pressed0("Check"); return true; }
                 // Enter is the main button's, unless Tab went to another one.
-                Pressed on = ActiveControl as Pressed; if (Drawn.Framed && on != null && (on is Press || on is Card || on is Choice)) { Press one = on as Press; if (one == null || !one.NotByEnter) on.Press(); } else if (main != null) main.Press();
+                Pressed on = ActiveControl as Pressed; if (Drawn.Framed && on != null && (on is Press || on is Card || on is Tile0 || on is Choice)) { Press one = on as Press; if (one == null || !one.NotByEnter) on.Press(); } else if (main != null) main.Press();
                 return true;
             }
             if (key == Keys.Escape) { if (back != null) back.Press(); return true; }
@@ -457,7 +466,7 @@ namespace PixelRelayHelper
         /// <summary>The page as a picture, without a window.</summary>
         public Bitmap Picture()
         {
-            Bitmap picture = new Bitmap(ClientSize.Width, ClientSize.Height);
+            Style.Desk = barShown; Bitmap picture = new Bitmap(ClientSize.Width, ClientSize.Height);
             using (Graphics g = Graphics.FromImage(picture)) { DrawPage(g); foreach (Drawn one in Controls.OfType<Drawn>().Reverse()) if (one.Off) continue; else if (one == bar && !barShown) continue; else if (parts.IndexOf(one) < 0 || one != middle || !(middle.All<Drawn>().Count() == 0)) one.Picture(g); }
             return picture;
         }

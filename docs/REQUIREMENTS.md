@@ -52,7 +52,9 @@ saves stand, so the player starts from what is true.
 **Details.**
 - **PR-SETUP-1.1** Setup asks, in this order, for access (Android's permissions), for the
   server, and for the game library.
-- **PR-SETUP-1.2** A player who has a server connects to it over the network.
+- **PR-SETUP-1.2** A player who has a server connects to it over the network. The app searches
+  for it for as long as the page is open and none is found, so a server that is switched on
+  meanwhile appears by itself.
 - **PR-SETUP-1.3** A player who needs one gets PixelRelay Helper from the app, and copies it to
   the PC with the handheld plugged in (PR-SETUP-4).
 - **PR-SETUP-1.4** The game library page finds the games on the handheld by itself, states

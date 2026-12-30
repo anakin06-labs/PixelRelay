@@ -165,7 +165,8 @@ class SetupLinesTest {
     fun `while a page works its strip shows the bar, and at rest it does not`() {
         for (phase in libraryPhases) assertEquals(phase == LibraryStep.Phase.READING || phase == LibraryStep.Phase.COMPARING, LibraryStep.strip(phase, 12, 12)?.bar == true, "$phase")
         for (phase in savesPhases) for (inHand in listOf(null, "RetroArch")) assertEquals(phase == SavesStep.Phase.SYNCING, SavesStep.strip(phase, 4, inHand, 1, 4, synced = 3, locked = 0, needs = 0).bar, "$phase")
-        for (found in 0..3) { assertTrue(ServerStep.strip(searching = true, found = found).bar); assertFalse(ServerStep.strip(searching = false, found = found).bar) }
+        // With no server found the search goes on, also in the pause between two of them.
+        for (found in 0..3) { assertTrue(ServerStep.strip(searching = true, found = found).bar); assertEquals(found == 0, ServerStep.strip(searching = false, found = found).bar) }
         assertEquals(listOf(false, true, false, false, false), fetches.map { HelperPage.card(it).bar })
         // The helper's page waits with the bar until the server is found.
         for (server in HelperPage.Server.entries) assertEquals(server != HelperPage.Server.THERE, HelperPage.strip(HelperFetch.State.Fetched, server)!!.bar)

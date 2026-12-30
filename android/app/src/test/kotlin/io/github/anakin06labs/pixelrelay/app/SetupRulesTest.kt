@@ -79,7 +79,8 @@ class SetupRulesTest {
         assertEquals(Strip("Searching the network", bar = true), ServerStep.strip(searching = true, found = 0))
         // While the search still runs the strip stays, also with a server already listed.
         assertEquals(Strip("Searching the network", bar = true), ServerStep.strip(searching = true, found = 1))
-        assertEquals(Strip("No server found"), ServerStep.strip(false, 0)); assertEquals(Strip("Found 1 server"), ServerStep.strip(false, 1)); assertEquals(Strip("Found 2 servers"), ServerStep.strip(false, 2))
+        // Between two searches as well: with nothing found it goes on, and the page never says that this is the end of it.
+        assertEquals(Strip("Searching the network", bar = true), ServerStep.strip(false, 0)); assertEquals(Strip("Found 1 server"), ServerStep.strip(false, 1)); assertEquals(Strip("Found 2 servers"), ServerStep.strip(false, 2))
         // A found server's row: its address and version, and "Connect". The newest first.
         val old = FoundServer("http://192.0.2.24:8080", "5.4.0"); val new = FoundServer("http://192.0.2.10:8080", "5.5.2"); val fresh = FoundServer("http://192.0.2.30:8080", "5.10.0", fresh = true)
         assertEquals("192.0.2.10:8080 · RomM\u00a05.5.2", ServerStep.line(new)); assertEquals("Connect", ServerStep.button(new))
@@ -196,7 +197,7 @@ class SetupRulesTest {
         for (step in listOf("ServerPage(engine, session,", "LibraryPage(engine, session,", "SavesPage(engine, session,")) assertTrue(step in start, "$step has a memory of its own")
         // The server: found servers stay found, and the network is searched again only while none is known. A connected one is shown at once.
         val server = part("Setup.kt", "private fun ServerPage(")
-        assertEquals(2, Regex("if \\(link\\.found\\.isEmpty\\(\\)\\) link\\.search\\(\\)").findAll(server).count()); assertEquals(2, Regex("link\\.search\\(\\)").findAll(server).count())
+        assertEquals(1, Regex("if \\(link\\.found\\.isEmpty\\(\\)\\) link\\.search\\(\\)").findAll(server).count()); assertEquals(1, Regex("link\\.search\\(\\)").findAll(server).count())
         assertFalse("keepLooking()" in server)
         // The saves: whether the first sync has been through is kept with the server it went through with, and nothing but a press starts it.
         assertTrue("engine.store.text(SetupSession.SYNCED_WITH).let { it != null && it == engine.store.serverUrl }" in part("Setup.kt", "private fun SavesPage("))

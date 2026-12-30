@@ -95,6 +95,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2051 | app | PR-SETUP-1 | on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the wide screen |
 | TC-SETUP-1713 | app | PR-SETUP-1.2 | the code to approve is shown whole on the nearly square screen |
 | TC-SETUP-1714 | app | PR-SETUP-1.2 | the code to approve is shown whole on the wide screen |
+| TC-SETUP-2052 | app | PR-SETUP-1.2 | the first server page goes on searching for as long as it is open, says so, and shows a server that is switched on later |
 | TC-SETUP-1716 | app | PR-SETUP-1.4 | in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step |
 | TC-SETUP-1717 | app | PR-SETUP-1.5 | Access stays on the screen once everything is allowed, and Next lights up |
 | TC-SETUP-1718 | app | PR-SETUP-1.5 | the server step stays on the screen once the code is approved, and Next lights up |
@@ -934,7 +935,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1012 | app | PR-SETUP-4.7 | every server that answers is found once, told the moment it answers, and listed in one order |
 | TC-SETUP-1017 | app | PR-SETUP-4.7 | a server that still waits for its first account is not asked for a code |
 | TC-SETUP-1026 | app | PR-SETUP-4.7 | while a page is open a known server is asked again, so the one whose account was made since gets its button |
-| TC-SETUP-1027 | app | PR-SETUP-4.7 | with no server known the network is searched again only where the page waits for one to appear |
+| TC-SETUP-1027 | app | PR-SETUP-4.7 | with no server known the network is searched again and again while a page is open, and one that is switched on later is listed |
 | TC-SETUP-1039 | app | PR-SETUP-4.5 | with no internet and no whole file the helper's card says so and has Retry, and nothing is said that is not true yet |
 | TC-SETUP-1737 | app | PR-SETUP-4.4 | the page for a player without a server shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost |
 

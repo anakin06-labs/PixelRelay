@@ -281,4 +281,25 @@ class SetupScreenTest {
     @Test fun `on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the nearly square screen`() = welcome(Size.NOVA)
 
     @Test fun `on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the wide screen`() = welcome(Size.DUO)
+
+    // ---- PR-SETUP-1.2: the server ----
+
+    private val found = FoundServer("http://192.0.2.5:8080", "5.5.2")
+    /** The server step of a handheld with no server, on a made-up network where [there] answers. */
+    private fun serverStep(there: java.util.concurrent.atomic.AtomicReference<FoundServer?>, act: () -> Unit) {
+        Discovery.neighborsForTest = { listOf("192.0.2.5") }; Discovery.lookForTest = { url, _ -> there.get()?.takeIf { it.url == url } }
+        try { stage.setUp(); stage.engine.disconnect(); step(3); act() } finally { HelperPage.fetch = null; Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+    }
+
+    @Test
+    fun `the first server page goes on searching for as long as it is open, says so, and shows a server that is switched on later`() {
+        val there = java.util.concurrent.atomic.AtomicReference<FoundServer?>(null)
+        serverStep(there) {
+            val wrong = mutableListOf<String>()
+            for (n in 1..20) { stage.step(2_000); Thread.sleep(40); if (!heading("Searching the network")) wrong += "after ${n * 2} s: " + stage.words().map { it.text } }
+            assertEquals(emptyList(), wrong.take(2)); stage.picture("searching")
+            there.set(found); var most = 40; while (!heading("Found on your network") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+            assertTrue(heading("Found on your network") && heading("Found 1 server"), stage.describe())
+        }
+    }
 }

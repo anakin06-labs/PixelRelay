@@ -627,7 +627,7 @@ private fun AccessPage(refresh: Int, back: () -> Unit, changed: () -> Unit, next
 // --------------------------------------------------------------------------------------- 3. server
 
 /**
- * Finding and connecting to the server, as state the page reads. It searches the network once and keeps what it found,
+ * Finding and connecting to the server, as state the page reads. It searches the network until it has found one and keeps it,
  * notices a server that has only just been set up and still waits for its first account, and shows the code to
  * approve. The app never sees the server password.
  */
@@ -666,10 +666,10 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
 
     /**
      * While a page is open: the servers that are known are asked again, so that one whose first account was made since
-     * gets its button. With [searchOn], and none known, the network is searched again and again: the helper's page
-     * waits for a server to appear.
+     * gets its button. With none known the network is searched again and again: a server that is switched on, or set up,
+     * while the player looks at the page appears on it (PR-SETUP-1.2).
      */
-    suspend fun watch(searchOn: Boolean) {
+    suspend fun watch() {
         while (true) {
             delay(3_000)
             if (pairing != null || busy || searching) continue
@@ -677,7 +677,7 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
             if (known.isNotEmpty()) {
                 val now = withContext(Dispatchers.IO) { known.map { Discovery.look(it.url, 1_500) ?: it } }
                 if (found == known) found = now
-            } else if (searchOn) search()
+            } else search()
         }
     }
 
@@ -801,12 +801,10 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     val current = link.pairing
     val signOut = rememberCoroutineScope()
     val page = ServerStep.page(paired, current != null, link.lapsed != null, link.typing, session.helper)
-    // The search starts by itself when the page opens, and is not made again while a server is known (PR-SETUP-1.15).
+    // The search starts by itself when the page opens, goes on until a server is known, and is not made again after that (PR-SETUP-1.15).
     // The helper's page waits for the server to appear on the network, and follows nothing else (PR-SETUP-4.7).
-    LaunchedEffect(page == ServerStep.Page.FIRST, page == ServerStep.Page.HELPER) {
-        if (page == ServerStep.Page.FIRST) { if (link.found.isEmpty()) link.search(); link.watch(searchOn = false) }
-        else if (page == ServerStep.Page.HELPER) { if (link.found.isEmpty()) link.search(); link.watch(searchOn = true) }
-    }
+    val looks = page == ServerStep.Page.FIRST || page == ServerStep.Page.HELPER
+    LaunchedEffect(looks) { if (looks) { if (link.found.isEmpty()) link.search(); link.watch() } }
     LaunchedEffect(current?.deviceCode) { if (current != null && link.awaitApproval(current, inSetup = step != null)) changed() }
     // B goes back one page: from the field, the code or the helper's page to the first page of the step, and from there to Access.
     val within = page == ServerStep.Page.TYPING || page == ServerStep.Page.CODE || page == ServerStep.Page.HELPER

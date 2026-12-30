@@ -168,10 +168,9 @@ object ServerStep {
         (0 until maxOf(x.size, y.size)).map { (y.getOrElse(it) { 0 }).compareTo(x.getOrElse(it) { 0 }) }.firstOrNull { it != 0 } ?: a.url.compareTo(b.url)
     }
 
-    /** The strip under the two cards: the search while it runs, and how many were found when it has ended. */
+    /** The strip under the two cards: the search, which goes on for as long as nothing is found, and then how many there are. */
     fun strip(searching: Boolean, found: Int): Strip = when {
-        searching -> Strip("Searching the network", bar = true)
-        found == 0 -> Strip("No server found")
+        searching || found == 0 -> Strip("Searching the network", bar = true)
         found == 1 -> Strip("Found 1 server")
         else -> Strip("Found $found servers")
     }

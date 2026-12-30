@@ -10247,7 +10247,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on an emulator's card: The emulator opens. The same bottom card is up there. The screen is then "Any page: everything is paused".
 3. When "Is an emulator switched off itself?" is answered "yes": Its card goes on saying "Sync off", also after Resume.
 4. When "Is an emulator switched off itself?" is answered "no": Its card says "Paused".
-5. When "Does a card answer a press of the player?" is answered "yes": Its card comes first: the game still open, the download that failed, or the update with its bar or its failure.
+5. When "Does a card answer a press of the player?" is answered "yes": Its card comes first: the game still open, or the update with its bar or its failure. A game download that failed waits below "Paused".
 6. When "Does a card answer a press of the player?" is answered "no": The card "Paused" stays.
 
 ### Disko, over an emulator

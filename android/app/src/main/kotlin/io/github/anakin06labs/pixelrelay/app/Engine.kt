@@ -1811,8 +1811,8 @@ class Engine private constructor(private val context: Context) {
             howAskedFor = openedAt
             val how = (howForTest?.let { it(open.packageName) } ?: if (howForTest != null || !ProtectedAccess.paired(context)) null
                 else runCatching { ProtectedAccess.withDevice(context) { adb -> Opened.how(adb.shell("dumpsys activity recents").output, open.packageName) } }.getOrNull())
-            openedByAnother = id.takeIf { how?.byAnother == true }
-            Diag.detail("$id opened " + when { how == null -> "in a way that is not known"; how.byAnother -> "by another app" + if (how.file != null) ", with a file" else ""; else -> "at its menu" })
+            openedByAnother = id.takeIf { how?.byAnother == true && !openedHereBy(open) }
+            Diag.detail("$id opened " + when { how == null -> "in a way that is not known"; how.byAnother && openedByAnother == null -> "by this app"; how.byAnother -> "by another app" + if (how.file != null) ", with a file" else ""; else -> "at its menu" })
             how?.file?.let { file -> itRuns(id, file, openedAt)?.let { frontGame = id to it } }
         }
         if (id == RETROARCH) askRetroArch()
@@ -1899,6 +1899,13 @@ class Engine private constructor(private val context: Context) {
     /** The emulator that another app opened with a game, for as long as it is that opening. */
     @Volatile private var openedByAnother: String? = null
     @Volatile private var howAskedFor = 0L
+    /** The run of each emulator this app opened itself, at its menu: come back to, it is still that opening (PR-DISKO-1.7). */
+    private val ownRuns = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private fun openedHereBy(one: InstalledEmulator): Boolean {
+        val run = runOf(one.packageName); val us = Opened.wasUs(one.packageName)
+        if (us) { if (run != null) ownRuns[one.emulator.id] = run; return true }
+        return ownRuns[one.emulator.id]?.let { was -> (run == was).also { if (!it) ownRuns.remove(one.emulator.id) } } == true
+    }
     /** Since when a game runs that nothing names, how often its folder was looked for, and when that is done next. Zero while there is none. */
     @Volatile private var unknownSince = 0L
     @Volatile private var unknownTries = 0
@@ -2322,7 +2329,9 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** Whether the app can close an emulator and open it again by itself: it does that through the unlock. */
-    fun canRestart(): Boolean = ProtectedAccess.paired(context)
+    fun canRestart(): Boolean = stopForTest != null || ProtectedAccess.paired(context)
+    /** Tests only: closes an emulator in place of the unlock. */
+    @Volatile internal var stopForTest: ((String) -> Unit)? = null
 
     /**
      * Closes an emulator, lets a look put its newer saves in place, and opens it again: what "Restart" does when
@@ -2331,7 +2340,7 @@ class Engine private constructor(private val context: Context) {
      */
     fun restartToLoad(found: InstalledEmulator, once: () -> Unit = {}): Boolean {
         val id = found.emulator.id
-        val closed = runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell("am force-stop ${found.packageName}"); true } }.getOrNull() == true
+        val closed = runCatching { stopForTest?.let { it(found.packageName); true } ?: ProtectedAccess.withDevice(context) { adb -> adb.shell("am force-stop ${found.packageName}"); true } }.getOrNull() == true
         if (!closed) return false
         Foreground.closed(found.packageName)
         // Android says some seconds later that the emulator has left the screen.
@@ -2341,7 +2350,7 @@ class Engine private constructor(private val context: Context) {
         // What was picked is carried out now that nothing has the save open.
         runCatching(once).onFailure { Diag.error("the save that was picked", it) }
         val left = !loadFor(id)
-        runCatching { context.packageManager.getLaunchIntentForPackage(found.packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity) }
+        Opened.open(context, found.packageName)
         return !left
     }
 

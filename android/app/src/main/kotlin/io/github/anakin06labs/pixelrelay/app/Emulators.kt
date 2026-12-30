@@ -279,7 +279,7 @@ object Emulators {
 
     /** Brings an emulator to the front, for the user to finish its own first-run setup. */
     fun open(context: Context, packageName: String) {
-        runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        Opened.open(context, packageName)
     }
 
     /**

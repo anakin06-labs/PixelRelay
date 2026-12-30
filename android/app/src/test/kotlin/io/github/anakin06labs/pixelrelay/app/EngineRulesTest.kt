@@ -1223,6 +1223,34 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `after this app itself has started RetroArch again the game that was closed is not named, until one is started`() {
+        val file = synced(onTop = true); val open = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null); roms("Game"); val game = engine.library.flow.value.games.first { it.title == "Game" }
+        val list = File(Files.createTempDirectory("ra").toFile(), "content_history.lpl"); RetroArchRecord.listForTest = list; list.writeText("{\"items\":[{\"path\":\"${game.local!!.path.replace('\\', '/')}\",\"core_name\":\"mGBA\"}]}")
+        var run: String? = null; var runs = 0; Foreground.frontForTest = { if (run == null) "home" else retroArchApp }
+        // As Android's record was read on a handheld: this app's own start stands there as one by another app.
+        engine.howForTest = { Opened.How(true, null) }; engine.runOfForTest = { run }; engine.stopForTest = { run = null }
+        // What another test opened a moment ago is not this one's.
+        Opened.wasUs(retroArchApp)
+        fun opens() { run = "run ${++runs}" }
+        /** RetroArch has been open for so long that its list would have been written by now. */
+        fun longOpen() { engine.atOpen(open, System.currentTimeMillis() - 9_000); engine.play.clear(); engine.askWhatRuns() }
+        fun named() = engine.diskoFacts(open, engine.light(open)).game?.name
+        try {
+            list.setLastModified(System.currentTimeMillis() - 3_600_000)
+            opens(); longOpen(); assertEquals(game.key, engine.playing(Engine.RETROARCH), "started by a front end with the game at the top of the list: that is known as before")
+            server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { (it * 7 % 250 + 1).toByte() }); engine.sync(); assertEquals(GameState.WAITING_FOR_EMULATOR, statesOf()["Game"])
+            assertTrue(engine.restartToLoad(open)); assertEquals(server.saves.last { it.romId == 5L }.data.toList(), file.readBytes().toList())
+            opens(); longOpen(); assertNull(engine.playing(Engine.RETROARCH), engine.toldFrom(Engine.RETROARCH)); assertNull(named()); assertTrue(engine.atItsMenu(Engine.RETROARCH))
+            // Another app came up and he is back: it is the same run, and still at its menu.
+            longOpen(); assertNull(engine.playing(Engine.RETROARCH), "come back to: " + engine.toldFrom(Engine.RETROARCH))
+            // A game that is started there is named.
+            engine.play.opened(game.key, System.currentTimeMillis()); Thread.sleep(1_600); assertEquals("Game", named())
+            // Closed, and started by a front end with that game: known again.
+            opens(); longOpen(); assertEquals(game.key, engine.playing(Engine.RETROARCH), "a front end's start is not told any more")
+        } finally { engine.stopForTest = null; RetroArchRecord.listForTest = null; engine.howForTest = null; engine.runOfForTest = null }
+    }
+
+    @Test
     fun `in RetroArch's own menu the game that was closed is not named any more, and a game that runs is`() {
         synced(onTop = true); val apart = Files.createTempDirectory("ra").toFile(); val list = File(apart, "content_history.lpl"); RetroArchRecord.listForTest = list
         val open = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null); val game = engine.library.flow.value.games.first { it.title == "Game" }

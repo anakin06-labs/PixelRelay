@@ -3719,11 +3719,11 @@ for the build at hand. Results are not kept in this document.
 
 ## Games
 
-### PR-GAME-1 Games are the files in the games folders
+### PR-GAME-1 Games are the files in the games folder
 
 #### TS-GAME-1.1 Automated tests
 
-**Objective.** Prove by automated tests that: The app finds the games folders itself and counts as games only the files that an emulator of that system can open.
+**Objective.** Prove by automated tests that: There is one games folder, and the player picks it. The app counts as games only the files in it that an emulator of that system can open.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -3770,7 +3770,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-GAME-1.2 On a handheld
 
-**Objective.** Prove on a real handheld that: The app finds the games folders itself and counts as games only the files that an emulator of that system can open.
+**Objective.** Prove on a real handheld that: There is one games folder, and the player picks it. The app counts as games only the files in it that an emulator of that system can open.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
@@ -3794,7 +3794,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-GAME-1.3 By hand
 
-**Objective.** Prove by hand, on a handheld, that: The app finds the games folders itself and counts as games only the files that an emulator of that system can open.
+**Objective.** Prove by hand, on a handheld, that: There is one games folder, and the player picks it. The app counts as games only the files in it that an emulator of that system can open.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
@@ -6180,10 +6180,10 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-UX-BROW-01 | manual | UX-BROW-01 to UX-BROW-06, UX-BROW-51, UX-BROW-50, UX-BROW-52 | What is on it |
-| TC-UX-BROW-02 | manual | UX-BROW-07 to UX-BROW-12, UX-BROW-60, UX-BROW-55 | The places to start from |
+| TC-UX-BROW-02 | manual | UX-BROW-07 to UX-BROW-12, UX-BROW-55 | The places to start from |
 | TC-UX-BROW-03 | manual | UX-BROW-13 to UX-BROW-19, UX-BROW-56 to UX-BROW-58 | Inside a folder |
 | TC-UX-BROW-04 | manual | UX-BROW-20 to UX-BROW-21 | Scrolling |
-| TC-UX-BROW-05 | manual | UX-BROW-22 to UX-BROW-30, UX-BROW-53 to UX-BROW-54, UX-BROW-31 | What a press does |
+| TC-UX-BROW-05 | manual | UX-BROW-22 to UX-BROW-30, UX-BROW-53, UX-BROW-61 to UX-BROW-62, UX-BROW-31 | What a press does |
 | TC-UX-BROW-06 | manual | UX-BROW-32, UX-BROW-59, UX-BROW-33 to UX-BROW-38 | The bottom card on this page |
 | TC-UX-BROW-07 | manual | UX-BROW-39 to UX-BROW-42 | States and marks |
 | TC-UX-BROW-08 | manual | UX-BROW-43 to UX-BROW-44 | Warnings |
@@ -6209,7 +6209,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-UX-ACT-01 | manual | UX-ACT-01 to UX-ACT-10 | What is on it |
-| TC-UX-ACT-02 | manual | UX-ACT-11 to UX-ACT-19, UX-ACT-49 to UX-ACT-50, UX-ACT-20 to UX-ACT-21 | The kinds of row and their words |
+| TC-UX-ACT-02 | manual | UX-ACT-11 to UX-ACT-19, UX-ACT-50, UX-ACT-20 to UX-ACT-21 | The kinds of row and their words |
 | TC-UX-ACT-03 | manual | UX-ACT-22 to UX-ACT-25, UX-ACT-45 to UX-ACT-46 | Filter and its three choices |
 | TC-UX-ACT-04 | manual | UX-ACT-26 to UX-ACT-28 | Scrolling |
 | TC-UX-ACT-05 | manual | UX-ACT-29 to UX-ACT-31, UX-ACT-51 to UX-ACT-52, UX-ACT-32 to UX-ACT-33, UX-ACT-53, UX-ACT-47 to UX-ACT-48, UX-ACT-34 to UX-ACT-35 | What a press does |
@@ -6240,7 +6240,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SET-03 | manual | UX-SET-11 to UX-SET-12, UX-SET-56, UX-SET-13 to UX-SET-17 | Emulators |
 | TC-UX-SET-04 | manual | UX-SET-77 to UX-SET-83 | Disko |
 | TC-UX-SET-05 | manual | UX-SET-18 to UX-SET-21 | Server |
-| TC-UX-SET-06 | manual | UX-SET-22 to UX-SET-23, UX-SET-74, UX-SET-57 to UX-SET-58, UX-SET-76, UX-SET-55 | Games |
+| TC-UX-SET-06 | manual | UX-SET-22, UX-SET-74, UX-SET-55 | Games |
 | TC-UX-SET-07 | manual | UX-SET-24 to UX-SET-25 | Appearance |
 | TC-UX-SET-08 | manual | UX-SET-26 to UX-SET-29 | Permissions |
 | TC-UX-SET-09 | manual | UX-SET-86 to UX-SET-89, UX-SET-59, UX-SET-90 to UX-SET-91 | Help |
@@ -6438,6 +6438,35 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SSRV-08 | manual | UX-SSRV-50 to UX-SSRV-54 | What it hands on, memory, and what is not on it |
 | TC-UX-SSRV-09 | manual | UX-SSRV-58 to UX-SSRV-61 | The same page from Settings (drawings 3.14 and 3.15) |
 
+### Setup: Games folder
+
+#### TS-UX-GFOL.1 Walk of the page
+
+**Objective.** Prove that this page looks and behaves as the UXR guide says.
+
+**Precondition.** The build is installed on a handheld held sideways, set up, and connected to a server that has games and saves.
+
+**Steps.**
+
+1. Bring the page into the state the test case names.
+2. Compare the screen with the figures of that part of the UXR guide.
+3. Check each statement the test case covers, with touch and with the controller.
+
+**Expected result.** Every statement holds, and the screen matches its figures.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-UX-GFOL-01 | manual | UX-GFOL-01 to UX-GFOL-11 | What is on it |
+| TC-UX-GFOL-02 | manual | UX-GFOL-12 to UX-GFOL-15 | Several folders found |
+| TC-UX-GFOL-03 | manual | UX-GFOL-16 to UX-GFOL-19 | One is picked |
+| TC-UX-GFOL-04 | manual | UX-GFOL-20 to UX-GFOL-22 | Only one folder found |
+| TC-UX-GFOL-05 | manual | UX-GFOL-23 to UX-GFOL-27 | While it searches |
+| TC-UX-GFOL-06 | manual | UX-GFOL-28 to UX-GFOL-31 | No folder found |
+| TC-UX-GFOL-07 | manual | UX-GFOL-32 to UX-GFOL-37 | What a press does |
+| TC-UX-GFOL-08 | manual | UX-GFOL-38 to UX-GFOL-44 | Which folders are listed |
+| TC-UX-GFOL-09 | manual | UX-GFOL-45 to UX-GFOL-47 | What it hands on, and memory |
+| TC-UX-GFOL-10 | manual | UX-GFOL-48 to UX-GFOL-51 | Opened from Settings, or from a card |
+
 ### Setup: Set up game library
 
 #### TS-UX-SLIB.1 Walk of the page
@@ -6460,7 +6489,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SLIB-02 | manual | UX-SLIB-05 to UX-SLIB-08 | Reading the games (drawing 4.1) |
 | TC-UX-SLIB-03 | manual | UX-SLIB-14 to UX-SLIB-16 | A folder whose console is not known (drawing 4.2) |
 | TC-UX-SLIB-04 | manual | UX-SLIB-17 to UX-SLIB-19 | Comparing with the server (drawings 4.3 and 4.4) |
-| TC-UX-SLIB-05 | manual | UX-SLIB-20, UX-SLIB-25, UX-SLIB-21 to UX-SLIB-23, UX-SLIB-26, UX-SLIB-75, UX-SLIB-24, UX-SLIB-127, UX-SLIB-38 | The page: the consoles on your server (drawing 4.5) |
+| TC-UX-SLIB-05 | manual | UX-SLIB-20, UX-SLIB-25, UX-SLIB-21, UX-SLIB-128 to UX-SLIB-129, UX-SLIB-23, UX-SLIB-26, UX-SLIB-75, UX-SLIB-24, UX-SLIB-127, UX-SLIB-38 | The page: the consoles on your server (drawing 4.5) |
 | TC-UX-SLIB-06 | manual | UX-SLIB-30 to UX-SLIB-32, UX-SLIB-34 to UX-SLIB-36, UX-SLIB-41 | Ticking consoles (drawings 4.6 and 4.7) |
 | TC-UX-SLIB-07 | manual | UX-SLIB-76 to UX-SLIB-82 | Downloading (drawings 4.8 and 4.9) |
 | TC-UX-SLIB-08 | manual | UX-SLIB-09 to UX-SLIB-10, UX-SLIB-83, UX-SLIB-11 to UX-SLIB-13 | A new handheld with no games folder (drawing 4.10) |

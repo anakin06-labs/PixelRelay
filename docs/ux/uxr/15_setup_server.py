@@ -45,7 +45,7 @@ CHAPTERS = [
  ], [('setup', '3.2b', 'Approve this code'), ('setup', '3.2c', 'Connected, Next lit'), ('setup', '3.18', 'The connection to the server is lost while the code waits'), ('setup', '3.13', 'The code was refused')]),
  ('The main button', [
   ('UX-SSRV-27', 'The step is left forward by "Next" alone, and "Next" is dim until a server is connected. Setup does not go on without one.', 'PR-SETUP-1.7', ''),
-  ('UX-SSRV-28', 'A on a lit "Next": opens Set up game library.', 'PR-SETUP-1', ''),
+  ('UX-SSRV-28', 'A on a lit "Next": opens Games folder.', 'PR-SETUP-1', ''),
  ]),
  ('I need a server: PixelRelay Helper (drawings 3.5, 3.6 and 3.16)', [
   ('UX-SSRV-29', 'A, or a tap, on "I NEED A SERVER" opens one page: what is done on the PC, and how the server stands. The heading stays "ROMM SERVER", and "SERVER" when the page was opened from Settings. The line under it is "Setup on a Windows PC". Disko says "Let\'s set one up."', 'PR-SETUP-4', ''),

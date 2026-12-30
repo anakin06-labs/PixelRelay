@@ -42,14 +42,10 @@ CHAPTERS = [
   ('UX-SET-21', '"Change" on "Address" opens the server page by itself, showing the server that is connected, with "Use another" (UX-SSRV-58). Back leads to "Server", and nothing is changed.', 'PR-SETUP-5.4', ''),
  ], [('settings', '3a', 'The rows of Server')]),
  ('Games', [
-  ('UX-SET-22', 'A games folder has a row named by the folder. Its icon is that of the storage it is on (a card that can be taken out, or the device), and beside the name stands how many games are in it, as in "ROMs" with "4,017 games". Its button is "Change", which opens the folder browser in that folder (UX-BROW-60).', 'PR-GAME-1', ''),
-  ('UX-SET-23', 'With several games folders, "Games" holds one such row for each. The row "Games" among the seven then says the number of folders and the games of all of them, as in "2 folders · 4,229 games".', 'PR-GAME-1', ''),
-  ('UX-SET-74', 'Until a games folder has been read, "reading" stands in the place of its number of games, as in "ROMs" with "reading", on its row and on the row "Games" among the seven. "0 games" is said only once it is known. A folder that is read again keeps the number it had.', 'PR-SCREEN-2.10', ''),
-  ('UX-SET-57', 'Under the folders stands the row "Add folder" with the button "Choose". It opens the folder browser, and "Select" there adds the folder (UX-BROW-53).', 'PR-GAME-1.1', ''),
-  ('UX-SET-58', 'A games folder is taken away in the folder browser: "Change" on its row, and then "Remove" on the card of that folder (UX-BROW-54). No row of "Games" has a button that removes.', 'PR-GAME-1', ''),
-  ('UX-SET-76', 'A games folder the app found by itself has its row here like any other. One that was taken away is not added again by the app. Only the player can add it again.', 'PR-GAME-1.1', ''),
-  ('UX-SET-55', 'Under the folders, and under "Add folder" when it is there, stands the row "Set up game library". Its button is "Open". It opens the game library page of setup (UX-SLIB-62), by itself, and leaving that page leads back to "Games".', 'PR-SETUP-3.12', ''),
- ], [('settings', '3b', 'The rows of Games'), ('settings', '5', 'Games with several games folders')]),
+  ('UX-SET-22', 'The first row is "Games folder": the icon of its storage, the full path beside the name, as in "/storage/1A2B-3C4D/ROMs", and "Change", which opens Games folder (UX-GFOL-48).', 'PR-GAME-1.1', ''),
+  ('UX-SET-74', 'Until the games folder has been read, "reading" stands in the place of its number of games on the row "Games" among the seven. "0 games" is said only once it is known. A folder that is read again keeps the number it had.', 'PR-SCREEN-2.10', ''),
+  ('UX-SET-55', 'Under it stands the row "Set up game library", "Your games, by console". Its button is "Open". It opens the game library page of setup (UX-SLIB-62), by itself, and leaving that page leads back to "Games".', 'PR-SETUP-3.12', ''),
+ ], [('settings', '3b', 'The rows of Games')]),
  ('Appearance', [
   ('UX-SET-24', '"Theme" is two choices side by side: "Dark" and "Light". The chosen one is marked.', 'PR-SCREEN-6', ''),
   ('UX-SET-25', '"Color" is eight colors in a row. The chosen one is marked.', 'PR-SCREEN-6', ''),
@@ -120,7 +116,7 @@ CHAPTERS = [
  ('Empty and first moments', [
   ('UX-SET-53', 'While no server is connected, "Server" says "Not connected" and carries the red mark. Inside it, "Address" says the same, carries the red mark and has the button "Connect", which opens the server step of setup. "Server website" and "Devices" are not shown.', '', ''),
   ('UX-SET-63', 'While no server is connected, "Sign out" in "More" says "Not connected" and has the button "Connect", which opens the same step.', 'PR-SETUP-1', ''),
-  ('UX-SET-54', 'With no emulator found, "Emulators" says "No emulators found". With no games folder, "Games" says "No games folder", and inside it "Games folder" says the same and has the button "Choose", which opens the folder browser.', '', ''),
+  ('UX-SET-54', 'With no emulator found, "Emulators" says "No emulators found". With no games folder, "Games" says "No games folder", and inside it "Games folder" says the same and has the button "Choose", which opens Games folder.', '', ''),
  ], [('settings', '9', 'Server with no server connected')]),
 ]),
 ]

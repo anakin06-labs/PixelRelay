@@ -2,9 +2,9 @@
 CHAPTERS = [
 ('uxr-setup-library', 'Setup: Set up game library', [('Setup', 'setup'), ('the controller', 'controller')], [
  ('The step as a whole', [
-  ('UX-SLIB-01', 'Set up game library is the fourth step. The heading is "SET UP GAME LIBRARY", with no line under it, and the counter says "4 of 6".', 'PR-SETUP-1, PR-SETUP-3.17', ''),
+  ('UX-SLIB-01', 'Set up game library is the second part of the fourth step, after Games folder. The heading is "SET UP GAME LIBRARY", with no line under it, and the counter says "4 of 6".', 'PR-SETUP-1, PR-SETUP-3.17', ''),
   ('UX-SLIB-02', 'The page goes in this order: it reads the games on the handheld, compares them with the server, then shows two tabs: the consoles on the server as tiles to tick, and the consoles whose games only this handheld has.', 'PR-SETUP-3', ''),
-  ('UX-SLIB-03', 'The step finds the games on the handheld by itself. No page before it asks for a games folder.', 'PR-SETUP-1.4', ''),
+  ('UX-SLIB-03', 'The step finds the games by itself, in the folder that was picked on Games folder (UX-GFOL-16).', 'PR-SETUP-1.4', ''),
   ('UX-SLIB-04', 'The step can be passed with nothing downloaded and nothing moved: "Skip" says so (UX-SLIB-26).', 'PR-SETUP-3.10', ''),
   ('UX-SLIB-74', 'What the step offers can be done later: the same page opens from Settings (UX-SLIB-62), and single games are downloaded on an emulator\'s page, under "On server".', 'PR-SETUP-3.17, PR-GAME-5.3', ''),
  ]),
@@ -16,20 +16,21 @@ CHAPTERS = [
  ], [('setup', '4.1', 'Reading the games')]),
  ('A folder whose console is not known (drawing 4.2)', [
   ('UX-SLIB-14', 'When the app cannot tell which console a folder\'s games are for, the strip says how many games were found and how many folders need their console, as in "2,214 games found · 1 folder needs its console".', 'PR-PROJECT-2.2', ''),
-  ('UX-SLIB-15', 'The games folder has its row with its count, as in "SD card/ROMs · 2,200 games, 14 consoles", and "Change". The folder in question has a row of its own, as in "ROMs/misc", "14 games · console not known", with a red mark and "Choose". The highlight is on it and Disko says "Which console are these for?"', 'PR-PROJECT-2.2', ''),
+  ('UX-SLIB-15', 'The games folder has its row with its count, as in "SD card/ROMs · 2,200 games, 14 consoles", and "Change", which opens Games folder. The folder in question has a row of its own, as in "ROMs/misc", "14 games · console not known", with a red mark and "Choose". The highlight is on it and Disko says "Which console are these for?"', 'PR-PROJECT-2.2', ''),
   ('UX-SLIB-16', '"Choose" on that row opens a list of consoles, and one press answers it. The row can be left as it is: "Next" is lit.', 'PR-PROJECT-2.2', ''),
  ], [('setup', '4.2', 'A folder whose console is not known')]),
  ('Comparing with the server (drawings 4.3 and 4.4)', [
   ('UX-SLIB-17', 'When the games are read, the page compares them with the server. The same strip carries on: it says the number of games, as in "2,214 games on this handheld", then the number compared so far, as in "1,310", and the bar.', 'PR-SETUP-3.2', ''),
   ('UX-SLIB-18', 'Disko says "Comparing with your server." "Next" is dim. Nothing is shown under the strip.', 'PR-SCREEN-2', ''),
-  ('UX-SLIB-19', 'When the server cannot be reached while the page compares, the strip says "Server not reached", with no count and no bar (drawing 4.4). It says so for as long as that is so, and compares by itself once the server answers. The strip carries the button "Retry", which compares again at once. The main button is "Next", lit, and goes on to Appearance with nothing compared and nothing downloaded. Back goes back to the Server step. Disko says "I can\'t reach your server."', '', ''),
+  ('UX-SLIB-19', 'When the server cannot be reached while the page compares, the strip says "Server not reached", with no count and no bar (drawing 4.4). It says so for as long as that is so, and compares by itself once the server answers. The strip carries the button "Retry", which compares again at once. The main button is "Next", lit, and goes on to Appearance with nothing compared and nothing downloaded. Back leads to Games folder. Disko says "I can\'t reach your server."', '', ''),
  ], [('setup', '4.3', 'Comparing with the server'), ('setup', '4.4', 'Server not reached, with Retry')]),
  ('The page: the consoles on your server (drawing 4.5)', [
-  ('UX-SLIB-20', 'When the comparing has ended, the page shows one row under its heading: at the left two tabs, "On server" and "Only on device", in the pill of tabs the app has everywhere, and at the right the storage. The tabs carry no number, since each tile says its own. One is open at a time, and the page opens with "On server". LB and RB go to the other from wherever the highlight is, and so does a tap.', 'PR-SETUP-3.2', ''),
+  ('UX-SLIB-20', 'When the comparing has ended, the page shows one row under its heading: at the left two tabs, "On server" and "Only on device", in the pill of tabs the app has everywhere, and at the right the storage, as plain text (UX-SLIB-128). The tabs carry no number, since each tile says its own. One is open at a time, and the page opens with "On server". LB and RB go to the other from wherever the highlight is, and so does a tap.', 'PR-SETUP-3.2', ''),
   ('UX-SLIB-25', '"On server" has one tile for each console the server has games for. A tile is 50 high. At its left is a tick box with the console\'s name beside it, and right under the name the number of its games that this handheld lacks and their size, as in "Game Boy Advance", "212 games · 3.1 GB".', 'PR-SETUP-3.4', ''),
-  ('UX-SLIB-21', 'At the right end of the row of the tabs stands where downloads go and the room there, with the icon of the storage and a chevron, as in "SD card · 203 GB free". It is quiet: gray words, without a plate or a border. On a narrow screen the icon and "203 GB free" are enough. It is there under "On server" alone, and keeps its place while the tiles scroll.', 'PR-SETUP-3.6', ''),
-  ('UX-SLIB-22', 'A press on it, with a finger or with A, opens the folder browser. Another folder can be chosen there, on the SD card or on this device, and takes the place of the first.', 'PR-SETUP-1', ''),
-  ('UX-SLIB-23', 'After another folder was chosen, the page reads and compares again, as from drawing 4.1, and nothing is ticked.', '', ''),
+  ('UX-SLIB-21', 'At the right end of the row of the tabs stands where downloads go and the room there, with the icon of the storage, as in "SD card · 203 GB free". On a narrow screen the icon and "203 GB free" are enough. It is there under "On server" alone, and keeps its place while the tiles scroll.', 'PR-SETUP-3.6', ''),
+  ('UX-SLIB-128', 'The storage is plain text, in setup and opened from Settings: gray words with no plate, no border and no chevron. A tap on it does nothing, it is never highlighted, and the controller passes it by.', 'PR-SETUP-3.6', ''),
+  ('UX-SLIB-129', 'Back leads to Games folder, with the picked folder ticked. Another folder for the downloads is picked there.', 'PR-SETUP-1.4, PR-SCREEN-7', ''),
+  ('UX-SLIB-23', 'After another folder was picked on Games folder, the page reads and compares again, as from drawing 4.1, and nothing is ticked.', '', ''),
   ('UX-SLIB-26', 'When the page opens nothing is ticked, and two buttons stand at the right of the foot: "Skip", and "Use helper" with the accent and the highlight. "Skip" opens Appearance, with nothing downloaded and nothing moved. Disko says "Missing games? My helper copies them." With the highlight on a tile he says "Pick what you want here."', 'PR-SETUP-3.10, PR-SETUP-3.17', ''),
   ('UX-SLIB-75', 'The page goes by console and says nothing of emulators. Every console has the same tile and can be ticked, whether an emulator on this handheld plays it or not.', 'PR-SETUP-3.19', ''),
   ('UX-SLIB-24', 'A console whose games are all on this handheld keeps its tile in its place. The tile is green, its tick box carries a green tick, and it says the number of games, as in "212 games". It cannot be pressed.', 'PR-SETUP-3.3', ''),
@@ -39,10 +40,10 @@ CHAPTERS = [
  ('Ticking consoles (drawings 4.6 and 4.7)', [
   ('UX-SLIB-30', 'Nothing is ticked to start with. A on a tile ticks it, and A again unticks it. A ticked tile has its tick box filled and its border in the accent color.', 'PR-SETUP-3.5', ''),
   ('UX-SLIB-31', 'Games are chosen by whole consoles. No single game can be chosen on this page.', 'PR-SETUP-3.5', ''),
-  ('UX-SLIB-32', 'With something ticked the storage says what is ticked against the room, as in "SD card · 12.9 of 203 GB". It is as quiet as before and stays in its place. On a narrow screen the icon and "12.9 of 203 GB" are enough. Each ticked tile says its own number and size.', 'PR-SETUP-3.6', ''),
+  ('UX-SLIB-32', 'With something ticked the storage says what is ticked against the room, as in "SD card · 12.9 of 203 GB". It is plain text as before (UX-SLIB-128) and stays in its place. On a narrow screen the icon and "12.9 of 203 GB" are enough. Each ticked tile says its own number and size.', 'PR-SETUP-3.6', ''),
   ('UX-SLIB-34', 'No time is promised for what is ticked (UX-SUP-24).', 'PR-SETUP-3.7', ''),
   ('UX-SLIB-35', 'With something ticked "Download" stands in the place of "Use helper", with the accent and beside "Skip". Disko says "Good pick.", and with more than one ticked "Good picks."', 'PR-SETUP-3.4', ''),
-  ('UX-SLIB-36', 'When more is ticked than fits where the games go, "Not enough storage" stands in the place of the storage\'s words, in orange, and "Download" is dim (drawing 4.7). Disko says "That won\'t fit." When a tile is unticked so that the rest fits, or a folder with more room is chosen, the room is stated as before and "Download" is lit.', 'PR-SETUP-3.6', ''),
+  ('UX-SLIB-36', 'When more is ticked than fits where the games go, "Not enough storage" stands in the place of the storage\'s words, in orange, and "Download" is dim (drawing 4.7). Disko says "That won\'t fit." When a tile is unticked so that the rest fits, or a folder with more room is picked on Games folder, the room is stated as before and "Download" is lit.', 'PR-SETUP-3.6', ''),
   ('UX-SLIB-41', 'To go on with nothing downloaded, the player presses "Skip". With the ticks taken away "Use helper" stands there again.', 'PR-SETUP-3.10', ''),
  ], [('setup', '4.6', 'Two consoles ticked, with Download'), ('setup', '4.7', 'More ticked than fits: "Not enough storage"')]),
  ('Downloading (drawings 4.8 and 4.9)', [
@@ -55,11 +56,11 @@ CHAPTERS = [
   ('UX-SLIB-82', 'Downloads started here go on through the rest of setup and after it. They wait in the app\'s download queue, which survives a lost connection, a closed app and a restart.', 'PR-SETUP-3.18, PR-GAME-4.1', ''),
  ], [('setup', '4.8', 'Downloading: the tiles fill'), ('setup', '4.9', 'A console that has arrived')]),
  ('A new handheld with no games folder (drawing 4.10)', [
-  ('UX-SLIB-09', 'When no games folder is found, "Create folder" stands in the place of the storage, as a button filled with the accent.', 'PR-SETUP-1.4', ''),
+  ('UX-SLIB-09', 'When Games folder was passed with "Skip", "Create folder" stands in the place of the storage, as a button filled with the accent.', 'PR-SETUP-3.20', ''),
   ('UX-SLIB-10', 'The highlight is on it. "Use helper" does not have the accent then, since the folder comes first.', 'PR-SETUP-3.20', ''),
   ('UX-SLIB-83', 'While there is no games folder, every tile under "On server" is dim and cannot be ticked.', 'PR-SETUP-3.20', ''),
   ('UX-SLIB-11', 'Disko says "Where should games go?" "Skip" and "Use helper" are lit, without the accent and without the highlight.', '', ''),
-  ('UX-SLIB-12', 'A on "Create folder" makes a folder named "ROMs" on the SD card, or on internal storage when there is no card. The storage and the room there then stand in its place, and the tiles can be ticked.', 'PR-SETUP-3.20', ''),
+  ('UX-SLIB-12', 'A on "Create folder" makes a folder named "ROMs" on the SD card, or on internal storage when there is no card. It is the games folder from then on. The storage and the room there then stand in its place, and the tiles can be ticked.', 'PR-SETUP-3.20', ''),
   ('UX-SLIB-13', 'A player who wants no games now goes on with "Skip". It opens Appearance. No folder is made and nothing is downloaded.', 'PR-SETUP-3.10', ''),
  ], [('setup', '4.10', 'No games folder, with Create folder')]),
  ('A server with no games (drawing 4.11)', [
@@ -120,7 +121,7 @@ CHAPTERS = [
   ('UX-SLIB-93', 'Opened from Settings while the server has games this handheld lacks, Disko says "Your server has more games."', 'PR-DISKO-3', ''),
  ], [('setup', '4.19', 'Opened from Settings: no counter, no Next')]),
  ('What it hands on, and memory', [
-  ('UX-SLIB-64', 'The games folder that was found, made or chosen here is the one the rest of the app uses.', 'PR-SETUP-1', ''),
+  ('UX-SLIB-64', 'The folder that was picked on Games folder, or made here, is the one games folder of the whole app.', 'PR-GAME-1.1', ''),
   ('UX-SLIB-65', 'Opened again, the step shows the tiles at once, with what is known (UX-SUP-34). It reads and compares again only what has changed since.', 'PR-SETUP-1.15', ''),
   ('UX-SLIB-66', 'The app uploads no game to the server. A game leaves the handheld only for PixelRelay Helper, after "Upload" was pressed on the PC.', 'PR-GAME-3.7', ''),
   ('UX-SLIB-67', 'No game is downloaded or brought over unless the player ticked its console and pressed "Download" here, or "Download" in the helper\'s window. The step uses no SD card reader.', 'PR-SETUP-3.11, PR-GAME-3.5', ''),

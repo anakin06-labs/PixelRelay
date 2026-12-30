@@ -1034,7 +1034,7 @@ class Engine private constructor(private val context: Context) {
      */
     private fun cardHeld(packageName: String): Boolean {
         if (goneApp(setOf(packageName))) return true
-        if (ProtectedAccess.paired(context)) runCatching { ProtectedAccess.withDevice(context) { adb -> Running.hasScreen(packageName, adb.shell(Running.command(packageName)).output) } }.getOrNull()?.let { return it }
+        runningAnswer(packageName)?.let { return Running.hasScreen(packageName, it) }
         Foreground.frontForTest?.let { return it() == packageName }
         return !Foreground.allowed(context) || Foreground.mayBeRunning(context, setOf(packageName))
     }
@@ -1775,10 +1775,29 @@ class Engine private constructor(private val context: Context) {
     private val wasPlaying = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
     /** What tells one run of an app from the next. Null when that cannot be seen. A test gives its own. */
     @Volatile internal var runOfForTest: ((String) -> String?)? = null
-    private fun runOf(packageName: String): String? = runOfForTest?.let { return it(packageName) } ?: if (!ProtectedAccess.paired(context)) null
-        else runCatching { ProtectedAccess.withDevice(context) { adb -> Running.run(packageName, adb.shell(Running.command(packageName)).output) } }.getOrNull()
-    /** The run of an emulator going on now, on screen or behind it; null when it is not running (PR-SYNC-2). Without the unlock it is taken from what was last on screen. */
-    private fun runNow(packages: Set<String>): String? = if (runOfForTest != null || ProtectedAccess.paired(context)) packages.firstNotNullOfOrNull { runOf(it) } else "open".takeIf { Foreground.mayBeRunning(context, packages) }
+    private fun runOf(packageName: String): String? = runOfForTest?.let { return it(packageName) } ?: runningAnswer(packageName)?.let { Running.run(packageName, it) }
+    /** What the device says to [Running.command], as it stands there. A test gives its own. */
+    @Volatile internal var runningForTest: ((String) -> String)? = null
+    /** The same, or null where it cannot be asked: Unlock was not done, or no connection opens. */
+    private fun runningAnswer(packageName: String): String? = runningForTest?.invoke(packageName) ?: if (!ProtectedAccess.paired(context)) null
+        else runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell(Running.command(packageName)).output } }.getOrNull()
+    /** Whether an emulator is still in the run it was seen in. An answer that does not say, or none where Unlock was done, is no other run and no end. */
+    private fun runsOn(packageName: String, was: String): Boolean {
+        runOfForTest?.let { return it(packageName) == was }
+        val answer = runningAnswer(packageName) ?: return ProtectedAccess.paired(context)
+        return Running.run(packageName, answer)?.let { it == was } ?: (Running.said(packageName, answer) != Running.Said.CLOSED)
+    }
+    /**
+     * The run of an emulator going on now, on screen or behind it; null when it is not running (PR-SYNC-2). Without the unlock it is taken from what
+     * was last on screen, and so it is where the unlock has no answer.
+     */
+    private fun runNow(packages: Set<String>): String? {
+        runOfForTest?.let { return packages.firstNotNullOfOrNull(it) }
+        if (runningForTest == null && !ProtectedAccess.paired(context)) return "open".takeIf { Foreground.mayBeRunning(context, packages) }
+        val answers = packages.associateWith(::runningAnswer)
+        return answers.firstNotNullOfOrNull { (app, answer) -> answer?.let { Running.run(app, it) } }
+            ?: io.github.anakin06labs.pixelrelay.core.RUN_NOT_TOLD.takeIf { answers.any { (app, answer) -> if (answer == null) Foreground.mayBeRunning(context, setOf(app)) else Running.hasScreen(app, answer) } }
+    }
     /** Whether a game was started here since a moment: its file was opened. It then loaded the save that was in place. */
     private fun startedSince(rom: RemoteRom, since: Long): Boolean = library.flow.value.games.any { it.rom?.id == rom.id && play.openedSince(it.key, since) }
     /** The game files this app has open itself, as far as the watch was told. */
@@ -1958,9 +1977,8 @@ class Engine private constructor(private val context: Context) {
     /** The run of each emulator this app opened itself, at its menu: come back to, it is still that opening (PR-DISKO-1.7). */
     private val ownRuns = java.util.concurrent.ConcurrentHashMap<String, String>()
     private fun openedHereBy(one: InstalledEmulator): Boolean {
-        val run = runOf(one.packageName); val us = Opened.wasUs(one.packageName)
-        if (us) { if (run != null) ownRuns[one.emulator.id] = run; return true }
-        return ownRuns[one.emulator.id]?.let { was -> (run == was).also { if (!it) ownRuns.remove(one.emulator.id) } } == true
+        if (Opened.wasUs(one.packageName)) { runOf(one.packageName)?.let { ownRuns[one.emulator.id] = it }; return true }
+        return ownRuns[one.emulator.id]?.let { was -> runsOn(one.packageName, was).also { if (!it) ownRuns.remove(one.emulator.id) } } == true
     }
     /** Since when a game runs that nothing names, how often its folder was looked for, and when that is done next. Zero while there is none. */
     @Volatile private var unknownSince = 0L
@@ -2031,7 +2049,7 @@ class Engine private constructor(private val context: Context) {
         val run = runOf(found.packageName)
         val same = if (run != null && one.run.isNotEmpty()) run == one.run
             else if (one.at > 0 && Foreground.stayed(context, found.packageName, one.at)) true
-            else if (run != null || runOfForTest == null && !ProtectedAccess.paired(context)) false else null
+            else if (run != null || runOfForTest == null && runningForTest == null && !ProtectedAccess.paired(context)) false else null
         if (same == null) { one.askAt = System.currentTimeMillis() + minOf(2_000L shl minOf(one.tries++, 5), 60_000L); return }
         if (noted !== one) return
         // One of another run or another opening says nothing any more, now or later. A game noted since is left.
@@ -2072,7 +2090,7 @@ class Engine private constructor(private val context: Context) {
         // Opened anew: what was noted of an earlier opening is put away, and not left for a later start of this app.
         else if (was.isNotEmpty() && store.text("playing:$id") == was) store.setTextNow("playing:$id", "")
         recall(found)
-        if (startedUnseen[id]?.let { runOf(found.packageName) != it } == true) startedUnseen.remove(id)
+        if (startedUnseen[id]?.let { !runsOn(found.packageName, it) } == true) startedUnseen.remove(id)
         val first = openedHere.add(id); if (first) maybeUnseen(found)
         // Opened again before it was known whether it had saved: it is compared with how things were at first.
         val still = asOpened.containsKey(id) || first && wasPlaying[id] != null && opened(id)?.second == 0L
@@ -4827,9 +4845,7 @@ class Engine private constructor(private val context: Context) {
         SaveSources.of(status.source)?.let { source -> return if (Foreground.allowed(context) && Foreground.isOpen(context, source.packages)) "Close the game first" else null }
         if (Foreground.allowed(context)) return if (Foreground.isOpen(context, RETROARCH_PACKAGES)) "Close the game first" else null
         // Without usage access, the unlock can still say whether the emulator is running at all.
-        if (!ProtectedAccess.paired(context)) return null
-        val running = runCatching { ProtectedAccess.withDevice(context) { adb -> RETROARCH_PACKAGES.any { adb.shell("pidof $it").output.isNotBlank() } } }.getOrNull() ?: return null
-        return if (running) "Close RetroArch first" else null
+        return if (RETROARCH_PACKAGES.any { app -> runningAnswer(app)?.let { Running.hasScreen(app, it) } == true }) "Close RetroArch first" else null
     }
 
     /**

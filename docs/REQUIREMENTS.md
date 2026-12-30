@@ -979,6 +979,9 @@ save waits and the emulator's card says what it needs.
   emulator has been closed.
 - **PR-CARD-3.2** While the app is not allowed to see that (Unlock or Usage access), the
   save waits.
+- **PR-CARD-3.3** An emulator counts as closed only when the device's answer proves it. While
+  the answer is cut off or cannot be read, the emulator counts as open: the card stays as it
+  is, and no save is restored under it.
 
 ### Save states
 

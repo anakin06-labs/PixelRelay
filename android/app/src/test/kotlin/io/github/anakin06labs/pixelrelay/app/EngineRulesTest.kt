@@ -4228,10 +4228,71 @@ class EngineRulesTest {
         sleeping.asleep.off(); pass(100); assertTrue(sleeping.kept); sleeping.asleep.on(); assertFalse(sleeping.kept)
     }
 
+    private val launcherOpen = "ProcessRecord{1a2b 812:com.android.launcher3/u0a40}"
+    /** What the device says of an app that is open, and of one that is closed: with no process, or with an empty one. */
+    private fun openNow(name: String) = "17721\nscreens 0\n$launcherOpen\nProcessRecord{77af 17721:$name/u0a114}\nend\n"
+    private val closedNow = listOf("\nscreens 1\n$launcherOpen\nend\n", "17972\nscreens 0\n$launcherOpen\nend\n")
+    /** Answers from which nobody can tell that this app is closed: cut off at every place, worded in another way, given up on by Android, or never made. */
+    private fun unclear(name: String) = listOf("", "\n", "17721\n", "17721\nscreens 0\n", "\nscreens 1\n", "\nscreens 1\n$launcherOpen\n", "17721\nscreens 0\n$launcherOpen\n", "17721\nscreens 0\n$launcherOpen\nen",
+        "17721\nscreens 0\nend\n", "17721\nscreens 0\nProcessRecord{1a2b pid=812 com.android.launcher3}\nProcessRecord{77af pid=17721 $name}\nend\n", "17721\nscreens 0\n$launcherOpen\nProcessRecord{77af pid=17721 $name}\nend\n",
+        "17721\nscreens 0\n$launcherOpen\nProcessRecord{77af 17721:$name}\nend\n", "17721\nscreens 0\n$launcherOpen\nDUMP TIMEOUT\nend\n", "\nscreens 127\n$launcherOpen\nend\n")
+    private fun noUsageAccess() = org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication().getSystemService(android.app.AppOpsManager::class.java)).setMode(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), RuntimeEnvironment.getApplication().packageName, android.app.AppOpsManager.MODE_IGNORED)
+
+    @Test
+    fun `a memory card stays as it is while the device does not say clearly that its emulator is closed, and is replaced once it does`() {
+        server.games += FakeServer.Game(8, "ps2", "Racer"); val disc = ps2Disc("SLUS_200.01"); server.gameData["Racer"] = disc
+        File(games, "ps2").mkdirs(); File(games, "ps2/Racer.iso").writeBytes(disc)
+        val cards = File(games, "memcards").apply { mkdirs() }; val theirs = io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { 5 }))); val blank = ByteArray(theirs.size) { -1 }
+        val card = File(cards, "Mcd001.ps2").apply { writeBytes(blank); setLastModified(System.currentTimeMillis() - 600_000) }
+        noUsageAccess(); val ps2 = InstalledEmulator(Emulators.known.first { it.id == "nethersx2" }, packagesOf("nethersx2").first(), "NetherSX2", null); Engine.installedForTest = { listOf(ps2) }
+        server.trouble = { asked ->
+            when {
+                "/api/roms?platform_ids" in asked && "with_files=true" in asked -> HttpResponse(200, "{\"items\":[{\"id\":8,\"fs_name_no_ext\":\"Racer\",\"fs_name\":\"Racer.iso\",\"fs_size_bytes\":${disc.size},\"save_target\":\"BASLUS-20001\",\"files\":[{\"id\":80}]}],\"total\":1}".toByteArray())
+                "/api/channels" in asked -> HttpResponse(200, ("[{\"id\":\"c1\",\"rom_file_id\":80,\"label\":\"nethersx2\",\"is_own\":true,\"current_snapshot_id\":1,\"current\":{\"id\":1,\"channel_id\":\"c1\"," +
+                    "\"save\":{\"id\":900,\"content_hash\":\"${io.github.anakin06labs.pixelrelay.core.RommClient.md5(theirs)}\",\"updated_at\":\"2026-01-01T00:00:00\"}}}]").toByteArray())
+                "/api/saves/900/content" in asked -> HttpResponse(200, theirs)
+                else -> null
+            }
+        }
+        var says = openNow(ps2.packageName); engine.runningForTest = { says }
+        addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2")
+        until("it waits") { engine.sync(); engine.savesOf("nethersx2").any { it.state == GameState.WAITING_FOR_EMULATOR } }
+        for (one in unclear(ps2.packageName)) { says = one; engine.sync(); assertTrue(card.readBytes().contentEquals(blank), "the card was replaced, and its emulator could have been open: $one"); assertTrue(engine.stillHeld(setOf(ps2.packageName)), one) }
+        for (one in closedNow) {
+            card.writeBytes(blank); card.setLastModified(System.currentTimeMillis() - 600_000); says = one; assertFalse(engine.stillHeld(setOf(ps2.packageName)), one)
+        }
+        until("the save is on the card") { engine.sync(); card.readBytes().contentEquals(theirs) }
+    }
+
+    @Test
+    fun `a save is not restored under a RetroArch that may be open, and is once it is closed`() {
+        val open = retroArchOpen(); noUsageAccess(); Foreground.frontForTest = null; val status = engine.savesOf(Engine.RETROARCH).single(); var says = ""; engine.runningForTest = { says }
+        for (one in unclear(open.packageName) + openNow(open.packageName)) { says = one; assertEquals("Close RetroArch first", engine.restoreBlocked(status), one) }
+        for (one in closedNow) { says = one; assertNull(engine.restoreBlocked(status), one) }
+        // Where it cannot be asked at all nothing is known, and nothing is refused.
+        engine.runningForTest = null; assertNull(engine.restoreBlocked(status))
+    }
+
+    @Test
+    fun `an answer that does not say whether an emulator runs is neither a new run of it nor its end`() {
+        // Running before the app watched its games: which one is on was not seen, and that stays so until it is known to be closed.
+        val app = RuntimeEnvironment.getApplication(); retroArchOpen(); roms("Game", "Third")
+        val retroArch = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+        engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }
+        var says = openNow(retroArchApp); engine.runningForTest = { says }; engine.gamesWatchedFrom = 9_000; engine.ranFromForTest = { 5_000 }
+        engine.atOpen(retroArch); assertFalse(engine.atItsMenu(Engine.RETROARCH))
+        for (one in unclear(retroArchApp)) { says = one; engine.atOpen(retroArch); assertFalse(engine.atItsMenu(Engine.RETROARCH), "taken for another run: $one") }
+        says = openNow(retroArchApp).replace("17721", "18000"); engine.atOpen(retroArch); assertTrue(engine.atItsMenu(Engine.RETROARCH), "opened anew")
+        // A game that is known to be played is still the one after an answer like that.
+        says = openNow(retroArchApp); engine.atOpen(retroArch, System.currentTimeMillis() - 60_000); started("Game"); val game = engine.playing(Engine.RETROARCH); assertNotNull(game)
+        engine.atOpen(app("ppsspp", "PPSSPP"), System.currentTimeMillis() + 10_000); says = ""; engine.atOpen(retroArch, System.currentTimeMillis() + 20_000); says = openNow(retroArchApp)
+        until("it is asked again, and known") { engine.askWhatRuns(); engine.playing(Engine.RETROARCH) == game }
+    }
+
     @Test
     fun `an emulator counts as open while it has a screen, and an empty process of it holds nothing`() {
         val home = "ProcessRecord{1a2b 812:com.android.launcher3/u0a40}"; val name = "com.armsx2"
-        fun open(vararg lines: String) = Running.hasScreen(name, lines.joinToString("\n"))
+        fun open(vararg lines: String) = Running.hasScreen(name, (lines.toList() + "end").joinToString("\n"))
         assertFalse(open("", "screens", home), "it is closed")
         assertTrue(open("17721", "screens", home, "ProcessRecord{77af 17721:$name/u0a114}"), "it is open, on the screen or behind it")
         assertFalse(open("17972", "screens", home), "a process with no screen holds the card")
@@ -4240,10 +4301,15 @@ class EngineRulesTest {
         val asking = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().substringAfter("override fun emulatorRunning(): Boolean =").substringBefore("}\n")
         assertTrue("Running.hasScreen(" in asking)
         // The game played before is not taken over into a process that was started after the emulator was closed.
-        fun run(vararg lines: String) = Running.run(name, lines.joinToString("\n"))
+        fun run(vararg lines: String) = Running.run(name, (lines.toList() + "end").joinToString("\n"))
         assertNull(run("17972", "screens", home)); assertNull(run("", "screens", home)); assertEquals("17721", run("17721", "screens", home, "ProcessRecord{77af 17721:$name/u0a114}"))
         // Android's answer is not understood: a running process is taken for an open emulator.
         assertTrue(open("17972", "screens")); assertTrue(open("17972"))
+        // Nor is one that is cut off, or that does not come from Android at all: "closed" needs an answer that proves it.
+        for (one in unclear(name)) assertTrue(Running.hasScreen(name, one), one)
+        for (one in closedNow) assertFalse(Running.hasScreen(name, one), one)
+        // The command ends with the mark that tells a whole answer from one that was cut off, and says how the first question ended.
+        assertTrue(Running.command(name).startsWith("pidof $name; echo screens \$?; ") && Running.command(name).endsWith("; echo end"), Running.command(name))
     }
 
     @Test

@@ -78,6 +78,18 @@ class AuditFixesTest {
     }
 
     @Test
+    fun `old progress over a save fetched under a game that may still be open is a conflict, where the device does not say whether it is`() {
+        for ((then, later, lost) in listOf(Triple("1", RUN_NOT_TOLD, true), Triple(RUN_NOT_TOLD, "1", true), Triple(RUN_NOT_TOLD, RUN_NOT_TOLD, true), Triple(RUN_NOT_TOLD, null, false), Triple(null, RUN_NOT_TOLD, false), Triple("1", "2", false))) {
+            val roms = listOf(RemoteRom(1, "gba", "Game (USA)")); val base = v(1); val file = put("Game (USA).srm", base); val server = Server(); var run: String? = then
+            val kept = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now })
+            fun pass() = SyncRunner(kept, roms, server, running = { run }).run(saves).single()
+            assertEquals(GameState.SENT, pass().state); val far = v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() }; server.other(1, far); assertEquals(GameState.RECEIVED, pass().state)
+            run = later; file.writeBytes(played(base)); file.setLastModified(now - 120_000)
+            assertEquals(if (lost) GameState.CONFLICT else GameState.SENT, pass().state, "$then, then $later")
+        }
+    }
+
+    @Test
     fun `a game that saves its old progress over a save fetched under it is a conflict, not progress`() {
         val roms = listOf(RemoteRom(1, "gba", "Game (USA)"))
         val base = v(1)

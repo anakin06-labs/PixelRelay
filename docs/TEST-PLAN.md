@@ -2468,6 +2468,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-021 | pc | PR-SYNC-2 | after a fetch, a save is only a clash when its emulator ran all the while and the game was not started since |
 | TC-SYNC-022 | pc | PR-SYNC-2.6 | a save is not written while its emulator is open, and is written once it closes |
 | TC-SYNC-023 | pc | PR-SYNC-2 | a game that saves its old progress over a save fetched under it is a conflict, not progress |
+| TC-SYNC-2090 | pc | PR-SYNC-2 | old progress over a save fetched under a game that may still be open is a conflict, where the device does not say whether it is |
 | TC-SYNC-024 | app | PR-SYNC-2.9 | a save sent by another device is noticed without being told |
 | TC-SYNC-025 | app | PR-SYNC-2.9 | a memory card save sent by another device is noticed without being told, and Disko does not call the earlier one synced |
 | TC-SYNC-026 | app | PR-SYNC-2.1 | a save written as its emulator closes is looked at again in seconds |
@@ -3454,6 +3455,9 @@ for the build at hand. Results are not kept in this document.
 | TC-CARD-044 | pc | PR-CARD-3 | a card changed or opened while the server joins a save to it is not written over |
 | TC-CARD-045 | pc | PR-CARD-3 | a save that vanished from the card a moment ago is not put back while the card may still be in use |
 | TC-CARD-1200 | pc | PR-CARD-3 | a card this app has just written is not called still being written because of another save on it that waits for a choice |
+| TC-CARD-2090 | app | PR-CARD-3.3 | a memory card stays as it is while the device does not say clearly that its emulator is closed, and is replaced once it does |
+| TC-CARD-2091 | app | PR-CARD-3.3 | a save is not restored under a RetroArch that may be open, and is once it is closed |
+| TC-CARD-2092 | app | PR-CARD-3.3 | an answer that does not say whether an emulator runs is neither a new run of it nor its end |
 
 #### TS-CARD-3.2 On a handheld
 

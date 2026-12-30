@@ -34,6 +34,11 @@ enum class GameState {
     FAILED,
 }
 
+/** The run of an emulator that may be going on, where the device does not say which one it is, or whether it still is. */
+const val RUN_NOT_TOLD = "?"
+/** Whether an emulator may be in the run it was in. Not once it is known to be closed, then or now. */
+private fun sameRun(then: String?, now: String?) = then != null && now != null && (then == now || then == RUN_NOT_TOLD || now == RUN_NOT_TOLD)
+
 /** What a sync, a choice or a restore was stopped by. A screen goes by this, and never by the words of the detail. */
 enum class Stop {
     /** The server did not answer, answered with an error, or does not know this device. */
@@ -630,7 +635,7 @@ class SyncRunner(
             // A save was put in place while its emulator was running behind another app, and that same run has now written one that is
             // closer to what was replaced: the game was still open and has saved its old progress over the new (PR-SYNC-2). An emulator that
             // was closed then, or closed since, or a game started since, has opened the new save: what it writes goes on from it.
-            val replaced = record.replacedHash?.takeIf { record.replacedRun != null && record.replacedRun == running() && !startedSince(rom, record.replacedAtMillis ?: 0) }
+            val replaced = record.replacedHash?.takeIf { sameRun(record.replacedRun, running()) && !startedSince(rom, record.replacedAtMillis ?: 0) }
             if (!chosen && reasons.isEmpty() && replaced != null && record.uploadedHash != null) {
                 val old = runCatching { ledger.readVersion(key, replaced) }.getOrNull()
                 val fetched = runCatching { ledger.readVersion(key, record.uploadedHash!!) }.getOrNull()

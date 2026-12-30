@@ -221,6 +221,8 @@ class HomeScreenTest {
     @Test
     fun `with the server away Home says so at once with nothing to press, its games can still be opened, and the card goes when the server is back`() {
         stage.library(); home()
+        // On a fast computer the page is there before the word of the save that has just gone up is over.
+        stage.until("the word that a save is synced is over") { stage.settle(300); stage.card()?.name?.contains("Synced") != true }
         assertNull(stage.card(), "a card is up while all is synced: " + stage.card()?.name)
         stage.server.down = true; stage.engine.sync()
         stage.until("the server is known to be away") { !stage.engine.snapshot.value.running }

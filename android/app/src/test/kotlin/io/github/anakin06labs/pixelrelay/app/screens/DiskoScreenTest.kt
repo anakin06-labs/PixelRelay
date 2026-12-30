@@ -108,7 +108,9 @@ class DiskoScreenTest {
             val works = DiskoBubbles.look(state.facts, state.moving, state.arrived).works
             val row = sheet(listOf(state)); val first = shown(row)
             var changes = 0; var last = first
-            repeat(100) { pass(10); val now = drawn(row); if (!now.sameAs(last)) changes++; last = now }
+            // Two pictures, used in turn: a new one each time, a hundred for every state, is more than a computer has memory for.
+            var next = Bitmap.createBitmap(first.width, first.height, Bitmap.Config.ARGB_8888)
+            repeat(100) { pass(10); next.eraseColor(0); row.draw(Canvas(next)); if (!next.sameAs(last)) changes++; last = next.also { next = last } }
             if (works) assertTrue(changes in 5..10, "${state.name}: drawn $changes times in a second") else assertEquals(0, changes, "${state.name}: moves with nothing to show")
             // At rest nothing is waiting to be done either: he costs the game nothing.
             if (!works) assertEquals(Duration.ZERO, looper.nextScheduledTaskTime, state.name)

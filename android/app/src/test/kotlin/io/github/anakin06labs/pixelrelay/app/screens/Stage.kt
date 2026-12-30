@@ -189,7 +189,7 @@ class Stage(private val rule: ComposeTestRule) {
             server.games += FakeServer.Game(5L + at, game.first, game.second)
             File(games, game.first + "/" + game.second + "." + endings.getValue(game.first)).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { (game.second.hashCode() shr (it % 4 * 8)).toByte() }) }
         }
-        server.sameHere = { system, name -> games.walkTopDown().filter(File::isFile).firstOrNull { it.nameWithoutExtension == name && it.parentFile!!.name == system }?.readBytes() }
+        server.sameHere = { system, name -> games.walkTopDown().filter(File::isFile).sorted().firstOrNull { it.nameWithoutExtension == name && it.parentFile!!.name == system }?.readBytes() }
         more()
         engine.library.useFolder(games.path); engine.library.refreshNow()
         val here = emulators.map { emulator(it.first, it.second) }
@@ -346,6 +346,12 @@ class Stage(private val rule: ComposeTestRule) {
         rule.waitForIdle()
         runCatching { shadowOf(android.os.Looper.getMainLooper()).idle() }
     }
+
+    /**
+     * So long the page's clock goes as the computer's does, as on a handheld. Elsewhere it runs ahead, to save time: what the app reads from the storage
+     * meanwhile then comes later than it ever would for a player.
+     */
+    fun live(millis: Long) { var at = System.currentTimeMillis(); val end = at + millis; while (at < end) { Thread.sleep(16); val now = System.currentTimeMillis(); step(now - at); at = now } }
 
     /** Whether the app is reading something for the page on another thread: what it finds is not on the page yet. */
     private fun busy(): Boolean = Thread.getAllStackTraces().any { (thread, stack) -> thread.name.startsWith("DefaultDispatcher-worker") && stack.isNotEmpty() && stack.none { it.className.endsWith("CoroutineScheduler\$Worker") && it.methodName in setOf("park", "tryPark") } }

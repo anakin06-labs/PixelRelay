@@ -251,7 +251,7 @@ SET = ('Setup', [
   ('Connect server', 0, 'Clicks the card Connect server', 'A server that is there is used', None),
   ('?', 'Is a server connected already?', [('yes', 'It is looked for', 'hw36'), ('no, but RomM is on this PC', 'Two cards: this PC, or another', 'hw29'), ('no, and none is on this PC', 'The two fields are empty', 'hw31'), ('not known after a moment', 'The page says that it is looked for', 'hw30')]),
   ('Transfer games', 0, 'Clicks the card Transfer games', 'The two ways games go', 'hw38'),
-  ('?', 'Is there a server for the games?', [('yes', 'The two ways', 'hw38'), ('no', 'The page says that one is needed', 'hw39'), ('it does not answer', 'The page says what is not reached', 'hw37')]),
+  ('?', 'Is there a server for the games?', [('yes', 'The two ways', 'hw38'), ('no', 'The page says that one is needed', 'hw39'), ('its RomM is older than 5.5', 'The page says which version is needed', 'hw81'), ('it does not answer', 'The page says what is not reached', 'hw37')]),
   (None, 0, 'Presses Tab, then Space', 'Tab goes from one thing to the next, with a thin frame on it. Space presses it', None)]),
  ('hw2', 'PixelRelay Helper: looking at the PC', 'helper', '2', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page. No other page comes up there by itself', 'hw1'),
@@ -354,8 +354,7 @@ SET = ('Setup', [
   ('Cancel', 0, 'Clicks Cancel', 'The question whether to stop here', 'hw19'),
   ('?', 'Does Docker run now?', [('yes', 'It goes on by itself with RomM', 'hw11'), ('its window was closed', 'The page "Docker not running"', 'hw27')])]),
  ('hw25', 'PixelRelay Helper: handhelds cannot reach it yet', 'helper', '25', [
-  ('Allow', 0, 'Clicks Allow, or presses Enter', '"Permission required" stands there until Windows has its answer. Cancel leads back here', None),
-  ('?', 'What does the player tell Windows?', [('yes, for a new server', 'Its address is there, and the handheld comes next', 'hw14'), ('yes, for one that was there', 'Its address is there', 'hw82'), ('no, or it did not go through', 'The page is back, with "Change failed"', None)]),
+  ('Allow', 0, 'Clicks Allow, or presses Enter', '"Permission required" comes at once, and Windows asks', 'hw85'),
   ('Options', 0, 'Clicks Options', 'The two options', 'hw7'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
  ('hw26', 'PixelRelay Helper: ready, for this PC only', 'helper', '26', [
@@ -547,6 +546,7 @@ SET = ('Setup', [
   ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60'),
+  ('?', 'Games of several files, over Wi-Fi?', [('yes', 'The row says how many more there are, with "Use cable"', 'hw84'), ('no', 'The row has one number', None)]),
   ('?', 'Does every game fit on the server?', [('yes', 'Upload is lit', None), ('no', 'The row says "Not enough storage", and Upload is dim', 'hw70')]),
   ('?', 'Is the handheld still there?', [('yes', 'The buttons are lit', None), ('no, over Wi-Fi', 'The foot says where to press on it', 'hw71'), ('no, by cable', 'Under its name stands "Not connected", and the buttons are dim', None)])]),
  ('hw70', 'PixelRelay Helper: the games do not fit on the server', 'helper', '70', [
@@ -559,7 +559,7 @@ SET = ('Setup', [
   ('?', 'Is "Use helper" open on it again?', [('yes', 'The buttons are lit again', 'hw69'), ('not yet', 'The page stays as it is', None)])]),
  ('hw72', 'PixelRelay Helper: upload', 'helper', '72', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. The player goes on at the handheld', 'hw73'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw74'), ('not yet', 'Disko goes on along the line', None)]),
+  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. The player goes on at the handheld', 'hw73'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw74'), ('all but some, over Wi-Fi', 'The three rows, with "305 of 308 copied" at the bar', 'hw86'), ('all but some, by cable', 'The three rows, with both numbers at the bar. Show has each reason', 'hw73'), ('not yet', 'Disko goes on along the line', None)]),
   ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw80'), ('no', 'It goes on', None)])]),
  ('hw73', 'PixelRelay Helper: uploaded', 'helper', '73', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
@@ -583,7 +583,7 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The three rows. Nothing was copied', 'hw69')]),
  ('hw77', 'PixelRelay Helper: download', 'helper', '77', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, by cable', 'The three rows. The player goes on at the handheld', 'hw78'), ('yes, over Wi-Fi', 'The three rows', 'hw79'), ('not yet', 'Disko goes on, from the right to the left', None)]),
+  ('?', 'Is every game there?', [('yes, by cable', 'The three rows. The player goes on at the handheld', 'hw78'), ('yes, over Wi-Fi', 'The three rows', 'hw79'), ('all but some, over Wi-Fi', 'The three rows, with "305 of 308 copied" at the bar', 'hw86'), ('all but some, by cable', 'The three rows, with both numbers at the bar. Show has each reason', 'hw78'), ('not yet', 'Disko goes on, from the right to the left', None)]),
   ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw80'), ('no', 'It goes on', None)])]),
  ('hw78', 'PixelRelay Helper: downloaded, by cable', 'helper', '78', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
@@ -612,7 +612,22 @@ SET = ('Setup', [
   ('Start with Windows', 0, 'Clicks Start with Windows', 'Its switch changes. The line says what off means', None),
   ('Handheld access', 0, 'Clicks Handheld access', 'Its switch changes. The line says what off means', None),
   ('Open folder', 0, 'Clicks Open folder', 'The folder opens in Windows', None),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The page it was opened from. The switches stay as they are', 'hw82')])])
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The page it was opened from. The switches stay as they are', 'hw82')]),
+ ('hw84', 'PixelRelay Helper: what is missing where, over Wi-Fi', 'helper', '84', [
+  ('Upload', 0, 'Clicks Upload, or presses Enter', 'The games that can go over Wi-Fi go to the server', 'hw72'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
+  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
+  ('?', 'Can any game go over Wi-Fi?', [('yes', 'The row has both numbers, and Upload', None), ('no', 'The row says "3 games · Use cable" and has no button', None)]),
+  ('?', 'Is the handheld still there?', [('yes', 'The buttons are lit', None), ('no', 'The foot says where to press on it', 'hw71')]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw63')]),
+ ('hw85', 'PixelRelay Helper: Allow, permission required', 'helper', '85', [
+  ('Cancel', 0, 'Clicks Cancel', 'The page before. A late Yes to Windows changes nothing', 'hw25'),
+  ('?', 'What does the player tell Windows?', [('yes, for a new server', 'Its address is there, and the handheld comes next', 'hw14'), ('yes, for one that was there', 'Its address is there', 'hw82'), ('no, or it did not go through', 'The page before is back, with "Change failed"', 'hw25'), ('not yet', 'The ring goes on turning', None)])]),
+ ('hw86', 'PixelRelay Helper: some games were not copied', 'helper', '86', [
+  ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
+  ('Upload', 0, 'Clicks Upload', 'The games the server still lacks go to it', 'hw72'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw63')])])
 
 # Who the player is on each sheet: what is in the hand, and what this way has told them by now.
 # 'the handheld' and 'the PC' name the device the player looks at; 'the PC, with the handheld beside it' where both are needed.
@@ -759,5 +774,8 @@ HANDS = {
  'hw80': (B, 'that the cable is out, and that what arrived stays'),
  'hw82': (P, 'that the server runs. It was opened for the games'),
  'hw83': (P, 'that the server is ready, and what off would mean'),
+ 'hw84': (B, 'what is missing on which side, and which games need the cable'),
+ 'hw85': (P, 'why handhelds are blocked, and that Windows asks for permission'),
+ 'hw86': (B, 'how many games came, and how many are still missing'),
  'hw81': (P, 'that a server is there, which version it has and which is needed'),
 }

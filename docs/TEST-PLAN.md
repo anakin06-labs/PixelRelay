@@ -5862,7 +5862,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-GAME-02 | manual | UX-GAME-15 to UX-GAME-16 | Scrolling |
 | TC-UX-GAME-03 | manual | UX-GAME-17 to UX-GAME-27 | What a press does |
 | TC-UX-GAME-04 | manual | UX-GAME-28 to UX-GAME-40 | The bottom card on this page |
-| TC-UX-GAME-05 | manual | UX-GAME-41 to UX-GAME-44, UX-GAME-65, UX-GAME-56 to UX-GAME-57 | States and marks |
+| TC-UX-GAME-05 | manual | UX-GAME-41 to UX-GAME-44, UX-GAME-66, UX-GAME-65, UX-GAME-56 to UX-GAME-57 | States and marks |
 | TC-UX-GAME-06 | manual | UX-GAME-45 to UX-GAME-47, UX-GAME-58 to UX-GAME-59 | Warnings |
 | TC-UX-GAME-07 | manual | UX-GAME-48 to UX-GAME-52 | What is not on this page |
 | TC-UX-GAME-08 | manual | UX-GAME-53, UX-GAME-64, UX-GAME-60, UX-GAME-55 | Empty and first moments |

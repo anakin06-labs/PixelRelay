@@ -380,7 +380,13 @@ renaming anything.
   along to the new name before the game is opened: also one that was not sent yet or waits for
   a choice, and also without a connection. The file under the old name stays and is not used
   any more.
-- **PR-FIND-3.2** For RetroArch that is the folder of the core the game is played with here.
+- **PR-FIND-3.2** For RetroArch that is the folder of the core this very game was last played
+  with here.
+- **PR-FIND-3.3** A save that lies on the device stays in its folder, and a newer one arrives
+  there, until RetroArch itself has played that very game with another core. Another game that
+  is played, tried in another core or renamed changes nothing for it.
+- **PR-FIND-3.4** The core that a console was last played with counts only for a game that was
+  not played here and has no save here.
 
 #### PR-FIND-4 An emulator works fully, or it is "Soon"
 **Requirement.** The app calls an emulator working only after a real save has gone
@@ -492,7 +498,8 @@ which game a file is.
 - **PR-MATCH-1.7** When a file is replaced, here or on the server, it is another game from
   then on, whatever its name or its number there.
 - **PR-MATCH-1.9** A game whose file was renamed is the same game, with one save and one
-  history, whatever happens in between: also while a games folder cannot be read.
+  history, whatever happens in between: also while a games folder cannot be read. What is
+  known of it stays known, such as the core it was last played with.
 - **PR-MATCH-1.8** A name may be used to put a game on a page, or to look at the likely one
   first. It never decides.
 
@@ -855,6 +862,8 @@ restore that failed is not mistaken for one that worked.
   moved on meanwhile is left where they are.
 - **PR-SAFE-5.5** By touch only the button "Restore" restores. A finger anywhere else on the row
   of a save scrolls the list and does nothing more.
+- **PR-SAFE-5.6** A restored save goes to the server as fast as any other (PR-SYNC-2.1), and the
+  game says "Synced" as soon as the server has it.
 
 #### PR-SAFE-6 One emulator's trouble stops no other
 **Requirement.** A fault in one emulator or in one save leaves every other emulator

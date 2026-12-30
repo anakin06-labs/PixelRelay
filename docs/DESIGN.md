@@ -556,11 +556,14 @@ emulator is closed, and holds up no other game.
 
 **A save comes down where this device will open it.** RetroArch keeps a list of what was
 played with which core, and each core can have its own folder. A save is put in the
-folder RetroArch last played that game from on this device; for a game not played here,
-in the folder it last used for that system; and when its list says neither, in the one
-folder this device has for that system, else in the folder the save came from, which is
-made if it is not there. A save already on the device goes the same way: it is copied,
-and the file it was copied from stays. Of two games by one name on this device, a save
+folder RetroArch last played that game from on this device. For a game its list does not
+have, the folder its save lies in here is the place: what another game was played with moves
+no save (PR-FIND-3.3). Only for a game with no save here is it the folder last used for that
+system, and when the list does not say that either, the one folder this device has for that
+system, else the folder the save came from, which is made if it is not there. Where
+RetroArch has played a game with another core since, its save is copied there, and the file it
+was copied from stays. A game whose file was renamed keeps its line of the list
+(PR-MATCH-1.9). Of two games by one name on this device, a save
 is the one's that the folder it is in tells, or that was seen to be played; where
 neither tells, it is left alone. A save that is gone from where it was is missing, also
 when old copies of it are left in other cores' folders. Nothing is said about any of

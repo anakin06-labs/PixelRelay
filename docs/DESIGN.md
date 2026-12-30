@@ -1347,11 +1347,11 @@ while he works.
 
 | Look | When |
 | --- | --- |
-| Gray and see-through, no badge | Nothing needs the player. The server out of reach and a sync that failed are nothing the player can do something about: he rests |
+| Gray and see-through, no badge | Nothing needs the player. The server out of reach and a sync that failed are nothing the player can do something about: he rests, unless a save just made waits |
 | A turning mark | A save was found and has not left yet, or Sync was pressed |
 | An arrow, up or down, moving | A save or save state of this emulator moves |
 | A tick, for three seconds | A save has arrived |
-| A gray mark | The game being played cannot be synced: missing on the server, in a folder taken out, or not recognized |
+| A gray mark | The game being played cannot be synced: missing on the server, in a folder taken out, or not recognized. Or a save just made is not on the server yet, because the server is out of reach or the sending failed |
 | Red | The bubble he opens has something to press |
 
 Pushed to the edge he is a see-through strip, and a red one when something needs the

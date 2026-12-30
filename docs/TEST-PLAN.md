@@ -104,6 +104,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1723 | app | PR-SETUP-1.13 | while setup is open nothing goes up before its Sync is pressed, also when it is run again with another server, and a device that was synced goes on |
 | TC-SETUP-1724 | app | PR-SETUP-1.14 | Setup opened again is a page and not a state of the app - sync goes on, B leads back, and closed there the app opens on Home |
 | TC-SETUP-1725 | app | PR-SETUP-1.13 | another server connected in setup waits for Sync there, one connected from Settings does not, and nothing else in the app undoes setup |
+| TC-SETUP-2027 | app | PR-SETUP-1.11 | setup counts the saves that were passed over, and none of a game the server lacks |
+| TC-SETUP-2028 | app | PR-SETUP-1.11 | where saves were passed over, the last step does not say that all is set |
 
 #### TS-SETUP-1.2 By hand
 
@@ -1258,6 +1260,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-2022 | app | PR-FIND-1.7 | beside the games, a save that is followed for one emulator is never taken for another's, and each one's own is found |
 | TC-FIND-2023 | app | PR-FIND-1.7 | and the other way round, a save that is followed for one emulator beside the games is never taken for another's |
 | TC-FIND-2024 | app | PR-FIND-1.7 | an emulator that saves in a folder of its own inside RetroArch's is still found there |
+| TC-FIND-2025 | app | PR-FIND-1.14 | while an emulator's own folder cannot be read, a folder goes back to RetroArch and nothing is let go of the emulator's own records |
+| TC-FIND-2026 | app | PR-FIND-1 | a game that is copied into a games folder is noticed once it is whole |
 
 #### TS-FIND-1.2 On a handheld
 
@@ -1470,6 +1474,13 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-115 | pc | PR-FIND-3.1 | a save does not arrive when its place would be a guess |
 | TC-FIND-116 | pc | PR-FIND-3.1 | an empty saves folder takes arriving saves when the emulator's own settings say how it is laid out |
 | TC-FIND-117 | pc | PR-FIND-3 | each layout, set up and synced against a device that was there first |
+| TC-FIND-2027 | pc | PR-FIND-3.1 | after a rename the server's save is put where the emulator reads it, and what it replaces is kept |
+| TC-FIND-2028 | pc | PR-FIND-3.3 | a game's file is renamed, and its save lies under the new name with the core it was played with, and no other save moves |
+| TC-FIND-2029 | pc | PR-FIND-3.3 | one try of another core moves the save of that game alone, though its line is the newest |
+| TC-FIND-2030 | pc | PR-FIND-3.3 | a save that was deleted, alone or with its folder, comes back where it lay, and only a game that never had one here goes by its console's last core |
+| TC-FIND-2031 | pc | PR-FIND-3.4 | on a new handheld the saves that came for a core it never used go to the one its console is played with, before they are opened, and stay there |
+| TC-FIND-2032 | pc | PR-FIND-3.2 | a game opened in another core for the first time has its save there once RetroArch is closed, in silence, though the core made an empty one |
+| TC-FIND-2033 | pc | PR-FIND-3.3 | saves that were taken to another core's folder go on where they came from, with nothing asked, sent, written over or deleted |
 
 #### TS-FIND-3.2 On a handheld
 
@@ -1887,6 +1898,8 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1220 | pc | PR-MATCH-1 | an archive renamed and opened before the app saw it has its save back, and an empty start never takes its place |
 | TC-MATCH-1221 | pc | PR-MATCH-1 | a game in an archive that is opened the other way is followed where it is written, and gets its saves there |
 | TC-MATCH-1222 | pc | PR-MATCH-1 | a game renamed and named back again opens with its newest save, and nothing is asked |
+| TC-MATCH-2004 | pc | PR-MATCH-1.9 | a game renamed while one of the games folders cannot be read opens with its save the first time, and nothing is ever asked |
+| TC-MATCH-2005 | pc | PR-MATCH-1.9 | whatever a player does one after another with a game that is renamed, its newest progress is in the game and what is called synced is |
 
 ### PR-MATCH-2 A save belongs to the game its emulator made it for
 
@@ -2121,6 +2134,7 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1320 | app | PR-MATCH-4.6 | the last save on a PS2 memory card still goes up after its emulator was taken off, and nothing is written on that card |
 | TC-SCREEN-1242 | app | PR-MATCH-4.5 | an emulator that was taken off stands gray with a minus on its corner, is hidden after a question, and nothing in the app leads to a page of it |
 | TC-SCREEN-1243 | app | PR-MATCH-4.5 | a page of an emulator that is open as it is taken off the device leads home |
+| TC-MATCH-2006 | pc | PR-MATCH-4.4 | a game is deleted while one of the games folders cannot be read, and its save is never called waiting for it, nor is one whose game was never here |
 
 #### TS-MATCH-4.2 By hand
 
@@ -2414,6 +2428,15 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 | TC-SYNC-2026 | app | PR-SYNC-2.9 | whose saves another device changed is told, so that no other emulator is gone through, and what is more than that is a look at everything |
 | TC-SYNC-2028 | app | PR-SYNC-2.2 | a save from another device waits for no other emulator, is in place at once, and is said to be |
+| TC-SYNC-2030 | app | PR-SYNC-2.8 | a save written while everything is being looked at goes once it was left alone, and not after everything was begun again |
+| TC-SYNC-2031 | app | PR-SYNC-2.8 | a look at everything makes way before it asks for the games or reads the saves |
+| TC-SYNC-2032 | app | PR-SYNC-2.8 | what a look has seen to while others waited for it is not gone through once more for each of them |
+| TC-SYNC-2033 | app | PR-SYNC-2.8 | an emulator that saves again and again keeps nothing else waiting for ever, and no save of it is read half |
+| TC-SYNC-2034 | app | PR-SYNC-2.10 | everybody who asked for a folder hears of it, each the kinds it asked for, in whatever order they asked and ask again |
+| TC-SYNC-2035 | app | PR-SYNC-2.10 | what one no longer asks for is still heard by the other, a folder nobody asks for is let go of, and one that stays is never set anew |
+| TC-SYNC-2036 | app | PR-SYNC-2.10 | one folder written in two ways is one folder |
+| TC-SYNC-2037 | app | PR-SYNC-2.10 | a folder that is gone is told to all, and heard again once it is back |
+| TC-SYNC-2038 | app | PR-SYNC-2.10 | a save that lies beside its game is heard as it is written, also after the watch on the games was set anew |
 
 #### TS-SYNC-2.2 On a handheld
 
@@ -2936,6 +2959,23 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-2002 | pc | PR-SAFE-2.2 | a choice about a card's save made without the server is kept, carried out later, and asked again when either has changed |
 | TC-SAFE-2004 | app | PR-SAFE-2.5 | a save that was picked is on its way at once at every place, without the whole list of games, and nothing stays so once the pick is over |
 | TC-SAFE-2006 | pc | PR-SAFE-2.4 | the server's save can be picked over the one on the card also when nothing is in it, and the one that was there can be put back |
+| TC-SAFE-2022 | app | PR-SAFE-2.1 | a save of melonDS made where an older one lay is asked about, with nothing sent or written |
+| TC-SAFE-2023 | app | PR-SAFE-2.1 | a save of melonDS made where a newer one lay is asked about, with nothing sent or written |
+| TC-SAFE-2024 | app | PR-SAFE-2.1 | a save of melonDS made where none lay is asked about, with nothing sent or written |
+| TC-SAFE-2025 | app | PR-SAFE-2.1 | a save of melonDS made where the same one lay goes up unasked |
+| TC-SAFE-2026 | app | PR-SAFE-2.1 | a save of PokeDaisy made where an older one lay is asked about, with nothing sent or written |
+| TC-SAFE-2027 | app | PR-SAFE-2.1 | a save of PokeDaisy made where a newer one lay is asked about, with nothing sent or written |
+| TC-SAFE-2028 | app | PR-SAFE-2.1 | a save of PokeDaisy made where none lay is asked about, with nothing sent or written |
+| TC-SAFE-2029 | app | PR-SAFE-2.1 | a save of PokeDaisy made where the same one lay goes up unasked |
+| TC-SAFE-2030 | app | PR-SAFE-2.1 | a save made in RetroArch's new folder, where an older one lay, is asked about, and nothing is sent or written |
+| TC-SAFE-2031 | app | PR-SAFE-2.1 | a save made in RetroArch's new folder, where none lay, is asked about, and nothing is sent or written |
+| TC-SAFE-2032 | app | PR-SAFE-2.1 | a save made in a folder that was picked for one game, where an older save lay, is asked about and written over nothing, as on the Duo |
+| TC-SAFE-2036 | pc | PR-SAFE-2.2 | the save of a card that was shown is the one sent, whatever the card holds by then |
+| TC-SAFE-2037 | pc | PR-SAFE-2.2 | after a rename the save that was shown is the one sent, the emulator's file holds it, and the file from before is left |
+| TC-SAFE-2039 | pc | PR-SAFE-2.2 | a save made since the question is neither sent for the one that was shown nor written over, and it is asked again with it |
+| TC-SAFE-2040 | pc | PR-SAFE-2.2 | a save made since the question is never written over by the one that was shown, also when it is kept already |
+| TC-SAFE-2041 | pc | PR-SAFE-2.2 | a save made since another was held is never written over by it, also when a look has kept it |
+| TC-SAFE-2042 | pc | PR-SAFE-2.2 | the save that was shown is put back from what is kept when the file holds an older one again |
 
 #### TS-SAFE-2.2 On a handheld
 
@@ -3148,6 +3188,11 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-1006 | pc | PR-SAFE-5 | a save's own name is its file name without the time the server wrote into it |
 | TC-SAFE-1500 | app | PR-SAFE-5.2 | an earlier save is restored with one press, the save it replaced can be restored in turn, and the page opened again says which is in use |
 | TC-SAFE-2003 | app | PR-SAFE-5.4 | after Restore the highlight is on the save that was restored, whole on the screen, and a second press of A does nothing |
+| TC-SAFE-2021 | app | PR-SAFE-5.1 | after its game's file was renamed, a restored save and a picked one are in the file the emulator reads, for a save that is sent as a package too |
+| TC-SAFE-2033 | app | PR-SAFE-5.6 | after Restore the page that stays open says Synced once the server has the save, and with the time things are shown on a handheld |
+| TC-SAFE-2034 | app | PR-SAFE-5.5 | a finger restores a save by its button alone, however it touches the row besides or scrolls over it, and the controller by A on the row |
+| TC-SAFE-2035 | app | PR-SAFE-5.5 | a finger scrolls the list of saves wherever on a row it begins, slowly and as a fling, and restores none |
+| TC-SAFE-2038 | pc | PR-SAFE-5.1 | after a rename a restored save is in the file the emulator reads, before the game was opened under its new name and after |
 
 #### TS-SAFE-5.2 On a handheld
 
@@ -3247,6 +3292,8 @@ for the build at hand. Results are not kept in this document.
 | TC-CARD-2000 | pc | PR-CARD-1.6 | after an emulator ended in the middle of a write, a save put on the card is still there at the console's next start, and so is every other game's |
 | TC-CARD-2001 | pc | PR-CARD-1.6 | a write whose copy was not whole is dropped as the console drops it, and one that only changed times asks nothing and sends nothing |
 | TC-CARD-2002 | pc | PR-CARD-1.7 | a note that cannot be trusted is never carried out, and its card is neither written nor called synced |
+| TC-CARD-2003 | app | PR-CARD-1.5 | a PS2 card that is missing in a slot is made again with its own saves, whatever the other slot holds, and what is out of reach is not taken for missing |
+| TC-CARD-2004 | pc | PR-CARD-1 | a card game's save has the time it was sent, which the server says of the snapshot alone |
 
 #### TS-CARD-1.2 On a handheld
 
@@ -3436,6 +3483,17 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-1005 | pc | PR-STATE-1.2 | states that two emulators name alike are kept apart on the server by a mark, which comes off again as it was put on |
 | TC-STATE-1007 | pc | PR-STATE-1.5 | a folder of states opened as plain files says how each file stands, and a state put there is as old as it was made |
 | TC-STATE-1008 | pc | PR-STATE-1 | a state that waits for its emulator to be closed is told from one that waits for anything else |
+| TC-STATE-1725 | app | PR-STATE-1.8 | a state in no core's folder is sent with the core RetroArch's list has for its game, and another core's of that slot stays beside it |
+| TC-STATE-1727 | pc | PR-STATE-1.2 | with one core on both, the newer state arrives and opens, however each sorts its states |
+| TC-STATE-1728 | pc | PR-STATE-1.2 | with two cores, neither state goes over the other, on a handheld or on the server, however each sorts its states |
+| TC-STATE-1729 | pc | PR-STATE-1.2 | two handhelds whose settings cannot be read and that sort alike go on exchanging the states of one core |
+| TC-STATE-1730 | pc | PR-STATE-1.8 | where nothing tells the core, no state goes over another, and one that arrived goes on being brought up to date |
+| TC-STATE-1731 | pc | PR-STATE-1.2 | the core of a state is noted once, and a second core tried later does not make it an unknown one |
+| TC-STATE-1732 | pc | PR-STATE-1.2 | states synced before their core was sent along go on, with one core on both |
+| TC-STATE-1733 | pc | PR-STATE-1.2 | a state that arrived before cores were sent along, on a handheld that never played its game, still gets its newer version |
+| TC-STATE-1734 | pc | PR-STATE-1.8 | an old state of a game played with two cores is of an unknown one, and nothing goes over it or over another's |
+| TC-STATE-1735 | pc | PR-STATE-1.8 | RetroArch's list tells the core of a state written since it was, and of an older one only where it is whole and one core was played |
+| TC-STATE-1736 | pc | PR-STATE-1.2 | the server is told the core beside the folder, and a console's folder is no core |
 
 #### TS-STATE-1.2 By hand
 
@@ -3501,6 +3559,7 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-1306 | app | PR-STATE-2.4 | RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked |
 | TC-STATE-1307 | app | PR-STATE-2.4 | RetroArch switched to keep states beside the games and back is followed, and no state is taken for deleted or lost |
 | TC-STATE-1723 | app | PR-STATE-2 | Remove on the card of a save states folder is reached with the d-pad, and the app then looks there no more, with every file where it was |
+| TC-STATE-1726 | pc | PR-STATE-2.6 | a state that came without its core goes to the core whose folder has its game's states, though another game was tried with another core since |
 
 #### TS-STATE-2.2 On a handheld
 
@@ -4190,6 +4249,13 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-2004 | pc | PR-DISKO-1.7 | a game started while its list is still looked through is told by the screen it runs on, and never guessed |
 | TC-DISKO-2005 | pc | PR-DISKO-1.7 | an app stayed in front only while nothing came up after it |
 | TC-DISKO-2006 | app | PR-DISKO-1.7 | ended by Android in the middle of a game he is back with that game and what waits for it at once, whatever is read late, and though the first look never ends |
+| TC-DISKO-2007 | app | PR-DISKO-1.9 | a save written anew without a change is no save found, and one with a change is |
+| TC-DISKO-2008 | app | PR-DISKO-1.9 | the same is told of RetroArch's own saves, and of no file that nothing is known of |
+| TC-DISKO-2009 | app | PR-DISKO-1.7 | after this app itself has started RetroArch again the game that was closed is not named, until one is started |
+| TC-DISKO-2010 | app | PR-DISKO-1.9 | while the emulator starts again after a pick Disko shows that the save is on its way, and red no more |
+| TC-DISKO-2011 | app | PR-DISKO-1.13 | a game is said to be unknown only once its screen has stood for some seconds, in every emulator, and until then he says Checking |
+| TC-DISKO-2012 | app | PR-DISKO-1.1 | a save made while the server is out of reach has a mark from the moment it is made until it is on the server, and nothing else has one |
+| TC-DISKO-2013 | app | PR-DISKO-1.13 | a game whose save lies beside it is seen to start, also after the watch on the saves was set anew |
 
 #### TS-DISKO-1.2 On a handheld
 
@@ -5159,6 +5225,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1226 | app | PR-SCREEN-7.2 | with the filter's menu open the highlight is in it at once and never leaves it, and B leads back to the row it came from |
 | TC-SCREEN-2008 | app | PR-SCREEN-7.1 | down and up lead over a stretch of missing games longer than the screen, in the grid and in the list, and stop whole on the screen before one that ends the list |
 | TC-SCREEN-2012 | app | PR-SCREEN-7.1 | however fast down and up are pressed in the grid, the highlight stays in its column, and up leads back to the game it came from |
+| TC-SCREEN-2013 | app | PR-SCREEN-7.1 | with down and up held in any column, at any speed, the outline has the sides of that column in every frame |
 
 #### TS-SCREEN-7.2 On a handheld
 
@@ -6076,7 +6143,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-DEMU-01 | manual | UX-DEMU-01 to UX-DEMU-02, UX-DEMU-69, UX-DEMU-03 to UX-DEMU-06, UX-DEMU-70, UX-DEMU-07 to UX-DEMU-09 | His looks at rest |
+| TC-UX-DEMU-01 | manual | UX-DEMU-01 to UX-DEMU-02, UX-DEMU-69, UX-DEMU-03 to UX-DEMU-06, UX-DEMU-70, UX-DEMU-07 to UX-DEMU-09, UX-DEMU-76 | His looks at rest |
 | TC-UX-DEMU-02 | manual | UX-DEMU-10 to UX-DEMU-11, UX-DEMU-74 to UX-DEMU-75, UX-DEMU-12 to UX-DEMU-13, UX-DEMU-71, UX-DEMU-14 to UX-DEMU-15 | At the edge |
 | TC-UX-DEMU-03 | manual | UX-DEMU-16 to UX-DEMU-18 | The two forms and the one size |
 | TC-UX-DEMU-04 | manual | UX-DEMU-19 to UX-DEMU-26, UX-DEMU-65, UX-DEMU-72 to UX-DEMU-73 | The emulator open, no game yet |
@@ -9571,7 +9638,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 12. When "Save or save state moving?" is answered "yes": His badge is an arrow, up or down, and it moves. The screen is then "Disko at rest: moving".
 13. When "Save or save state moving?" is answered "no": He is resting: gray, see-through, no badge.
 14. When "Save reached the server?" is answered "yes": His badge is a tick, shown once for three seconds. Then he is resting again. The screen is then "Disko at rest: done".
-15. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko rests, and the reason is in the app's bottom card. He shows needs you only for what the player can do something about.
+15. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card. He shows needs you only for what the player can do something about.
 16. When "Something needs the player?" is answered "yes": His badge is red and stays. He does not open by himself. The screen is then "Disko at rest: needs you".
 17. When "Something needs the player?" is answered "no": Nothing changes.
 18. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
@@ -9593,7 +9660,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Drags Disko against the edge of the screen: He becomes the strip there, with the light running along it. The screen is then "At the edge: at work".
 4. When "Save on its way?" is answered "yes": His badge is the arrow. The screen is then "Disko at rest: moving".
 5. When "Save on its way?" is answered "not yet": The mark goes on turning.
-6. When "Save on its way?" is answered "server not reached, or sync failed": The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "Disko at rest: resting".
+6. When "Save on its way?" is answered "server not reached, or sync failed": The app tries again by itself. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card. The screen is then "Disko at rest: resting".
 7. When "Save on its way?" is answered "it looks wrong, or there are two": His badge is red. The screen is then "Disko at rest: needs you".
 
 **TC-FLOW-DISKO-003.** Disko at rest: moving.
@@ -9607,7 +9674,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Drags Disko against the edge of the screen: He becomes the strip there, with the light running along it. The screen is then "At the edge: at work".
 4. When "Save reached the server?" is answered "yes": His badge is a tick, shown once for three seconds. The screen is then "Disko at rest: done".
 5. When "Save reached the server?" is answered "not yet": The arrow stays, up or down.
-6. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "Disko at rest: resting".
+6. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card. The screen is then "Disko at rest: resting".
 7. When "Something needs the player?" is answered "yes": His badge is red and stays. He carries one badge at most, so it is red while the save moves. The screen is then "Disko at rest: needs you".
 8. When "Something needs the player?" is answered "no": The arrow stays.
 9. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
@@ -9693,7 +9760,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Taps the strip: Disko comes out, with his badge, and he stays out. The screen is then "Disko at rest: moving".
 2. When "Save there?" is answered "yes": The strip is green for three seconds. The screen is then "At the edge: done".
 3. When "Save there?" is answered "not yet": The light goes on running.
-4. When "Save there?" is answered "server not reached, or sync failed": The strip is see-through again. The app tries again by itself. The screen is then "At the edge: nothing needs you".
+4. When "Save there?" is answered "server not reached, or sync failed": The strip is broken into pieces until the save is there. The app tries again by itself. The screen is then "At the edge: the game is missing on the server".
 5. When "Something needs the player?" is answered "yes": The strip turns solid red and slightly wider. The screen is then "At the edge: needs you".
 6. When "Something needs the player?" is answered "no": The light goes on running.
 
@@ -9755,7 +9822,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 18. When "Game started and known?" is answered "started from a folder taken out": The bubble names the game and says that it is not in the games folders. The screen is then "A game: from a folder taken out".
 19. When "Game started and known?" is answered "no": He speaks of the emulator only.
 20. When "Server reached?" is answered "yes": A save that is synced is the newest card and stands first.
-21. When "Server reached?" is answered "no, or sync failed": The list stays as it is. Disko rests, and the reason is in the app's bottom card.
+21. When "Server reached?" is answered "no, or sync failed": The list stays as it is. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card.
 22. When "Way to a game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
 23. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 24. When "Emulator left?" is answered "no": He stays.
@@ -9861,8 +9928,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Two different saves found?" is answered "no": Nothing changes.
 10. When "How does the save stand otherwise?" is answered "held back": His badge is red. The bubble has the same tiles as two different saves, and the line that names what looks wrong. The screen is then "A game: a save held back".
 11. When "How does the save stand otherwise?" is answered "being checked": The line is "Checking". The screen is then "A game: checking".
-12. When "How does the save stand otherwise?" is answered "waiting for the server, or server not reached": The line is "Not synced · Server not reached". Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, server not reached".
-13. When "How does the save stand otherwise?" is answered "the sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
+12. When "How does the save stand otherwise?" is answered "waiting for the server, or server not reached": The line is "Not synced · Server not reached". Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card. The screen is then "A game: not synced, server not reached".
+13. When "How does the save stand otherwise?" is answered "the sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
 14. When "How does the save stand otherwise?" is answered "the game has no save yet": The bubble shows the game's cover and name and the line "No save yet". The screen is then "A game: no save yet".
 15. When "Way to the game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
 16. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
@@ -9892,8 +9959,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Taps anywhere else: The bubble closes. The save goes on moving, and his badge is the arrow. Nothing in this bubble has to be tapped: the moving bar stands in the place of Sync. The screen is then "Disko at rest: moving".
 2. When "Save reached the server?" is answered "yes": The line says Synced, with the time. The mark is the tick, and Sync is back. The screen is then "A game: synced".
 3. When "Save reached the server?" is answered "not yet": The line stays "Uploading" or "Downloading", with the arrow, and the bar goes on moving.
-4. When "Save reached the server?" is answered "server not reached": The line is "Not synced · Server not reached". Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, server not reached".
-5. When "Save reached the server?" is answered "sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
+4. When "Save reached the server?" is answered "server not reached": The line is "Not synced · Server not reached". Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card. The screen is then "A game: not synced, server not reached".
+5. When "Save reached the server?" is answered "sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
 6. When "Emulator left while it moves?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 7. When "Emulator left while it moves?" is answered "no": He stays.
 
@@ -9917,7 +9984,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Restart: The bubble closes. The emulator closes and opens again, so that the newer save is put in place. It is never restarted unasked.
+1. Taps Restart: The bubble closes. The emulator closes and opens again, so that the newer save is put in place, and his badge is the arrow until that is over. It is never restarted unasked.
 2. Taps the tile, beside Restart: Nothing. Only Restart is pressed, not the tile.
 3. Taps anywhere else: The bubble closes. The newer save is not put in place while the emulator is on the screen. The red badge stays. Sync is not in this bubble. The screen is then "Disko at rest: needs you".
 4. Taps Back in the header, when the bubble was opened from the emulator's list: The list is shown again. The screen is then "Emulator open, no game: a save needs you".
@@ -10083,10 +10150,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Taps Sync: This game is looked at again now. The screen is then "A game: checking".
-2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest, gray: nothing is asked of the player. The screen is then "Disko at rest: resting".
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is gray, with the gray mark while a save waits: nothing is asked of the player. The screen is then "Disko at rest: resting".
 3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
 4. When "Server reached again?" is answered "yes": The app tries again by itself. A save that waited goes up, and the line says "Uploading". The screen is then "A game: a save is moving".
-5. When "Server reached again?" is answered "no": The line stays. Disko rests, and the reason is in the app's bottom card.
+5. When "Server reached again?" is answered "no": The line stays. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card.
 6. When "Server reached, but the sync failed?" is answered "yes": The line is "Not synced · Sync failed". The app tries again by itself. Nothing in the bubble is red. The screen is then "A game: not synced, sync failed".
 7. When "Server reached, but the sync failed?" is answered "no": The line is as drawn.
 8. When "Emulator writes a save meanwhile?" is answered "yes": The save stays on this device and goes up when the server is reached. Nothing is lost.
@@ -10119,11 +10186,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Taps Sync: This game is looked at again now. The screen is then "A game: checking".
-2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest, gray: nothing is asked of the player. The screen is then "Disko at rest: resting".
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is gray, with the gray mark while a save waits: nothing is asked of the player. The screen is then "Disko at rest: resting".
 3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
 4. When "App tried again by itself?" is answered "yes, and the save goes up": The line says "Uploading", and the moving bar stands in the place of Sync. The screen is then "A game: a save is moving".
 5. When "App tried again by itself?" is answered "yes, and it failed again": The line stays. Nothing in the bubble is red.
-6. When "App tried again by itself?" is answered "not yet": The line stays. Disko rests, and the reason is in the app's bottom card.
+6. When "App tried again by itself?" is answered "not yet": The line stays. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card.
 7. When "Server not reached any more?" is answered "yes": The line is "Not synced · Server not reached". The screen is then "A game: not synced, server not reached".
 8. When "Server not reached any more?" is answered "no": The line is as drawn.
 9. When "Emulator writes a save meanwhile?" is answered "yes": The save stays on this device and goes up when a sync goes through. Nothing is lost.

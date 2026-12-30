@@ -1569,8 +1569,10 @@ move, once the server has them whole.
 - **PR-PROJECT-2.25** A handheld and the server are compared before anything goes: how many
   games are missing on the server, how many are missing on the handheld, and how many are on
   both. A game counts once, by its contents, whichever way it goes. What cannot go is counted
-  as well, with its reason, and no number says more than was looked at. After each way the
-  numbers stand there anew.
+  as well, with its reason, and no number says more than was looked at. A game of several
+  files that the server lacks is counted as missing there over Wi-Fi too, with "Use cable":
+  nothing is called complete while a game is missing. After each way the numbers stand there
+  anew.
 
 #### PR-PROJECT-3 What is promised was tested
 **Requirement.** The README and the app promise only what was seen to work, by

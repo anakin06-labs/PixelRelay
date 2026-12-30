@@ -153,7 +153,7 @@ namespace PixelRelayHelper
                 case Page.Start: case Page.Setup: case Page.Connect: case Page.Games: case Page.Failed: return key + s.Guide.Parts;
                 case Page.Handhelds: return key + s.By + "|" + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + s.Blocked + s.Searching + s.Far;
                 case Page.Homes: return key + s.Refused + "|" + (s.Homes == null ? "?" : string.Join(",", s.Homes.Select(h => h.Root + h.Free).ToArray()));
-                case Page.Compared: { Pair p = s.Pair; return key + s.Lost + (p == null ? "?" + s.View.Gone : string.Join("|", new object[] { p.Up, p.UpSize, p.Down, p.DownSize, p.Both, p.NotIncluded, p.Connected, p.Fits, s.GoesOn, s.Came })); }
+                case Page.Compared: { Pair p = s.Pair; return key + s.Lost + (p == null ? "?" + s.View.Gone : string.Join("|", new object[] { p.Up, p.UpSize, p.Down, p.DownSize, p.Both, p.ByCable, p.NotIncluded, p.Connected, p.Fits, s.GoesOn, s.Came })); }
                 case Page.Source: return key + s.Drives + "|" + string.Join(",", s.Sticks.Select(d => d.Root + d.Name).ToArray());
                 case Page.Work: return key + s.Refused + "|" + s.GoesOn + "|" + s.View.Stage + "|" + s.View.MayMove + s.View.Moves + "|" + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + s.View.Asked + "|" + s.View.Out + "|" + s.View.Have;
                 case Page.Check: return key + s.Files + "|" + s.Asks.Count + "|" + s.Stays.Count;

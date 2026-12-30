@@ -11,6 +11,8 @@ namespace PixelRelayHelper
     public sealed class Pair
     {
         public int Up, Down; public int? Both; public long UpSize, DownSize; public List<Stay> Out = new List<Stay>();
+        /// <summary>Over Wi-Fi, how many games of several files the server lacks: they go by cable alone.</summary>
+        public int ByCable;
         /// <summary>The handheld is there, and what is missing on the server has room there.</summary>
         public bool Connected = true, Fits = true;
         public int NotIncluded { get { return Out.Sum(s => Math.Max(1, s.Files.Count)); } }

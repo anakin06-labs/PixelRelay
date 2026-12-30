@@ -184,7 +184,7 @@ namespace PixelRelayHelper
                 at = folder; bool its = name == handheld && stand != Stand.Waiting;
                 if (its)
                 {
-                    List<Game> goes = up.FindAll(g => !g.Arrived), comes = down.FindAll(g => !g.Arrived); p = new Pair { Up = goes.Count, UpSize = Bytes(goes), Down = comes.Count, DownSize = Bytes(comes), Both = both == null ? (int?)null : both.Value + up.Count - goes.Count + down.Count - comes.Count, Connected = on != null && stand == Stand.Ready };
+                    List<Game> goes = up.FindAll(g => !g.Arrived), comes = down.FindAll(g => !g.Arrived); p = new Pair { Up = goes.Count, UpSize = Bytes(goes), Down = comes.Count, DownSize = Bytes(comes), ByCable = leaves.Count, Both = both == null ? (int?)null : both.Value + up.Count - goes.Count + down.Count - comes.Count, Connected = on != null && stand == Stand.Ready };
                     p.Out.AddRange(leaves.Select(n => new Stay { Name = Called(n), Reason = "Several files \u00B7 Use cable" })); pair = p; pairOf = handheld;
                 }
                 else if (pairOf == handheld && pair != null) { p = pair; p.Connected = false; }

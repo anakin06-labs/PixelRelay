@@ -182,11 +182,15 @@ class CardSyncRunner(
         val was = ledger.note(looseKey(code))
         fun other(here: HereGame): Whose? = if (was == null) stillOf(here.signature) else if (here.signature == null || was.game == here.signature || was.game in sharing || was.hash != print && before.none { keyFor(it) == was.key && knows(it, print) }) null
             else before.firstOrNull { keyFor(it) == was.key }?.let { Whose.Game(it, null) } ?: Whose.Nobody
-        return when (val owner = device.owner(asked)) {
+        fun known() = before.let { all -> all.firstOrNull { knows(it, print) } ?: all.maxByOrNull { ledger.record(keyFor(it))?.syncedAtMillis ?: 0 } }?.let { Whose.Game(it, null) }
+        val owner = device.owner(asked)
+        // Its game is not seen, and a folder cannot be read now: as the server has it, it is still that game's. Changed since, it waits until the games can be read (PR-MATCH-4.4).
+        if (owner is Owner.Unsure && owner.unseen) return known()?.let { if (ledger.record(keyFor(it.game))?.uploadedHash == print) it else Whose.Later(null) } ?: Whose.Nobody
+        return when (owner) {
             is Owner.Of -> other(owner.game) ?: of.firstOrNull { it.rom.id == owner.rom.id }?.let { Whose.Game(it, owner.game) } ?: Whose.Local(owner.game)
             is Owner.Local -> other(owner.game) ?: Whose.Local(owner.game)
             is Owner.Unsure -> Whose.Later(owner.game)
-            is Owner.Several, Owner.Nobody -> before.let { all -> all.firstOrNull { knows(it, print) } ?: all.maxByOrNull { ledger.record(keyFor(it))?.syncedAtMillis ?: 0 } }?.let { Whose.Game(it, null) } ?: Whose.Nobody
+            is Owner.Several, Owner.Nobody -> known() ?: Whose.Nobody
         }
     }
 

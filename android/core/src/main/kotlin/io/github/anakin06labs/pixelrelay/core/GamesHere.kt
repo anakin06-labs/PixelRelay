@@ -20,9 +20,15 @@ sealed interface Owner {
     /** Several different games here that the emulator would open this one file for. */
     data class Several(val each: List<Owner>) : Owner
     /** Not known at this moment: the games or the server could not be read. */
-    data class Unsure(val game: HereGame? = null, /** The game's file is still being copied in, as far as can be told. */ val arriving: Boolean = false) : Owner
+    data class Unsure(
+        val game: HereGame? = null, /** The game's file is still being copied in, as far as can be told. */ val arriving: Boolean = false,
+        /** No game in the folders that can be read is played with this save, and one of the folders cannot be read now. */ val notSeen: Boolean = false,
+    ) : Owner
     /** No game here is played with this save. */
     object Nobody : Owner
+
+    /** No game that is seen here is played with this save, whether or not one could be in a folder that cannot be read (PR-MATCH-4.5). */
+    val unseen: Boolean get() = this == Nobody || this is Unsure && notSeen
 }
 
 /** Where a game of the server's is on this device. */
@@ -182,7 +188,7 @@ class GamesByCode(
  * game is not seen says nothing then: its save is neither nobody's nor gone.
  */
 class GamesInPart(private val seen: GamesHere) : GamesHere {
-    override fun owner(save: LocalSave): Owner = seen.owner(save).let { if (it == Owner.Nobody) Owner.Unsure() else it }
+    override fun owner(save: LocalSave): Owner = seen.owner(save).let { if (it == Owner.Nobody) Owner.Unsure(notSeen = true) else it }
     override fun fileOf(save: LocalSave): String? = seen.fileOf(save)
     override fun byInside(save: LocalSave) = seen.byInside(save)
     override fun still(path: String) = seen.still(path)

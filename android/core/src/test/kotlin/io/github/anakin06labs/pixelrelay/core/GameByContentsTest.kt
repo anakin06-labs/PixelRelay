@@ -11,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -462,9 +463,20 @@ class SaveByContentsTest {
         // The card with the games is out: neither is this game gone, nor is the other one here.
         val away = File(b.games.parentFile, b.games.name + "-out"); file.renameTo(away); b.gamesReadable = false; now += 600_000
         val states = b.sync().associate { it.key to it.state }
-        assertFalse("rom:${other.id}" in states); assertEquals(GameState.WAITING_FOR_SERVER, states["rom:${rom.id}"]); assertContentEquals(v(1), b.saved("Zelda.srm"))
+        assertFalse("rom:${other.id}" in states); assertEquals(GameState.IN_SYNC, states["rom:${rom.id}"], "it is in step, whether its game is seen or not"); assertContentEquals(v(1), b.saved("Zelda.srm"))
         assertFalse(b.ledger.record("rom:${rom.id}")!!.leftWithGame)
         away.renameTo(file); b.gamesReadable = true; assertEquals(GameState.IN_SYNC, b.state(rom))
+    }
+
+    @Test fun `a game is deleted while one of the games folders cannot be read, and its save is never called waiting for it, nor is one whose game was never here`() {
+        val rom = server.put("gba", "Harvest Moon.gba", zelda); server.put("gba", "Metroid.gba", metroid); a.gamesReadable = false; a.game("gba/Metroid.gba", metroid)
+        val file = a.game("gba/Harvest Moon.gba", zelda); a.save("Harvest Moon.srm", v(1)); assertEquals(GameState.SENT, a.state(rom)); a.save("0100152000022000.srm", v(5)); a.sync()
+        val last = further(v(1)); now += 600_000; a.save("Harvest Moon.srm", last); a.sync(); assertContentEquals(last, server.save(rom)); assertTrue(file.delete())
+        fun waits(case: String) = a.sync().filter { it.state == GameState.WAITING_FOR_SERVER || it.state == GameState.CONFLICT || it.path == "0100152000022000.srm" }.let { assertEquals(emptyList(), it.map { one -> one.path + " " + one.state + " " + one.detail }, case) }
+        for (n in 1..3) { now += 600_000; waits("look $n after it") }; assertContentEquals(last, a.saved("Harvest Moon.srm")); assertContentEquals(v(5), a.saved("0100152000022000.srm"))
+        // The game is back, played once more, and deleted before a look has come to it: whether its game is gone is not known. It waits and says so, and goes up once the folder can be read.
+        a.game("gba/Harvest Moon.gba", zelda); now += 600_000; a.sync(); val more = further(last); now += 600_000; a.save("Harvest Moon.srm", more); assertTrue(File(a.games, "gba/Harvest Moon.gba").delete()); assertEquals(GameState.WAITING_FOR_SERVER, a.state(rom)); assertContentEquals(last, server.save(rom))
+        a.gamesReadable = true; now += 600_000; a.sync(); assertContentEquals(more, server.save(rom)); assertNull(a.state(rom), "its game is gone: nothing is said of it")
     }
 
     @Test fun `with the server away a save waits, and is sent to its own game afterward`() {

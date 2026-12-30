@@ -44,6 +44,17 @@ class LibraryTest {
     }
 
     @Test
+    fun `of a storage that is the games folder only the consoles' folders are read, asked about and searched for saves`() {
+        val card = temp(); card.game("gba/One.gba"); card.game("psx/Two.chd"); card.game("Documents/notes.md"); card.game("Download/a.zip"); card.game("Download/b.gba"); card.game("Loose.sfc"); card.game("gba/One.srm"); card.game("Download/gba/One.srm"); card.game("Loose.srm")
+        val before = RomFolders.storages; RomFolders.storages = { listOf(card) }
+        try {
+            assertEquals(listOf("One.gba", "Two.chd"), RomFolders.scanAny(card).map { it.fileName }); assertEquals(emptyList(), RomFolders.unknown(card)); assertEquals(setOf("gba/One.srm"), BesideTree(listOf(card)).files().keys)
+            // One the player gave a console is one of them.
+            card.game("Handheld/Three.zip"); assertEquals(listOf("Three.zip", "One.gba", "Two.chd"), RomFolders.scanAny(card, mapOf(File(card, "Handheld").path to "gba")).map { it.fileName })
+        } finally { RomFolders.storages = before }
+    }
+
+    @Test
     fun `a folder picked too high or too deep leads to the games folder that is meant`() {
         val card = temp(); card.game("Emulation/ROMs/gba/One.gba"); card.game("Emulation/ROMs/psx/Two.chd"); card.game("Emulation/saves/One.srm")
         val roms = File(card, "Emulation/ROMs")

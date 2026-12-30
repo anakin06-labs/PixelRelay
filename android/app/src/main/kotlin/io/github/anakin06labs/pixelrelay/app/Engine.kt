@@ -185,6 +185,8 @@ class Store(context: Context) {
 
 /** The places files can be on this device: shared storage, then every card or drive Android has mounted. */
 object Storage {
+    init { io.github.anakin06labs.pixelrelay.core.RomFolders.storages = ::roots }
+
     @Volatile private var app: Context? = null
 
     fun init(context: Context) { app = context.applicationContext }
@@ -708,7 +710,7 @@ class Engine private constructor(private val context: Context) {
     /** True when they say so of its save states: a setting of its own (PR-STATE-2.4). */
     val statesBeside: Boolean get() = store.text("ra:states:beside") == "1"
 
-    private fun besideTree() = io.github.anakin06labs.pixelrelay.core.BesideTree(library.linkedRoots)
+    private fun besideTree() = io.github.anakin06labs.pixelrelay.core.BesideTree(library.linkedRoots, library.consoles())
 
     /** The folder a game here is in, as [besideTree] names it. */
     private fun besideWhere(games: GamesHere): (RemoteRom) -> io.github.anakin06labs.pixelrelay.core.GameAt? {
@@ -725,7 +727,7 @@ class Engine private constructor(private val context: Context) {
     internal fun anothers(folder: File): Boolean = ownerOf(folder.path).let { it != null && it != RETROARCH }
 
     /** Every folder RetroArch's saves are in. */
-    fun retroArchFolders(): List<String> = if (besideGames) library.romsRoots.map { it.path } else listOfNotNull(given(RETROARCH))
+    fun retroArchFolders(): List<String> = if (besideGames) library.wholeRoots().map { it.path } else listOfNotNull(given(RETROARCH))
 
     /** True while the server is known to be away: that is said once, by the pass as a whole (PR-SYNC-4). */
     val away: Boolean get() = heard.away
@@ -2509,7 +2511,7 @@ class Engine private constructor(private val context: Context) {
         if (store.flag("pointed:$emulatorId")) return store.text("root:$emulatorId").orEmpty().split('\n').filter { it.isNotEmpty() }
         val packages = listOfNotNull(found?.packageName).ifEmpty { Emulators.known.firstOrNull { it.id == emulatorId }?.packages.orEmpty() }
         val apps = Storage.roots().flatMap { root -> packages.map { "${root.path}/Android/data/$it" } }
-        return (apps + library.romsRoots.map { it.path }).distinct()
+        return (apps + library.wholeRoots().map { it.path }).distinct()
     }
 
     /** Tests only: which of these folders are there, for what is behind the unlock. */
@@ -4391,7 +4393,7 @@ class Engine private constructor(private val context: Context) {
     /** The folder a save state on this device is in: beside its game, or below its emulator's states folder. Null for one that is not here. */
     fun statePlace(state: io.github.anakin06labs.pixelrelay.core.StateStatus): String? {
         val path = state.path ?: return null
-        val folder = if (state.source == null && statesBeside) io.github.anakin06labs.pixelrelay.core.BesideStates(library.linkedRoots).folderOf(path)
+        val folder = if (state.source == null && statesBeside) io.github.anakin06labs.pixelrelay.core.BesideStates(library.linkedRoots, library.consoles()).folderOf(path)
             else (if (state.source == null) statesRoot() else statesFolderOf(stateOwner(state))?.let(::File))?.let { File(it, path).parentFile }
         return folder?.invariantSeparatorsPath
     }
@@ -4422,7 +4424,7 @@ class Engine private constructor(private val context: Context) {
      */
     fun statesWatched(): List<File> {
         if (!statesBeside || !chosen(RETROARCH)) return emptyList()
-        val tree = library.linkedRoots.takeIf { it.isNotEmpty() }?.let { io.github.anakin06labs.pixelrelay.core.BesideStates(it) } ?: return emptyList()
+        val tree = library.linkedRoots.takeIf { it.isNotEmpty() }?.let { io.github.anakin06labs.pixelrelay.core.BesideStates(it, library.consoles()) } ?: return emptyList()
         return (library.onDevice.orEmpty().mapNotNull { File(it.path).parentFile } + raStates.mapNotNull { it.path }.map(tree::folderOf)).distinct().filter { it.isDirectory }
     }
 
@@ -4650,7 +4652,7 @@ class Engine private constructor(private val context: Context) {
 
     private fun syncRetroArchStates(moved: MutableList<io.github.anakin06labs.pixelrelay.core.StateStatus>) {
         val beside = statesBeside
-        val kept = if (beside && statesRoot() != null) io.github.anakin06labs.pixelrelay.core.BesideStates(library.linkedRoots) else null
+        val kept = if (beside && statesRoot() != null) io.github.anakin06labs.pixelrelay.core.BesideStates(library.linkedRoots, library.consoles()) else null
         val folder = kept ?: statesRoot()?.let { stateFolderAt(it.path) } ?: run { raStates = emptyList(); return }
         if (!hasAllFilesAccess() || statesHeld || statesLost) return
         fun listed() = retroArchGames(withGames = beside).let { here -> runCatching { io.github.anakin06labs.pixelrelay.core.StateScanner.scan(folder.files()) }.getOrDefault(emptyList()).map { io.github.anakin06labs.pixelrelay.core.foundHere(it, here.fileOf(it.asSave())) } }

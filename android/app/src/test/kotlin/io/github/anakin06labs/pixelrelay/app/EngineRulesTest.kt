@@ -3479,6 +3479,17 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `with the consoles' folders at the top of the card their games are the player's games, on the page, in the helper's offer and in the question about consoles`() {
+        val card = Files.createTempDirectory("card").toFile(); val home = Files.createTempDirectory("home").toFile(); Storage.rootsForTest = listOf(home, card)
+        try {
+            for ((n, path) in listOf("gba/One.gba", "psx/Two.chd", "Documents/notes.md", "Download/a.zip").withIndex()) File(card, path).apply { parentFile.mkdirs(); writeBytes(ByteArray(900) { (n + 1).toByte() }) }
+            assertEquals(listOf(card), engine.library.foundFolders()); engine.library.pick(File(card, "gba").path); engine.library.refreshNow(); assertEquals(card, engine.library.gamesFolder)
+            assertEquals(listOf("One", "Two"), gamesBy { it.here }); assertEquals(emptyList(), engine.library.flow.value.unknown)
+            assertEquals(setOf("One.gba", "Two.chd"), GamePackage.build(engine.library.flow.value.games, { it }, { emptyList() }).upload.map { File(it.path).name }.toSet())
+        } finally { Storage.rootsForTest = null }
+    }
+
+    @Test
     fun `a game copied into a new folder of the games folder is there once the app is opened`() {
         rom("gba/Mine.gba"); addGames(roms.path); engine.library.refreshNow()
         rom("snes/New one.sfc"); engine.appOpened(); assertEquals(listOf("Mine", "New one"), gamesBy { it.here }.sorted())

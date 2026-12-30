@@ -3702,10 +3702,12 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-011 | app | PR-GAME-1.4 | with no games folder one is offered on each storage, the card first, and a download goes into it |
 | TC-GAME-2150 | pc | PR-GAME-1.1 | every folder with consoles in it is found, on each storage, also where they lie at its top |
 | TC-GAME-2151 | pc | PR-GAME-1.9 | a folder picked too high or too deep leads to the games folder that is meant |
+| TC-GAME-2157 | pc | PR-GAME-1.1, PR-GAME-1.2 | of a storage that is the games folder only the consoles' folders are read, asked about and searched for saves |
 | TC-GAME-2154 | app | PR-GAME-1.9 | with none found Browse picks one, and a folder above the games folder leads to the one inside |
 | TC-GAME-2155 | app | PR-GAME-1.9 | with several games folders in the picked one all are listed, and the player says which |
 | TC-GAME-2152 | app | PR-GAME-1.11 | another games folder picked while games come down takes them all, and nothing of them stays in the one before |
 | TC-GAME-2153 | app | PR-GAME-1.12 | a game copied into a new folder of the games folder is there once the app is opened |
+| TC-GAME-2156 | app | PR-GAME-1.1, PR-GAME-1.2 | with the consoles' folders at the top of the card their games are the player's games, on the page, in the helper's offer and in the question about consoles |
 | TC-GAME-012 | pc | PR-GAME-1.2 | every system says which files are its games, and any other file is none |
 | TC-GAME-013 | pc | PR-GAME-1 | a playlist and a disc sheet are read through to the first disc |
 | TC-GAME-014 | pc | PR-GAME-1 | a compressed disc says which game it is, as a plain one does |

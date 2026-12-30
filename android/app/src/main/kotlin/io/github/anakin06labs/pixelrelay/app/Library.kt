@@ -211,6 +211,8 @@ class Library(private val context: Context, private val engine: Engine) {
     val linkedRoots: List<File> get() = listOfNotNull(gamesFolder)
     /** And only while it can be reached. */
     val romsRoots: List<File> get() = linkedRoots.filter { it.isDirectory }
+    /** Where all of it is gone through from the top: itself, or the folders of the consoles where it is a whole storage ([RomFolders.whole]). */
+    fun wholeRoots(): List<File> = romsRoots.flatMap { RomFolders.whole(it, consoles()) }
 
     /**
      * The player picks [path] (PR-GAME-1.1): that folder, or the games folder it lies in or over (PR-GAME-1.9, [RomFolders.meant]). Returns what was meant:
@@ -277,7 +279,7 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /** The folders in the games folder as they lay there when it was last read, each with when something in it last came or went. */
     @Volatile private var lay: Map<String, Long>? = null
-    private fun layNow(): Map<String, Long> = romsRoots.flatMap { root -> listOf(root) + root.listFiles().orEmpty().filter { it.isDirectory } }.associate { it.path to it.lastModified() }
+    private fun layNow(): Map<String, Long> = romsRoots.flatMap { root -> listOf(root) + RomFolders.inside(root, consoles()) }.associate { it.path to it.lastModified() }
 
     /** The app is opened: what was copied into the games folder since it was last read, also into a folder that is new, is known then (PR-GAME-1.12). Not for the main thread. */
     fun asOpened() { if (state.value.read && layNow() != lay) readAgain() }
@@ -794,7 +796,7 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /** Takes away what a move that was cut off left half written. */
     fun dropPartials(folders: List<File> = romsRoots) {
-        for (root in folders) for (folder in listOf(root) + root.listFiles().orEmpty().filter { it.isDirectory })
+        for (root in folders) for (folder in listOf(root) + RomFolders.inside(root, consoles()))
             folder.listFiles().orEmpty().filter { it.name.endsWith(GamePackage.PARTIAL) }.forEach { it.deleteRecursively() }
     }
 

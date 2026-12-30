@@ -332,6 +332,33 @@ class HomeScreenTest {
         } finally { io.github.anakin06labs.pixelrelay.app.Updates.forTest = null }
     }
 
+    @Test
+    fun `Search on Home finds a game that is only on the server, as Search in an emulator does, and leads to it under On server, where it is downloaded`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) for (list in listOf(true, false)) {
+            val how = "$size, " + if (list) "list" else "grid"
+            stage.server.games.clear(); stage.library(); stage.engine.store.setFlag("emu:list", list); stage.open("home", size)
+            fun titles() = stage.things().filter { it.pressable && it.scroll != null && ": " in it.name }.map { it.name.substringBefore(":") }
+            stage.press(Key.Y); stage.type("tower"); stage.picture("search-on-server-" + if (list) "list" else "grid")
+            if (titles().distinct() != listOf("Glass Tower")) { wrong += "$how: 'tower' finds ${titles()}:\n" + stage.describe(); stage.close(); continue }
+            wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$how, a result on the server: $it" }
+            // What is here comes first, and what an emulator's own Search finds is found here too.
+            stage.type("orchard"); if (titles().take(2) != listOf("Iron Orchard", "Wild Orchard")) wrong += "$how: 'orchard' finds ${titles()}"
+            stage.type("tower"); stage.toResults { it.startsWith("Glass Tower") }?.let { wrong += "$how: $it" }
+            stage.press(Key.A); stage.settle(1_500)
+            if (stage.things().none { it.name == "On server" && it.selected == true } || !on().startsWith("Glass Tower")) wrong += "$how: the result leads to '${on()}':\n" + stage.describe()
+            stage.picture("led-to-on-server-" + if (list) "list" else "grid")
+            // B leads back to the results, with the highlight on the one that was opened.
+            stage.press(Key.B); if (!on().startsWith("Glass Tower")) wrong += "$how: back at the results the highlight is on '${on()}'"
+            stage.press(Key.A); stage.settle(1_500)
+            // Fetched there: ticked in the grid, or the one that is shown beside the list.
+            if (!list) stage.press(Key.A); stage.press(Key.X)
+            runCatching { stage.until("it is on the handheld", 10) { java.io.File(stage.games, "gba/Glass Tower.gba").isFile && stage.engine.library.flow.value.transfers.all { it.done } } }.onFailure { wrong += "$how: it was not downloaded" }
+            stage.close()
+        }
+        none(wrong)
+    }
+
     /** What is wrong with Back, which leads to a page called [name], or to one it has no name for; and with who the bar says the page is about. */
     private fun back(where: String, name: String?, whose: String): List<String> {
         stage.settle(800); val said = stage.begins("Back")?.words ?: return listOf("$where there is no Back:\n" + stage.describe())

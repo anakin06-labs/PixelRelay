@@ -3212,7 +3212,7 @@ class EngineRulesTest {
         assertEquals(1, Regex("open\\(gamePage\\(item\\.key, id\\)\\)").findAll(emulator).count(), "an emulator's page opens a game for another emulator")
         assertEquals(1, Regex("gamePage\\(").findAll(screens).count(), "an emulator's page opens a game some other way")
         // Search on Home lists a game under each emulator's name, and opens it for the emulator it is listed under.
-        assertTrue("open(gamePage(game.key, group.id))" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText())
+        assertTrue("open(gamePage(item.key, group.id))" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText())
         for (file in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!) assertFalse("\"game|\" +" in file.readText() || "\"game|$" in file.readText().replace("\"game|\$key\"", ""), "${file.name} opens a game's page for no emulator")
         // From a place that is no emulator's: the emulator of the save shown, else the one that plays the system.
         savedInTwo()
@@ -4649,10 +4649,11 @@ class EngineRulesTest {
         assertEquals("emu|ppsspp", HomePage.route("ppsspp"))
         // Search: the games whose name has the words, under each emulator's name in the order of Home's cards, played first; an emulator with no result is not named.
         val cards = HomePage.cards(found, order)
-        val games = mapOf("retroarch" to listOf("Zelda: A Link to the Past" to false, "Zelda: The Minish Cap" to true, "Tetris" to true), "dolphin" to listOf("Zelda: The Wind Waker" to false), "ppsspp" to listOf("Lumines" to true))
-        val hits = HomePage.found(" zelda ", cards, { games[it].orEmpty() }, { it.first }, { it.second })
-        assertEquals(listOf("retroarch" to listOf("Zelda: The Minish Cap", "Zelda: A Link to the Past"), "dolphin" to listOf("Zelda: The Wind Waker")), hits.map { it.id to it.games.map { game -> game.first } })
-        assertTrue(HomePage.found("", cards, { games[it].orEmpty() }, { it.first }, { it.second }).isEmpty()); assertTrue(HomePage.found("mario", cards, { games[it].orEmpty() }, { it.first }, { it.second }).isEmpty())
+        fun game(title: String, played: Boolean = false, there: Boolean = false) = EmulatorPage.Item(title, title, "gba", onServer = there, played = played)
+        val games = mapOf("retroarch" to listOf(game("Zelda: A Fan Game", there = true), game("Zelda: A Link to the Past"), game("Zelda: The Minish Cap", played = true), game("Tetris", played = true)), "dolphin" to listOf(game("Zelda: The Wind Waker", there = true)), "ppsspp" to listOf(game("Lumines", played = true)))
+        val hits = HomePage.found(" zelda ", cards) { games[it].orEmpty() }
+        assertEquals(listOf("retroarch" to listOf("Zelda: The Minish Cap", "Zelda: A Link to the Past", "Zelda: A Fan Game"), "dolphin" to listOf("Zelda: The Wind Waker")), hits.map { it.id to it.games.map { game -> game.title } })
+        assertTrue(HomePage.found("", cards) { games[it].orEmpty() }.isEmpty()); assertTrue(HomePage.found("mario", cards) { games[it].orEmpty() }.isEmpty())
         assertEquals("Results appear here, played games first", HomePage.SEARCH_HINT); assertEquals("No results", HomePage.NO_RESULTS)
     }
 

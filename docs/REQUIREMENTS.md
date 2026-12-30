@@ -1124,8 +1124,9 @@ or takes a whole console at once, and sees the room left on the device.
 **Details.**
 - **PR-GAME-5.1** The games the server has for an emulator that are not on this device are
   listed, each to be downloaded, with the room left on the device. Search inside an emulator
-  looks through that emulator's games, played games first; search on the home page looks
-  through the games of every emulator.
+  looks through that emulator's games, played games first; search on the home page finds the
+  same for every emulator. A game found there that is only on the server leads to it under On
+  server, where it is downloaded.
 - **PR-GAME-5.2** A game's picture is the cover the server has for it, and no other: the app
   looks for artwork nowhere else. A game the server has no cover for shows the app's own
   picture of its console.

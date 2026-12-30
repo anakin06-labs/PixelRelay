@@ -151,8 +151,6 @@ class MainActivity : ComponentActivity() {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) PageCards.pressed()
         if (super.dispatchKeyEvent(event)) return true
         val key = Pad.of(event.keyCode) ?: return false
-        // In setup these buttons do nothing (PR-SCREEN-7): none of them is read as A or B there either.
-        if (!Pad.framed) return true
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             // Pressed after a finger: the player holds the controller again, and the highlight comes back with this press.
             if (window.decorView.isInTouchMode) window.decorView.requestFocusFromTouch()

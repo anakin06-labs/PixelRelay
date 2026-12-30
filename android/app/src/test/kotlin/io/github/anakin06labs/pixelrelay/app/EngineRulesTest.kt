@@ -4780,9 +4780,9 @@ class EngineRulesTest {
             Pad.take(PadKey.Y, other); Pad.press(PadKey.Y); assertEquals(2 to 1, searched to inner)
             Pad.take(PadKey.Y, search); assertFalse(Pad.press(PadKey.Y))
         } finally { Pad.clear() }
-        // The activity takes these keys whatever the page, so that none of them is ever read as A or B; in setup they do nothing.
+        // The activity takes these keys whatever the page, in setup as well, so that none of them is ever read as A or B.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText().replace("\r\n", "\n")
-        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "if (!Pad.framed) return true" in main && "Pad.press(key)\n        }\n        return true" in main)
+        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "Pad.framed" !in main && "Pad.press(key)\n        }\n        return true" in main)
         // X presses the bottom card's button from anywhere, and with two saves to pick from it moves the highlight onto them.
         assertTrue("OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }" in main && "runCatching { saveTiles.requestFocus() }" in main)
     }

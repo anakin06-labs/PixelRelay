@@ -5253,9 +5253,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-904 | app | PR-SCREEN-7 | a row opens what it is about by its identifiers, and one that does not say what it is about is no row |
 | TC-SCREEN-908 | app | PR-SCREEN-7 | left is minus and right is plus, and a number stops at its end |
 | TC-SCREEN-601 | app | PR-SCREEN-7 | on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words |
-| TC-SCREEN-602 | app | PR-SCREEN-7 | LB, RB, X, Y, Select and Start do nothing in setup |
+| TC-SCREEN-602 | app | PR-SCREEN-7.2 | in setup too LB, RB, X, Y, Select and Start do what the control with their letter does, and are never read as A or B |
 | TC-SCREEN-2150 | app | PR-SCREEN-7.2 | no button of setup or of Unlock carries the letter A, wherever the highlight is |
 | TC-SCREEN-2152 | app | PR-SCREEN-7.1 | the highlight is seen round the main button of every step as the step opens |
+| TC-SCREEN-2151 | app | PR-SCREEN-7.2 | in setup LB and RB go from tab to tab wherever the highlight is |
 | TC-SCREEN-953 | app | PR-SCREEN-7.1 | where only Back can be pressed on a setup page, the highlight stands on Back |
 | TC-SCREEN-1118 | app | PR-SCREEN-7 | A on each of the seven rows opens its part, and B comes back to the seven rows with the highlight on the row that was opened |
 | TC-SCREEN-1119 | app | PR-SCREEN-7.1 | a tap on a row opens its part and a tap on Back leaves it, and the next button of the controller shows the highlight again |

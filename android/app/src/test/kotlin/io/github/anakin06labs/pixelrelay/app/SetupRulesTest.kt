@@ -317,13 +317,10 @@ class SetupRulesTest {
     }
 
     @Test
-    fun `LB, RB, X, Y, Select and Start do nothing in setup`() {
-        val main = source("MainActivity.kt")
-        val keys = main.substringAfter("override fun dispatchKeyEvent(").substringBefore("\n    }\n")
-        // Taken before Android reads one of them as A or B, and with nothing done while the app's frame is not shown.
-        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in keys && "if (!Pad.framed) return true" in keys)
-        assertTrue(keys.indexOf("if (!Pad.framed) return true") < keys.indexOf("Pad.press(key)"))
-        assertTrue("Pad.frame(me, !inSetup)" in main)
+    fun `in setup too LB, RB, X, Y, Select and Start do what the control with their letter does, and are never read as A or B`() {
+        val keys = source("MainActivity.kt").substringAfter("override fun dispatchKeyEvent(").substringBefore("\n    }\n")
+        // Taken before Android reads one of them as A or B, on every page alike: a page that shows a letter says what it does.
+        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in keys && "Pad.press(key)" in keys); assertFalse("framed" in keys, "setup is made an exception")
         for (code in listOf(android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1, android.view.KeyEvent.KEYCODE_BUTTON_X, android.view.KeyEvent.KEYCODE_BUTTON_Y, android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_START)) assertTrue(Pad.of(code) != null)
         // A and B, and the D-pad, stay Android's own.
         for (code in listOf(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_DPAD_DOWN)) assertNull(Pad.of(code))

@@ -1415,8 +1415,8 @@ does the same thing on every page, and what the controller is on is always marke
   for finding something in its list: Search where games are listed, Filter on Activity.
   Everything in the bar has a button of its own, shows its letter on itself and can be
   tapped; there is no strip of hints. A letter stands on a control only where its button
-  presses it from anywhere on the page. What the highlight is on is pressed with A, and no
-  letter says so.
+  presses it from anywhere on the page, in setup as everywhere. What the highlight is on is
+  pressed with A, and no letter says so.
 - **PR-SCREEN-7.3** A page that is come back to is as it was left.
 
 **Exceptions.**

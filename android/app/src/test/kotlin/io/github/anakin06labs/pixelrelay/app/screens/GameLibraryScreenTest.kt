@@ -252,4 +252,17 @@ class GameLibraryScreenTest {
         stage.tap(storage()); repeat(6) { if (!stage.has("SET UP GAME LIBRARY")) { stage.press(Key.B); stage.settle(600) } }; step(); assertEquals(listOf(beta), roots())
         assertEquals(before, files(), "a file was moved or deleted")
     }
+
+    // ---- in setup: the header, the foot, LB and RB, and games that come to the server meanwhile ----
+
+    private fun setup(size: Size = Size.NOVA) { stage.engine.store.setupDone = false; stage.open("home", size) { putExtra("setupPage", 3) }; stage.settle(2_000) }
+
+    @Test
+    fun `in setup LB and RB go from tab to tab wherever the highlight is`() {
+        LibraryStep.mover = Mover(); stage.library(); setup()
+        fun open() = stage.things().single { it.selected == true && it.name.startsWith("On") }.name.substringBefore(" ·")
+        fun both(from: String) { stage.press(Key.RB); assertEquals("Only on device", open(), "RB, with the highlight on $from"); stage.press(Key.LB); assertEquals("On server", open(), "LB, with the highlight on $from") }
+        both(on()); var most = 6; while (on() != "B Back" && most-- > 0) stage.press(Key.LEFT); if (on() != "B Back") { stage.press(Key.DOWN, 4); most = 6; while (on() != "B Back" && most-- > 0) stage.press(Key.LEFT) }; assertEquals("B Back", on()); both("Back")
+        most = 6; while (!on().startsWith("Game Boy Advance") && most-- > 0) stage.press(Key.UP); assertTrue(on().startsWith("Game Boy Advance"), on()); both("a console")
+    }
 }

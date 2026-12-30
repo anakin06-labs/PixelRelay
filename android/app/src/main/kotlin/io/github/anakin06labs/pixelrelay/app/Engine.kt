@@ -668,7 +668,8 @@ class Engine private constructor(private val context: Context) {
         granted = runCatching {
             installedHere().filter { it.emulator.id != RETROARCH }.flatMap { found ->
                 val first = FirstRun.of(found.emulator.id)?.takeIf { it.anywhere } ?: return@flatMap emptyList()
-                grantedTo(listOf(found.packageName)).mapNotNull(first::madeIn).map { it to found.emulator.id }
+                // What it does not say now stays as it was.
+                grantedNow(listOf(found.packageName))?.mapNotNull(first::madeIn)?.map { it to found.emulator.id } ?: granted.filterValues { it == found.emulator.id }.toList()
             }.toMap()
         }.getOrDefault(granted)
     }
@@ -2609,9 +2610,7 @@ class Engine private constructor(private val context: Context) {
     /** Tests only: Android's record of picked folders, as the text it is. */
     @Volatile internal var recordForTest: (() -> String)? = null
 
-    /** The folders the user gave these apps to write in, in Android's own folder picker (PR-FIND-1). Empty when that cannot be asked now. */
-    private fun grantedTo(packages: List<String>): List<String> = grantedNow(packages).orEmpty()
-    /** The same, or null when it cannot be asked now, or its answer cannot be read. */
+    /** The folders the user gave these apps to write in, in Android's own folder picker (PR-FIND-1). Null when that cannot be asked now, or its answer cannot be read. */
     private fun grantedNow(packages: List<String>): List<String>? = grantsForTest?.invoke(packages) ?: recordForTest?.let { Grants.written(it(), packages) } ?: if (!ProtectedAccess.paired(context)) null
         else runCatching { ProtectedAccess.withDevice(context) { adb -> Grants.written(adb.shell("dumpsys activity permissions").output, packages) } }.getOrNull()
 
@@ -2733,7 +2732,7 @@ class Engine private constructor(private val context: Context) {
     private fun givenAfresh(id: String, found: InstalledEmulator?): String? {
         val first = FirstRun.of(id)?.takeIf { store.flag("again:$id") } ?: return null
         val packages = listOfNotNull(found?.packageName).ifEmpty { return null }
-        return grantedTo(packages).mapNotNull(first::madeIn).distinct().singleOrNull()?.let(first::savesIn)
+        return grantedNow(packages)?.mapNotNull(first::madeIn)?.distinct()?.singleOrNull()?.let(first::savesIn)
     }
 
     /**

@@ -784,6 +784,18 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `whose a picked folder is stays known while Android's record cannot be read, and ends when it says that none was picked`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        try {
+            // Two folders were picked for it, and nothing says yet which one it uses: both are its own, by the record alone.
+            Engine.installedForTest = { listOf(app("azahar", "Azahar")) }; anew("azahar"); val picked = listOf("a", "b").map { File(root, it).also { base -> shapes.getValue("azahar").first.forEach { File(base, it).mkdirs() } } }
+            engine.grantsForTest = { picked.map { it.path } }; engine.sync(); assertFalse(engine.chosen("azahar")); for (one in picked) assertEquals("azahar", engine.ownerOf(one.path))
+            engine.grantsForTest = null; for (text in unreadable("app.azahar")) { engine.recordForTest = { text }; engine.sync(); for (one in picked) assertEquals("azahar", engine.ownerOf(one.path), "it is nobody's any more: $text") }
+            engine.recordForTest = { nonePicked }; engine.sync(); for (one in picked) assertNull(engine.ownerOf(one.path))
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.recordForTest = null }
+    }
+
+    @Test
     fun `where Android's record of picked folders cannot be read, an emulator is found as without Unlock, at setup and after its folder was moved`() {
         for ((id, shape) in shapes) for (text in unreadable("app.$id") + nonePicked) {
             val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)

@@ -15,6 +15,19 @@
   <a href="LICENSE"><img alt="GPL version 3 license" src="https://img.shields.io/badge/license-GPL--3.0-1A1A1A?style=flat-square"></a>
 </p>
 
+<p align="center">
+  <img src="docs/img/home.png" alt="Home: the game played last, and each emulator with how its saves stand" width="820">
+</p>
+
+<p align="center">
+  <a href="#start-here">Start here</a> ·
+  <a href="#supported-emulators">Supported emulators</a> ·
+  <a href="#frequently-asked-questions">FAQ</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="docs/HELP.md">All questions and answers</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
 ---
 
 ## What it is
@@ -84,40 +97,52 @@ end and the emulators you already use.
   </tr>
 </table>
 
-## Why I made it
+## Frequently asked questions
 
-> **Hey, I'm Aniket.** I love retro handhelds, and I own more of them than I
-> can justify.
->
-> That's where the trouble started. I'd be deep into a game on one handheld,
-> pick up a different one, and my save was back on the first. Copying saves
-> around by hand got old fast.
->
-> **I didn't want a new launcher. I wanted my saves to follow me.** So I built
-> PixelRelay.
->
-> It's a passion project. I work on it on weekends, so updates come in
-> batches.
+**Does it need root?**
+No. For emulators whose saves Android hides, a one-time [Unlock](#protected-saves) is enough.
 
-<details>
-<summary>The longer story</summary>
-<br>
+**Which devices does it run on?**
+Android handhelds and phones with Android 13 or newer. There is no version for iOS, Windows or Linux
+handhelds.
 
-I tried the usual answers: Syncthing, RomM, front ends with sync built in. The
-front ends do the job, but only if you live inside their app, and I like my
-setup the way it is.
+**Does it come with games?**
+No. PixelRelay contains no games and no system files, and does not link to any. It works with the files
+you already have.
 
-PixelRelay also became the home for my game library, because each of my
-handhelds carries a different set of games and I was tired of keeping track.
+**Can it lose my save?**
+It is built not to. A save that looks wiped or much smaller is held back until you decide, the save
+that is replaced is kept first, and the app has no option to delete one. No software is free of faults, so
+keep a copy of your own of any save you could not bear to lose.
 
-By day I'm a software quality engineer, so breaking things until they work is
-the day job too. I design PixelRelay, test every release on my own handhelds,
-and build it with Claude as my coding partner.
+**What happens to the saves I already have?**
+They stay where they are, and are sent to your server at the end of setup. If the server has a different
+save of the same game, you choose which one to go on with, and the other one is kept as well.
 
-Android first. Linux handhelds are next, because the little Wi-Fi ones deserve
-this too.
+**Do I have to use one front end or launcher?**
+No. PixelRelay follows the emulators, so it does not matter how a game is started.
 
-</details>
+**I have a RomM server already. Is anything on it changed?**
+Its settings stay as they are. PixelRelay adds the saves it syncs, and games only when you copy them.
+
+**My emulator is not on the list. Can it be added?**
+[Ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose). An emulator is added once a save of its own
+has gone from one handheld to another and back.
+
+**Who makes PixelRelay, and is AI used?**
+One person, with an AI model as a coding partner. See [About the author](#about-the-author).
+
+### More questions and answers
+
+| | |
+| --- | --- |
+| **[Quick answers](docs/HELP.md#quick-answers)** | [My save did not arrive](docs/HELP.md#my-save-did-not-arrive-on-the-other-handheld) · [What "Not synced" means](docs/HELP.md#what-does-not-synced-mean) · [My game is not listed](docs/HELP.md#my-game-is-not-listed) · [Report a problem](docs/HELP.md#how-do-i-report-a-problem) |
+| **[Start](docs/HELP.md#start)** | [What it costs](docs/HELP.md#what-does-it-cost) · [Do I need a PC?](docs/HELP.md#do-i-need-a-pc) · [Windows warns me about the helper](docs/HELP.md#windows-warns-me-about-pixelrelay-helper) · [Add a second handheld](docs/HELP.md#how-do-i-add-a-second-handheld) |
+| **[Server](docs/HELP.md#server)** | [Does the PC have to stay on?](docs/HELP.md#does-the-pc-have-to-stay-on) · [Away from home](docs/HELP.md#what-happens-away-from-home) · [Server not reached](docs/HELP.md#the-app-says-server-not-reached) · [Update the server](docs/HELP.md#how-do-i-update-the-server) |
+| **[Saves](docs/HELP.md#saves)** | [When a save is sent](docs/HELP.md#when-is-a-save-sent) · [Two different saves](docs/HELP.md#there-are-two-different-saves-which-one-do-i-choose) · [Get an earlier save back](docs/HELP.md#how-do-i-get-an-earlier-save-back) · [Save states](docs/HELP.md#do-save-states-sync) |
+| **[Games](docs/HELP.md#games)** | [How games get onto the server](docs/HELP.md#how-do-games-get-onto-the-server) · [What "Missing on server" means](docs/HELP.md#what-does-missing-on-server-mean) · [Does deleting a game delete its save?](docs/HELP.md#does-deleting-a-game-delete-its-save) |
+| **[Emulators](docs/HELP.md#emulators)** | [Why Unlock is needed](docs/HELP.md#why-does-an-emulator-need-unlock) · [Locked after a restart](docs/HELP.md#my-emulators-are-locked-after-a-restart) · [Stop syncing an emulator](docs/HELP.md#how-do-i-stop-syncing-an-emulator) |
+| **[The app](docs/HELP.md#the-app)** | [What each permission is for](docs/HELP.md#what-is-each-permission-for) · [Why it keeps running](docs/HELP.md#why-does-the-app-keep-running) · [What a shared log contains](docs/HELP.md#what-does-a-shared-log-contain) |
 
 ## Set up the server
 
@@ -280,7 +305,7 @@ kinds of game file, and what is not supported.
 
 The app knows the emulators in the last column and leaves their saves alone.
 Missing yours?
-[Open an issue](https://github.com/anakin06-labs/PixelRelay/issues).
+[Ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).
 
 In the blocks below, "Any" means that a save is named after its game, so the kind of
 file does not matter. With the other emulators the app reads a code out of the game
@@ -441,6 +466,7 @@ Made for Pokémon games. Other games played in it are synced as well, and are li
 **Not supported**
 
 - **3DS games.** How PokeDaisy keeps their saves is not known to the app. In the app such a game says **Not supported**.
+- **The Vault.** The saves of your games are synced, and the Vault is not: a Pokémon put into it stays on that handheld.
 
 ### Peanuts Native
 
@@ -468,6 +494,29 @@ Made for Pokémon games. Other games played in it are synced as well, and are li
   Wi-Fi has been on once.
 
 New versions and forks of these emulators can be recognized without an update of the app.
+
+### Tested on
+
+| Handheld | Android | Screen |
+| --- | --- | --- |
+| Retroid Pocket Nova | 13 | 1280 x 960 |
+| Retroid Pocket Duo | 16 | 1920 x 1080 |
+
+| Emulator | On the Nova | On the Duo |
+| --- | --- | --- |
+| RetroArch | 1.22.2 | 1.22.2 |
+| ARMSX2 | 3.0.2 | 3.0.3 |
+| NetherSX2 | v2.1-4248 | v2.1-4248 |
+| PPSSPP | 2.0.2 | 2.0.2 |
+| Dolphin | 2612 | 2612 |
+| Azahar | 2127.1.1 | Azahar RF 333d9c782 |
+| melonDS | 2.0.1 | WatermelonDS 0.8.1 |
+| Gopher64 | 1.2.4 | 1.2.4 |
+| PokeDaisy | 1.7.2 | 1.7.2 |
+| Peanuts Native | 0.2.3 | 0.2.3 |
+
+Other versions and other handhelds can work as well, but were not tested. If an emulator saves differently, please
+[tell us](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).
 
 ## What not to do
 
@@ -516,6 +565,19 @@ has been on once, and say so. When PixelRelay is taken off the paired devices in
 Android's settings, Unlock is offered again.
 
 ## What it does
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/games.png" alt="The games played in RetroArch, each with a green check: its save is on the server"></td>
+    <td width="50%"><img src="docs/img/game.png" alt="One game: the save in use, and earlier ones with Restore beside them"></td>
+  </tr>
+  <tr>
+    <td align="center">The games of an emulator. A green check: the save is synced</td>
+    <td align="center">One game. An earlier save comes back with <b>Restore</b></td>
+  </tr>
+</table>
+
+The games in these pictures are made up.
 
 **It syncs by itself.** A save is sent when you leave the game, and a newer
 save from another device is put in place when the device wakes or connects.
@@ -622,12 +684,31 @@ without him.
 
 ## Help
 
-[Questions and answers](docs/HELP.md) has the most common ones.
+[Questions and answers](docs/HELP.md) covers the most common ones, and every page of the app. **Settings**, **Help** in
+the app opens it as well.
 
 Found a problem? In the app, open **Settings, then Help**, and
 choose **Share** beside **Logs**. It makes one file with what the app was
 doing, with your server's address and sign-in taken out. Attach it to
 [an issue](https://github.com/anakin06-labs/PixelRelay/issues).
+
+## About the author
+
+I am a software quality engineer, and I play retro games on several Android handhelds. Moving saves
+between them by hand was slow and easy to get wrong. The tools I tried either left that work to me or
+required one particular launcher. PixelRelay is what I was looking for: saves that follow the player,
+with the emulators and the front end they already use.
+
+I design PixelRelay, decide what goes into it, and test each release on my own handhelds. The code is
+written with Claude, an AI model by Anthropic, as my coding partner.
+
+I maintain the project in my spare time. A fault that can cost somebody a save comes before
+everything else. Other fixes and improvements are collected into regular updates.
+
+## Contributing
+
+Bug reports, ideas and corrections are welcome. [Contributing](CONTRIBUTING.md) says what a report needs
+and how a change gets in. Please report a security problem [in private](SECURITY.md).
 
 ## License and credits
 

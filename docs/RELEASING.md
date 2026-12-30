@@ -3,6 +3,36 @@
 A version is ready when one command, run on the exact code that will be shipped,
 prints READY, and a person has then used the app and found nothing serious.
 
+## Where changes come from
+
+Everything lands in one list, whatever its source: a report or a wish on GitHub, a new version of an
+emulator, a new version of RomM, or an idea of the project's own. The list is looked through once a week.
+
+1. **Is there a situation in which a player runs into it?** Without one it is closed, with the reason.
+2. **How bad is it?** A save lost or replaced comes before everything. Then what stops somebody from using
+   the app, then what is untrue on a page, then the rest.
+3. **Which version is it for?** See below. A report gets an answer that says so.
+
+| Version | When | What is in it | What is tested |
+| --- | --- | --- | --- |
+| **Hotfix** | At once | One serious fault, such as a lost save, and nothing else | What is always run, and that situation |
+| **Maintenance** (0.2.x) | When enough has gathered | Fixes, and new versions of emulators | What is always run, and all that changed |
+| **Feature** (0.x) | When it is finished | New features and emulators | Everything about what is new, and what is always run |
+
+A new version of an emulator often needs no version of PixelRelay: it is tested, and the table
+**Tested versions** in the README changes.
+
+## How a change gets in
+
+1. `main` is what the next version is made from, and its checks are green at all times.
+2. Each change is a branch of `main` and a pull request of its own, also the maintainer's. A small one is
+   easier to check, and to take back.
+3. It is merged when the checks on GitHub are green, and when what it touches about saves was tried on
+   real handhelds. The pull request says how.
+4. A change that turns out wrong is taken back with a new change. History is never rewritten.
+5. A hotfix is a branch of the tag of the last version, so that nothing unfinished goes out with it. It is
+   merged into `main` right after.
+
 ## While a version is being made
 
 1. A new decision changes [REQUIREMENTS.md](REQUIREMENTS.md) first, at the

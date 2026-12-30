@@ -827,10 +827,12 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
         next == null -> null
         else -> ServerStep.main(page)
     }
+    // While the keyboard is open the field has the highlight, and "Connect" is given it as the keyboard closes on an address.
+    var typed by remember(page) { mutableStateOf<Any?>(null) }
     val disko = if (page == ServerStep.Page.HELPER) HelperPage.disko(fetched, seen) else ServerStep.disko(page, servers.size, link.lapsed)
     SetupPage(
         disko, if (page == ServerStep.Page.HELPER) HelperPage.prop(seen) else Prop.SERVER_ON, if (step == null) ServerStep.ALONE else ServerStep.HEADING, if (page == ServerStep.Page.HELPER) HelperPage.LINE else ServerStep.LINE, step,
-        up, main, if (main?.lit == true && page != ServerStep.Page.TYPING) page.name + found else null, field = page == ServerStep.Page.TYPING,
+        up, main, if (page == ServerStep.Page.TYPING) typed.takeIf { main?.lit == true } else if (main?.lit == true) page.name + found else null, field = page == ServerStep.Page.TYPING,
         onMain = {
             when (page) {
                 ServerStep.Page.HELPER -> session.helper = false
@@ -856,14 +858,13 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 Trouble(link.message)
             }
             ServerStep.Page.TYPING -> {
-                // Back to the two cards when the keyboard is closed with nothing asked of the address.
+                // Closed, the keyboard leaves what was typed in its field, and "Connect" comes next. With nothing typed the page goes back to the two cards.
                 var shown by remember { mutableStateOf(false) }
-                var sent by remember { mutableStateOf(false) }
                 val keyboard = WindowInsets.isImeVisible
-                LaunchedEffect(keyboard) { if (keyboard) shown = true else if (shown && !sent && !link.busy && link.message == null) link.typing = false }
-                val connect: () -> Unit = { if (link.address.isNotBlank() && !link.busy) { sent = true; link.connect(link.address) } }
+                LaunchedEffect(keyboard) { if (keyboard) { shown = true; typed = null } else if (shown) { if (link.address.isBlank()) link.typing = false else typed = Any() } }
+                val connect: () -> Unit = { if (link.address.isNotBlank() && !link.busy) link.connect(link.address) }
                 SetupRow(PxIcon.Server, ServerStep.FIELD, "", trail = {
-                    NativeTextBox(link.address, { link.address = it; link.message = null; sent = false }, "", Modifier.width(248.5.dp), address = true, focusNow = true, onAction = connect)
+                    NativeTextBox(link.address, { link.address = it; link.message = null }, "", Modifier.width(248.5.dp), address = true, focusNow = true, onAction = connect)
                 })
                 // The server is being asked: said at once, with its address.
                 if (link.busy) SetupStrip(Strip(ServerStep.address(link.address), bar = true))

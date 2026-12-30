@@ -96,6 +96,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1713 | app | PR-SETUP-1.2 | the code to approve is shown whole on the nearly square screen |
 | TC-SETUP-1714 | app | PR-SETUP-1.2 | the code to approve is shown whole on the wide screen |
 | TC-SETUP-2052 | app | PR-SETUP-1.2 | the first server page goes on searching for as long as it is open, says so, and shows a server that is switched on later |
+| TC-SETUP-2053 | app | PR-SETUP-1.2 | closing the keyboard keeps the address that was typed and its field, with the highlight on Connect, and an empty field leads back to the two cards |
 | TC-SETUP-1716 | app | PR-SETUP-1.4 | in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step |
 | TC-SETUP-1717 | app | PR-SETUP-1.5 | Access stays on the screen once everything is allowed, and Next lights up |
 | TC-SETUP-1718 | app | PR-SETUP-1.5 | the server step stays on the screen once the code is approved, and Next lights up |

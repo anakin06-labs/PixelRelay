@@ -302,4 +302,24 @@ class SetupScreenTest {
             assertTrue(heading("Found on your network") && heading("Found 1 server"), stage.describe())
         }
     }
+
+    /** The keyboard on the screen comes, or goes: Android tells the page the room it takes. */
+    private fun keyboard(open: Boolean) {
+        val type = android.view.WindowInsets.Type.ime(); val insets = android.view.WindowInsets.Builder().setInsets(type, android.graphics.Insets.of(0, 0, 0, if (open) 300 else 0)).setVisible(type, open).build()
+        stage.activity.window.decorView.dispatchApplyWindowInsets(insets); stage.settle(600)
+    }
+
+    @Test
+    fun `closing the keyboard keeps the address that was typed and its field, with the highlight on Connect, and an empty field leads back to the two cards`() {
+        serverStep(java.util.concurrent.atomic.AtomicReference(null)) {
+            fun cards() = stage.begins("I HAVE A SERVER") != null
+            stage.tap(stage.begins("I HAVE A SERVER")!!); keyboard(true); assertFalse(cards()); assertTrue(heading("Server address"), stage.describe())
+            keyboard(false); assertTrue(cards(), "nothing was typed, and the field is still there: " + stage.describe())
+            stage.tap(stage.begins("I HAVE A SERVER")!!); keyboard(true); stage.type("192.0.2.77:8080"); keyboard(false); stage.picture("typed")
+            assertTrue(heading("Server address") && !cards(), "the field is gone with what was typed: " + stage.describe()); assertTrue(button("Connect")?.dimmed == false, stage.describe())
+            // Opened with the controller, what comes next has the highlight.
+            stage.press(Key.B); assertTrue(cards(), stage.describe()); var most = 8; while (most-- > 0 && stage.highlighted()?.name?.startsWith("I HAVE A SERVER") != true) stage.press(Key.UP)
+            stage.press(Key.A); stage.settle(600); keyboard(true); keyboard(false); assertEquals("Connect", stage.highlighted()?.name, stage.describe())
+        }
+    }
 }

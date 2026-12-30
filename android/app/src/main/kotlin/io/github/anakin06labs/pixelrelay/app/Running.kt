@@ -30,6 +30,7 @@ internal object Running {
     fun said(packageName: String, answer: String): Said {
         val lines = linesOf(answer); val pids = processes(lines)
         if (pids == null || lines.last { it.isNotEmpty() } != END) return Said.UNCLEAR
+        if (apart(packageName, lines).isNotEmpty()) return Said.OPEN
         if (pids.isEmpty()) return Said.CLOSED
         val screens = lines.filter { it.startsWith("ProcessRecord{") }
         if (screens.any { line -> pids.any { " $it:$packageName/" in line } }) return Said.OPEN
@@ -37,6 +38,9 @@ internal object Running {
         val read = screens.filter { KNOWN.containsMatchIn(it) }
         return if (read.isEmpty() || GAVE_UP in lines || (screens - read.toSet()).any { packageName in it }) Said.UNCLEAR else Said.CLOSED
     }
+    /** The processes with a screen that an app runs beside its main one, named "app:name": its game may be in one, and the first question does not tell of them. */
+    private fun apart(packageName: String, lines: List<String>): List<String> = Regex(" ([1-9]\\d*):" + Regex.escape(packageName) + ":[^\\s/}]+/").let { own -> lines.filter { it.startsWith("ProcessRecord{") }.mapNotNull { own.find(it)?.groupValues?.get(1) } }
+
     /** A process as Android is known to name it: its number, and the app it is of. */
     private val KNOWN = Regex(" \\d+:[^\\s/}]+/")
 
@@ -44,7 +48,10 @@ internal object Running {
      * What tells one run of an emulator from the next: its process, while it is not known to have no screen. An empty one started after it was
      * closed is none, though the emulator may go on in it. Null when it is closed, and when the answer does not tell its process: see [said].
      */
-    fun run(packageName: String, answer: String): String? = if (said(packageName, answer) == Said.CLOSED) null else processes(linesOf(answer))?.joinToString(" ")?.ifEmpty { null }
+    fun run(packageName: String, answer: String): String? {
+        if (said(packageName, answer) == Said.CLOSED) return null
+        val lines = linesOf(answer); return processes(lines)?.ifEmpty { apart(packageName, lines) }?.joinToString(" ")?.ifEmpty { null }
+    }
 
     /** Whether it has to be taken for open: anything but an answer that proves it closed, so that no open card is ever written to (PR-CARD-3.3). */
     fun hasScreen(packageName: String, answer: String): Boolean = said(packageName, answer) != Said.CLOSED

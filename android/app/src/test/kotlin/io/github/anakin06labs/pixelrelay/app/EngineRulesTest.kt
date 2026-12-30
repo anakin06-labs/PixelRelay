@@ -4320,6 +4320,10 @@ class EngineRulesTest {
         // Nor is one that is cut off, or that does not come from Android at all: "closed" needs an answer that proves it.
         for (one in unclear(name)) assertTrue(Running.hasScreen(name, one), one)
         for (one in closedNow) assertFalse(Running.hasScreen(name, one), one)
+        // Its game may run in a process of its own, beside the main one or alone. One that has gone is none.
+        val apart = "ProcessRecord{77b0 18001:$name:game/u0a114}"
+        assertTrue(open("17721", "screens 0", home, apart), "its game has a process of its own"); assertTrue(open("", "screens 1", home, apart), "and is all that is left of it"); assertEquals("18001", run("", "screens 1", home, apart))
+        assertFalse(open("", "screens 1", home, apart.replace("18001", "0"))); assertFalse(open("", "screens 1", home, apart.replace("$name:", "$name.other:")), "another app's")
         // The command ends with the mark that tells a whole answer from one that was cut off, and says how the first question ended.
         assertTrue(Running.command(name).startsWith("pidof $name; echo screens \$?; ") && Running.command(name).endsWith("; echo end"), Running.command(name))
     }

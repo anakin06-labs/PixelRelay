@@ -230,9 +230,11 @@ class SyncRunner(
         lap("records carried")
 
         // A save that is new or was written since the last look: its game's file is read once more before anything is recorded under it (PR-MATCH-2).
-        for (save in scan.saves) runCatching { if (ledger.note(placeOf(save))?.hash != BackupLedger.sha256(save.file.readBytes())) games.fileOf(save)?.let(games::still) }
+        // To read them all takes a moment, and nothing is recorded yet: a save that somebody waits for goes first (PR-SYNC-2).
+        fun aside() { if (!planning && giveWay()) throw GaveWay() }
+        for (save in scan.saves) { aside(); runCatching { if (ledger.note(placeOf(save))?.hash != BackupLedger.sha256(save.file.readBytes())) games.fileOf(save)?.let(games::still) } }
         lap("saves read")
-        val owners = scan.saves.associateWith(::whose)
+        val owners = scan.saves.associateWith { aside(); whose(it) }
         lap("their games told")
         if (!planning) owners.forEach(::note)
         called = owners.entries.mapNotNull { (save, whose) -> (whose as? Whose.Game)?.let { it.rom.id to save.stem } }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
@@ -248,7 +250,7 @@ class SyncRunner(
         fun changedAt(save: LocalSave): Long = maxOf(runCatching { save.file.lastModified() }.getOrDefault(0L),
             (owners.getValue(save) as? Whose.Game)?.rom?.id?.let { remote?.get(it)?.madeAt } ?: 0L)
         for (save in scan.saves.sortedByDescending(::changedAt)) {
-            if (!planning && giveWay()) throw GaveWay()
+            aside()
             // A look at one game alone passes every other save by.
             if (only != null && (owners.getValue(save) as? Whose.Game)?.rom?.id != only) continue
             when (val whose = owners.getValue(save)) {

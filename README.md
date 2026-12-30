@@ -525,9 +525,10 @@ PixelRelay reads RetroArch's own list of what you played, and puts the save in
 the folder that device uses. A copy you made yourself is left alone.
 
 **It stops when something looks wrong.** A save is held back, and you are
-asked, when it was wiped, shrank or lost some of its files, when it went back to
+asked, when it looks wiped, shrank or lost some of its files, when it went back to
 an earlier version, or when two devices both changed it. Every other game carries on syncing, and
-both sides are kept whatever you choose.
+both sides are kept whatever you choose. A new game you begin over an old save in the game itself
+can go up without a question; the old save stays in the list.
 
 **It keeps the versions.** Every game has a page with one list of its saves
 and save states, on the device (five versions of each save, or more if you

@@ -87,6 +87,8 @@ namespace PixelRelayHelper
             Listens = delegate { return helper.TryListen(System.Net.IPAddress.Any, Helper.Port); };
             if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Copies = CopyAfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false, null); return one.Length == 0 ? null : one[0]; } };
             connect = new Connect(this.memory) { Leaves = delegate { Go(Page.Start); }, Transfers = WithConnected, Clip = text => Clip(text), Chooses = delegate { string[] one = Folders("Select RomM library", false, PixelRelay.FolderWindow.Network); return one.Length == 0 ? null : one[0]; }, Opens = delegate(string what) { bool web = what.StartsWith("http"); if (web || Directory.Exists(what)) { Opens(what); return true; } return false; } };
+            // "This PC" goes where "Set up server" goes when a server is there: ready, or stopped. Both find it the same way.
+            if (setup != null) connect.OnThisPc = delegate { return pc.Look().Server; }; connect.TakesThis = delegate { if (setup == null) return; page = Page.Setup; setup.Begin(); };
             timer.Tick += delegate { Refresh0(); }; timer.Start();
             // Everything that moves is moved from here, by the time that has really passed. After a longer wait it goes on from where it was seen last.
             moves.Tick += delegate { double passed = Math.Min(0.1, since.Elapsed.TotalSeconds); since.Restart(); if (WindowState != FormWindowState.Minimized) foreach (Drawn one in Every().ToList()) one.Pass(passed); }; since.Start(); moves.Start();

@@ -34,13 +34,13 @@ namespace PixelRelayHelper
 
     public sealed class Connect
     {
-        enum At { Form, Looking, Away, Ready }
+        enum At { Form, Looking, Away, Ready, Searching, Choice }
         const string Beat = "/api/heartbeat", Guide0 = "https://docs.romm.app/latest/install/"; static readonly int[] Ports = { 8080, 80, 3000, 8081, 8082 };
 
         /// <summary>What one field came to: nothing yet, at work, right or wrong, and the line that says so.</summary>
         sealed class Result { public Mark Mark; public string Line; public bool Bad; public string Address; public GamesFolder Folder; }
 
-        readonly object gate = new object(); readonly Memory memory; At at; int turn; string typed = "", chosen = ""; Result address = new Result(), folder = new Result(); bool reachedAddress, reachedFolder, noFolder; DateTime copied; Action then;
+        readonly object gate = new object(); readonly Memory memory; At at; int turn; string typed = "", chosen = ""; Result address = new Result(), folder = new Result(); bool reachedAddress, reachedFolder, noFolder; DateTime copied; Action then; string here;
 
         /// <summary>Told when the player leaves for the first page, and when they go on to their games with this server.</summary>
         public Action Leaves = delegate { }, Transfers = delegate { };
@@ -49,12 +49,22 @@ namespace PixelRelayHelper
         public Action<string> Clip = delegate { }; public Func<string> Chooses = () => null;
         /// <summary>This PC's own address in the network, or null.</summary>
         public Func<string> Mine = () => null;
+        /// <summary>The folder of the server on this PC, or null. Without it only a server elsewhere can be connected. And what takes that one.</summary>
+        public Func<string> OnThisPc; public Action TakesThis = delegate { };
         internal Func<string, int, Said> Asks = Web.Ask; internal Func<string, Whose> WhoseIs = Whose.Of;
 
         public Connect(Memory memory) { this.memory = memory; }
 
         /// <summary>"Connect server": a connected one is looked for, and without one the two fields come. With something to do then, that is done once it is there.</summary>
-        public void Begin(Action then = null) { lock (gate) { this.then = then; if (memory.Server == null) Form(""); else Look(); } }
+        public void Begin(Action then = null) { lock (gate) { this.then = then; here = null; if (memory.Server != null) Look(); else if (OnThisPc == null) Form(""); else at = At.Searching; } if (memory.Server == null && OnThisPc != null) Search(); }
+        /// <summary>Whether a server is on this PC. That is known at once as a rule, and then no page says that it is looked for.</summary>
+        void Search()
+        {
+            int mine; lock (gate) mine = ++turn; ManualResetEvent end = new ManualResetEvent(false);
+            Beside0(delegate { string its = OnThisPc(); lock (gate) if (mine == turn) { here = its; Choose(""); } end.Set(); }); end.WaitOne(250);
+        }
+        /// <summary>This PC's server or another one; without one here there is nothing to choose.</summary>
+        void Choose(string with) { if (here == null) { Form(with); return; } turn++; typed = with; at = At.Choice; }
         void Form(string with) { turn++; at = At.Form; typed = with; chosen = ""; address = new Result(); folder = new Result(); }
         static void Beside0(Action does) { new Thread(delegate() { does(); }) { IsBackground = true, Name = "asks a server" }.Start(); }
 
@@ -139,19 +149,23 @@ namespace PixelRelayHelper
                 switch (at)
                 {
                     case At.Form:
-                        if (what == "Back") { if (memory.Server != null) Look(); else after = Leaves; } else if (what == "Check") after = delegate { Check(true); }; else if (what == "RomM guide") after = delegate { Opens(Guide0); };
+                        if (what == "Back") { if (here != null) at = At.Choice; else if (memory.Server != null) Look(); else after = Leaves; } else if (what == "Check") after = delegate { Check(true); }; else if (what == "RomM guide") after = delegate { Opens(Guide0); };
                         else if (what == "Browse") after = delegate { string one = Chooses(); if (one == null) return; bool open; lock (gate) { chosen = one; open = address.Address == null; } Check(open); };
                         else if (what == "Connect" && Fits) { memory.Server = Made(); at = At.Ready; after = then; then = null; }
                         break;
-                    case At.Looking: if (what == "Back") { turn++; after = Leaves; } break;
-                    case At.Away: if (what == "Back") after = Leaves; else if (what == "Other server") Form(Shown(memory.Server.Address)); else if (what == "Try again") Look(); break;
+                    case At.Choice: if (what == "Back") { if (memory.Server != null) Look(); else after = Leaves; } else if (what == ThisPc0) { turn++; after = TakesThis; } else if (what == Else0) Form(typed); break;
+                    case At.Searching: case At.Looking: if (what == "Back") { turn++; after = Leaves; } break;
+                    case At.Away: if (what == "Back") after = Leaves; else if (what == "Other server") Other(); else if (what == "Try again") Look(); break;
                     default:
-                        if (what == "Back") after = Leaves; else if (what == "Other server") Form(Shown(memory.Server.Address)); else if (what == "Transfer games") after = Transfers;
+                        if (what == "Back") after = Leaves; else if (what == "Other server") Other(); else if (what == "Transfer games") after = Transfers;
                         else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Shown(memory.Server.Address); after = delegate { Clip(text); }; } else if (what == "Open folder") { string its = memory.Server.Library; after = delegate { bool there = Opens(its); lock (gate) noFolder = !there; }; }
                         break;
                 }
             if (after != null) after();
         }
+        const string ThisPc0 = "This PC", Else0 = "NAS or another PC";
+        /// <summary>Another one in the place of the connected one. This PC's is offered as well, as far as it is there.</summary>
+        void Other() { string with = Shown(memory.Server.Address); if (OnThisPc == null) { Form(with); return; } at = At.Searching; typed = with; int mine = ++turn; Beside0(delegate { string its = OnThisPc(); lock (gate) if (mine == turn) { here = its; Choose(with); } }); }
         bool Fits { get { return address.Address != null && folder.Folder != null && folder.Mark == Mark.Done; } }
 
         /// <summary>The server of the two fields. One on this PC gets this PC's address in the network: "localhost" is of no use to a handheld.</summary>
@@ -168,6 +182,8 @@ namespace PixelRelayHelper
             lock (gate)
             {
                 Server its = memory.Server;
+                if (at == At.Searching) return new Guide { Live = "looking here", Title = "Connect server", Under = "Existing RomM server", Says = "One moment." }.Row(Mark.Works, "Looking for server", "On this PC").Foot(null, false, "Back");
+                if (at == At.Choice) return new Guide { Title = "Connect server", Under = "RomM found on this PC", Says = "Look what I found." }.Card("Pc", ThisPc0, here).Card("Network", Else0, "Address and games folder").Foot(null, false, "Back");
                 if (at == At.Looking) return new Guide { Live = "looking for it", Title = "Connect server", Under = its.Called, Says = "One moment." }.Row(Mark.Works, "Looking for server", "Address and games folder").Foot(null, false, "Back");
                 if (at == At.Away) return new Guide { Title = "Server not reached", Under = its.Called, Says = "Hm, no answer." }.Reach("Network", "Server address", Shown(its.Address), reachedAddress).Reach("Folder", "Games folder", its.Library, reachedFolder).Foot("Try again", true, "Back", "Other server");
                 if (at == At.Ready)
@@ -186,6 +202,7 @@ namespace PixelRelayHelper
             Func<string, Result> of = line => line == null ? new Result() : new Result { Line = line.TrimStart('!'), Bad = line[0] == '!', Mark = line[0] == '!' ? Mark.None : line == "Checking" ? Mark.Works : Mark.Done, Address = "x", Folder = GamesFolder.Known("x", false) };
             Connect one = new Connect(new Memory(null) { Server = its }) { at = (At)Enum.Parse(typeof(At), page), typed = typed, chosen = chosen, address = of(address), folder = of(folder) }; return one.Show();
         }
+        internal static Guide Sample(string here) { return new Connect(new Memory(null)) { at = At.Choice, here = here }.Show(); }
         static Bit Found(string of, Result one) { return new Bit { Kind = BitKind.Found, Icon = of, Text = one.Line ?? "", Mark = one.Mark, Faint = one.Bad }; }
     }
 }

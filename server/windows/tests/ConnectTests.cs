@@ -28,6 +28,7 @@ static class ConnectTests
     static bool Press(string name) { Pressed one = window.Part(name) as Pressed; if (one == null || !one.Enabled) return false; one.Press(); return true; }
     static bool Soon(Func<bool> so) { for (int i = 0; i < 800; i++) { Application.DoEvents(); window.Refresh0(); if (so()) return true; Thread.Sleep(10); } return false; }
     static bool Title(string title) { return Soon(() => Text("title") == title); }
+    static Drawn Field0 { get { return window.Part("entry"); } }
     static Typing Field { get { return (Typing)window.Part("entry"); } }
     static void Type(string address) { Field.Text0 = address; Press("Check"); }
     static bool Says(string part, string what) { return Soon(() => Text("found " + part) == what); }
@@ -42,9 +43,9 @@ static class ConnectTests
         System.Console.WriteLine(); System.Console.WriteLine(name); home = Path.Combine(work, (++cases).ToString()); roms = Path.Combine(home, "romm", "library", "roms"); foreach (string one in new[] { "gba", "snes" }) Directory.CreateDirectory(Path.Combine(roms, one));
         serves = roms; version = "5.5.2"; account = answers = true; sleeps = null; asked.Clear(); memory = new Memory(Path.Combine(home, "server.json")); Window0(); try { body(); } catch (Exception error) { Check("ran to its end: " + error, false); } Shut();
     }
-    static void Window0()
+    static void Window0(ISetupPc pc = null)
     {
-        opened = null; desk = new Desk(null); helper = new Helper(); window = new PixelRelayHelper.Window(desk, helper, null, false, memory) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several, begins) => choose == null ? new string[0] : new[] { choose }, Says = delegate { }, Opens = what => opened = what, Listens = () => false };
+        opened = null; desk = new Desk(null); helper = new Helper(); window = new PixelRelayHelper.Window(desk, helper, pc, false, memory) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several, begins) => choose == null ? new string[0] : new[] { choose }, Says = delegate { }, Opens = what => opened = what, Listens = () => false };
         // The folder of the test stands for one on another device.
         window.Connecting.Asks = Net; window.Connecting.WhoseIs = folder => new Whose { Name = "DISKSTATION" }; window.Connecting.Mine = () => "192.0.2.20"; window.Show();
     }
@@ -61,6 +62,17 @@ static class ConnectTests
             Type("http://" + Address + "/login?next=/"); Check("an address as it stands in the browser", Says("address", Found) && !Can("Connect") && Text("RomM guide") == null); Browse(Path.Combine(home, "romm")); Check("its folder, also from above it, with what was measured", Soon(() => (Text("found folder") ?? "").EndsWith(" free \u00B7 Writing allowed")) && Can("Connect")); Check("nothing was left in it", Directory.GetDirectories(roms).Length == 2);
             Press("Connect"); Check("ready, by the name of its device", Title("Server ready") && Text("under") == "RomM on DISKSTATION" && Text("field") == Address && Text("field Games folder") == Path.GetDirectoryName(roms) && Text("note") == "Keep server on \u00B7 Required for save sync"); Check("games go there", desk.Server.Address == "http://" + Address && memory.IsUsed);
             Shut(); memory = new Memory(Path.Combine(home, "server.json")); Window0(); Press("Connect server"); Check("opened again, one press leads to it, with nothing typed", Title("Server ready") && Text("field") == Address); Press("Other server"); Check("another can take its place", Text("title") == "Connect server" && Field.Text0 == Address); Press("Back"); Check("Back keeps the one there is", Title("Server ready")); Press("Back"); Check("and leads out", window.Here == Page.Start);
+        });
+
+        Case("A server on this PC is offered first, and nothing is typed for it", delegate
+        {
+            MadeUpPc pc = new MadeUpPc { Has = true, There = new Standing { Address = "192.0.2.20:8080", Server = "C:\\RomM", Runs = true, Account = true, Docker = true, Virtualization = true } }; Shut(); Window0(pc); Press("Connect server");
+            Check("two cards, this PC's with its folder", Soon(() => Text("under") == "RomM found on this PC") && window.Every().OfType<Card>().Select(p => p.AccessibleName).SequenceEqual(new[] { "This PC. C:\\RomM", "NAS or another PC. Address and games folder" }) && Field0 == null);
+            Press("NAS or another PC"); Check("the other way has the two fields", Text("title") == "Connect server" && Field.Text0 == ""); Press("Back"); Check("Back leads to the cards", Can("This PC")); Press("Back"); Check("and out", window.Here == Page.Start);
+            Press("Connect server"); Soon(() => Can("This PC")); Press("This PC"); Check("this PC's is ready, with nothing typed", Title("Server ready") && Text("under") == "RomM on this PC" && Can("Transfer games") && memory.Server == null);
+            Press("Back"); pc.There.Server = null; Press("Connect server"); Check("without one the fields come at once", Soon(() => Field0 != null) && window.Every().OfType<Card>().Count() == 0); Press("Back"); Check("and Back leads out", window.Here == Page.Start);
+            pc.There.Server = "C:\\RomM"; memory.Server = new Server("http://" + Address, GamesFolder.Of(roms), new Whose { Name = "DISKSTATION" }); Press("Connect server"); Check("a connected one is still the one", Title("Server ready") && Text("under") == "RomM on DISKSTATION"); Press("Other server"); Check("and this PC's can take its place", Soon(() => Can("This PC"))); Press("NAS or another PC"); Check("or another, with the old address to begin with", Field.Text0 == Address);
+            Press("Back"); Press("Back"); Title("Server ready"); Press("Back"); ManualResetEvent wait = new ManualResetEvent(false); memory.Server = null; window.Connecting.OnThisPc = () => { wait.WaitOne(); return null; }; System.Diagnostics.Stopwatch time = System.Diagnostics.Stopwatch.StartNew(); Press("Connect server"); Check("where it takes long the window lives, and says what it does", time.ElapsedMilliseconds < 1500 && Text("under") == "Existing RomM server" && Can("Back")); Press("Back"); wait.Set(); Thread.Sleep(50); window.Refresh0(); Check("and it can be left", window.Here == Page.Start);
         });
 
         Case("What does not fit is said in one line, and nothing is connected", delegate

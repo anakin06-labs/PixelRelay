@@ -1523,11 +1523,11 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** The first pass receives at least one save and reports nothing sent, no conflict and no failure. The test save is at the same path below the saves folder and has the same size and contents as on the handheld. The second pass sends nothing, receives nothing and reports no conflict or failure.
 
-### PR-FIND-4 An emulator works fully, or it is "Soon"
+### PR-FIND-4 An emulator works fully, or it is not synced
 
 #### TS-FIND-4.1 Automated tests
 
-**Objective.** Prove by automated tests that: The app calls an emulator working only after a real save has gone through it on a real device, and every other emulator is "Soon".
+**Objective.** Prove by automated tests that: The app calls an emulator working only after a real save has gone through it on a real device, and every other emulator is not synced.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -1552,7 +1552,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-FIND-4.2 On a handheld
 
-**Objective.** Prove on a real handheld that: The app calls an emulator working only after a real save has gone through it on a real device, and every other emulator is "Soon".
+**Objective.** Prove on a real handheld that: The app calls an emulator working only after a real save has gone through it on a real device, and every other emulator is not synced.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
@@ -1632,7 +1632,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-FIND-4.3 By hand
 
-**Objective.** Prove by hand, on a handheld, that: The app calls an emulator working only after a real save has gone through it on a real device, and every other emulator is "Soon".
+**Objective.** Prove by hand, on a handheld, that: The app calls an emulator working only after a real save has gone through it on a real device, and every other emulator is not synced.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |

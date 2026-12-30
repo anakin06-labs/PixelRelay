@@ -573,15 +573,15 @@ neither tells, it is left alone. A save that is gone from where it was is missin
 when old copies of it are left in other cores' folders. Nothing is said about any of
 this. An emulator with one place for each save has nothing to choose between.
 
-## PR-FIND-4 An emulator works fully, or it is "Soon"
+## PR-FIND-4 An emulator works fully, or it is not synced
 
 **One rule for every emulator.** How an emulator is added, where its saves are, and how
 they sync follows the same rules for every emulator. Where a rule differs, the
 difference is about the kind of save (a save file, a shared memory card), never about
 which emulator it is.
 
-**Two states only.** An emulator either works or is "Soon". It shows as working only
-after a real save has been through it on a real device. Emulators that are "Soon" have
+**Two states only.** An emulator either works or is not synced. It shows as working only
+after a real save has been through it on a real device. Emulators that are not synced have
 no card.
 
 **A design is for every supported emulator, or it is not built.** PixelRelay is released
@@ -595,10 +595,10 @@ supported as a whole. Its line in the README names the kinds of game file a save
 tied to its game from: "Any" where a save is named after its game, else the kinds the
 game's code can be read out of. The app holds the same list (`SaveSources`).
 
-**Switch is "Soon".** A Switch save is filed under its game's title number, and most
+**Switch emulators but one are not synced.** A Switch save is filed under its game's title number, and most
 Switch game files give that number only with console keys, which the app does not carry.
-An emulator works for every game file of its system or it is "Soon", so Eden and its
-family are "Soon". Peanuts Native is held to the same rule and
+An emulator works for every game file of its system or it is not synced, so Eden and its
+family are not. Peanuts Native is held to the same rule and
 meets it: the only game file it plays from is the `.nup` it makes itself, and every
 `.nup` gives the number.
 
@@ -606,7 +606,7 @@ meets it: the only game file it plays from is the `.nup` it makes itself, and ev
 every emulator in the [Obtainium Emulation
 Pack](https://github.com/RJNY/Obtainium-Emulation-Pack). `python
 android/qa/emulator-list.py` says what the pack has that the list does not, and
-`--write` adds it. Recognizing is not supporting: a new one is "Soon" until a real save
+`--write` adds it. Recognizing is not supporting: a new one is not synced until a real save
 has been through it. The script names what of the pack is left out: Flycast. The app takes a
 list from outside only when it is newer than its own.
 
@@ -1186,7 +1186,7 @@ and of one size (`Library.entries`).
 
 **Whose a console's games are** (`Library.owner`). The emulator that is looked after comes
 first, then an installed one that is synced, then RetroArch for the systems its cores run. An
-emulator that is "Soon" has no page, so it is never one of them.
+emulator that is not synced has no page, so it is never one of them.
 
 **A downloaded game goes where games of its system are.** Downloads go to one main games
 folder, and the app finds the system's folder in it: the same for every front end and

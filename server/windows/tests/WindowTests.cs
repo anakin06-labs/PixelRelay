@@ -235,8 +235,8 @@ static class WindowTests
             Put(roms, "gba/There.gba", Game(1000, 1)); Put(roms, "snes/Other.sfc", new byte[7]); Func<string, string, long, object> game = (console, name, bytes) => Handheld.Map("console", console, "name", name, "bytes", bytes); object[] up = { game("gba", "New.gba", 10), game("snes", "S.sfc", 5) }, down = { game("gba", "There.gba", 1000), game("snes", "Other.sfc", 7) };
             using (Handheld one = new Handheld(helper.ListensAt))
             {
-                one.Ask("say", "hello", "form", 1, "name", "Nova", "room", true, "up", up, "down", down, "both", 40, "left", new object[] { "Quest" }); Sync("air"); Check("the app has compared: " + Pair0, Pair0 == "2 games \u00B7 1 KB \u00B7 1 game \u00B7 Use cable / 2 games \u00B7 1 KB / 40 games" && window.Told.Contains("Nova, Wi-Fi. To Server") && window.Told.Contains(" free. Compared")); Check("a game of several files is said", Text("files") == "1 file not included" && Press("Show files") && Said("Quest, Several files \u00B7 Use cable") && Press("Back"));
-                Press("Download"); Press("console snes"); Press("Download"); Dictionary<string, object> go = one.Go(); Check("only that console goes", ((object[])go["down"]).Cast<int>().SequenceEqual(new[] { 1 })); one.Fetch(1, 0, 7); one.Ask("say", "got", "key", one.Key, "game", 1, "ok", true); one.Ask("say", "end", "key", one.Key); Check("the new numbers: " + Soon(() => window.Told.Contains("1 downloaded")) + " " + Pair0, Pair0 == "2 games \u00B7 1 KB \u00B7 1 game \u00B7 Use cable / 1 game \u00B7 1 KB / 41 games" && window.Part("goes on") == null);
+                one.Ask("say", "hello", "form", 1, "name", "Nova", "room", true, "up", up, "down", down, "both", 40, "left", new object[] { "Quest" }); Sync("air"); Check("the app has compared: " + Pair0, Pair0 == "2 games \u00B7 1 KB \u00B7 1 more: Use cable / 2 games \u00B7 1 KB / 40 games" && window.Told.Contains("Nova, Wi-Fi. To Server") && window.Told.Contains(" free. Compared")); Check("a game of several files is said once, and its name is behind Show", Text("files") == null && Text("cable") == "Several files" && Press("Show cable") && Soon(() => window.Told.Contains("Several files")) && !window.Told.Contains("not included") && Said("Quest, Several files \u00B7 Use cable") && Press("Back"));
+                Press("Download"); Press("console snes"); Press("Download"); Dictionary<string, object> go = one.Go(); Check("only that console goes", ((object[])go["down"]).Cast<int>().SequenceEqual(new[] { 1 })); one.Fetch(1, 0, 7); one.Ask("say", "got", "key", one.Key, "game", 1, "ok", true); one.Ask("say", "end", "key", one.Key); Check("the new numbers: " + Soon(() => window.Told.Contains("1 downloaded")) + " " + Pair0, Pair0 == "2 games \u00B7 1 KB \u00B7 1 more: Use cable / 1 game \u00B7 1 KB / 41 games" && window.Part("goes on") == null);
             }
             Check("while the app looks at its games anew nothing can be pressed, and nobody is alarmed", Soon(() => !Can("Upload") && !Can("Download")) && !window.Told.Contains("Not connected"));
             using (Handheld one = new Handheld(helper.ListensAt))
@@ -276,8 +276,17 @@ static class WindowTests
             Func<string, string, long, object> game = (console, name, bytes) => Handheld.Map("console", console, "name", name, "bytes", bytes);
             using (Handheld one = new Handheld(helper.ListensAt))
             {
-                one.Ask("say", "hello", "form", 1, "name", "Nova", "room", true, "up", new object[0], "down", new object[0], "both", 40, "left", new object[] { "Quest", "Racer", "Tactics" }); Sync("air"); Check("the row: " + Pair0, Pair0 == "3 games \u00B7 Use cable / 0 games. Done. / 40 games" && window.Part("Upload") == null); Check("which ones is one press away", Press("Show files") && Said("Racer, Several files \u00B7 Use cable"));
+                one.Ask("say", "hello", "form", 1, "name", "Nova", "room", true, "up", new object[0], "down", new object[0], "both", 40, "left", new object[] { "Quest", "Racer", "Tactics" }); Sync("air"); Check("the row: " + Pair0, Pair0 == "3 games \u00B7 Use cable / 0 games. Done. / 40 games" && window.Part("Upload") == null); Check("they are not counted once more as files", !Said("not included")); Check("which ones is one press away", Press("Show cable") && Said("Racer, Several files \u00B7 Use cable"));
             }
+        });
+
+        Case("Over Wi-Fi: with too little room on the server the cable is still said, and all of it can be read", delegate
+        {
+            helper.Free = folder => 0; using (Handheld one = new Handheld(helper.ListensAt))
+            {
+                one.Ask("say", "hello", "form", 1, "name", "Nova", "room", true, "up", new[] { Handheld.Map("console", "gba", "name", "New.gba", "bytes", 1000L) }, "down", new object[0], "both", 40, "left", new object[] { "Quest", "Racer", "Tactics" }); Sync("air"); Check("both: " + Pair0, Pair0.StartsWith("1 game \u00B7 1 KB \u00B7 Not enough storage \u00B7 3 more: Use cable / ") && !Can("Upload"));
+            }
+            helper.Free = Files.Free; using (PixelRelayHelper.Window many = new PixelRelayHelper.Window(Samples.All()["h-d-air-full"])) Check("also with large numbers nothing lies under the button", ((Between)many.Part("between Missing on server")).Ends <= 162 + 424);
         });
 
         Case("Over Wi-Fi: the handheld went away, and the page says where to press on it", delegate

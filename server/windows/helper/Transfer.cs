@@ -15,6 +15,8 @@ namespace PixelRelayHelper
         bool brought;
         /// <summary>Which of the two lists is shown: the folders with a question, or the files that stay.</summary>
         bool files;
+        /// <summary>Of a handheld on Wi-Fi: the list has the games that go by cable alone.</summary>
+        bool several;
         /// <summary>The page a list was opened from.</summary>
         Page listOf = Page.Work;
         /// <summary>Why the folder that was chosen is not looked through, or null.</summary>
@@ -120,7 +122,7 @@ namespace PixelRelayHelper
         float Shows0(string name, string text, bool which, float x)
         {
             x = Said0(name, text, x) + 10; float wide = (float)Math.Ceiling(Style.Wide("Show", 14, true)) + 28; Press show = Put(new Press("Show", false, true) { Letter = 14, AccessibleName = "Show, " + text }, x, Notes, wide, 28); show.Name = "Show " + name;
-            show.Click += delegate { files = which; asks = desk.Asks; Pair two = page == Page.Compared ? Compared0() : null; stays = two == null ? desk.Stays : two.Out; changed = false; listOf = page; Go(Page.Check); }; return x + wide;
+            show.Click += delegate { files = which; several = name == "cable"; asks = desk.Asks; Pair two = page == Page.Compared ? Compared0() : null; stays = two == null ? desk.Stays : several ? two.Several : two.Out; changed = false; listOf = page; Go(Page.Check); }; return x + wide;
         }
 
         // ---- what the bar says of the folders ----

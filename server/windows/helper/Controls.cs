@@ -241,12 +241,15 @@ namespace PixelRelayHelper
     sealed class Between : Drawn
     {
         readonly string way, name, says, asks; readonly bool done;
+        // The room beside its button. What needs more is written smaller.
+        const float Most = 424; float size { get { return Style.Wide(says + (asks == null ? "" : " \u00B7 " + asks), 15.5f, false) <= Most ? 15.5f : 13.5f; } }
+        internal float Ends { get { return 162 + Style.Wide(says, size, false) + (asks == null ? 0 : Style.Wide(" \u00B7 " + asks, size, false)); } }
         /// <summary>What keeps it from going stands behind its size, in orange: it is about this way alone.</summary>
         public Between(string way, string name, string says, bool done, string asks = null) { this.way = way; this.name = name; this.says = says; this.done = done; this.asks = asks; AccessibleName = name + ", " + says + (asks == null ? "" : " \u00B7 " + asks) + (done ? ". Done." : ""); }
         public override void Draw(Graphics g)
         {
             Style.Panel(g, 0, 0, W, H, 18, Style.Card, Style.Rim, 2); Icons.Draw(g, "Handheld", 24, (H - 36) / 2, 36, Style.Ink, Style.Card); Icons.Draw(g, way, 70, (H - 26) / 2, 26, way == "Equal" ? Style.Soft : Style.Accent, Style.Card); Icons.Draw(g, "Server", 104, (H - 36) / 2, 36, Style.Ink, Style.Card);
-            Style.Say(g, name, 19, true, Style.Ink, 162, (H - 48) / 2, W, 26, -1); Style.Say(g, says, 15.5f, false, Style.Soft, 162, (H - 48) / 2 + 26, W, 20, -1); if (asks != null) { string dot = " \u00B7 "; Style.Say(g, dot + asks, 15.5f, false, Style.Ask, 162 + Style.Wide(says, 15.5f, false), (H - 48) / 2 + 26, W, 20, -1); } if (!done) return;
+            Style.Say(g, name, 19, true, Style.Ink, 162, (H - 48) / 2, W, 26, -1); Style.Say(g, says, size, false, Style.Soft, 162, (H - 48) / 2 + 26, W, 20, -1); if (asks != null) { string dot = " \u00B7 "; Style.Say(g, dot + asks, size, false, Style.Ask, 162 + Style.Wide(says, size, false), (H - 48) / 2 + 26, W, 20, -1); } if (!done) return;
             float x = W - 88, y = (H - 28) / 2; Style.Panel(g, x, y, 28, 28, 14, Style.Good, Style.Good, 0); g.SmoothingMode = SmoothingMode.AntiAlias; Func<float, float, PointF> at = (a, b) => new PointF((x + a) * Style.Scale, (y + b) * Style.Scale); using (Pen pen = new Pen(Color.White, 2.4f * Style.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(8.8f, 14.6f), at(12.4f, 18.4f), at(19.4f, 10) });
         }
     }

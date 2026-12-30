@@ -52,7 +52,7 @@ namespace PixelRelayHelper
         public List<Ask> Asks = new List<Ask>(); public List<Stay> Stays = new List<Stay>();
         public List<Stick> Sticks = new List<Stick>();
         /// <summary>The page to check shows the files, and not the folders. Games were copied, and the player goes on at the handheld. Why a folder is not looked through.</summary>
-        public bool Files, GoesOn; public string Refused;
+        public bool Files, Several, GoesOn; public string Refused;
         /// <summary>With a handheld: its name, its games folder as it is said, the places it may keep games in, what is missing where, and what the last way came to.</summary>
         public string Hand = "", HandFolder, Came; public List<Home> Homes; public Pair Pair; public bool Searching, Lost;
         /// <summary>The way to a handheld that was chosen, or null.</summary>
@@ -135,7 +135,7 @@ namespace PixelRelayHelper
             if (view.Stage != Stage.Copying) stopping = false;
             Picture one = helper.Look(); Server server = desk.Server;
             return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked,
-                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = desk.ServerFree, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, Files = files, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
+                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = desk.ServerFree, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
                 Hand = hand == null ? "" : hand.Name, HandFolder = handFolder == null || hand == null ? null : handFolder.Substring(Math.Min(handFolder.Length, hand.Root.Length + 1)).Replace("\\", " \\ "), Homes = page == Page.Homes ? desk.Homes : null, Pair = hand != null && !adding && (page == Page.Compared || page == Page.Work || page == Page.Check && listOf == Page.Compared) ? Compared0() : null, Came = came, Lost = Lost };
         }
         bool barShown;
@@ -412,7 +412,7 @@ namespace PixelRelayHelper
             else if (v.Gone) { pocket.Under = "Not connected"; pocket.UnderAsks = true; }
             Cell from = v.FromPc ? pc : pocket, to = server; string count; double far = 0;
             if (s.Page == Page.Move) { pc.Under = Words.Size(v.Size); bar.Show(pc, server, 0, "Move " + Words.Games(v.Games) + "?", false); return; }
-            if (s.Page == Page.Check) { bar.Show(from, to, 0, s.Files ? Out(s.Stays.Sum(x => Math.Max(1, x.Files.Count))) : Folders0(s.Asks.Count), false); return; }
+            if (s.Page == Page.Check) { bar.Show(from, to, 0, s.Several ? "Several files" : s.Files ? Out(s.Stays.Sum(x => Math.Max(1, x.Files.Count))) : Folders0(s.Asks.Count), false); return; }
             far = v.Stage == Stage.Done ? 1 : v.Stage == Stage.Copying || v.Stage == Stage.Stopped ? v.Far : 0;
             count = s.Refused != null ? "" : v.Stage == Stage.Looking ? "Searching" + (v.Files > 0 ? " \u00B7 " + Words.Files(v.Files) : "") : v.Stage == Stage.Copying ? Words.Number(v.Arrived) + " of " + Words.Number(v.Games) : v.Stage == Stage.Stopped ? (v.All == 0 ? "" : Words.Stopped(v.Arrived, v.Games)) : v.Stage == Stage.Done ? (v.Moves ? Words.Moved(v.Arrived - v.Kept, v.Games) : Words.Copied(v.Arrived, v.Games))
                 : (v.ToHandheld || v.NoRoom) && v.Games > 0 ? Words.Games(v.Games) + " \u00B7 " + Words.Size(v.Size) : Words.Games(v.Games);

@@ -1553,7 +1553,8 @@ move, once the server has them whole.
 - **PR-PROJECT-2.20** A game that cannot be copied does not end the run. The others are copied,
   and at the end it says how many were, and of each that was not the one reason. With a
   handheld the page goes back to what is missing where, and what was not copied is counted
-  there again. Over Wi-Fi no reason is given. Only a run that was broken off is called stopped.
+  there again, over Wi-Fi as well. The reasons are kept until the next run, also while the
+  handheld calls again. Only a run that was broken off is called stopped.
 - **PR-PROJECT-2.21** What the helper finds by itself, such as a drive or a handheld, fills a
   list. It opens no page, makes no choice and starts nothing. It says "Searching" only while
   something is searched for that is not there yet.

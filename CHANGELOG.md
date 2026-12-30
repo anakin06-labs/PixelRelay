@@ -128,6 +128,8 @@ All notable changes to this project are documented here. The format follows
 - **A save that is there is never written over as a missing one.**
 - **A PlayStation 2 memory card that is missing is made again with its own saves,** whatever the other
   slot holds.
+- **A save state of another RetroArch core is never put over yours,** also where RetroArch
+  does not sort its states by core. One that arrives lies where your RetroArch reads it.
 
 ### Fixed: a game's first save
 

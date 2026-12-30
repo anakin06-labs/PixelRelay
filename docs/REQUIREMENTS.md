@@ -943,6 +943,9 @@ made.
 - **PR-STATE-1.6** The newer one comes to it instead, and the older is kept once.
 - **PR-STATE-1.7** An older file of a slot beside the newer one is left as it is, and is no
   reason to call its game or its emulator not synced.
+- **PR-STATE-1.8** Where it is not known of two states of a slot that one core made both,
+  neither goes over the other. One whose core is known goes to the server beside the other.
+  One whose core is not known stays on its device, and is "Not synced".
 
 #### PR-STATE-2 Every emulator's save states are synced
 **Requirement.** Where a supported emulator has save states, the app finds and syncs
@@ -963,6 +966,9 @@ has them, with nothing to set.
   folder for them, both ways.
 - **PR-STATE-2.5** While a games folder is out of reach, no state beside the games is sent,
   fetched, written over or taken for deleted.
+- **PR-STATE-2.6** A state that arrives in RetroArch goes where this RetroArch reads it, by
+  its own settings for sorting, however the other device sorts. Where that cannot be
+  told, it goes into the folder it had there.
 
 **Exceptions.**
 - **PR-STATE-2.2** see section 3, and the size limit in section 4.

@@ -521,7 +521,7 @@ emulator's, beside the games too.
 for saves, with a sorting of their own. The games folders are then one tree, named and
 walked as for saves, and only a file named as RetroArch names a state is one (PR-STATE-2.4).
 The console's folder a game is in says nothing to another device, so a state is sent with
-its core's folder, or with none where RetroArch does not sort by core. One that arrives goes
+the core that made it, also where RetroArch does not sort by core. One that arrives goes
 into its game's own folder, and where RetroArch sorts by core into the folder of the core that
 made it. If it came without a core, it goes to the core the game was last played with here,
 and stays on the server, shown as waiting, while nothing tells which that is. A state is of
@@ -1128,7 +1128,12 @@ card made for an emulator that has none is the one case with nothing to wait for
 **Newest wins, nothing is asked.** The newest save state of a slot wins on every device.
 A state travels as fast as a save does (PR-SYNC-2): it goes when the emulator is left,
 other devices are told, and one that was not told notices. Only the core that made a
-state can open it, so another core's is never put over it. A state deleted on a device
+state can open it, so another core's is never put over it. The core is told by the folder
+a state is in, else by RetroArch's own list of what was played and its play logs
+(`StateCores`), is sent along and is noted once. Not known is not the same: a state of an
+unknown core goes up only where the server has none of its slot, and else stays where it is
+(PR-STATE-1.8). The very same state is in step, whoever made it, and one that was in step and
+is untouched since still takes its newer version. A state deleted on a device
 stays deleted there; a newer one made in that slot on another device is a new state, and
 arrives.
 

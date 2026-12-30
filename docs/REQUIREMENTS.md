@@ -191,6 +191,9 @@ unless the player asked for it.
   themselves once it answers. What the last step says of the server and what its cards say
   never differ, also when it is opened again later. Once the first sync has gone through, a
   server that is away keeps nobody in setup.
+- **PR-SETUP-3.29** While the game library page shows its consoles, the app asks the server to
+  look through its folders, as the page opens and again and again. Games copied there on the
+  PC come onto the page by themselves, and what is ticked stays ticked.
 
 **Exceptions.**
 - **PR-SETUP-3.24** Over Wi-Fi a game that is several files on the handheld is not taken to the

@@ -319,6 +319,8 @@ object LibraryStep {
      */
     /** How often the server is asked while it is not reached. */
     const val ASKED_AGAIN_MILLIS = 5_000L
+    /** How long after one look of the server through its folders the next is asked for, while the page is open. */
+    const val LOOKS_AGAIN_MILLIS = 120_000L
 
     fun phase(asked: Boolean, read: Int?, compared: Boolean, tried: Boolean, unknown: Boolean = false): Phase = when {
         asked -> if (read == null) Phase.READING else Phase.COMPARING

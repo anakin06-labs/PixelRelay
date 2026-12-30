@@ -81,6 +81,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -127,6 +128,8 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
         asked = true; reading = true; notPrepared = false; readAfter = LibraryStep.helped
         scope.launch {
             val watch = launch { engine.library.flow.dropWhile { !(it.loading && it.hereRead == null) }.first { it.hereRead != null }; reading = false }
+            // Beside it, and not before it: a server that does not answer holds nothing up.
+            counted = null; launch(Dispatchers.IO) { counted = runCatching { engine.client().platforms().sumOf { it.romCount }.toInt() }.getOrNull() }
             withContext(Dispatchers.IO) { runCatching { engine.library.refreshNow() } }
             watch.cancel()
             val folders = engine.library.romsRoots.map { it.path }
@@ -134,6 +137,23 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
             if (comparedFolders != null && comparedFolders != folders) { ticked = emptySet(); passedUnknown = false }
             comparedFolders = folders
             reading = false; tried = true; asked = false
+        }
+    }
+
+    /** How many games the server had when they were last compared with those here. Null while that is not known. */
+    @Volatile private var counted: Int? = null
+
+    /**
+     * While the consoles are shown the server is asked to look through its folders, and again every so often: games copied there on the PC
+     * come onto the page by themselves (PR-SETUP-3.29). The page stays as it is meanwhile, with what is ticked.
+     */
+    suspend fun lookAgain() {
+        while (true) {
+            withContext(Dispatchers.IO) {
+                val now = CableLink.listed(engine, { isActive }) { delay(it) }
+                if (now != null && now != counted) { engine.library.refreshNow(); counted = now }
+            }
+            delay(LibraryStep.LOOKS_AGAIN_MILLIS)
         }
     }
 
@@ -961,6 +981,9 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
             else -> session.watched = session.watched - tile.system
         }
     }
+    // Not while games are on their way: what is compared then is not over yet.
+    val rests = phase == LibraryStep.Phase.TILES && !page.goingDown && !move.moving
+    LaunchedEffect(rests) { if (rests) session.lookAgain() }
     val helper = LibraryStep.mover != null
     session.missing?.takeIf { system -> phase == LibraryStep.Phase.TILES && missing.any { it.system == system } }?.let { return MissingPage(engine, session, step, it, helper) { session.useHelper() } }
     BackHandler(enabled = step != null) { back() }

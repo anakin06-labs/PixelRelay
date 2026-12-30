@@ -297,4 +297,14 @@ class GameLibraryScreenTest {
         // Opened from Settings there is nothing to pass by.
         stage.engine.store.setupDone = true; stage.open("library"); stage.settle(1_500); assertEquals(listOf("B Back", "Use helper"), atFoot())
     }
+
+    @Test
+    fun `games copied to the server on the PC come onto the page by themselves, before and while it is open`() {
+        LibraryStep.mover = Mover(); stage.library(); stage.engine.library.refreshNow()
+        // Copied before the page is opened, and not listed yet: the server lists it once it is asked to look.
+        stage.server.copiedOnPc("psx", "Far Disc.chd"); setup(); var most = 20; while (stage.begins("PlayStation") == null && most-- > 0) { stage.step(500); stage.settle(200) }
+        assertTrue(stage.begins("PlayStation 1 game") != null, "nobody asked the server to look: " + stage.describe()); assertFalse(stage.words().any { it.text == "Reading" })
+        stage.server.copiedOnPc("psx", "Second Disc.chd"); most = 60; while (stage.begins("PlayStation 2 games") == null && most-- > 0) { stage.step(5_000); stage.settle(200) }
+        assertTrue(stage.begins("PlayStation 2 games") != null, "the server is asked only once: " + stage.describe())
+    }
 }

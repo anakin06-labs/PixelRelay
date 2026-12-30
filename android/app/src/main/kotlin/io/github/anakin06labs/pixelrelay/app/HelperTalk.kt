@@ -57,7 +57,7 @@ class HelperMover(
     private val hold: (Boolean) -> Unit = {},
     private val silence: Int = SILENCE_MILLIS, private val apart: Long = 1_000,
     /** How long after one look of the server through its library the next is asked for, while the page waits. 0: never. */
-    private val every: Long = 120_000,
+    private val every: Long = LibraryStep.LOOKS_AGAIN_MILLIS,
 ) : GameMover {
     // As the helper shows it.
     override val name = called.filterNot(Char::isISOControl).take(48).trim().ifEmpty { "Handheld" }

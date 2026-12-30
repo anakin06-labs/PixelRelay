@@ -15,7 +15,8 @@ CHAPTERS = [
   ('UX-SSRV-09', 'The highlight moves to that row. Disko says "Found it."', 'PR-SCREEN-7', ''),
   ('UX-SSRV-10', 'The two cards stay under the row. "Next" stays dim.', '', ''),
   ('UX-SSRV-11', 'While none is found the strip says "Searching the network", with its bar. Once there is one it says how many were found, as in "Found 1 server", with no bar.', 'PR-SCREEN-2.5', ''),
- ], [('setup', '3.2a', 'A server found, with Connect')]),
+  ('UX-SSRV-65', 'With Wi-Fi off, and no other network there, nothing can be found: the strip says "Turn Wi-Fi on", with no bar, in the place of "Searching the network", and on "I need a server" in the place of "Waiting for server". Nothing else on the page changes. Once Wi-Fi is on, the search goes on by itself and the strip says so.', 'PR-SETUP-1.2', ''),
+ ], [('setup', '3.2a', 'A server found, with Connect'), ('setup', '3.19', 'Wi-Fi is off')]),
  ('No server, several servers, a server with no account (drawings 3.11 and 3.12)', [
   ('UX-SSRV-12', 'The page never says that there is no server: while none is found it goes on searching, and the two cards are the ways on. The highlight stays on "I HAVE A SERVER", and Disko keeps "Where\'s your server?"', '', ''),
   ('UX-SSRV-13', 'Each server found has a row of its own above the two cards, with its own "Connect", the newest first. The highlight is on "Connect" in the first row. The strip says how many were found, as in "Found 2 servers".', '', ''),
@@ -61,7 +62,7 @@ CHAPTERS = [
   ('UX-SSRV-44', 'Nothing is fetched to the handheld and no cable is used: the helper is got on the PC. The page needs no internet, and USB debugging is not asked for.', 'PR-SETUP-4.4', ''),
   ('UX-SSRV-45', 'What Windows itself asks while the server is installed is answered on the PC, where the helper says so. The handheld\'s page says nothing about it.', 'PR-SETUP-4.8', ''),
   ('UX-SSRV-47', 'B on this page: back to the first page of the step.', 'PR-SCREEN-7', ''),
- ], [('setup', '3.5', 'The two steps, waiting for the server'), ('setup', '3.16', 'A server with no account yet'), ('setup', '3.6', 'Server found, Continue lit')]),
+ ], [('setup', '3.5', 'The two steps, waiting for the server'), ('setup', '3.20', 'Wi-Fi is off'), ('setup', '3.16', 'A server with no account yet'), ('setup', '3.6', 'Server found, Continue lit')]),
  ('What it hands on, memory, and what is not on it', [
   ('UX-SSRV-50', 'The connected server is what step 4 compares the handheld\'s games with, and what step 6 syncs the saves with.', 'PR-SETUP-1', ''),
   ('UX-SSRV-51', 'Opened again with a server connected, the step shows the "Connected" row at once, with the highlight on "Next" (UX-SUP-34). It does not search again.', 'PR-SETUP-1.15', ''),

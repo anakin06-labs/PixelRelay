@@ -1119,5 +1119,5 @@ SET = ('The app\'s pages', [
   ('Resume', 0, 'Presses X, Resume', 'The pause ends, and what waits is synced. Every card has its usual mark again, and the bottom card goes', 'h1'),
   ('ARMSX2', 0, 'Presses A on an emulator\'s card', 'The emulator opens. The same bottom card is up there', 'p3'),
   ('?', 'Is an emulator switched off itself?', [('yes', 'Its card goes on saying "Sync off", also after Resume', None), ('no', 'Its card says "Paused"', None)]),
-  ('?', 'Was a restore or an update pressed?', [('yes', 'Its card comes first: the game still open, or the update with its bar or its failure', None), ('no', 'The card "Paused" stays', None)])]),
+  ('?', 'Does a card answer a press of the player?', [('yes', 'Its card comes first: the game still open, the download that failed, or the update with its bar or its failure', None), ('no', 'The card "Paused" stays', None)])]),
 ])

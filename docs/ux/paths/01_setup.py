@@ -18,6 +18,7 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'Welcome', 's1')]),
  ('s3.1', 'Server: searching', 'setup', '3.1', [
   ('?', 'Server found on the network?', [('yes', 'It is shown on top, with Connect', 's3.2a'), ('several', 'Each has a row of its own with its own Connect, the newest first', 's3.11'), ('one with no account yet', 'Its row says "Make your account on the PC" and has no button', 's3.12'), ('not yet', 'The page goes on searching for as long as it is open. A server that is switched on now is found. The highlight is on "I HAVE A SERVER"', None)]),
+  ('?', 'Is Wi-Fi on?', [('yes', 'The page searches', None), ('no', 'The strip says "Turn Wi-Fi on"', 's3.19')]),
   ('Type', 0, 'Presses Type', 'One field for the address stands in place of the two cards, the on-screen keyboard opens, and the main button is Connect', 's3.8'),
   ('Set up', 0, 'Presses Set up', 'The two steps that are done on the PC', 's3.5'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
@@ -36,6 +37,7 @@ SET = ('Setup', [
   ('Next', 0, 'Presses Next', 'Set up game library opens', 's4.1')]),
  ('s3.5', 'I need a server: the two steps', 'setup', '3.5', [
   ('?', 'New server on the network?', [('yes', 'The strip says "Server found" and Continue lights up', 's3.6'), ('yes, with no account yet', 'The strip says "Account required"', 's3.16'), ('not yet', 'The page stays as it is. Continue stays dim', None)]),
+  ('?', 'Is Wi-Fi on?', [('yes', 'The page waits for the server', None), ('no', 'The strip says "Turn Wi-Fi on"', 's3.20')]),
   ('Back', 0, 'Presses Back', 'The first server page', 's3.1')]),
  ('s3.16', 'I need a server: a server with no account yet', 'setup', '3.16', [
   ('?', 'Account made on the PC?', [('yes', 'The strip says "Server found" and Continue lights up', 's3.6'), ('not yet', 'The page stays as it is. Continue stays dim', None)]),
@@ -73,6 +75,14 @@ SET = ('Setup', [
   ('Open here', 0, 'Presses Open here', 'RomM\'s page opens in the browser, once the server answers', None),
   ('?', 'Does the server answer again?', [('yes', 'The line goes, and the page waits for the approval', 's3.2b'), ('not yet', 'The code stays, and the app goes on asking by itself', None)]),
   ('Back', 0, 'Presses Back', 'The page it was opened from: the first one, or "I need a server"', 's3.1')]),
+ ('s3.19', 'Server: Wi-Fi is off', 'setup', '3.19', [
+  ('?', 'Is Wi-Fi on now?', [('yes', 'The search goes on by itself', 's3.1'), ('not yet', 'The strip goes on saying "Turn Wi-Fi on"', None)]),
+  ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
+  ('Set up', 0, 'Presses Set up', 'The two steps that are done on the PC', 's3.20'),
+  ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
+ ('s3.20', 'I need a server: Wi-Fi is off', 'setup', '3.20', [
+  ('?', 'Is Wi-Fi on now?', [('yes', 'The page waits for the server', 's3.5'), ('not yet', 'The strip goes on saying "Turn Wi-Fi on". Continue stays dim', None)]),
+  ('Back', 0, 'Presses Back', 'The first server page', 's3.19')]),
  ('s3.13', 'Server: the code is refused', 'setup', '3.13', [
   ('Try again', 0, 'Presses Try again', 'The app asks the server for a new code and shows it, with Open here and a new QR code', 's3.2b'),
   ('Back', 0, 'Presses Back', 'The first page of the step', 's3.1')]),
@@ -651,6 +661,8 @@ HANDS = {
  's3.2a': (H, 'that this server is on the own network'),
  's3.2b': (H, 'which server it is. That the player signs in to RomM and approves, here or on a phone, stands on the page'),
  's3.18': (H, 'the code, and that the server does not answer just now'),
+ 's3.19': (H, 'that a server is needed, and that Wi-Fi has to be turned on'),
+ 's3.20': (H, 'the two steps for the PC, and that Wi-Fi has to be turned on'),
  's3.2c': (H, 'that the handheld is connected to the server'),
  's3.5': (H + ', then the PC', 'that a server is needed. Where PixelRelay Helper is got and what to choose in it stand here'),
  's3.16': (H + ', back from the PC', 'that the server runs, and that its account is still to be made on the PC'),

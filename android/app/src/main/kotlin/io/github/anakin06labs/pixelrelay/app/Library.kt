@@ -519,7 +519,9 @@ class Library(private val context: Context, private val engine: Engine) {
     // ---- making room on this device (PR-GAME-6) ----
 
     /** The room left where games are downloaded to. Null without a games folder. */
-    fun freeBytes(): Long? = romsRoot?.usableSpace?.takeIf { it > 0 }
+    fun freeBytes(): Long? = freeForTest ?: romsRoot?.usableSpace?.takeIf { it > 0 }
+    /** Tests only: a storage that is nearly full. */
+    @Volatile internal var freeForTest: Long? = null
 
     /** Every file of a game on this device, its entry file first. */
     private fun filesOf(game: io.github.anakin06labs.pixelrelay.core.LocalGame): List<File> =

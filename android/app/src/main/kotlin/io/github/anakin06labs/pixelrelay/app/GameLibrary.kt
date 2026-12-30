@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -182,15 +183,20 @@ internal fun MissingMark(none: Boolean) {
  * Games folder.
  */
 @Composable
-internal fun StorageLine(said: String, short: String, icon: PxIcon, over: Boolean, /** All of it is shown, also where it takes two lines. */ whole: Boolean = over) {
+internal fun StorageLine(said: String, short: String, icon: PxIcon, over: Boolean) {
     val ink = if (over) Px.Need else Px.Dim
     Row(
         Modifier.heightIn(min = 26.dp).padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(icon, 13.dp, ink)
-        // What is ticked against the room, or that there is too little, is said in full, on two lines where one is too short. A number keeps its unit.
-        if (whole) Text((if (over || !LocalTight.current) said else short).replace(Regex("(\\d) ([KMG]B)"), "$1\u00a0$2"), color = ink, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 2, modifier = Modifier.weight(1f, fill = false)) else FitWords(said, short, Look.Small, Modifier.weight(1f, fill = false), ink)
+        // The room is said on one line: where all of it does not fit, without the storage's name. Only what is too long even so takes two, and a number keeps its unit.
+        val style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp)
+        val measure = androidx.compose.ui.text.rememberTextMeasurer()
+        BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+            val fits = remember(said, constraints.maxWidth) { measure.measure(said, style, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth }
+            Text((if (fits || over) said else short).replace(Regex("(\\d) ([KMG]B)"), "$1\u00a0$2"), color = ink, style = style, maxLines = 2)
+        }
     }
 }
 

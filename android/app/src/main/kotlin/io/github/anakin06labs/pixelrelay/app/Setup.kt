@@ -1034,7 +1034,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                 if (side == 0) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     val root = roots.firstOrNull()
                     if (root == null) FootButton(LibraryStep.CREATE, { session.create() }, focus = if (start == LibraryStep.At.CREATE) key else null, compact = true)
-                    else StorageLine(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, whole = page.ticked.isNotEmpty())
+                    else StorageLine(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits)
                 }
             }
         }),

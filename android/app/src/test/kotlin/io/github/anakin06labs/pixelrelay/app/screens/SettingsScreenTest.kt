@@ -900,6 +900,30 @@ class SettingsScreenTest {
         }
     }
 
+    @Test
+    fun `the server page asks for a code only after Connect was pressed, and leaves it when the server takes this device again`() {
+        io.github.anakin06labs.pixelrelay.app.LocalWeb { _, address, _ ->
+            when (address.substringAfter("://").substringAfter('/')) {
+                // The rest of the network, which the page looks through, has no server.
+                "api/heartbeat" -> if ("192.0.2.7" !in address) 404 to "" else io.github.anakin06labs.pixelrelay.app.LocalWeb.heartbeat("5.5.2")
+                "api/auth/device/init" -> 201 to """{"device_code":"secret","user_code":"KQ7M","verification_path_complete":"/pair?user_code=KQ7M","expires_in":600,"interval":1}"""
+                "api/auth/device/token" -> 400 to """{"detail":"authorization_pending"}"""
+                else -> 404 to ""
+            }
+        }.forEveryAddress().use { web ->
+            fun codes() = web.asked.count { it.endsWith("device/init") }
+            stage.setUp(); stage.engine.store.serverUrl = "http://192.0.2.7:8080"; var refused = false
+            stage.server.trouble = { if (refused) io.github.anakin06labs.pixelrelay.core.HttpResponse(401, ByteArray(0)) else null }
+            fun look() { stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }; stage.settle(1_500) }
+            // The page is open as the server stops taking the device: it says so, and asks for nothing.
+            stage.open("settings"); openPart("Server"); stage.press(Key.A); assertTrue(stage.words().any { it.text == "Connected" }, stage.describe())
+            refused = true; look(); assertTrue(stage.words().none { it.text == "Connected" }, "the page still says Connected"); assertEquals(0, codes(), "a code was asked for that nobody pressed for")
+            // Connect, and the server takes the device again before the code is approved.
+            stage.press(Key.B); stage.settle(1_500); moveTo("Address"); stage.press(Key.A); stage.until("the code") { stage.settle(200); stage.words().any { it.text == "KQ7M" } }; assertEquals(1, codes())
+            refused = false; look(); assertTrue(stage.words().none { it.text == "KQ7M" } && stage.words().any { it.text == "Connected" }, stage.describe())
+        }
+    }
+
     // UX-SET-11, UX-SET-12, UX-ALL-23
     @Test
     fun `App storage is always the first row of Emulators, unlocked or not needed with nothing to press`() {

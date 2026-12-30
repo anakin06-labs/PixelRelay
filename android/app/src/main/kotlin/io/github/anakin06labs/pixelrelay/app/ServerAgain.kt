@@ -19,11 +19,8 @@ import androidx.compose.ui.platform.LocalContext
  */
 @Composable
 fun ServerRoute(engine: Engine, refresh: Int, back: () -> Unit, changed: () -> Unit) {
-    val snapshot by engine.snapshot.collectAsState()
-    // A code for the server that is known is still being approved, also when Android closed the app meanwhile.
-    var again by remember { mutableStateOf(engine.refused || engine.store.paired && PendingCode.kept(engine.store)?.first == engine.store.serverUrl) }
-    // Asked of the engine itself: what is drawn may be a moment behind an approval.
-    LaunchedEffect(snapshot.standing) { if (engine.refused) again = true }
+    // As the page is opened, which is what "Connect" does: refused while it is open, nobody has asked for a code.
+    var again by remember { mutableStateOf(engine.refused) }
     if (again) ServerAgainPage(engine, back) { again = false; changed() } else SetupServerPage(engine, refresh, back, changed)
 }
 
@@ -37,6 +34,9 @@ private fun ServerAgainPage(engine: Engine, back: () -> Unit, connected: () -> U
     val code = link.pairing.takeIf { link.chosen == known }
     LaunchedEffect(Unit) { if (code == null) { link.pairing = null; link.connect(known) } }
     LaunchedEffect(code?.deviceCode) { if (code != null && link.awaitApproval(code)) { SyncService.look(context); connected() } }
+    // The server takes this device again by itself: there is nothing to approve any more.
+    val snapshot by engine.snapshot.collectAsState()
+    LaunchedEffect(snapshot.standing) { if (engine.standing == LookEnd.FINE) { link.pairing = null; connected() } }
     val leave = { link.pairing = null; back() }
     BackHandler { leave() }
     val ended = link.lapsed.takeIf { code == null }

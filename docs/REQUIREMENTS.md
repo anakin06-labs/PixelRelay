@@ -156,7 +156,8 @@ unless the player asked for it.
   the PC the server runs on: the app knows that PC's address from the server. Nothing is
   typed, and it does not matter which of the two is opened first. The page says when the
   helper sees this handheld, under which name the helper lists it, and when the helper works
-  with another handheld. With a server on another device the cable is the way
+  with another handheld. It says one thing at a time: on which of the two devices the player
+  goes on and the way there, or how the copying stands. With a server on another device the cable is the way
   (PR-PROJECT-2.9).
 - **PR-SETUP-3.22** Setup never waits for the helper. The player can leave the helper's page
   at any time and go on with setup, also while games are copied, and the page shows how the
@@ -1338,8 +1339,8 @@ meaning. What cannot be undone is said before it is done.
   by " · ". There are no full sentences, no "you", "your" or "it", and no question but one
   that asks to confirm and the helper's "Where are your games?". What a line has to explain
   stays: what it is, why, and what comes next. This holds for the app and for PixelRelay
-  Helper, which says "your" where the player says where the games or the handheld are, and
-  nowhere else.
+  Helper. "Your" is said only where the player says where the games or the handheld are, and
+  in "your PC" where the player goes on there.
 - **PR-SCREEN-4.6** Only Disko talks, in sentences of his own, and nothing that is needed is
   said by him alone.
 
@@ -1512,7 +1513,8 @@ move, once the server has them whole.
   until RomM was opened. While "Use helper" is open in it, the app asks for a scan as well. The
   saves of those games then start to sync (PR-GAME-3.4).
 - **PR-PROJECT-2.13** Before it copies, it checks the room where the games go. Where there is
-  not enough it says so, with the free room and the size of the games, and copies nothing.
+  not enough it says so, with the free room and the size of the games, and copies nothing. It
+  is said of what the player has picked, or of the one way that does not fit.
 - **PR-PROJECT-2.14** Files that belong together stay together: the discs of a game with their
   list, and a game with its updates and add-ons.
 - **PR-PROJECT-2.15** When it is stopped, the cable is pulled out or a folder is gone, the

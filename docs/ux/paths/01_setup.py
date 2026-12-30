@@ -135,34 +135,34 @@ SET = ('Setup', [
   ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network, and the helper is not needed for them', 's4.8'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.14', 'Set up game library: the helper\'s page', 'setup', '4.14', [
-  ('?', 'Does the helper see this handheld?', [('yes', 'Steps 1 and 2 get a tick, and the strip says "Helper connected"', 's4.24'), ('it works with another handheld', 'The strip says "Helper in use"', 's4.27'), ('not yet', 'The strip says "Waiting for helper". Nothing has to be typed or pressed here', None), ('server on another device, or Windows was told no', 'The strip goes on saying "Waiting for helper". A cable works all the same', None)]),
+  ('?', 'Does the helper see this handheld?', [('yes', 'The page says what to press there next, and "Helper connected"', 's4.24'), ('it works with another handheld', 'The page says "Helper in use"', 's4.27'), ('not yet', 'The page says "Waiting for helper", and the way there on the PC. Nothing has to be typed or pressed here', None), ('server on another device, or Windows was told no', 'The page goes on saying "Waiting for helper". A cable works all the same', None)]),
   ('?', 'Is the helper opened on the PC?', [('yes', '"Transfer games" leads to the handhelds', 'hw38'), ('not yet', 'The page stays as it is', None)]),
-  ('?', 'Has the server more games now?', [('yes', 'The strip says how many it has, with a tick', 's4.25'), ('not yet', 'The app asks the server to look through its library every two minutes', None)]),
+  ('?', 'Has the server more games now?', [('yes', 'The page says how many it has, with a tick', 's4.25'), ('not yet', 'The app asks the server to look through its library every two minutes', None)]),
   ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
  ('s4.24', 'Set up game library: the helper sees this handheld', 'setup', '4.24', [
-  ('?', 'A button pressed for this handheld?', [('yes', 'Step 3 gets its tick, and the strip counts the games as they arrive', 's4.15'), ('not yet', 'The page stays as it is', None)]),
-  ('?', 'Is the helper still there?', [('yes', 'The page stays as it is', None), ('no', 'The strip says "Waiting for helper" again', 's4.14')]),
+  ('?', 'A button pressed for this handheld?', [('yes', 'The page counts the games as they arrive', 's4.15'), ('not yet', 'The page stays as it is', None)]),
+  ('?', 'Is the helper still there?', [('yes', 'The page stays as it is', None), ('no', 'The page says "Waiting for helper" again', 's4.14')]),
   ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
  ('s4.27', 'Set up game library: the helper works with another handheld', 'setup', '4.27', [
-  ('?', 'Is the helper free?', [('yes', 'The strip says "Helper connected"', 's4.24'), ('not yet', 'The page stays as it is', None)]),
+  ('?', 'Is the helper free?', [('yes', 'The page says "Helper connected"', 's4.24'), ('not yet', 'The page stays as it is', None)]),
   ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
  ('s4.15', 'Set up game library: games are being copied', 'setup', '4.15', [
-  ('?', 'Every game arrived?', [('yes', 'The strip says "Complete" with how many', 's4.16'), ('all but some', 'The strip says how many failed. The reasons stand in the helper', 's4.26'), ('Stop pressed, or the helper closed', 'The strip says "Stopped" with how many arrived', 's4.17'), ('Wi-Fi lost, or the handheld asleep', 'The same. The games that arrived whole are kept', 's4.17')]),
+  ('?', 'Every game arrived?', [('yes', 'The page says "Complete" with how many', 's4.16'), ('all but some', 'The page says how many failed. The reasons stand in the helper', 's4.26'), ('Stop pressed, or the helper closed', 'The page says "Stopped" with how many arrived', 's4.17'), ('Wi-Fi lost, or the handheld asleep', 'The same. The games that arrived whole are kept', 's4.17')]),
   ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue. The games go on moving, also when the player goes on with setup', 's4.5')]),
  ('s4.16', 'Set up game library: every game has arrived', 'setup', '4.16', [
-  ('?', 'Upload or Download pressed again on the PC?', [('yes', 'The strip counts the games of the new run', 's4.15'), ('no', 'The strip keeps the result', None)]),
+  ('?', 'Upload or Download pressed again on the PC?', [('yes', 'The page counts the games of the new run', 's4.15'), ('no', 'The page keeps the result', None)]),
   ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
  ('s4.26', 'Set up game library: some games were not copied', 'setup', '4.26', [
-  ('?', 'Upload or Download pressed again on the PC?', [('yes', 'The strip counts the games of the new run', 's4.15'), ('no', 'The strip keeps the result', None)]),
+  ('?', 'Upload or Download pressed again on the PC?', [('yes', 'The page counts the games of the new run', 's4.15'), ('no', 'The page keeps the result', None)]),
   ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
  ('s4.17', 'Set up game library: the copying stopped early', 'setup', '4.17', [
-  ('?', 'Upload or Download pressed again on the PC?', [('yes', 'It goes on with what is left', 's4.15'), ('no', 'The strip keeps the result', None)]),
+  ('?', 'Upload or Download pressed again on the PC?', [('yes', 'It goes on with what is left', 's4.15'), ('no', 'The page keeps the result', None)]),
   ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
  ('s4.25', 'Set up game library: the server has more games', 'setup', '4.25', [
@@ -440,7 +440,7 @@ SET = ('Setup', [
   ('Copy', 0, 'Clicks Copy, or presses Enter', 'The games are copied. The files in the player\'s folder stay', 'hw48'),
   ('Move', 0, 'Clicks Move', 'It asks first', 'hw47'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw40'),
-  ('?', 'Room for the games?', [('yes', 'Copy is lit', None), ('no', 'The server\'s part says "Too full"', 'hw51')]),
+  ('?', 'Room for the games?', [('yes', 'Copy is lit', None), ('no', 'The server\'s part says how little is free', 'hw51')]),
   ('?', 'May they be moved?', [('both folders on drives of this PC', 'Move stands beside Copy', None), ('network, OneDrive, or a server elsewhere', 'Copy stands alone', None)])]),
  ('hw46', 'PixelRelay Helper: what was found, the second time', 'helper', '46', [
   ('Copy', 0, 'Clicks Copy, or presses Enter', 'Only the new games are copied', 'hw48'),
@@ -534,51 +534,59 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The comparing ends', 'hw60'),
   ('?', 'Done?', [('yes', 'Three rows say what is missing where', 'hw69'), ('not yet', 'The count goes on', None)])]),
  ('hw69', 'PixelRelay Helper: what is missing where', 'helper', '69', [
-  ('Upload', 0, 'Clicks Upload, or presses Enter', 'The games the server lacks go to it', 'hw71'),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw74'),
+  ('Upload', 0, 'Clicks Upload, or presses Enter', 'The games the server lacks go to it', 'hw72'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60'),
-  ('?', 'Does every game fit on the server?', [('yes', 'Upload is lit', None), ('no', 'The server\'s part says "Too full", and Upload is dim', None)]),
-  ('?', 'Is the handheld still there?', [('yes', 'The buttons are lit', None), ('no, over Wi-Fi', 'The foot says where to press on it', 'hw70'), ('no, by cable', 'Under its name stands "Not connected", and the buttons are dim', None)])]),
- ('hw70', 'PixelRelay Helper: the handheld on Wi-Fi has gone', 'helper', '70', [
+  ('?', 'Does every game fit on the server?', [('yes', 'Upload is lit', None), ('no', 'The row says "Not enough space", and Upload is dim', 'hw70')]),
+  ('?', 'Is the handheld still there?', [('yes', 'The buttons are lit', None), ('no, over Wi-Fi', 'The foot says where to press on it', 'hw71'), ('no, by cable', 'Under its name stands "Not connected", and the buttons are dim', None)])]),
+ ('hw70', 'PixelRelay Helper: the games do not fit on the server', 'helper', '70', [
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways, cable and Wi-Fi', 'hw56'),
+  ('?', 'Is there room on the server now?', [('yes', 'Upload is lit', 'hw69'), ('no', 'The page stays as it is', None)])]),
+ ('hw71', 'PixelRelay Helper: the handheld on Wi-Fi has gone', 'helper', '71', [
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways, cable and Wi-Fi', 'hw56'),
   ('?', 'Is "Use helper" open on it again?', [('yes', 'The buttons are lit again', 'hw69'), ('not yet', 'The page stays as it is', None)])]),
- ('hw71', 'PixelRelay Helper: upload', 'helper', '71', [
+ ('hw72', 'PixelRelay Helper: upload', 'helper', '72', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. A scan is still to be done', 'hw72'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw73'), ('not yet', 'Disko goes on along the line', None)]),
-  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw78'), ('no', 'It goes on', None)])]),
- ('hw72', 'PixelRelay Helper: uploaded', 'helper', '72', [
+  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. A scan is still to be done', 'hw73'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw74'), ('not yet', 'Disko goes on along the line', None)]),
+  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw80'), ('no', 'It goes on', None)])]),
+ ('hw73', 'PixelRelay Helper: uploaded', 'helper', '73', [
   ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw74'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
   ('Close', 0, 'Clicks Close', 'The window closes', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
- ('hw73', 'PixelRelay Helper: uploaded, over Wi-Fi', 'helper', '73', [
+ ('hw74', 'PixelRelay Helper: uploaded, over Wi-Fi', 'helper', '74', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw74'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
- ('hw74', 'PixelRelay Helper: download, which consoles', 'helper', '74', [
+ ('hw75', 'PixelRelay Helper: download, which consoles', 'helper', '75', [
   ('Game Boy Advance', 0, 'Clicks a console', 'Its tick goes or comes, and the count with it', None),
   ('Select all', 0, 'Clicks Select all', 'Every console is ticked', None),
-  ('Download', 0, 'Clicks Download, or presses Enter', 'The games of the ticked consoles go to the handheld, each into its console\'s folder', 'hw75'),
+  ('Download', 0, 'Clicks Download, or presses Enter', 'The games of the ticked consoles go to the handheld, each into its console\'s folder', 'hw77'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The three rows. Nothing was copied', 'hw69'),
-  ('?', 'Is a console ticked, and does it fit?', [('yes', 'Download is lit', None), ('none is ticked', 'Download is dim', None), ('it does not fit', 'The handheld\'s part says "Too full", and Download is dim until a tick is taken off', None)])]),
- ('hw75', 'PixelRelay Helper: download', 'helper', '75', [
+  ('?', 'Is a console ticked, and does it fit?', [('yes', 'Download is lit', None), ('none is ticked', 'Download is dim', None), ('it does not fit', 'The handheld\'s part says how little is free, and Download is dim until a tick is taken off', 'hw76')])]),
+ ('hw76', 'PixelRelay Helper: download, more is ticked than fits', 'helper', '76', [
+  ('Game Boy Advance', 0, 'Clicks a console', 'Its tick goes, and the count with it', None),
+  ('?', 'Does the rest fit?', [('yes', 'Download is lit', 'hw75'), ('no', 'Download stays dim', None)]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The three rows. Nothing was copied', 'hw69')]),
+ ('hw77', 'PixelRelay Helper: download', 'helper', '77', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, after an upload by cable', 'The three rows. The scan is still said', 'hw76'), ('yes, with none before, or over Wi-Fi', 'The three rows. No scan is needed', 'hw77'), ('not yet', 'Disko goes on, from the right to the left', None)]),
-  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw78'), ('no', 'It goes on', None)])]),
- ('hw76', 'PixelRelay Helper: downloaded, after an upload by cable', 'helper', '76', [
+  ('?', 'Is every game there?', [('yes, after an upload by cable', 'The three rows. The scan is still said', 'hw78'), ('yes, with none before, or over Wi-Fi', 'The three rows. No scan is needed', 'hw79'), ('not yet', 'Disko goes on, from the right to the left', None)]),
+  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw80'), ('no', 'It goes on', None)])]),
+ ('hw78', 'PixelRelay Helper: downloaded, after an upload by cable', 'helper', '78', [
   ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw74'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
   ('Close', 0, 'Clicks Close', 'The window closes', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
- ('hw77', 'PixelRelay Helper: downloaded, nothing uploaded', 'helper', '77', [
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw74'),
+ ('hw79', 'PixelRelay Helper: downloaded, nothing uploaded', 'helper', '79', [
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
- ('hw78', 'PixelRelay Helper: cable pulled out', 'helper', '78', [
-  ('Not connected', 0, 'Connects the cable again', 'The button is lit, and goes on with what is left', 'hw71'),
+ ('hw80', 'PixelRelay Helper: cable pulled out', 'helper', '80', [
+  ('Not connected', 0, 'Connects the cable again', 'The button is lit, and goes on with what is left', 'hw72'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The games that arrived stay', 'hw60')])])

@@ -172,7 +172,9 @@ the player chooses the way and the consoles. The ticks are for the download alon
 The app uploads no game (PR-GAME-3).
 
 **One page for every way.** The app cannot know what is chosen on the PC, so the helper's page
-is the same for all of it, and "Continue" is always lit. What the app sees for itself it says:
+is the same for all of it, and "Continue" can always be pressed. It is the main button only once a
+copy is over: before that the player goes on at the PC, and the page says how (`MovePage.said`).
+There is one thing on it at a time. What the app sees for itself it says:
 the helper that answers, a run over Wi-Fi with this handheld, and how many games the server has.
 Of a cable, and of games that go from the PC to the server, it sees nothing else. It asks the
 server to look through its library as the page opens and then every two minutes, never while a
@@ -203,7 +205,7 @@ The helper lets a handheld go after thirty silent seconds. Without games on thei
 the app calls once a second, and only while the helper's page is open, which keeps the screen
 on. After a run it calls again, with lists made anew.
 
-**Counting.** The strip on the handheld and the status in the window show one count: the
+**Counting.** The page on the handheld and the status in the window show one count: the
 games of this run that arrived whole. The bar moves with the bytes, so that one large game does
 not look like standing still.
 

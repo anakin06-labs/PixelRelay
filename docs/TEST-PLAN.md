@@ -488,6 +488,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1300 | manual | PR-SETUP-3.21 | The app and the helper find each other, whichever is opened first, and the page says so |
 | TC-SETUP-1301 | manual | PR-SETUP-3.22 | Setup goes on while the helper moves games |
 | TC-SETUP-1302 | manual | PR-SETUP-3.23 | Copying that stopped early leaves whole games only, and is told apart from a run with failed games |
+| TC-SETUP-2030 | manual | PR-SETUP-3.21, PR-SETUP-3.22 | Somebody with both screens before them always knows on which one to go on |
 | TC-SETUP-2017 | manual | PR-SETUP-3.26 | Back from the helper's page the game library stands as the games stand now |
 | TC-SETUP-2018 | manual | PR-SETUP-3.27 | The next run can be started on the PC while the handheld lies aside |
 | TC-SETUP-2000 | manual | PR-SETUP-3.25 | With an empty server the step leads to the helper, and goes on with the games it brought |
@@ -677,7 +678,7 @@ for the build at hand. Results are not kept in this document.
 3. Press "Use helper" on the second handheld as well, and read its page.
 4. Lay the first handheld aside for five minutes without touching it.
 
-**Expected result.** Both times the handheld is in the list by itself, and nothing was typed on either side. Its page says "Helper connected", with a tick at steps 1 and 2. The second one says "Helper in use", "Another handheld connected". The screen of the first stays on, and it is still in the list after five minutes.
+**Expected result.** Both times the handheld is in the list by itself, and nothing was typed on either side. Its page says "Helper connected", and that this handheld is selected on the PC next. The second one says "Helper in use", "Another handheld connected". The screen of the first stays on, and it is still in the list after five minutes.
 
 **TC-SETUP-1301.** Setup goes on while the helper moves games.
 
@@ -702,6 +703,21 @@ for the build at hand. Results are not kept in this document.
 4. Do another run in which one game cannot be read on the PC, and read the page.
 
 **Expected result.** Both say "Stopped" with how many arrived. No file that was cut short is listed as a game. The next run copies what is left, and no game is there twice. The run with the failed game goes to its end, and the page does not say "Stopped" but how many of how many were copied, how many failed, and that the details are on the PC.
+
+**TC-SETUP-2030.** Somebody with both screens before them always knows on which one to go on.
+
+**Priority.** A. **Minutes.** 5.
+
+**Precondition.** Somebody has pressed "Use helper" for the first time and looks from the handheld to the PC and back. PixelRelay Helper is on the server's PC and closed. The handheld has a few small games the server lacks, and is on the same Wi-Fi.
+
+**Steps.**
+
+1. Read the handheld's page and do what it says, on the device it names, until the page changes.
+2. Do again what it says, and press "Upload" in the helper.
+3. Watch both screens until the games have arrived, and press what is to be pressed on the handheld.
+4. Open "Use helper" again, choose "USB cable" in the helper, and read the handheld's page.
+
+**Expected result.** Does it work: the page has one thing at a time. First "Continue on your PC" with the way "Transfer games", "Sync with handheld", "Wi-Fi", which are the very names on the helper's cards. Then the name the helper lists this handheld under, with "Select". Then the count of the games, and at the end how many were copied. "Continue" is filled, with the highlight on it, only at the end; before that the highlight is on Back, and both can be pressed. With the cable the page goes on waiting and nothing on it turns red. Would a player complain: no. At every moment the person says without a pause which of the two devices waits for them.
 
 **TC-SETUP-2017.** Back from the helper's page the game library stands as the games stand now.
 
@@ -736,9 +752,9 @@ for the build at hand. Results are not kept in this document.
 1. Go through setup to Set up game library and read the page.
 2. Press "Use helper" and read the helper's page.
 3. On the PC open the helper, choose "Transfer games", "Add to server" and the folder, and press "Copy".
-4. Wait on the handheld until the strip changes, up to three minutes after the helper is done, and press "Continue". Do not press Scan in RomM.
+4. Wait on the handheld until the page changes, up to three minutes after the helper is done, and press "Continue". Do not press Scan in RomM.
 
-**Expected result.** The highlight is on "Use helper", Disko says "Games on your PC? My helper copies them." and there is no group "Missing on server". The helper's page says "Waiting for helper". Once the server has the games it says "Server library updated" with how many, and none of its steps has a tick. The step then shows the three consoles as tiles.
+**Expected result.** The highlight is on "Use helper", Disko says "Games on your PC? My helper copies them." and there is no group "Missing on server". The helper's page says "Waiting for helper". Once the server has the games it says "Server library updated" with how many. The step then shows the three consoles as tiles.
 
 **TC-SETUP-057.** The same page opens from Settings afterward, by itself, to get more games.
 
@@ -5593,7 +5609,7 @@ for the build at hand. Results are not kept in this document.
 2. Then choose "Transfer games" and "Sync with handheld", select the handheld, press "Download", tick the console that does not fit, and read the bar.
 3. Take its tick off and tick a smaller one.
 
-**Expected result.** On the way to the server the server's part of the bar says "Too full" with its free room, the count has the number of games and their size, and "Copy" is dim. "Move" is lit only where the games are on the server's own drive. On the way to the handheld it is the handheld's part that says so, until the tick is off. Nothing was copied.
+**Expected result.** On the way to the server the server's part of the bar keeps its name and says how little is free under it, as in "Only 3.0 GB free", the count has the number of games and their size, and "Copy" is dim. "Move" is lit only where the games are on the server's own drive. On the way to the handheld it is the handheld's part that says so, until the tick is off. On the page with the three rows nothing was picked yet: the bar has the free room alone, and the row "Missing on server" says "Not enough space" when its games do not fit. Nothing was copied.
 
 **TC-PROJECT-2002.** A handheld without PixelRelay gives and gets games by cable, by the consoles the player ticks.
 
@@ -5645,7 +5661,7 @@ for the build at hand. Results are not kept in this document.
 4. Tick the console that does not fit, read the bar, and take its tick off.
 5. Press "Download".
 
-**Expected result.** No console is ticked at first, and "Download" is dim. The count and the size follow each tick at once and are those of the ticked consoles. With the console that does not fit the handheld's part of the bar says "Too full", and "Download" is dim until the tick is off. Only the games of the Game Boy Advance are copied; the three that were there are passed over and unchanged.
+**Expected result.** No console is ticked at first, and "Download" is dim. The count and the size follow each tick at once and are those of the ticked consoles. With the console that does not fit the handheld's part of the bar says how little is free under its name, and "Download" is dim until the tick is off. Only the games of the Game Boy Advance are copied; the three that were there are passed over and unchanged.
 
 **TC-PROJECT-2008.** With several handhelds the player picks one, and only that one is touched.
 
@@ -6368,7 +6384,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SLIB-09 | manual | UX-SLIB-84, UX-SLIB-117, UX-SLIB-85 | A server with no games (drawing 4.11) |
 | TC-UX-SLIB-10 | manual | UX-SLIB-86 to UX-SLIB-87, UX-SLIB-89 to UX-SLIB-90, UX-SLIB-27 | Missing on server (drawings 4.5 and 4.12) |
 | TC-UX-SLIB-11 | manual | UX-SLIB-88, UX-SLIB-91, UX-SLIB-94 to UX-SLIB-96 | Use helper (drawing 4.13) |
-| TC-UX-SLIB-12 | manual | UX-SLIB-42 to UX-SLIB-43, UX-SLIB-101, UX-SLIB-116, UX-SLIB-102, UX-SLIB-97, UX-SLIB-48, UX-SLIB-103, UX-SLIB-123 to UX-SLIB-125, UX-SLIB-49, UX-SLIB-104 | The helper's page (drawings 4.14 and 4.24) |
+| TC-UX-SLIB-12 | manual | UX-SLIB-42 to UX-SLIB-43, UX-SLIB-101, UX-SLIB-116, UX-SLIB-102, UX-SLIB-48, UX-SLIB-103, UX-SLIB-123 to UX-SLIB-125, UX-SLIB-49, UX-SLIB-104 | The helper's page (drawings 4.14 and 4.24) |
 | TC-UX-SLIB-13 | manual | UX-SLIB-121 to UX-SLIB-122 | More games on the server (drawing 4.25) |
 | TC-UX-SLIB-14 | manual | UX-SLIB-51, UX-SLIB-105, UX-SLIB-53, UX-SLIB-52, UX-SLIB-126, UX-SLIB-55, UX-SLIB-54, UX-SLIB-71 to UX-SLIB-72, UX-SLIB-59 | While the helper works, and after (drawings 4.15 to 4.17 and 4.26) |
 | TC-UX-SLIB-15 | manual | UX-SLIB-92 | Everything in place (drawing 4.18) |
@@ -6668,15 +6684,17 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-125 | manual | helper 67 | PixelRelay Helper: a handheld with no games |
 | TC-FLOW-SETUP-126 | manual | helper 68 | PixelRelay Helper: comparing |
 | TC-FLOW-SETUP-127 | manual | helper 69 | PixelRelay Helper: what is missing where |
-| TC-FLOW-SETUP-128 | manual | helper 70 | PixelRelay Helper: the handheld on Wi-Fi has gone |
-| TC-FLOW-SETUP-129 | manual | helper 71 | PixelRelay Helper: upload |
-| TC-FLOW-SETUP-130 | manual | helper 72 | PixelRelay Helper: uploaded |
-| TC-FLOW-SETUP-131 | manual | helper 73 | PixelRelay Helper: uploaded, over Wi-Fi |
-| TC-FLOW-SETUP-132 | manual | helper 74 | PixelRelay Helper: download, which consoles |
-| TC-FLOW-SETUP-133 | manual | helper 75 | PixelRelay Helper: download |
-| TC-FLOW-SETUP-134 | manual | helper 76 | PixelRelay Helper: downloaded, after an upload by cable |
-| TC-FLOW-SETUP-135 | manual | helper 77 | PixelRelay Helper: downloaded, nothing uploaded |
-| TC-FLOW-SETUP-136 | manual | helper 78 | PixelRelay Helper: cable pulled out |
+| TC-FLOW-SETUP-128 | manual | helper 70 | PixelRelay Helper: the games do not fit on the server |
+| TC-FLOW-SETUP-129 | manual | helper 71 | PixelRelay Helper: the handheld on Wi-Fi has gone |
+| TC-FLOW-SETUP-130 | manual | helper 72 | PixelRelay Helper: upload |
+| TC-FLOW-SETUP-131 | manual | helper 73 | PixelRelay Helper: uploaded |
+| TC-FLOW-SETUP-132 | manual | helper 74 | PixelRelay Helper: uploaded, over Wi-Fi |
+| TC-FLOW-SETUP-133 | manual | helper 75 | PixelRelay Helper: download, which consoles |
+| TC-FLOW-SETUP-134 | manual | helper 76 | PixelRelay Helper: download, more is ticked than fits |
+| TC-FLOW-SETUP-135 | manual | helper 77 | PixelRelay Helper: download |
+| TC-FLOW-SETUP-136 | manual | helper 78 | PixelRelay Helper: downloaded, after an upload by cable |
+| TC-FLOW-SETUP-137 | manual | helper 79 | PixelRelay Helper: downloaded, nothing uploaded |
+| TC-FLOW-SETUP-138 | manual | helper 80 | PixelRelay Helper: cable pulled out |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -7032,13 +7050,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Does the helper see this handheld?" is answered "yes": Steps 1 and 2 get a tick, and the strip says "Helper connected". The screen is then "Set up game library: the helper sees this handheld".
-2. When "Does the helper see this handheld?" is answered "it works with another handheld": The strip says "Helper in use". The screen is then "Set up game library: the helper works with another handheld".
-3. When "Does the helper see this handheld?" is answered "not yet": The strip says "Waiting for helper". Nothing has to be typed or pressed here.
-4. When "Does the helper see this handheld?" is answered "server on another device, or Windows was told no": The strip goes on saying "Waiting for helper". A cable works all the same.
+1. When "Does the helper see this handheld?" is answered "yes": The page says what to press there next, and "Helper connected". The screen is then "Set up game library: the helper sees this handheld".
+2. When "Does the helper see this handheld?" is answered "it works with another handheld": The page says "Helper in use". The screen is then "Set up game library: the helper works with another handheld".
+3. When "Does the helper see this handheld?" is answered "not yet": The page says "Waiting for helper", and the way there on the PC. Nothing has to be typed or pressed here.
+4. When "Does the helper see this handheld?" is answered "server on another device, or Windows was told no": The page goes on saying "Waiting for helper". A cable works all the same.
 5. When "Is the helper opened on the PC?" is answered "yes": "Transfer games" leads to the handhelds. The screen is then "PixelRelay Helper: transfer games".
 6. When "Is the helper opened on the PC?" is answered "not yet": The page stays as it is.
-7. When "Has the server more games now?" is answered "yes": The strip says how many it has, with a tick. The screen is then "Set up game library: the server has more games".
+7. When "Has the server more games now?" is answered "yes": The page says how many it has, with a tick. The screen is then "Set up game library: the server has more games".
 8. When "Has the server more games now?" is answered "not yet": The app asks the server to look through its library every two minutes.
 9. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
 10. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
@@ -7049,10 +7067,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "A button pressed for this handheld?" is answered "yes": Step 3 gets its tick, and the strip counts the games as they arrive. The screen is then "Set up game library: games are being copied".
+1. When "A button pressed for this handheld?" is answered "yes": The page counts the games as they arrive. The screen is then "Set up game library: games are being copied".
 2. When "A button pressed for this handheld?" is answered "not yet": The page stays as it is.
 3. When "Is the helper still there?" is answered "yes": The page stays as it is.
-4. When "Is the helper still there?" is answered "no": The strip says "Waiting for helper" again. The screen is then "Set up game library: the helper's page".
+4. When "Is the helper still there?" is answered "no": The page says "Waiting for helper" again. The screen is then "Set up game library: the helper's page".
 5. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
 6. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
 
@@ -7062,7 +7080,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Is the helper free?" is answered "yes": The strip says "Helper connected". The screen is then "Set up game library: the helper sees this handheld".
+1. When "Is the helper free?" is answered "yes": The page says "Helper connected". The screen is then "Set up game library: the helper sees this handheld".
 2. When "Is the helper free?" is answered "not yet": The page stays as it is.
 3. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
 4. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
@@ -7073,9 +7091,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Every game arrived?" is answered "yes": The strip says "Complete" with how many. The screen is then "Set up game library: every game has arrived".
-2. When "Every game arrived?" is answered "all but some": The strip says how many failed. The reasons stand in the helper. The screen is then "Set up game library: some games were not copied".
-3. When "Every game arrived?" is answered "Stop pressed, or the helper closed": The strip says "Stopped" with how many arrived. The screen is then "Set up game library: the copying stopped early".
+1. When "Every game arrived?" is answered "yes": The page says "Complete" with how many. The screen is then "Set up game library: every game has arrived".
+2. When "Every game arrived?" is answered "all but some": The page says how many failed. The reasons stand in the helper. The screen is then "Set up game library: some games were not copied".
+3. When "Every game arrived?" is answered "Stop pressed, or the helper closed": The page says "Stopped" with how many arrived. The screen is then "Set up game library: the copying stopped early".
 4. When "Every game arrived?" is answered "Wi-Fi lost, or the handheld asleep": The same. The games that arrived whole are kept. The screen is then "Set up game library: the copying stopped early".
 5. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
 6. Presses Back: The same as Continue. The games go on moving, also when the player goes on with setup. The screen is then "Set up game library: the consoles".
@@ -7086,8 +7104,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Upload or Download pressed again on the PC?" is answered "yes": The strip counts the games of the new run. The screen is then "Set up game library: games are being copied".
-2. When "Upload or Download pressed again on the PC?" is answered "no": The strip keeps the result.
+1. When "Upload or Download pressed again on the PC?" is answered "yes": The page counts the games of the new run. The screen is then "Set up game library: games are being copied".
+2. When "Upload or Download pressed again on the PC?" is answered "no": The page keeps the result.
 3. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
 4. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
 
@@ -7097,8 +7115,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Upload or Download pressed again on the PC?" is answered "yes": The strip counts the games of the new run. The screen is then "Set up game library: games are being copied".
-2. When "Upload or Download pressed again on the PC?" is answered "no": The strip keeps the result.
+1. When "Upload or Download pressed again on the PC?" is answered "yes": The page counts the games of the new run. The screen is then "Set up game library: games are being copied".
+2. When "Upload or Download pressed again on the PC?" is answered "no": The page keeps the result.
 3. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
 4. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
 
@@ -7109,7 +7127,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. When "Upload or Download pressed again on the PC?" is answered "yes": It goes on with what is left. The screen is then "Set up game library: games are being copied".
-2. When "Upload or Download pressed again on the PC?" is answered "no": The strip keeps the result.
+2. When "Upload or Download pressed again on the PC?" is answered "no": The page keeps the result.
 3. Presses Continue: Back at the page, which reads and compares again. The screen is then "Set up game library: the consoles".
 4. Presses Back: The same as Continue. The screen is then "Set up game library: the consoles".
 
@@ -7848,7 +7866,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. Clicks Move: It asks first. The screen is then "PixelRelay Helper: move asks first".
 6. Clicks Back, or presses Esc: The choice of the source. Nothing was copied. The screen is then "PixelRelay Helper: add to server, the source".
 7. When "Room for the games?" is answered "yes": Copy is lit.
-8. When "Room for the games?" is answered "no": The server's part says "Too full". The screen is then "PixelRelay Helper: not enough room".
+8. When "Room for the games?" is answered "no": The server's part says how little is free. The screen is then "PixelRelay Helper: not enough room".
 9. When "May they be moved?" is answered "both folders on drives of this PC": Move stands beside Copy.
 10. When "May they be moved?" is answered "network, OneDrive, or a server elsewhere": Copy stands alone.
 
@@ -8109,14 +8127,25 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 5. When "Does every game fit on the server?" is answered "yes": Upload is lit.
-6. When "Does every game fit on the server?" is answered "no": The server's part says "Too full", and Upload is dim.
+6. When "Does every game fit on the server?" is answered "no": The row says "Not enough space", and Upload is dim. The screen is then "PixelRelay Helper: the games do not fit on the server".
 7. When "Is the handheld still there?" is answered "yes": The buttons are lit.
 8. When "Is the handheld still there?" is answered "no, over Wi-Fi": The foot says where to press on it. The screen is then "PixelRelay Helper: the handheld on Wi-Fi has gone".
 9. When "Is the handheld still there?" is answered "no, by cable": Under its name stands "Not connected", and the buttons are dim.
 
-**TC-FLOW-SETUP-128.** PixelRelay Helper: the handheld on Wi-Fi has gone.
+**TC-FLOW-SETUP-128.** PixelRelay Helper: the games do not fit on the server.
 
 **Precondition.** The screen of drawing helper 70 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
+2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
+3. When "Is there room on the server now?" is answered "yes": Upload is lit. The screen is then "PixelRelay Helper: what is missing where".
+4. When "Is there room on the server now?" is answered "no": The page stays as it is.
+
+**TC-FLOW-SETUP-129.** PixelRelay Helper: the handheld on Wi-Fi has gone.
+
+**Precondition.** The screen of drawing helper 71 is shown.
 
 **Steps and expected results.**
 
@@ -8125,9 +8154,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is "Use helper" open on it again?" is answered "yes": The buttons are lit again. The screen is then "PixelRelay Helper: what is missing where".
 4. When "Is "Use helper" open on it again?" is answered "not yet": The page stays as it is.
 
-**TC-FLOW-SETUP-129.** PixelRelay Helper: upload.
+**TC-FLOW-SETUP-130.** PixelRelay Helper: upload.
 
-**Precondition.** The screen of drawing helper 71 is shown.
+**Precondition.** The screen of drawing helper 72 is shown.
 
 **Steps and expected results.**
 
@@ -8138,9 +8167,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 6. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-130.** PixelRelay Helper: uploaded.
+**TC-FLOW-SETUP-131.** PixelRelay Helper: uploaded.
 
-**Precondition.** The screen of drawing helper 72 is shown.
+**Precondition.** The screen of drawing helper 73 is shown.
 
 **Steps and expected results.**
 
@@ -8150,9 +8179,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Close: The window closes.
 5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-131.** PixelRelay Helper: uploaded, over Wi-Fi.
+**TC-FLOW-SETUP-132.** PixelRelay Helper: uploaded, over Wi-Fi.
 
-**Precondition.** The screen of drawing helper 73 is shown.
+**Precondition.** The screen of drawing helper 74 is shown.
 
 **Steps and expected results.**
 
@@ -8161,9 +8190,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-132.** PixelRelay Helper: download, which consoles.
+**TC-FLOW-SETUP-133.** PixelRelay Helper: download, which consoles.
 
-**Precondition.** The screen of drawing helper 74 is shown.
+**Precondition.** The screen of drawing helper 75 is shown.
 
 **Steps and expected results.**
 
@@ -8173,11 +8202,22 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Back, or presses Esc: The three rows. Nothing was copied. The screen is then "PixelRelay Helper: what is missing where".
 5. When "Is a console ticked, and does it fit?" is answered "yes": Download is lit.
 6. When "Is a console ticked, and does it fit?" is answered "none is ticked": Download is dim.
-7. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says "Too full", and Download is dim until a tick is taken off.
+7. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says how little is free, and Download is dim until a tick is taken off. The screen is then "PixelRelay Helper: download, more is ticked than fits".
 
-**TC-FLOW-SETUP-133.** PixelRelay Helper: download.
+**TC-FLOW-SETUP-134.** PixelRelay Helper: download, more is ticked than fits.
 
-**Precondition.** The screen of drawing helper 75 is shown.
+**Precondition.** The screen of drawing helper 76 is shown.
+
+**Steps and expected results.**
+
+1. Clicks a console: Its tick goes, and the count with it.
+2. When "Does the rest fit?" is answered "yes": Download is lit. The screen is then "PixelRelay Helper: download, which consoles".
+3. When "Does the rest fit?" is answered "no": Download stays dim.
+4. Clicks Back, or presses Esc: The three rows. Nothing was copied. The screen is then "PixelRelay Helper: what is missing where".
+
+**TC-FLOW-SETUP-135.** PixelRelay Helper: download.
+
+**Precondition.** The screen of drawing helper 77 is shown.
 
 **Steps and expected results.**
 
@@ -8188,9 +8228,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 6. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-134.** PixelRelay Helper: downloaded, after an upload by cable.
+**TC-FLOW-SETUP-136.** PixelRelay Helper: downloaded, after an upload by cable.
 
-**Precondition.** The screen of drawing helper 76 is shown.
+**Precondition.** The screen of drawing helper 78 is shown.
 
 **Steps and expected results.**
 
@@ -8200,9 +8240,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Close: The window closes.
 5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-135.** PixelRelay Helper: downloaded, nothing uploaded.
+**TC-FLOW-SETUP-137.** PixelRelay Helper: downloaded, nothing uploaded.
 
-**Precondition.** The screen of drawing helper 77 is shown.
+**Precondition.** The screen of drawing helper 79 is shown.
 
 **Steps and expected results.**
 
@@ -8210,9 +8250,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Close, or presses Enter: The window closes.
 3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-136.** PixelRelay Helper: cable pulled out.
+**TC-FLOW-SETUP-138.** PixelRelay Helper: cable pulled out.
 
-**Precondition.** The screen of drawing helper 78 is shown.
+**Precondition.** The screen of drawing helper 80 is shown.
 
 **Steps and expected results.**
 

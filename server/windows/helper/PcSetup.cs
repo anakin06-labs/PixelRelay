@@ -74,6 +74,8 @@ namespace PixelRelayHelper
         string Programs { get; }
         /// <summary>Whether a program whose name begins so is open.</summary>
         bool Open(string program);
+        /// <summary>Whether a program whose name begins so has a window that can be seen.</summary>
+        bool Shows(string program);
         /// <summary>The ports that another program has or Windows keeps for itself.</summary>
         ICollection<int> Taken();
         /// <summary>What a page answers, or null.</summary>
@@ -313,17 +315,20 @@ namespace PixelRelayHelper
                 m.Wait(each); if (DockerRuns(out system)) return Answer.Ok;
                 Ran why = AskDocker("info --format \"{{.ServerVersion}}\""); if (Regex.IsMatch(why.Said, "access is denied|permission denied", RegexOptions.IgnoreCase)) return Answer.DockerNoEntry;
                 // Its first moments are its own: what it has not written down yet is no question to the player.
-                all += each; asks = all < settles ? Asking.Nothing : Asks(); if (asks == Asking.Nothing) waited += each;
+                all += each; asks = all < settles ? Asking.Nothing : Asks(); if (asks == Asking.Nothing || asks == Asking.Window) waited += each;
                 if (DockerOpen) { seen = true; gone = 0; } else if (++gone >= (seen ? 5 : 20)) { write("Docker closed"); return Answer.DockerClosed; }
                 if (waited >= most) return Answer.DockerSilent;
             }
         }
 
-        /// <summary>What Docker's window waits for, by its own settings and what it says of itself.</summary>
+        /// <summary>
+        /// What Docker's window waits for, by its own settings and what it says of itself. For all else it may ask there is no list: that its
+        /// window can be seen while it does not answer is what is known, and that is said. It may be a slow start as well.
+        /// </summary>
         Asking Asks()
         {
             if (Regex.IsMatch(AskDocker("desktop status").Said, @"\bpaused\b", RegexOptions.IgnoreCase)) return Asking.Start; if (!DockerOpen) return Asking.Nothing;
-            string settings = Text(Path.Combine(m.Own, @"..\Roaming\Docker\settings-store.json")); if (settings != null && Regex.IsMatch(settings, "\"LicenseTermsVersion\"\\s*:\\s*[1-9]")) return m.Exists(Path.Combine(m.Programs, @"..\ProgramData\DockerDesktop\registry.json")) ? Asking.OrderedSignIn : Asking.Nothing; return Asking.Answer;
+            string settings = Text(Path.Combine(m.Own, @"..\Roaming\Docker\settings-store.json")); if (settings != null && Regex.IsMatch(settings, "\"LicenseTermsVersion\"\\s*:\\s*[1-9]")) return m.Exists(Path.Combine(m.Programs, @"..\ProgramData\DockerDesktop\registry.json")) ? Asking.OrderedSignIn : m.Shows("Docker Desktop") ? Asking.Window : Asking.Nothing; return Asking.Answer;
         }
         static string Text(string file) { try { return File.Exists(file) ? File.ReadAllText(file) : null; } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } }
 

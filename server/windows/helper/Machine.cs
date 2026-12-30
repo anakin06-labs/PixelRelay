@@ -142,6 +142,7 @@ namespace PixelRelayHelper
         }
         public string Own { get { return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); } }
         public string Programs { get { return Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles); } }
+        public bool Shows(string program) { bool there = false; foreach (Process one in Process.GetProcesses()) using (one) try { if (one.ProcessName.StartsWith(program, StringComparison.OrdinalIgnoreCase) && one.MainWindowHandle != IntPtr.Zero) there = true; } catch (InvalidOperationException) { } return there; }
         public bool Open(string program) { bool there = false; foreach (Process one in Process.GetProcesses()) using (one) if (one.ProcessName.StartsWith(program, StringComparison.OrdinalIgnoreCase)) there = true; return there; }
 
         public ICollection<int> Taken()

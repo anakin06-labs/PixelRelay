@@ -112,7 +112,7 @@ namespace PixelRelayHelper
         public int Port; public long StartedThen; }
 
     /// <summary>What Docker's own window waits for.</summary>
-    public enum Asking { Nothing, Answer, OrderedSignIn, Start }
+    public enum Asking { Nothing, Answer, OrderedSignIn, Start, Window }
 
     public enum Thing { Terms, Account, Docker, Update, Log }
 
@@ -517,6 +517,8 @@ namespace PixelRelayHelper
         Guide Building()
         {
             Asking asks = pc.DockerAsks; if (asks == Asking.Start) return new Guide { Title = "Docker paused", Under = "Resume in Docker window", Says = "Then I go on.", Lights = 2 }.Foot("Show Docker", true, "Cancel");
+            // Docker does not answer yet, and its window is open: it may ask something there. That it does is not known, so it is not said.
+            if (asks == Asking.Window) { Guide open = new Guide { Title = starts ? "Starting server" : "Installing server", Under = "See Docker window", Says = "Then I go on.", Lights = 2 }.Row(Mark.Works, "Starting Docker", Rows[1][1]); open.Bits.Add(new Bit { Kind = BitKind.Row, Text = "Sign-in", Under = "Optional" }); return open.Foot("Show Docker", true, "Cancel"); }
             if (asks != Asking.Nothing) return new Guide { Title = "Docker action required", Under = "See Docker window", Says = "Then I go on.", Lights = 2 }.Row("1", "Terms", "Accept to continue").Row("2", "Sign-in", asks == Asking.OrderedSignIn ? "Required by the organization" : "Optional").Foot("Show Docker", true, "Cancel");
             if (starts) return Starting();
             bool virtual0 = done.Contains(Work.Virtualization) || (over && now == Work.Virtualization), docker = now != Work.Docker ? HasDocker : over;

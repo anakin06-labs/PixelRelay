@@ -21,7 +21,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue
       - name: The ship report itself
         run: python3 android/qa/report-test.py
       - name: Ship report

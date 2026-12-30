@@ -351,8 +351,8 @@ class HomeScreenTest {
             // B leads back to the results, with the highlight on the one that was opened.
             stage.press(Key.B); if (!on().startsWith("Glass Tower")) wrong += "$how: back at the results the highlight is on '${on()}'"
             stage.press(Key.A); stage.settle(1_500)
-            // Fetched there: ticked in the grid, or the one that is shown beside the list.
-            if (!list) stage.press(Key.A); stage.press(Key.X)
+            // Fetched there: ticked in the grid and X on the card, or in the list A onto its details, where the highlight is on "Download", and A.
+            stage.press(Key.A); if (list && on() != "Download") wrong += "$how: A on the game leads to '${on()}'"; stage.press(if (list) Key.A else Key.X)
             runCatching { stage.until("it is on the handheld", 10) { java.io.File(stage.games, "gba/Glass Tower.gba").isFile && stage.engine.library.flow.value.transfers.all { it.done } } }.onFailure { wrong += "$how: it was not downloaded" }
             stage.close()
         }

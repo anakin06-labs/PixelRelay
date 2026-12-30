@@ -67,7 +67,7 @@ CHAPTERS = [
  ('What is not on this page', [
   ('UX-ESET-47', 'No sub-titles and no sentences from Disko.', 'PR-DISKO-3', ''),
   ('UX-ESET-48', 'No row or line for "No server connected". The bottom card says it on every page.', 'PR-SCREEN-2', ''),
-  ('UX-ESET-49', 'No "Soon". An emulator that is not supported has no settings page.', 'PR-FIND-4', ''),
+  ('UX-ESET-49', 'An emulator that is not synced has no settings page.', 'PR-FIND-4', ''),
   ('UX-ESET-50', 'No line of its own for when the emulator was opened or last saved.', '', ''),
   ('UX-ESET-51', 'No way to delete a save, and no other way to keep a save out of sync than the "Sync" switch.', 'PR-SAFE-4.1, PR-FIND-6.3', ''),
  ]),

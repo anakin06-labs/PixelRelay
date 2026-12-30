@@ -411,9 +411,9 @@ renaming anything.
   that has its saves before anything is played, and for a game that never had a save here, the
   save goes to the core the console is played with on this device.
 
-#### PR-FIND-4 An emulator works fully, or it is "Soon"
+#### PR-FIND-4 An emulator works fully, or it is not synced
 **Requirement.** The app calls an emulator working only after a real save has gone
-through it on a real device, and every other emulator is "Soon".
+through it on a real device, and every other emulator is not synced.
 
 **Description.** What is shown as working was seen to work, with the kinds of game
 file named. A change is not built for some working emulators and left out for others.
@@ -424,7 +424,8 @@ is written in section 3.
 - **PR-FIND-4.1** An emulator is called working only after a real save has gone through it
   on a real device. The README lists every such emulator with the kinds of game file it was
   checked with.
-- **PR-FIND-4.2** Every other emulator is "Soon" and is left alone.
+- **PR-FIND-4.2** Every other emulator it recognizes is not synced, and its saves are left
+  alone.
 - **PR-FIND-4.3** A new version or fork of a working emulator is recognized without a new
   version of the app.
 
@@ -1031,7 +1032,7 @@ the app. A downloaded game goes where that system's games already are.
 - **PR-GAME-1.5** No front end is asked for or treated differently.
 - **PR-GAME-1.6** Nothing in a games folder the app found is moved or changed.
 - **PR-GAME-1.7** The same file in two folders is one game in the lists.
-- **PR-GAME-1.8** A console's games stand with an emulator that is synced. One that is "Soon"
+- **PR-GAME-1.8** A console's games stand with an emulator that is synced. One that is not
   (PR-FIND-4.2) owns no games and takes none away from another.
 
 #### PR-GAME-2 A game of several files is one game
@@ -1608,8 +1609,8 @@ otherwise.
 Recognized versions of these (forks and builds under another name) are treated as
 the emulator they come from.
 
-Every other emulator the app recognizes is "Soon" (PR-FIND-4.2): it has no card, and its
-saves are not synced. The README lists them. Play!, and Flycast outside RetroArch, are not
+Every other emulator the app recognizes is not synced (PR-FIND-4.2): it has no card, and its
+saves are left alone. The README lists them. Play!, and Flycast outside RetroArch, are not
 supported and not recognized.
 
 ## 4. Accepted limits
@@ -1635,7 +1636,7 @@ for each.
 - **An older save state** opened after a newer save takes the game back; the app
   cannot stop that.
 - **Files the app cannot read the game's code from**: the kinds missing from the table (.gcz and
-  .ciso in Dolphin; .cia, .cxi and .zcci in Azahar): **Not supported**. Encrypted Switch files
+  .ciso in Dolphin; .cia, .cxi, .zcci, .zcxi and .zcia in Azahar): **Not supported**. Encrypted Switch files
   need the console's keys, which the app does not carry.
 - **App storage** needs Unlock, which uses Android's wireless debugging. After a restart
   of the device, the emulators behind it wait until Wi-Fi has been on once, and say so.

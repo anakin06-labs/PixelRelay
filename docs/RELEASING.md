@@ -68,5 +68,4 @@ later version.
    the links of the README, and in the app **Settings**, **Help**, **Questions**.
 6. Where an earlier version was released: on a device that has it, press Update in the app. It must
    find this version, install that very file and come back by itself. Saves, folders and the sign-in
-   must still be there. The first release has no version before it, so this is checked for the first
-   time with the second.
+   must still be there.

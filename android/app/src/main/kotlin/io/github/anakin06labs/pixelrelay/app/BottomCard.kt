@@ -174,6 +174,9 @@ object BottomCards {
     /** Why a restore failed, in the card's few words: the one reason, without a full stop. */
     fun restoreReason(why: NotRestored?): String = why?.words.orEmpty().trim().substringBefore(". ").removeSuffix(".").ifEmpty { "The save could not be put back" }
 
+    /** Restart closes the emulator the save waits for: said before it is pressed, as what was not saved in the game is gone then (PR-DISKO-1.5). */
+    fun closesToLoad(emulator: String): String = "Closes ${shortTitle(emulator)} to load it"
+
     const val NOT_SYNCED = "Not synced"
     const val LOCKED_BY_ANDROID = "Saves locked by Android"
 
@@ -210,14 +213,15 @@ object BottomCards {
         }
         for (one in facts.decisions.filter { mine(it.emulator) && ofGame(it.status) }) {
             val held = one.status.state == GameState.HELD
+            // Neither is lost: the one that is not played stays among the game's earlier saves (PR-SAFE-2.2).
             add(Card(
                 if (held) Kind.HELD else Kind.CHOICE, Picture.GAME, shortTitle(one.status.title), "", Sign.NEEDS,
-                if (held) heldReason(one.doubt) else "Two different saves", "Pick the one to keep", saves = one.tiles, status = one.status,
+                if (held) heldReason(one.doubt) else "Two different saves", "Pick the one to play · Both are kept", saves = one.tiles, status = one.status,
             ))
         }
         // A newer save waits for its emulator to be closed and opened again: the save itself is shown, and Restart does both.
         for (one in facts.newer.filter { mine(it.emulator) && ofGame(it.status) }) add(Card(
-            Kind.NEWER, Picture.GAME, shortTitle(one.status.title), "", Sign.NEWER, "Newer save found", "Restart to load it",
+            Kind.NEWER, Picture.GAME, shortTitle(one.status.title), "", Sign.NEWER, "Newer save found", if (one.restart) closesToLoad(Emulators.nameOf(one.emulator)) else "Restart to load it",
             button = "Restart".takeIf { one.restart }, emulator = one.emulator, status = one.status, shown = one.tile,
         ))
         if (!facts.server) add(Card(Kind.NO_SERVER, Picture.SERVER, "Server", "Not connected", Sign.NEEDS, NOT_SYNCED, "Connect your server", button = "Connect"))

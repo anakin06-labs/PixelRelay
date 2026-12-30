@@ -565,7 +565,9 @@ object OpenDisko {
         if (missing) { ruled(); addView(foot(app, text(app, bubble.note!!, LINE, ink()), wrap)) }
         else if (bubble.say != null || bubble.note != null) {
             if (bubble.cards.isNotEmpty()) ruled()
-            val says = text(app, bubble.say ?: bubble.note!!, NAME, ink(), head = true)
+            // What a press closes stands out in what he asks.
+            val line = android.text.SpannableString(bubble.say ?: bubble.note!!).apply { indexOf(DiskoBubbles.THIS_CLOSES).let { if (it >= 0) setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), it, length, 0) } }
+            val says = text(app, line, NAME, ink(), head = true)
             if (bubble.button != null || bubble.note != null) addView(LinearLayout(app).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(8), dp(8), dp(8), dp(8))

@@ -2986,7 +2986,7 @@ for the build at hand. Results are not kept in this document.
 8. Open the app's home page and take a picture of it.
 9. Open the test game's page and read its bottom card.
 
-**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to keep", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
+**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to play · Both are kept", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
 
 ### PR-SAFE-2 In a conflict the user chooses
 
@@ -3073,7 +3073,7 @@ for the build at hand. Results are not kept in this document.
 8. Open the app's home page and take a picture of it.
 9. Open the test game's page and read its bottom card.
 
-**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to keep", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
+**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to play · Both are kept", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
 
 **TC-SAFE-043.** Keeping this device's save in a clash sends it, and the other device takes it.
 
@@ -4275,6 +4275,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-710 | app | PR-DISKO-1.1 | the status form shows the game, one line and one mark, and Sync for that game |
 | TC-DISKO-711 | app | PR-DISKO-1.1 | while he is at work the line says at what, and a moving bar stands in the place of Sync |
 | TC-DISKO-712 | app | PR-DISKO-1.5 | a newer save, two different saves and a save held back are the action form, where the choice is the only thing to press |
+| TC-DISKO-3101 | app | PR-DISKO-1.5 | before Restart closes the emulator the card says that it does, on Home, on the emulator's page and on the game's, on both screens |
 | TC-DISKO-713 | app | PR-DISKO-1.7 | with no game the bubble holds three cards, what needs the player first and then the newest synced saves |
 | TC-DISKO-714 | app | PR-DISKO-1 | a tap on the card that needs the player opens that game's choice under it, and the header's icon is Back |
 | TC-DISKO-715 | app | PR-DISKO-1 | an emulator that needs the player has its own bubble, alone, with Unlock or Choose and never Sync |
@@ -10179,7 +10180,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. The screen is then "Disko at rest: needs you".
 5. When "Which choice is it?" is answered "two different saves": His line and the two saves as tiles. Sync is not there.
 6. When "Which choice is it?" is answered "a newer save": His line and the save with Restart. The screen is then "A game: a newer save found".
-7. When "Which choice is it?" is answered "a save held back": The same tiles, with the line that names what looks wrong and his line "Pick one to keep." The first tile is the save on this device, the second the save last synced. The screen is then "Tapping the card that needs you: a save held back".
+7. When "Which choice is it?" is answered "a save held back": The same tiles, with the line that names what looks wrong and his line "Pick the one to play. Both are kept." The first tile is the save on this device, the second the save last synced. The screen is then "Tapping the card that needs you: a save held back".
 
 **TC-FLOW-DISKO-017.** The emulator needs you: locked by Android.
 
@@ -10306,7 +10307,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Game writes a save before the pick?" is answered "no": The two tiles stay.
 8. When "Found while no emulator is open?" is answered "yes": It does not wait for Disko. It is a notification and stands in the bottom card of the app's pages. At Disko it is met when this emulator is opened.
 9. When "Found while no emulator is open?" is answered "no": The player meets it at Disko, on opening the game.
-10. When "Is the save held back?" is answered "yes": In the place of "Two different saves" stands the line that names what looks wrong, as in "Older save". His line is "Pick one to keep." The first tile is the save on this device, the second the save last synced. The screen is then "A game: a save held back".
+10. When "Is the save held back?" is answered "yes": In the place of "Two different saves" stands the line that names what looks wrong, as in "Older save". His line is "Pick the one to play. Both are kept." The first tile is the save on this device, the second the save last synced. The screen is then "A game: a save held back".
 11. When "Is the save held back?" is answered "no": The bubble is as drawn.
 
 **TC-FLOW-DISKO-025.** Emulator open, no game: fewer than three saves.
@@ -10365,7 +10366,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Taps the first card on top: That game's choice opens in the same bubble: his line and the two saves as tiles. The screen is then "Tapping the card that needs you: the choice".
-2. Taps the second card on top: That game's choice opens in the same bubble: the same tiles, with his line "Pick one to keep." The first tile is the save on this device, the second the save last synced. The screen is then "Tapping the card that needs you: a save held back".
+2. Taps the second card on top: That game's choice opens in the same bubble: the same tiles, with his line "Pick the one to play. Both are kept." The first tile is the save on this device, the second the save last synced. The screen is then "Tapping the card that needs you: a save held back".
 3. Taps Sync: Everything of this emulator is synced. His badge stays red. The cards on top stay until they are answered.
 4. Taps the synced card: Nothing. Only a card that needs the player can be tapped.
 5. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".

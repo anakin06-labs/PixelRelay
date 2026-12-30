@@ -1182,7 +1182,8 @@ pressed.
   it. Once the game can be synced he speaks of its save as usual.
 - **PR-DISKO-1.5** A newer save that arrives after an emulator was opened is never put in
   place by restarting the emulator unasked: he says so and offers to restart the emulator,
-  and the user decides.
+  and the user decides. Wherever a press closes an emulator, in the app or at Disko, that is
+  said beside it before it is pressed.
 - **PR-DISKO-1.6** He never opens his words by himself and never comes up over anything but
   an emulator: what he has to tell is kept until he is pressed, and a small mark on him says
   that there is something.

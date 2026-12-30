@@ -220,7 +220,31 @@ class GameScreenTest {
             assertEquals(8, inUse(), "$page: X chose a save by itself")
         }
         assertEquals(1, said.values.toSet().size, said.entries.joinToString("\n"))
-        assertTrue("Two different saves" in said.values.first() && "Second handheld" in said.values.first(), said.values.first())
+        assertTrue("Two different saves" in said.values.first() && "Pick the one to play · Both are kept" in said.values.first() && "Second handheld" in said.values.first(), said.values.first())
+    }
+
+    /** The game is open here while the other handheld saves on: its save waits. What the card says of it on Home, on the emulator's page and on the game's, on both screens. */
+    private fun newer(unlocked: Boolean, look: (where: String, said: List<String>) -> Unit): List<String> {
+        val wrong = mutableListOf<String>(); val app = io.github.anakin06labs.pixelrelay.app.Emulators.known.first { it.id == "retroarch" }.packages.first()
+        for (size in Size.entries) {
+            stage.setUp(unlocked = unlocked); stage.engine.store.setFlag("home:carousel", false); stage.engine.stopForTest = if (unlocked) ({ }) else null; stage.engine.store.setFlag("live:retroarch", true)
+            io.github.anakin06labs.pixelrelay.app.Foreground.frontForTest = { app }
+            stage.server.hold(5, stage.server.saves.last { it.romId == 5L }.slot, "Game.srm", ByteArray(400) { (it % 7 + if (size == Size.NOVA) 9 else 19).toByte() })
+            stage.until("the newer save waits") { stage.engine.sync(); stage.engine.snapshot.value.statuses.any { it.title == "Game" && it.state == io.github.anakin06labs.pixelrelay.core.GameState.WAITING_FOR_EMULATOR } && !stage.engine.snapshot.value.running }
+            for (page in listOf("home", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"))) {
+                stage.open(page, size); stage.settle(1_500); look("$size, $page", stage.card()?.let(stage::wordsIn).orEmpty().map { it.text })
+                wrong += LayoutChecks.laidOut(stage).map { "$size, $page: $it" }; stage.picture(if (unlocked) "newer-restart" else "newer-close")
+            }
+            stage.close()
+        }
+        return wrong
+    }
+
+    @Test
+    fun `before Restart closes the emulator the card says that it does, on Home, on the emulator's page and on the game's, on both screens`() {
+        val wrong = mutableListOf<String>()
+        wrong += newer(unlocked = true) { where, said -> if (!said.containsAll(listOf("Newer save found", "Closes RetroArch to load it", "Restart"))) wrong += "$where: the card says $said" }
+        none(wrong)
     }
 
     @Test

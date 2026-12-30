@@ -135,8 +135,13 @@ object DiskoBubbles {
     const val NEWER = "Newer save found"
     const val TWO = "Two different saves"
     const val SAY_NEWER = "Found a newer save. Restart to load it."
-    const val SAY_TWO = "Saved on two devices. Pick one to keep."
-    const val SAY_HELD = "Pick one to keep."
+    /** Of two different saves, and of one that is held back. */
+    const val SAY_PICK = "Pick the one to play. Both are kept."
+    /** The same with Restart, which closes the emulator. */
+    fun sayNewer(emulator: String): String = "Found a newer save. Restart closes ${shortTitle(emulator)} to load it."
+    /** Said after what he asks wherever the press closes the emulator: what was not saved in the game is gone then (PR-DISKO-1.5). */
+    fun closes(emulator: String): String = " $THIS_CLOSES ${shortTitle(emulator)}."
+    const val THIS_CLOSES = "This closes"
     const val SAY_MISSING = Engine.Light.MISSING + ". Saves won't sync."
     const val SAY_UNSUPPORTED = Engine.Light.UNSUPPORTED + ". Saves won't sync."
     const val SAVE_ONCE = "Save once in the game"
@@ -215,7 +220,7 @@ object DiskoBubbles {
     fun tile(save: BottomCards.SaveTile, button: String? = null, pick: Boolean = true): Tile =
         Tile(day(save.time), SaveWords.second(save.from, save.size), button, save.choice.takeIf { pick })
 
-    private fun say(game: GameFacts): String = when (game.stand) { Stand.NEWER -> SAY_NEWER; Stand.TWO -> SAY_TWO; else -> SAY_HELD }
+    private fun say(game: GameFacts, emulator: Emulator): String = if (game.stand == Stand.NEWER) (if (game.restart) sayNewer(emulator.name) else SAY_NEWER) else SAY_PICK + if (game.restart) closes(emulator.name) else ""
 
     /** A newer save is one tile with "Restart", and only the button is pressed. Two saves are two tiles with no button: a tap on a tile picks it. */
     private fun tiles(game: GameFacts): List<Tile> =
@@ -258,14 +263,14 @@ object DiskoBubbles {
             button = if (emulator.matter == Matter.LOCKED) Button("Unlock", "pairing|" + emulator.id) else Button("Choose", "browse|" + emulator.id + if (emulator.states) "/states" else ""),
         )
         facts.game?.let { game ->
-            return if (game.needs) Bubble(cards = listOf(card(game, clock)), say = say(game), tiles = tiles(game), status = game.status)
+            return if (game.needs) Bubble(cards = listOf(card(game, clock)), say = say(game, emulator), tiles = tiles(game), status = game.status)
             // Nothing of its save, no other game, and nothing to press: his line stands in the place of Sync.
             else if (game.stand == Stand.MISSING) Bubble(cards = listOf(card(game, clock)), note = game.matter.ifEmpty { SAY_MISSING })
             else if (game.stand == Stand.UNSUPPORTED) Bubble(cards = listOf(card(game, clock)), note = SAY_UNSUPPORTED)
             else Bubble(cards = listOf(card(game, clock)), foot = Foot(game.key).takeIf { !game.stand.works }, bar = game.stand.works)
         }
         facts.needs.firstOrNull { it.key == opened }?.let { game ->
-            return Bubble(header = emulator.name, back = true, cards = listOf(card(game, clock).copy(needs = true)), say = say(game), tiles = tiles(game), status = game.status)
+            return Bubble(header = emulator.name, back = true, cards = listOf(card(game, clock).copy(needs = true)), say = say(game, emulator), tiles = tiles(game), status = game.status)
         }
         val needs = facts.needs.take(CARDS)
         val synced = facts.synced.take(CARDS - needs.size)
@@ -376,7 +381,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     fun needing(status: GameStatus, key: String, name: String): DiskoBubbles.GameFacts? = when {
         status.needsUser -> DiskoBubbles.GameFacts(
             key, name, fileNameOf(status), if (status.state == GameState.HELD) DiskoBubbles.Stand.HELD else DiskoBubbles.Stand.TWO,
-            matter = if (status.state == GameState.HELD) BottomCards.heldReason(doubtOf(status)) else "", tiles = tilesOf(status), status = status,
+            matter = if (status.state == GameState.HELD) BottomCards.heldReason(doubtOf(status)) else "", tiles = tilesOf(status), restart = canRestart(), status = status,
         )
         status.state == GameState.WAITING_FOR_EMULATOR -> DiskoBubbles.GameFacts(key, name, fileNameOf(status), DiskoBubbles.Stand.NEWER, tiles = tilesOf(status), restart = canRestart(), status = status)
         else -> null

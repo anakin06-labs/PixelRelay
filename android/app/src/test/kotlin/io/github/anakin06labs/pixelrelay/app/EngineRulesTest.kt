@@ -3578,7 +3578,7 @@ class EngineRulesTest {
         // The button for a newer save says what it does (PR-DISKO-1): the emulator closes and opens again. His line says why.
         OpenDisko.press(); looper.idle()
         val said = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("The Minish Cap", "Newer save found", "Found a newer save. Restart to load it.", "Save · Today, 11:02 AM", "Nova · 8 KB", "Restart"), said)
+        assertEquals(listOf("The Minish Cap", "Newer save found", "Found a newer save. Restart closes RetroArch to load it.", "Save · Today, 11:02 AM", "Nova · 8 KB", "Restart"), said)
         // A second tap on him closes the bubble, the same as a tap anywhere else.
         OpenDisko.press(); looper.idle(); assertTrue(OpenDisko.lines().isEmpty()); assertFalse(OpenDisko.isOpen)
     }
@@ -4286,11 +4286,11 @@ class EngineRulesTest {
         // The words are the page's own, and the same at every level.
         fun card(facts: BottomCards.Facts) = BottomCards.first(facts)!!
         fun said(card: BottomCards.Card) = listOf(card.name, card.file, card.first, card.second, card.button)
-        assertEquals(listOf("The Minish Cap", "", "Two different saves", "Pick the one to keep", null), said(card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles))))))
+        assertEquals(listOf("The Minish Cap", "", "Two different saves", "Pick the one to play · Both are kept", null), said(card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles))))))
         assertEquals(tiles, card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles)))).saves)
         // A save held back is the same card with the same two tiles: only its first line changes, to the reason.
         val held = card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.HELD), tiles, doubt = io.github.anakin06labs.pixelrelay.core.Doubt.SMALLER))))
-        assertEquals(listOf("The Minish Cap", "", "Smaller save", "Pick the one to keep", null), said(held)); assertEquals(tiles, held.saves)
+        assertEquals(listOf("The Minish Cap", "", "Smaller save", "Pick the one to play · Both are kept", null), said(held)); assertEquals(tiles, held.saves)
         assertEquals(setOf("Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save"),
             io.github.anakin06labs.pixelrelay.core.Doubt.entries.map(BottomCards::heldReason).toSet()); assertEquals("Two different saves", BottomCards.heldReason(null))
         assertEquals(listOf("Server", "Not connected", "Not synced", "Connect your server", "Connect"), said(card(BottomCards.Facts(server = false))))
@@ -4392,7 +4392,7 @@ class EngineRulesTest {
         assertEquals("The file that arrived is not the one the server lists", BottomCards.downloadReason("The file that arrived is not the one the server lists."))
         // A newer save waits for its emulator to be closed and opened again: the save itself is shown, and Restart does both.
         val newer = one(K.NEWER)
-        assertEquals(listOf("Metroid", "", "Newer save found", "Restart to load it", "Restart"), said(newer)); assertEquals(nova, newer.shown); assertTrue(newer.saves.isEmpty())
+        assertEquals(listOf("Metroid", "", "Newer save found", "Closes RetroArch to load it", "Restart"), said(newer)); assertEquals(nova, newer.shown); assertTrue(newer.saves.isEmpty())
         assertEquals(Sign.NEWER, newer.sign); assertEquals(BottomCards.Act.Restart("retroarch"), BottomCards.act(newer))
         // Where the app cannot restart the emulator itself the card has no button, and says the same.
         one(K.NEWER, other).let { assertEquals(listOf("Theirs", "", "Newer save found", "Restart to load it", null), said(it)); assertNull(it.shown); assertNull(BottomCards.act(it)) }
@@ -6299,7 +6299,7 @@ class EngineRulesTest {
         // Tapped, he opens the one bubble, in the action form: the game's card, his line, and the two saves as tiles. Sync is not there.
         OpenDisko.press(); assertTrue(OpenDisko.isOpen)
         val said = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("Game", "Two different saves", "Saved on two devices. Pick one to keep."), said.take(3))
+        assertEquals(listOf("Game", "Two different saves", "Pick the one to play. Both are kept."), said.take(3))
         assertTrue(said.any { it.startsWith(THIS_DEVICE) } && said.none { it == "Sync" || it == "Review" }, said.toString())
         // Open, his window is the whole screen, so that a tap anywhere else is his and not the emulator's; and he takes no key.
         assertEquals(android.view.WindowManager.LayoutParams.MATCH_PARENT, OpenDisko.windowParams!!.width); assertEquals(android.view.WindowManager.LayoutParams.MATCH_PARENT, OpenDisko.windowParams!!.height)
@@ -6992,7 +6992,7 @@ class EngineRulesTest {
         assertEquals(listOf("RetroArch", "Game", "Two different saves", "Sync"), OpenDisko.lines().map { it.text.toString() })
         assertTrue(OpenDisko.tap("Game")); pass(100)
         val choice = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("RetroArch", "Game", "Two different saves", "Saved on two devices. Pick one to keep."), choice.take(4)); assertTrue(choice.none { it == "Sync" }, choice.toString())
+        assertEquals(listOf("RetroArch", "Game", "Two different saves", "Pick the one to play. Both are kept."), choice.take(4)); assertTrue(choice.none { it == "Sync" }, choice.toString())
         assertTrue(OpenDisko.bubble!!.back)
         // Back, the header's icon, returns to the list.
         assertTrue(OpenDisko.tap("Back")); pass(100)
@@ -7977,9 +7977,9 @@ class EngineRulesTest {
         assertEquals(here.map { it.kind }.sorted(), here.map { it.kind })
         // Nothing of another game, of another emulator's save of this game, or of the emulator's own page: no games ticked, no "Sync off".
         assertEquals(listOf("Zelda", "RetroArch", "Zelda", "Astro Boy", "Zelda", "Zelda"), here.map { it.name })
-        // The choice: the game and the save's file name, "Two different saves", "Pick the one to keep", and the two saves to press.
+        // The choice: the game and the save's file name, "Two different saves", "Pick the one to play · Both are kept", and the two saves to press.
         fun said(card: BottomCards.Card) = listOf(card.name, card.file, card.first, card.second, card.button)
-        assertEquals(listOf("Zelda", "", "Two different saves", "Pick the one to keep", null), said(here[0])); assertEquals(tiles, here[0].saves); assertEquals(BottomCards.Act.Saves, BottomCards.act(here[0]))
+        assertEquals(listOf("Zelda", "", "Two different saves", "Pick the one to play · Both are kept", null), said(here[0])); assertEquals(tiles, here[0].saves); assertEquals(BottomCards.Act.Saves, BottomCards.act(here[0]))
         // In the three stops the card shows the game and the save's file name on its left, and nothing to press.
         assertEquals(listOf("Zelda", "", "Game still open", "Close it to restore", null), said(here[2]))
         assertEquals(listOf("Zelda", "", "Server not reached", "Saves sync when it is back", null), said(here[4])); assertEquals(BottomCards.Picture.GAME, here[4].picture)

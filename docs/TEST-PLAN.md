@@ -10112,7 +10112,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Taps Sync: Everything of this emulator is synced. The moving bar stands in the place of Sync until it is done. His badge shows the turning mark, the arrow when a save moves, and then the tick. The list stays as it is, and a save that arrives is the newest card and stands first. The screen is then "Emulator open, no game: Sync was pressed".
 2. Taps a synced card: Nothing. The card is complete in itself and leads nowhere.
 3. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
-4. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+4. Taps Disko a second time: The bubble closes. A tap anywhere else closes it too. The screen is then "Disko at rest: resting".
 5. When "Three saves synced in this emulator?" is answered "yes": The three newest are shown, the newest first.
 6. When "Three saves synced in this emulator?" is answered "fewer than three": The bubble holds as many cards as there are. The screen is then "Emulator open, no game: fewer than three saves".
 7. When "Three saves synced in this emulator?" is answered "none, and that is known": The bubble says "No saves yet". The screen is then "Emulator open, no game: no saves yet".
@@ -10227,7 +10227,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Taps Sync: Only this game is synced, never the whole library. At once the line says "Checking" and the bar moves in the place of Sync, also while the game runs. The screen is then "A game: checking".
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
-3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes. A tap anywhere else closes it too. The screen is then "Disko at rest: resting".
 4. When "Emulator wrote a save?" is answered "yes": The line says "Save found", and the moving bar stands in the place of Sync. The screen is then "A game: a save found".
 5. When "Emulator wrote a save?" is answered "no": The line stays: Synced, and the time.
 6. When "Newer save arrived from elsewhere?" is answered "yes": It is not put in place while the emulator is on the screen. His badge is red, and the bubble asks for Restart. The screen is then "A game: a newer save found".
@@ -10281,7 +10281,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Taps the game or his line: Nothing. There is nothing to press in this bubble.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The gray mark stays. The screen is then "Disko at rest: the game is missing on the server".
-3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: the game is missing on the server".
+3. Taps Disko a second time: The bubble closes. A tap anywhere else closes it too. The screen is then "Disko at rest: the game is missing on the server".
 4. When "Server has the game now?" is answered "yes": The bubble is the usual one for a game. The screen is then "A game: synced".
 5. When "Server has the game now?" is answered "no": The bubble says the same.
 6. When "Game closed, emulator still open?" is answered "yes": He speaks of the emulator only. The screen is then "Emulator open, no game: the last three saves".
@@ -10329,7 +10329,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Taps Sync: Everything of this emulator is synced. The moving bar stands in the place of Sync until it is done. His badge shows the turning mark, the arrow when a save moves, and then the tick.
 2. Taps the synced card: Nothing. The card is complete in itself and leads nowhere.
 3. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
-4. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+4. Taps Disko a second time: The bubble closes. A tap anywhere else closes it too. The screen is then "Disko at rest: resting".
 5. When "Another save synced in this emulator?" is answered "yes": It is the newest card and stands first. From three on, the three newest are shown. The screen is then "Emulator open, no game: the last three saves".
 6. When "Another save synced in this emulator?" is answered "no": The bubble holds as many cards as there are.
 7. When "A save needs the player?" is answered "yes": Its card stands apart on top, and the synced cards follow. The screen is then "Emulator open, no game: a save needs you".
@@ -10355,7 +10355,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Taps Sync: Everything of this emulator is looked at now. With no save found the bubble stays as it is.
 2. Taps the line "No saves yet": Nothing. The line leads nowhere.
 3. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
-4. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+4. Taps Disko a second time: The bubble closes. A tap anywhere else closes it too. The screen is then "Disko at rest: resting".
 5. When "First save synced in this emulator?" is answered "yes": Its card stands in the place of the line. The screen is then "Emulator open, no game: fewer than three saves".
 6. When "First save synced in this emulator?" is answered "no": The bubble says "No saves yet".
 7. When "Game started and known?" is answered "yes, and it has no save yet": His bubble is about that game, with the line "No save yet". The screen is then "A game: no save yet".
@@ -10440,7 +10440,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Taps the moving bar: Nothing. He is at work already.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The look goes on. The screen is then "Disko at rest: resting".
-3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes. A tap anywhere else closes it too. The screen is then "Disko at rest: resting".
 4. When "What does the look find?" is answered "the save is on the server and the newest": The line says Synced, with the time. The mark is the tick. The screen is then "A game: synced".
 5. When "What does the look find?" is answered "a save to send": The line says "Uploading", and the mark is the arrow. The screen is then "A game: a save is moving".
 6. When "What does the look find?" is answered "a newer save from elsewhere": His badge is red, and the bubble asks for Restart. The screen is then "A game: a newer save found".
@@ -10460,7 +10460,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Taps Sync: This game is looked at again now. The screen is then "A game: checking".
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is gray, with the gray mark while a save waits: nothing is asked of the player. The screen is then "Disko at rest: resting".
-3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes. A tap anywhere else closes it too. The screen is then "Disko at rest: resting".
 4. When "Server reached again?" is answered "yes": The app tries again by itself. A save that waited goes up, and the line says "Uploading". The screen is then "A game: a save is moving".
 5. When "Server reached again?" is answered "no": The line stays. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card.
 6. When "Server reached, but the sync failed?" is answered "yes": The line is "Not synced · Sync failed". The app tries again by itself. Nothing in the bubble is red. The screen is then "A game: not synced, sync failed".
@@ -10478,7 +10478,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Taps Sync: Only this game is looked at. The line says "Checking" and the bar moves. With no save found the line is "No save yet" again.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
-3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes. A tap anywhere else closes it too. The screen is then "Disko at rest: resting".
 4. When "Emulator wrote the first save?" is answered "yes": The line says "Save found", and the save goes up. The screen is then "A game: a save found".
 5. When "Emulator wrote the first save?" is answered "no": The line stays "No save yet".
 6. When "Save arrived from another device?" is answered "yes": It is not put in place while the emulator is on the screen. His badge is red, and the bubble asks for Restart. The screen is then "A game: a newer save found".
@@ -10496,7 +10496,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Taps Sync: This game is looked at again now. The screen is then "A game: checking".
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is gray, with the gray mark while a save waits: nothing is asked of the player. The screen is then "Disko at rest: resting".
-3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes. A tap anywhere else closes it too. The screen is then "Disko at rest: resting".
 4. When "App tried again by itself?" is answered "yes, and the save goes up": The line says "Uploading", and the moving bar stands in the place of Sync. The screen is then "A game: a save is moving".
 5. When "App tried again by itself?" is answered "yes, and it failed again": The line stays. Nothing in the bubble is red.
 6. When "App tried again by itself?" is answered "not yet": The line stays. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card.
@@ -10536,7 +10536,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Taps the card or his line: Nothing. There is nothing to press in this bubble.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The gray mark stays. The screen is then "Disko at rest: the game is missing on the server".
 3. When "Is the game known now?" is answered "yes": The bubble is the usual one for that game. The screen is then "A game: synced".
-4. When "Is the game known now?" is answered "no": The bubble says the same. No other game is named.
+4. When "Is the game known now?" is answered "no": The bubble stays as it is. No other game is named.
 5. When "Game closed, emulator still open?" is answered "yes": He speaks of the emulator only. The screen is then "Emulator open, no game: the last three saves".
 6. When "Game closed, emulator still open?" is answered "no": The bubble stays.
 
@@ -10549,7 +10549,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Taps the game or his line: Nothing. There is nothing to press in this bubble.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The gray mark stays. The screen is then "Disko at rest: the game is missing on the server".
 3. When "Is the folder added again?" is answered "yes, by the player in Settings": The game is one of the games here, and the bubble is the usual one. The screen is then "A game: synced".
-4. When "Is the folder added again?" is answered "no": The bubble says the same. The app does not add the folder by itself.
+4. When "Is the folder added again?" is answered "no": The bubble stays as it is. The app does not add the folder by itself.
 5. When "Game closed, emulator still open?" is answered "yes": He speaks of the emulator only. The screen is then "Emulator open, no game: the last three saves".
 6. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
 

@@ -149,7 +149,7 @@ SET = ('Disko, over an emulator', [
   ('Sync', 0, 'Taps Sync', 'Everything of this emulator is synced. The moving bar stands in the place of Sync until it is done. His badge shows the turning mark, the arrow when a save moves, and then the tick. The list stays as it is, and a save that arrives is the newest card and stands first', 'd1c'),
   (None, 0, 'Taps a synced card', 'Nothing. The card is complete in itself and leads nowhere', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. He is at rest again, gray', 'd5a'),
-  (None, 0, 'Taps Disko a second time', 'The bubble closes, the same as a tap anywhere else', 'd5a'),
+  (None, 0, 'Taps Disko a second time', 'The bubble closes. A tap anywhere else closes it too', 'd5a'),
   ('?', 'Three saves synced in this emulator?', [
    ('yes', 'The three newest are shown, the newest first', None),
    ('fewer than three', 'The bubble holds as many cards as there are', 'dn1'),
@@ -240,7 +240,7 @@ SET = ('Disko, over an emulator', [
  ('dg1', 'A game: synced', 'disko', '2', [
   ('Sync', 0, 'Taps Sync', 'Only this game is synced, never the whole library. At once the line says "Checking" and the bar moves in the place of Sync, also while the game runs', 'dn7'),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. He is at rest again, gray', 'd5a'),
-  (None, 0, 'Taps Disko a second time', 'The bubble closes, the same as a tap anywhere else', 'd5a'),
+  (None, 0, 'Taps Disko a second time', 'The bubble closes. A tap anywhere else closes it too', 'd5a'),
   ('?', 'Emulator wrote a save?', [
    ('yes', 'The line says "Save found", and the moving bar stands in the place of Sync', 'dg5'),
    ('no', 'The line stays: Synced, and the time', None)]),
@@ -286,7 +286,7 @@ SET = ('Disko, over an emulator', [
  ('dg6', 'A game: missing on the server', 'disko', '12', [
   (None, 0, 'Taps the game or his line', 'Nothing. There is nothing to press in this bubble', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The gray mark stays', 'd5f'),
-  (None, 0, 'Taps Disko a second time', 'The bubble closes, the same as a tap anywhere else', 'd5f'),
+  (None, 0, 'Taps Disko a second time', 'The bubble closes. A tap anywhere else closes it too', 'd5f'),
   ('?', 'Server has the game now?', [
    ('yes', 'The bubble is the usual one for a game', 'dg1'),
    ('no', 'The bubble says the same', None)]),
@@ -324,7 +324,7 @@ SET = ('Disko, over an emulator', [
   ('Sync', 0, 'Taps Sync', 'Everything of this emulator is synced. The moving bar stands in the place of Sync until it is done. His badge shows the turning mark, the arrow when a save moves, and then the tick', None),
   (None, 0, 'Taps the synced card', 'Nothing. The card is complete in itself and leads nowhere', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. He is at rest again, gray', 'd5a'),
-  (None, 0, 'Taps Disko a second time', 'The bubble closes, the same as a tap anywhere else', 'd5a'),
+  (None, 0, 'Taps Disko a second time', 'The bubble closes. A tap anywhere else closes it too', 'd5a'),
   ('?', 'Another save synced in this emulator?', [
    ('yes', 'It is the newest card and stands first. From three on, the three newest are shown', 'd1a'),
    ('no', 'The bubble holds as many cards as there are', None)]),
@@ -349,7 +349,7 @@ SET = ('Disko, over an emulator', [
   ('Sync', 0, 'Taps Sync', 'Everything of this emulator is looked at now. With no save found the bubble stays as it is', None),
   (None, 0, 'Taps the line "No saves yet"', 'Nothing. The line leads nowhere', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. He is at rest again, gray', 'd5a'),
-  (None, 0, 'Taps Disko a second time', 'The bubble closes, the same as a tap anywhere else', 'd5a'),
+  (None, 0, 'Taps Disko a second time', 'The bubble closes. A tap anywhere else closes it too', 'd5a'),
   ('?', 'First save synced in this emulator?', [
    ('yes', 'Its card stands in the place of the line', 'dn1'),
    ('no', 'The bubble says "No saves yet"', None)]),
@@ -420,7 +420,7 @@ SET = ('Disko, over an emulator', [
  ('dn7', 'A game: checking', 'disko', '7', [
   (None, 0, 'Taps the moving bar', 'Nothing. He is at work already', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The look goes on', 'd5a'),
-  (None, 0, 'Taps Disko a second time', 'The bubble closes, the same as a tap anywhere else', 'd5a'),
+  (None, 0, 'Taps Disko a second time', 'The bubble closes. A tap anywhere else closes it too', 'd5a'),
   ('?', 'What does the look find?', [
    ('the save is on the server and the newest', 'The line says Synced, with the time. The mark is the tick', 'dg1'),
    ('a save to send', 'The line says "Uploading", and the mark is the arrow', 'dg2'),
@@ -436,7 +436,7 @@ SET = ('Disko, over an emulator', [
  ('dn8', 'A game: not synced, server not reached', 'disko', '8', [
   ('Sync', 0, 'Taps Sync', 'This game is looked at again now', 'dn7'),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. He is gray, with the gray mark while a save waits: nothing is asked of the player', 'd5a'),
-  (None, 0, 'Taps Disko a second time', 'The bubble closes, the same as a tap anywhere else', 'd5a'),
+  (None, 0, 'Taps Disko a second time', 'The bubble closes. A tap anywhere else closes it too', 'd5a'),
   ('?', 'Server reached again?', [
    ('yes', 'The app tries again by itself. A save that waited goes up, and the line says "Uploading"', 'dg2'),
    ('no', 'The line stays. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app\'s bottom card', None)]),
@@ -452,7 +452,7 @@ SET = ('Disko, over an emulator', [
  ('dn9', 'A game: no save yet', 'disko', '9', [
   ('Sync', 0, 'Taps Sync', 'Only this game is looked at. The line says "Checking" and the bar moves. With no save found the line is "No save yet" again', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. He is at rest again, gray', 'd5a'),
-  (None, 0, 'Taps Disko a second time', 'The bubble closes, the same as a tap anywhere else', 'd5a'),
+  (None, 0, 'Taps Disko a second time', 'The bubble closes. A tap anywhere else closes it too', 'd5a'),
   ('?', 'Emulator wrote the first save?', [
    ('yes', 'The line says "Save found", and the save goes up', 'dg5'),
    ('no', 'The line stays "No save yet"', None)]),
@@ -468,7 +468,7 @@ SET = ('Disko, over an emulator', [
  ('dn10', 'A game: not synced, sync failed', 'disko', '10', [
   ('Sync', 0, 'Taps Sync', 'This game is looked at again now', 'dn7'),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. He is gray, with the gray mark while a save waits: nothing is asked of the player', 'd5a'),
-  (None, 0, 'Taps Disko a second time', 'The bubble closes, the same as a tap anywhere else', 'd5a'),
+  (None, 0, 'Taps Disko a second time', 'The bubble closes. A tap anywhere else closes it too', 'd5a'),
   ('?', 'App tried again by itself?', [
    ('yes, and the save goes up', 'The line says "Uploading", and the moving bar stands in the place of Sync', 'dg2'),
    ('yes, and it failed again', 'The line stays. Nothing in the bubble is red', None),
@@ -506,7 +506,7 @@ SET = ('Disko, over an emulator', [
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The gray mark stays', 'd5f'),
   ('?', 'Is the game known now?', [
    ('yes', 'The bubble is the usual one for that game', 'dg1'),
-   ('no', 'The bubble says the same. No other game is named', None)]),
+   ('no', 'The bubble stays as it is. No other game is named', None)]),
   ('?', 'Game closed, emulator still open?', [
    ('yes', 'He speaks of the emulator only', 'd1a'),
    ('no', 'The bubble stays', None)])]),
@@ -515,7 +515,7 @@ SET = ('Disko, over an emulator', [
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The gray mark stays', 'd5f'),
   ('?', 'Is the folder added again?', [
    ('yes, by the player in Settings', 'The game is one of the games here, and the bubble is the usual one', 'dg1'),
-   ('no', 'The bubble says the same. The app does not add the folder by itself', None)]),
+   ('no', 'The bubble stays as it is. The app does not add the folder by itself', None)]),
   ('?', 'Game closed, emulator still open?', [
    ('yes', 'He speaks of the emulator only', 'd1a'),
    ('no', 'The bubble stays about this game', None)])]),

@@ -53,7 +53,7 @@ class HelperMover(
     /** Told when games begin to move, and when they no longer do. */
     private val hold: (Boolean) -> Unit = {},
     private val silence: Int = SILENCE_MILLIS, private val apart: Long = 1_000,
-    /** How often the server is asked to look through its library while the page waits. 0: never. */
+    /** How long after one look of the server through its library the next is asked for, while the page waits. 0: never. */
     private val every: Long = 120_000,
 ) : GameMover {
     // As the helper shows it.
@@ -66,8 +66,11 @@ class HelperMover(
         @Volatile var socket: Socket? = null
         /** The server has other games than the lists say: they are made anew. */
         @Volatile var renew = false
-        /** How many games the server had when it was last counted. */
+        /** How many games the server had once it had looked through its library for the first time, and when it was last counted. */
+        @Volatile var first: Int? = null
         @Volatile var had: Int? = null
+        /** The number the lists were last made for. */
+        @Volatile var listed: Int? = null
     }
     private var turn: Turn? = null
     /** The page is open. */
@@ -121,30 +124,28 @@ class HelperMover(
     private fun stands(mine: Turn, stage: MoveState.Stage) = say(mine) { if (it.ended) it else it.copy(stage = stage) }
 
     /**
-     * Games that go from the PC to the server are told of by nobody. The server is counted as the page opens and again and again, and is
-     * asked to look through its library in between: it lists what was copied only then.
+     * Games that go from the PC to the server are told of by nobody. While the page waits the server is asked again and again to look
+     * through its library, and is counted after each look: it lists what was copied only then (PR-SETUP-3.25).
      */
     private fun count(mine: Turn) {
-        fun look() {
-            val n = runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()?.toInt() ?: return
-            if (now.value.moving) return
-            val had = mine.had; mine.had = n
-            if (had != null && n > had) { mine.renew = true; say(mine) { it.copy(onServer = n) } }
-        }
         fun idle(millis: Long) { val until = System.currentTimeMillis() + millis; while (!mine.over && System.currentTimeMillis() < until) Thread.sleep(minOf(apart, 200)) }
+        fun waits() = !mine.over && !now.value.moving
         while (!mine.over) {
-            if (!now.value.moving) {
-                look()
-                synchronized(scans) {
-                    runCatching {
-                        val asked = engine.client().startScan(emptyList()); var turns = 45
-                        while (!mine.over && !now.value.moving && turns-- > 0 && !engine.client().taskEnded(asked)) idle(2_000)
-                    }
-                }
-                look()
-            }
+            if (waits()) synchronized(scans) { CableLink.listed(engine, ::waits, ::idle) }?.let { if (waits()) counted(mine, it) }
             idle(every)
         }
+    }
+
+    /**
+     * The first count is what the server had, with what lay there unlisted before the page was opened: none of that is new. After it a number
+     * that differs from the one before means that games are still coming, and nothing is said. One that has stood still for a whole look is said.
+     */
+    private fun counted(mine: Turn, n: Int) {
+        val last = mine.had; mine.had = n
+        val first = mine.first ?: run { mine.first = n; mine.listed = n; return }
+        val new = (n - first).takeIf { n == last && it > 0 }
+        if (new != null && mine.listed != n) { mine.listed = n; mine.renew = true }
+        say(mine) { it.copy(newGames = new) }
     }
 
     private fun talk(mine: Turn, first: GamePackage.Run) {
@@ -201,7 +202,7 @@ class HelperMover(
             runCatching { engine.library.refreshNow() }
         } finally {
             // What this run brought to the server is not told as news again.
-            mine.had = null; mine.renew = false
+            mine.first = null; mine.had = null; mine.renew = false
             say(mine) { it.copy(stage = end) }
             hold(false)
         }
@@ -267,7 +268,7 @@ class HelperMover(
             val coming = downs.sumOf { content.download[it].bytes }
             moved.all = coming + ups.sumOf { content.upload[it].bytes }
             // From here on the move goes on whatever page is open.
-            if (!say(mine) { it.copy(stage = MoveState.Stage.MOVING, run = run, here = emptyMap(), arrived = go.getInt("arrived"), total = go.getInt("total"), coming = coming, expected = downs.groupingBy { at -> content.download[at].system }.eachCount(), bytes = 0, allBytes = moved.all, onServer = null) }) throw IOException("left")
+            if (!say(mine) { it.copy(stage = MoveState.Stage.MOVING, run = run, here = emptyMap(), arrived = go.getInt("arrived"), total = go.getInt("total"), coming = coming, expected = downs.groupingBy { at -> content.download[at].system }.eachCount(), bytes = 0, allBytes = moved.all, newGames = null) }) throw IOException("left")
             moved.began = true; moved.up = go.getInt("arrived") > 0
             hold(true)
             // What a run that was cut off left behind (PR-SETUP-3.23).

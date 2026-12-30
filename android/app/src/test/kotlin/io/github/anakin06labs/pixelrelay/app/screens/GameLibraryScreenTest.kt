@@ -165,7 +165,7 @@ class GameLibraryScreenTest {
             Shown("one-game", at.copy(stage = MoveState.Stage.DONE, arrived = 1, total = 1), "All copied.", how, "1 game copied", "Complete"),
             Shown("some", over.copy(stage = MoveState.Stage.SOME, arrived = 305), "3 to check.", how, "305 of 308 games copied", "3 failed"),
             Shown("stopped", over.copy(stage = MoveState.Stage.STOPPED, arrived = 88), "It stopped early.", how, "88 of 308 games copied", "Stopped"),
-            Shown("server", at.copy(onServer = 412), "New games!", how, "412 games", "Server library updated"),
+            Shown("server", at.copy(newGames = 23), "New games!", how, "23 new games", "Server library updated"),
             Shown("busy", at.copy(stage = MoveState.Stage.BUSY), "I'll wait my turn.", how, "Another handheld connected", "Helper in use"),
             Shown("version", at.copy(stage = MoveState.Stage.OTHER), "It needs an update.", how, "Helper update required", "Download the latest version", get),
         )

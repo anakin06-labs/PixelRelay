@@ -466,7 +466,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1730 | app | PR-SETUP-3.8 | the helper is told of every console and of the free room, one game that cannot be read is left out, and without a games folder nothing is to come |
 | TC-SETUP-1731 | app | PR-SETUP-3.21 | what the helper answers is told apart, that it is connected, that another handheld is on, and that its version is another |
 | TC-SETUP-1732 | app | PR-SETUP-3.8 | the bar goes by what has come and the count by whole games, and only the consoles of this run are shown as coming |
-| TC-SETUP-1733 | app | PR-SETUP-3.25 | games copied from the PC to the server are seen at the server itself, which is asked to look through its library, and the helper then has the new lists |
+| TC-SETUP-1733 | app | PR-SETUP-3.25 | games copied from the PC to the server are said by their own number once no more are coming, never those that were there before, and the helper then has the new lists |
 | TC-SETUP-1734 | app | PR-SETUP-3.8 | the helper's page shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost |
 | TC-SETUP-1736 | app | PR-SETUP-3.4 | Use helper is there until a console is ticked, on the second tab always, and with an empty server it has the highlight and Disko says what it is for |
 | TC-SETUP-2055 | app | PR-SETUP-3.17 | in setup the foot has Skip and one orange button, Use helper or Download, and once games are on their way Next alone |

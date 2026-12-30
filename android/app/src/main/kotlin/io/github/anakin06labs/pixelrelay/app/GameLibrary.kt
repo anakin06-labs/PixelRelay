@@ -82,6 +82,16 @@ object CableLink {
         return client.startScan(if (ids.any { it == null }) emptyList() else ids.filterNotNull())
     }
 
+    /**
+     * Has the server look through all its folders, waits until that is over, and counts its games then: what was copied into its folders is
+     * listed only after such a look. Null when it does not answer, or as soon as [on] is no longer so.
+     */
+    internal inline fun listed(engine: Engine, on: () -> Boolean, pause: (Long) -> Unit): Int? {
+        // One that turns the order down still says how many it has. A look that never ends is not waited for beyond half an hour.
+        runCatching { val asked = engine.client().startScan(emptyList()); var turns = 900; while (on() && turns-- > 0 && !runCatching { engine.client().taskEnded(asked) }.getOrDefault(false)) pause(2_000) }
+        return if (!on()) null else runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()?.toInt()
+    }
+
     private const val FETCHED = "helper:fetched"
     /** A debug build's own address for the server setup, for trying the fetch. */
     const val TRIAL = "helper:trial"

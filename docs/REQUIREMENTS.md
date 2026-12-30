@@ -141,7 +141,7 @@ unless the player asked for it.
   alone. A cable can be used and is not needed, and neither is a developer setting.
 - **PR-SETUP-3.9** The handheld counts the games as they arrive whole. What goes by cable,
   or from the PC to the server, the app does not see, and it says nothing of it but how many
-  games the server has.
+  new games the server has.
 - **PR-SETUP-3.10** The step can be passed with nothing downloaded and nothing moved.
 - **PR-SETUP-3.11** Setup uses no SD card reader.
 - **PR-SETUP-3.12** The same page opens from Settings afterward, by itself, to get more
@@ -172,8 +172,10 @@ unless the player asked for it.
   at any time and go on with setup, also while games are copied, and the page shows how the
   copying stands when it is opened again.
 - **PR-SETUP-3.25** The helper's page is the same for every way, also for a player whose
-  games are in folders on the PC. While it is open the app asks the server to look through
-  its library, and says when the server has more games than before.
+  games are in folders on the PC. While it is open the app asks the server again and again to
+  look through its library, and says how many new games have come: only once their number has
+  stood still, never in the middle of a copy, and not counting games that lay on the server
+  before the page was opened.
 - **PR-SETUP-3.23** When the copying stops early, both sides keep the games that arrived
   whole, no game is left half written under its own name, and the next run copies what is
   left. A run that went to its end with some games not copied is told apart from one that

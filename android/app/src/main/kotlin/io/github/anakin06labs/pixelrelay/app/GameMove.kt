@@ -88,8 +88,8 @@ data class MoveState(
     val expected: Map<String, Int> = emptyMap(),
     /** How many bytes of this run have moved, of how many. */
     val bytes: Long = 0, val allBytes: Long = 0,
-    /** How many games the server has, once that is more than when the page was opened: they came from the PC. */
-    val onServer: Int? = null,
+    /** How many games have come to the server from the PC since the page was opened, once no more are coming. */
+    val newGames: Int? = null,
 ) {
     enum class Stage {
         NONE, WAITING,
@@ -120,8 +120,10 @@ object MovePage {
     const val ON_PC = "Continue on your PC"
 
     private fun copied(n: Int) = LibraryStep.games(n) + " copied"
+    /** The games that are new on the server, and never how many it has in all. */
+    private fun came(n: Int) = if (n == 1) "1 new game" else "%,d new games".format(n)
     /** Games that came to the server from the PC: said only while this handheld has nothing else to say. */
-    private fun fromPc(now: MoveState) = now.onServer != null && (now.stage == MoveState.Stage.WAITING || now.stage == MoveState.Stage.BUSY)
+    private fun fromPc(now: MoveState) = now.newGames != null && (now.stage == MoveState.Stage.WAITING || now.stage == MoveState.Stage.BUSY || now.stage == MoveState.Stage.CONNECTED)
 
     /**
      * One thing at a time. While something is to be done on the PC: where, and the way there by the names that stand on the helper's own
@@ -138,7 +140,7 @@ object MovePage {
             MoveState.Stage.DONE -> Said("Complete", copied(now.arrived), sign = Sign.SYNCED)
             MoveState.Stage.SOME -> Said("%,d failed".format(now.total - now.arrived), "$count copied")
             MoveState.Stage.STOPPED -> Said("Stopped", "$count copied")
-            else -> if (fromPc(now)) Said("Server library updated", LibraryStep.games(now.onServer!!), sign = Sign.SYNCED) else when (now.stage) {
+            else -> if (fromPc(now)) Said("Server library updated", came(now.newGames!!), sign = Sign.SYNCED) else when (now.stage) {
                 MoveState.Stage.CONNECTED -> Said("Helper connected", where = HELPER, path = "$name › ", press = "Select", sign = Sign.SYNCED)
                 MoveState.Stage.BUSY -> Said("Helper in use", "Another handheld connected", bar = true)
                 MoveState.Stage.OTHER -> Said("Download the latest version", "Helper update required", address = true)

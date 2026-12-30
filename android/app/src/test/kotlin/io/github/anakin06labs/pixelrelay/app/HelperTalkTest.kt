@@ -3,6 +3,7 @@ package io.github.anakin06labs.pixelrelay.app
 import io.github.anakin06labs.pixelrelay.core.Systems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -259,12 +260,17 @@ class HelperTalkTest {
     }
 
     @Test
-    fun `games copied from the PC to the server are seen at the server itself, which is asked to look through its library, and the helper then has the new lists`() {
+    fun `games copied from the PC to the server are said by their own number once no more are coming, never those that were there before, and the helper then has the new lists`() {
         val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 100)
-        mover.open(mover.prepare()!!); until("it is connected") { mover.state.value.stage == MoveState.Stage.CONNECTED }; until("the server was asked to look") { server.asked.any { it == "POST /api/tasks/scan" } }
-        Thread.sleep(300); assertNull(mover.state.value.onServer, "games are said to be new that were there before"); val before = server.games.size
-        server.copiedOnPc("gba", "From the PC.gba"); until("the new game is seen") { mover.state.value.onServer == before + 1 }
-        until("the helper has the new list") { helper.hello!!.getJSONArray("down").toString().contains("From the PC.gba") }; mover.leave(); val asked = server.asked.size; Thread.sleep(400); assertEquals(asked, server.asked.size, "the server is asked on without the page")
+        // Lying in the server's folder before the page was opened, and not listed yet: the first look lists it, and it is no news.
+        server.copiedOnPc("snes", "Unlisted.sfc")
+        mover.open(mover.prepare()!!); until("it is connected") { mover.state.value.stage == MoveState.Stage.CONNECTED }; until("the server has looked") { server.games.any { it.fileName == "Unlisted.sfc" } }
+        Thread.sleep(600); assertNull(mover.state.value.newGames, "games are said to be new that were there before")
+        // While games are being copied every look finds more, and nothing is said. Once one look has found no more, they are, by their own number.
+        val said = java.util.concurrent.CopyOnWriteArrayList<Int>(); val watch = CoroutineScope(Dispatchers.IO).launch { mover.state.collect { it.newGames?.let(said::add) } }
+        for (n in 1..60) { server.copiedOnPc("gba", "From the PC $n.gba"); Thread.sleep(25); assertNull(mover.state.value.newGames, "said in the middle of the copy, after $n") }
+        until("the new games are said") { mover.state.value.newGames != null }; assertEquals(listOf(60), said.toList()); watch.cancel()
+        until("the helper has the new list") { helper.hello!!.getJSONArray("down").toString().contains("From the PC 60.gba") }; mover.leave(); Thread.sleep(500); val asked = server.asked.size; Thread.sleep(400); assertEquals(asked, server.asked.size, "the server is asked on without the page")
     }
 
     @Test

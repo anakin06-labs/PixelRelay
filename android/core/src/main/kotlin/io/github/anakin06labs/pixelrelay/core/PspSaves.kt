@@ -441,6 +441,17 @@ open class BundleStaging(
 
     private fun filesOf(key: String): Map<String, ByteArray> = games()[key].orEmpty().associateWith(tree::read)
 
+    /**
+     * Whether a file is byte for byte as it was when it was last packed: an emulator may write its save anew without a change
+     * (PR-DISKO-1.9). False wherever that cannot be told.
+     */
+    fun asPacked(path: String): Boolean = runCatching {
+        val key = keyOf(path) ?: return false; val name = if (byGameName) key else readNames()[key] ?: key
+        val bundle = File(staging, name.replace('/', '_') + extension).takeIf { it.isFile } ?: return false
+        val (inside, here) = asSent(key, mapOf(path to tree.read(path))).entries.single()
+        SaveBundle.unpack(bundle.readBytes())[inside]?.contentEquals(here) == true
+    }.getOrDefault(false)
+
     private val owed = File(staging, ".unpacking")
     /** What a game's files were when a save was begun to be put over them. Empty for a game that had none. */
     private fun wasHere(name: String) = File(staging, "$name.was")

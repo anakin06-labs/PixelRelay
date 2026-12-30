@@ -877,6 +877,8 @@ class Engine private constructor(private val context: Context) {
         // Written, and nothing it is known for: its first save.
         ?: Verdict(Stand.MOVING, Because.WRITTEN).takeIf { writePending(emulatorId) } ?: Verdict(Stand.NOT_SYNCED, Because.UNPLACED).takeIf { unplaced(emulatorId) }
 
+    /** The save as it is here is not on the server: written since it was last read, or waiting to go up. One whose game is not known says nothing. */
+    fun onlyHere(status: GameStatus): Boolean = written(status, ownedBy(status)) || status.state == GameState.WRITING || status.state == GameState.FAILED || status.state == GameState.WAITING_FOR_SERVER && !status.uncompared
     /** Whether this save was written since it was last read. Where nothing says which of an emulator's saves it was, none of them is called synced. */
     private fun written(status: GameStatus, owner: String): Boolean {
         if (!writePending(owner)) return false
@@ -1642,18 +1644,34 @@ class Engine private constructor(private val context: Context) {
      * moved or written. Where it was the emulator's only one, its saves are looked for anew (PR-FIND-1).
      */
     private fun giveBack() {
-        if (besideGames) return
-        val theirs = retroArchs.ifEmpty { return }
+        if (!besideGames) retroArchs.ifEmpty { null }?.let(::giveBack)
+        for (id in store.chosenIds()) if (id != RETROARCH && store.chosen(id) == true) SaveSources.under(id).forEach(::letGoOfTheirs)
+    }
+
+    /** What an emulator's saves in these folders go by. Null when one of the folders cannot be read now: what is not known is not gone. */
+    private fun namesIn(source: SaveSource, folders: List<String>): Set<String>? =
+        folders.flatMap { folder -> (runCatching { treeAt(folder)?.files()?.keys }.getOrNull() ?: return null).mapNotNull { path -> nameOf(source, path) } }.toSet()
+
+    /**
+     * What was recorded of a save that was seen in a folder of RetroArch's alone is none of the emulator's saves: it is not missed, and not put
+     * back anywhere. Told only once every folder of its own can be read, and until then nothing is let go of.
+     */
+    private fun letGoOfTheirs(source: SaveSource) {
+        val seen = store.text("notits:${source.id}")?.split('\n')?.filter { it.isNotEmpty() }?.ifEmpty { null } ?: return
+        val own = namesIn(source, homesOf(source.emulator).ifEmpty { return }) ?: return
+        for (name in seen - own) for (key in recordsOf(source, name)) ledger.edit(key) { it.sourcePath = null; it.uploadedHash = null; it.syncedMd5 = null; it.pending = null; it.held = null; it.conflict = null }
+        store.setText("notits:${source.id}", "")
+    }
+
+    private fun giveBack(theirs: Set<String>) {
         for (id in store.chosenIds()) {
             if (id == RETROARCH || store.chosen(id) != true || store.flag("pointed:$id")) continue
             val homes = homesOf(id); val wrong = homes.filter { holdsRetroArchs(it, theirs) }.ifEmpty { null } ?: continue
             Diag.now("$id: ${wrong.joinToString { shortPlace(it) }} is RetroArch's, and is let go of")
             val kept = homes.drop(1) - wrong.toSet()
             for (source in SaveSources.under(id)) {
-                fun namesIn(folders: List<String>) = folders.flatMap { folder -> runCatching { treeAt(folder)?.files()?.keys }.getOrNull().orEmpty().mapNotNull { path -> nameOf(source, path) } }.toSet()
-                // What was recorded of a save that was seen there alone is none of its saves: it is not missed, and not put back anywhere.
-                val gone = namesIn(wrong) - namesIn(homes - wrong.toSet())
-                for (name in gone) for (key in recordsOf(source, name)) ledger.edit(key) { it.sourcePath = null; it.uploadedHash = null; it.syncedMd5 = null; it.pending = null; it.held = null; it.conflict = null }
+                val seen = namesIn(source, wrong).orEmpty() + store.text("notits:${source.id}").orEmpty().split('\n')
+                store.setText("notits:${source.id}", seen.filter { it.isNotEmpty() }.distinct().joinToString("\n"))
                 wrong.forEach(homeBook(source.id)::leave)
             }
             if (homes.first() !in wrong) { store.setText("homes:$id", kept.joinToString("\n")); continue }
@@ -1773,6 +1791,19 @@ class Engine private constructor(private val context: Context) {
     /** Whether the open emulator shows the screen it plays games on: a game runs, also while it is not known which (PR-DISKO-1.7). */
     internal fun onGameScreen(emulatorId: String): Boolean = openIs?.takeIf { it.emulator.id == emulatorId }?.let { Foreground.plays(context, it.packageName) ?: (openedByAnother == emulatorId && !(emulatorId == RETROARCH && retroClosed > openedAt && retroArchIdle())) } == true
 
+    /** How it stands with a game that runs and has not been named: none is known to run, it is still being told, or nothing told it. */
+    enum class GameUnknown { NOT, ASKED, UNKNOWN }
+    /**
+     * A game is named some moments after its screen came up. Where the emulator has one screen for its menu and its games, or Android does not say
+     * since when a screen is up, that is counted from its opening. Only later is the game said to be unknown (PR-DISKO-1.13).
+     */
+    internal fun unknownGame(emulatorId: String): GameUnknown {
+        val open = openIs?.takeIf { it.emulator.id == emulatorId } ?: return GameUnknown.NOT
+        if (!onGameScreen(emulatorId)) return GameUnknown.NOT
+        val up = if (Foreground.plays(context, open.packageName) == true) Foreground.screenSince(context, open.packageName) else null
+        return if (System.currentTimeMillis() - maxOf(openedAt, up ?: 0L) > TOLD_WITHIN) GameUnknown.UNKNOWN else GameUnknown.ASKED
+    }
+
     /** The game RetroArch started last is in no linked folder: it may be the one that runs now, and Android tells the app nothing of it. */
     @Volatile private var listElsewhere = false
     @Volatile private var listRead = 0L
@@ -1795,8 +1826,8 @@ class Engine private constructor(private val context: Context) {
             howAskedFor = openedAt
             val how = (howForTest?.let { it(open.packageName) } ?: if (howForTest != null || !ProtectedAccess.paired(context)) null
                 else runCatching { ProtectedAccess.withDevice(context) { adb -> Opened.how(adb.shell("dumpsys activity recents").output, open.packageName) } }.getOrNull())
-            openedByAnother = id.takeIf { how?.byAnother == true }
-            Diag.detail("$id opened " + when { how == null -> "in a way that is not known"; how.byAnother -> "by another app" + if (how.file != null) ", with a file" else ""; else -> "at its menu" })
+            openedByAnother = id.takeIf { how?.byAnother == true && !openedHereBy(open) }
+            Diag.detail("$id opened " + when { how == null -> "in a way that is not known"; how.byAnother && openedByAnother == null -> "by this app"; how.byAnother -> "by another app" + if (how.file != null) ", with a file" else ""; else -> "at its menu" })
             how?.file?.let { file -> itRuns(id, file, openedAt)?.let { frontGame = id to it } }
         }
         if (id == RETROARCH) askRetroArch()
@@ -1883,6 +1914,13 @@ class Engine private constructor(private val context: Context) {
     /** The emulator that another app opened with a game, for as long as it is that opening. */
     @Volatile private var openedByAnother: String? = null
     @Volatile private var howAskedFor = 0L
+    /** The run of each emulator this app opened itself, at its menu: come back to, it is still that opening (PR-DISKO-1.7). */
+    private val ownRuns = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private fun openedHereBy(one: InstalledEmulator): Boolean {
+        val run = runOf(one.packageName); val us = Opened.wasUs(one.packageName)
+        if (us) { if (run != null) ownRuns[one.emulator.id] = run; return true }
+        return ownRuns[one.emulator.id]?.let { was -> (run == was).also { if (!it) ownRuns.remove(one.emulator.id) } } == true
+    }
     /** Since when a game runs that nothing names, how often its folder was looked for, and when that is done next. Zero while there is none. */
     @Volatile private var unknownSince = 0L
     @Volatile private var unknownTries = 0
@@ -2057,6 +2095,9 @@ class Engine private constructor(private val context: Context) {
     /** When that save was written, by its file: it was noticed some seconds later. */
     @Volatile var noticedWrite = 0L
         private set
+    /** What [peek] noticed last was a file written anew with the content the last look found in it. */
+    @Volatile var noticedSame = false
+        private set
     @Volatile private var lookedFrom = 0L
     @Volatile private var unseen = false
 
@@ -2099,6 +2140,9 @@ class Engine private constructor(private val context: Context) {
         val new = now.filter { (path, at) -> before[path] != at && (at + 1_000 > seen || alwaysPeek || locked(path)) && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }
         if (new.isEmpty()) return false
         Diag.detail("written, asked about: ${new.keys.first().substringAfterLast('/')}" + if (new.size > 1) " and ${new.size - 1} more" else "")
+        // Written anew with nothing changed in it is no save found (PR-DISKO-1.9). It is looked at all the same: it may have been read halfway.
+        noticedSame = new.keys.all { asLastSeen(id, it) }
+        if (noticedSame) return true
         for (path in new.keys) written(id, path.substringAfterLast('/'))
         noticedAt = System.currentTimeMillis()
         // A time in the file is a whole second: the middle of it is meant. One ahead of the clock says nothing, nor one from before the last look: it was put there since.
@@ -2192,7 +2236,11 @@ class Engine private constructor(private val context: Context) {
             val states = this.states.value.filter { stateOwner(it) == id && it.waitsForEmulator }
             if (states.isNotEmpty()) return Light(Light.Kind.NEEDS, states.map { it.title }.distinct().singleOrNull()?.takeIf { menu }?.let(::shortTitle) ?: name, (if (states.size > 1) "Newer save states on the server" else "Newer save state on the server") + if (load == null) ". Close $name to load" else "", Light.Say.NEWER, press = load, page = page)
             // A game runs and nothing has said which: that is said, and never that the emulator is synced. The first moments are the watch's.
-            if (onGameScreen(id) && System.currentTimeMillis() - openedAt > 4_000) return if (id == RETROARCH && System.currentTimeMillis() - openedAt < LIST_WRITTEN + 2_000) waits(CHECKING, Light.Say.CHECKING, null) else Light(Light.Kind.WAITING, Light.UNKNOWN_GAME, Light.NOT_KNOWN, Light.Say.NOT_KNOWN, page = page)
+            when (unknownGame(id)) {
+                GameUnknown.ASKED -> return waits(CHECKING, Light.Say.CHECKING, null)
+                GameUnknown.UNKNOWN -> return Light(Light.Kind.WAITING, Light.UNKNOWN_GAME, Light.NOT_KNOWN, Light.Say.NOT_KNOWN, page = page)
+                GameUnknown.NOT -> {}
+            }
             if (standing != LookEnd.FINE) return waits(awayWords(), awaySays(), null)
             // One of its games waits for the player: the emulator is not called synced (PR-SYNC-5).
             if (menu) mine.firstOrNull { it.needsUser }?.let { return Light(Light.Kind.NEEDS, shortTitle(it.title), headline(it), Light.Say.DECISION, press = Light.Press.REVIEW, page = page) }
@@ -2300,7 +2348,9 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** Whether the app can close an emulator and open it again by itself: it does that through the unlock. */
-    fun canRestart(): Boolean = ProtectedAccess.paired(context)
+    fun canRestart(): Boolean = stopForTest != null || ProtectedAccess.paired(context)
+    /** Tests only: closes an emulator in place of the unlock. */
+    @Volatile internal var stopForTest: ((String) -> Unit)? = null
 
     /**
      * Closes an emulator, lets a look put its newer saves in place, and opens it again: what "Restart" does when
@@ -2309,7 +2359,7 @@ class Engine private constructor(private val context: Context) {
      */
     fun restartToLoad(found: InstalledEmulator, once: () -> Unit = {}): Boolean {
         val id = found.emulator.id
-        val closed = runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell("am force-stop ${found.packageName}"); true } }.getOrNull() == true
+        val closed = runCatching { stopForTest?.let { it(found.packageName); true } ?: ProtectedAccess.withDevice(context) { adb -> adb.shell("am force-stop ${found.packageName}"); true } }.getOrNull() == true
         if (!closed) return false
         Foreground.closed(found.packageName)
         // Android says some seconds later that the emulator has left the screen.
@@ -2319,7 +2369,7 @@ class Engine private constructor(private val context: Context) {
         // What was picked is carried out now that nothing has the save open.
         runCatching(once).onFailure { Diag.error("the save that was picked", it) }
         val left = !loadFor(id)
-        runCatching { context.packageManager.getLaunchIntentForPackage(found.packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity) }
+        Opened.open(context, found.packageName)
         return !left
     }
 
@@ -2445,17 +2495,20 @@ class Engine private constructor(private val context: Context) {
                     val folder = if (hit.folder.isEmpty()) place else "$place/${hit.folder}"
                     source.treeIn(this, folder)?.let { homes.alike(it) }?.forEach { found += "$folder\t$it" }
                 }
+                // The folders it was seen to save in, wherever they are, and those picked for one game.
+                for (folder in homesOf(id)) source.treeIn(this, folder)?.let { homes.alike(it) }?.forEach { found += "$folder\t$it" }
+                for ((key, folder) in gameHomes(id)) source.treeIn(this, folder)?.let { homes.alike(io.github.anakin06labs.pixelrelay.core.OneGameTree(key, it)) }?.forEach { found += "$folder\t$it" }
             }
             alike[id] = found
         }.onFailure { Diag.error("copies of saves looked for", it) }
     }
 
-    /** Whether a game's files in two folders were the same as its emulator was opened, and [other]'s was not written since. */
+    /**
+     * Whether a game's files in two folders were the same as its emulator was opened, and [other]'s was not written since. What an emulator saves goes
+     * on from what lay in that very folder, whichever way the folder came into use: seen to be another save, or not seen, it is not the next version of [other]'s (PR-SAFE-2).
+     */
     private fun wereSame(source: SaveSource, key: String, home: String, other: String): Boolean =
-        (alike[source.emulator].orEmpty().let { "$home\t$key" in it && "$other\t$key" in it } ||
-            // A folder picked for this game inside the emulator: the game is played from it now, so what the emulator saves there is
-            // the next version of the game's save, and is judged as any save it writes is: is it progress? (PR-FIND-2, PR-SAFE-2)
-            gameHomes(source.emulator)[key]?.let { sameFolder(it, home) } == true) && !sawWritten(source, key, other)
+        alike[source.emulator].orEmpty().let { "$home\t$key" in it && "$other\t$key" in it } && !sawWritten(source, key, other)
 
     /** Whether a game's file in one of an emulator's folders was seen to change while it was last open. */
     private fun sawWritten(source: SaveSource, key: String, home: String): Boolean =
@@ -3050,6 +3103,24 @@ class Engine private constructor(private val context: Context) {
 
     private fun everySaveOf(emulatorId: String) = state.value.statuses.filter { ownedBy(it) == emulatorId }
 
+    /** The saves here as setup counts them: synced, needing a decision, and passed over; the last is null when an emulator failed before its saves were known. */
+    data class SavesCounted(val synced: Int, val needs: Int, val passed: Int?)
+    /** Of a game missing on the server nothing is counted, nor of an emulator with no save yet (PR-SETUP-1). */
+    fun savesCounted(): SavesCounted {
+        // What was found before says nothing of an emulator the last look could not see to.
+        val failed = store.chosenIds().filter { !skipped(it) && !needsUnlock(it) && (outOfReach(it) || trouble.containsKey(it)) }.map(Emulators::familyOf).toSet()
+        var synced = 0; var needs = 0; var passed = 0; val seen = mutableSetOf<String>()
+        for (status in state.value.statuses) {
+            val family = Emulators.familyOf(ownedBy(status))
+            val good = status.state == GameState.IN_SYNC || status.state == GameState.SENT || status.state == GameState.RECEIVED
+            val waits = status.state == GameState.FAILED || status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.WAITING_FOR_EMULATOR || status.state == GameState.WRITING
+            if (markOf(status) == Mark.NEEDS) { needs++; seen += family }
+            else if (good && family !in failed) synced++
+            else if ((good || waits) && (status.uncompared || romIdOf(status) != null)) { passed++; seen += family }
+        }
+        return SavesCounted(synced, needs, passed.takeIf { it > 0 || (failed - seen).isEmpty() })
+    }
+
     /** The saves of one emulator, as the last look left them. */
     fun savesOf(emulatorId: String): List<GameStatus> = state.value.statuses.filter { ownedBy(it) == emulatorId && it.state != GameState.OTHER_COPY }
 
@@ -3145,11 +3216,12 @@ class Engine private constructor(private val context: Context) {
     private fun cardsOf(emulator: InstalledEmulator): List<CardFile>? {
         val id = emulator.emulator.id
         val folder = given(id) ?: return null
-        val (all, settings) = if (locked(folder)) ProtectedCard.inFolder(context, emulator.packageName, folder) ?: return null
+        var there = true
+        val (all, settings) = if (locked(folder)) (ProtectedCard.inFolder(context, emulator.packageName, folder) ?: return null).let { there = it.there; it.cards to it.settings }
         else (File(folder).takeIf { it.isDirectory }?.listFiles() ?: return null).filter { it.isFile && it.name.endsWith(".ps2", ignoreCase = true) }.sortedBy { it.path }
             .map { PlainCard(it, File(context.filesDir, "undo/${emulator.packageName}-${it.name}")) { cardHeld(emulator.packageName) } } to
             File(folder).parentFile?.listFiles { file -> file.name.startsWith("PCSX2") && file.name.endsWith(".ini") }?.firstOrNull()?.let { runCatching { it.readText() }.getOrNull() }
-        cardNamed[id] = io.github.anakin06labs.pixelrelay.core.CardsInUse.names(settings).first()
+        slotsSeen[id] = Slots(io.github.anakin06labs.pixelrelay.core.CardsInUse.names(settings), settings != null, there)
         val named = all.associateBy { it.path.substringAfterLast('/').substringAfterLast('\\') }
         val used = io.github.anakin06labs.pixelrelay.core.CardsInUse.of(named.keys.toList(), settings).map(named::getValue)
         // A save followed on a card that is not in use any more: that card is left as it is, and what is on the one in use is
@@ -3160,17 +3232,28 @@ class Engine private constructor(private val context: Context) {
     }
     private val cardsRead = java.util.concurrent.ConcurrentHashMap<String, io.github.anakin06labs.pixelrelay.core.CardOnce.Kept>()
 
-    /** The name of the card in each emulator's first slot, as last read: the one it makes when it has none. */
-    private val cardNamed = java.util.concurrent.ConcurrentHashMap<String, String>()
+    /** The slots of an emulator that are on, as last read: the name of the card in each, whether its settings said so, and whether the place of the cards was read. */
+    private class Slots(val names: List<String>, val told: Boolean, val there: Boolean)
+    private val slotsSeen = java.util.concurrent.ConcurrentHashMap<String, Slots>()
 
-    /** The card an emulator will make, before it has: a save of the server's can be put on it (PR-FIND-1). Null for one that had a card here, or whose card cannot be told. */
-    private fun firstCard(emulator: InstalledEmulator): CardFile? {
+    /**
+     * The cards of an emulator's slots, the first slot first: each that is there, and in the place of one that is missing the one the emulator
+     * would make itself, whatever the other slot holds (PR-CARD-1.5). So a save goes back to the card it was on, and one that was on none to the
+     * first slot. A card is missing only where its place was read, and the emulator's settings or a save that was on it say its name:
+     * what is out of reach is not (PR-MATCH-5.9). For an emulator that never had a save here, the folder need not be there yet (PR-FIND-1).
+     */
+    private fun inSlots(emulator: InstalledEmulator, cards: List<CardFile>): List<CardFile> {
         val id = emulator.emulator.id
-        val name = FirstRun.of(id)?.card?.let { standard -> cardNamed[id]?.takeIf { !it.equals(standard, ignoreCase = true) } ?: standard } ?: return null
-        val folder = given(id) ?: return null
-        if (ledger.records().any { (key, record) -> key.endsWith("@$id") && record.uploadedHash != null }) return null
-        return io.github.anakin06labs.pixelrelay.core.FirstCard(if (locked(folder)) ProtectedCard(context, emulator.packageName, "$folder/$name")
-            else PlainCard(File(folder, name), File(context.filesDir, "undo/${emulator.packageName}-$name")) { cardHeld(emulator.packageName) })
+        val standard = FirstRun.of(id)?.card ?: return cards; val folder = given(id) ?: return cards; val slots = slotsSeen[id] ?: return cards
+        if (gone(id)) return cards
+        val records = ledger.records().filterKeys { it.endsWith("@$id") }.values; val had = records.any { it.uploadedHash != null }
+        return slots.names.mapNotNull { slot ->
+            cards.firstOrNull { File(it.path).name.equals(slot, ignoreCase = true) }?.let { return@mapNotNull it }
+            // The standard ones as this emulator writes them.
+            val name = listOf(standard, standard.replace("001", "002")).firstOrNull { it.equals(slot, ignoreCase = true) } ?: slot
+            val card = if (locked(folder)) ProtectedCard(context, emulator.packageName, "$folder/$name") else PlainCard(File(folder, name), File(context.filesDir, "undo/${emulator.packageName}-$name")) { cardHeld(emulator.packageName) }
+            if (had && !(slots.there && (slots.told || records.any { it.sourcePath == card.path }))) null else io.github.anakin06labs.pixelrelay.core.FirstCard(card, alone = cards.isEmpty())
+        }
     }
 
     /** The memory cards last seen in this emulator's folder. */
@@ -3228,7 +3311,7 @@ class Engine private constructor(private val context: Context) {
             store.setText("cards:$id", cards.joinToString("\n") { it.path })
             Diag.times("cards of $id: games asked for in ${listed - began}ms, cards found in ${System.currentTimeMillis() - listed}ms")
             // No memory card in the folder yet: the emulator makes one as its first game starts, which is too late for that game's save.
-            val used = cards.ifEmpty { if (gone(id)) emptyList() else listOfNotNull(firstCard(emulator)) }.ifEmpty { return@flatMap emptyList() }
+            val used = inSlots(emulator, cards).ifEmpty { return@flatMap emptyList() }
             try {
                 cardRunner(games, id).run(used, store.pausedAll).map(::shared).let { ofGame(it, before) }.let { now ->
                     trouble.remove(id)
@@ -3258,7 +3341,7 @@ class Engine private constructor(private val context: Context) {
     fun decideCard(key: String, action: (CardSyncRunner, CardFile) -> GameStatus?) = atOnce {
         // Carried out by the emulator whose save it is, on the card that game's saves are on.
         val emulator = cardEmulatorOf(key) ?: return@atOnce
-        val cards = cardsOf(emulator)?.takeIf { it.isNotEmpty() } ?: return@atOnce
+        val cards = cardsOf(emulator)?.let { inSlots(emulator, it) }?.takeIf { it.isNotEmpty() } ?: return@atOnce
         state.value = state.value.copy(running = true)
         val runner = runCatching { library.readyFor(knownGames()); cardRunner(cardGames(), emulator.emulator.id) }.getOrNull() ?: run { state.value = state.value.copy(running = false); return@atOnce }
         val result = runCatching { action(runner, runner.cardOf(key, cards)) }.getOrNull()?.let(::ofItsGame)
@@ -3275,6 +3358,7 @@ class Engine private constructor(private val context: Context) {
         fun few(named: Set<String>?) = named?.map(Emulators::familyOf)?.toSet()?.takeIf { one -> gamesSeen != null && heard == LookEnd.FINE && store.paired && store.firstSyncDone && one.isNotEmpty() && one.all { chosen(it) || it in cardEmulators().map { card -> card.emulator.id } } }
         val few = few(only)
         lastOnly = few
+        val cameAt = System.currentTimeMillis()
         var stepped = 0
         // Whether this look was cut short, noted before the next one may begin: that one starts with a mark of its own.
         var cut = false
@@ -3283,21 +3367,42 @@ class Engine private constructor(private val context: Context) {
             while (presses.get() > 0 && !Thread.holdsLock(lock)) Thread.sleep(20)
             // So is a look at some emulators alone that waits, by a whole one that made way for it.
             if (few == null && cut && stepped <= 3) while (fewWaiting.get() > 0 && !Thread.holdsLock(lock)) Thread.sleep(20)
-            stepsAside = stepped < 3
+            stepsAside = stepped < 3 && !overdue()
+            val steppedBefore = stepped
             if (few != null) fewWaiting.incrementAndGet()
             var began = false
-            try { inOneLook { synchronized(lock) { if (few != null) { began = true; fewWaiting.decrementAndGet() }; look(reason, few); cut = cutShort; if (few == null && cut && fewWaiting.get() > 0) stepped++ } } } finally { if (few != null && !began) fewWaiting.decrementAndGet() }
+            try { inOneLook { synchronized(lock) { if (few != null) { began = true; fewWaiting.decrementAndGet() }; if (few != null && reason == ASKED && few.all { seenSince(it, cameAt) }) cut = false else { look(reason, few); cut = cutShort; if (few == null && cut && fewWaiting.get() > 0) stepped++ } } } } finally { if (few != null && !began) fewWaiting.decrementAndGet() }
             // A save written while everything was being looked at does not wait for the rest: its emulator is seen to now, and the
             // whole look begins again after it (PR-SYNC-2). A game that writes without end does not hold the whole look up for ever.
-            if (few == null && cut && presses.get() == 0 && stepped < 3) few(askedFor.toSet().also(askedFor::removeAll))?.let { named ->
+            // It is read once it was left alone for its moment: looked at sooner it would be passed by, and wait for everything after all.
+            if (few == null && cut && presses.get() == 0 && stepsAside && !Thread.holdsLock(lock)) untilLeftAlone()
+            if (few == null && cut && presses.get() == 0 && stepsAside) few(askedFor.toSet().also(askedFor::removeAll)).also { if (it == null && stepped == steppedBefore) stepped++ }?.let { named ->
                 stepped++; lastOnly = named
                 inOneLook { look("meanwhile", named) }
                 lastOnly = null
                 // Asked for by the service: the whole look is made again later, and this one ends here.
-                if (mayPutOff) { wholeOwed.set(true); wholeLater = true; return }
+                if (mayPutOff) { if (putOffSince == 0L) putOffSince = System.currentTimeMillis(); wholeOwed.set(true); wholeLater = true; return }
             }
             val found = if (cut) false else searchOwed.keys.toList().mapNotNull(searchOwed::remove).map { it() }.any { it }
         } while (cut || found)
+    }
+
+    /** Since when a look at everything has been put off for saves just written; 0 while none is. */
+    @Volatile private var putOffSince = 0L
+    /** It was put off for long enough: an emulator that saves again and again does not keep the others, and what comes from the server, waiting for ever. */
+    private fun overdue() = putOffSince.let { it != 0L && System.currentTimeMillis() - it > putOffMillis }
+
+    /** Whether a look that began after [asked] has seen to an emulator, with an answer from the server: what was asked for is done, and those that wait are not kept by doing it twice. */
+    private fun seenSince(family: String, asked: Long) = !away && (lookedAtFor[family] ?: 0L) > asked && !writePending(family)
+
+    /** Waits until the emulators that were asked for have left their saves alone, for no longer than one write needs, and not past a press. */
+    private fun untilLeftAlone() {
+        val until = System.currentTimeMillis() + OPEN_QUIET_MILLIS
+        while (presses.get() == 0 && System.currentTimeMillis() < until) {
+            val needs = if (justClosed()) QUICK_QUIET_MILLIS else OPEN_QUIET_MILLIS; val now = System.currentTimeMillis()
+            if (askedFor.none { now - (wroteIn[it] ?: 0L) in 0 until needs }) return
+            Thread.sleep(50)
+        }
     }
 
     /** Where a look at everything stands: the emulator in hand, which one it is of how many. Null when none is under way (PR-SCREEN-2). */
@@ -3324,16 +3429,17 @@ class Engine private constructor(private val context: Context) {
     fun syncAsked() {
         val whole = wholeOwed.getAndSet(false)
         // A whole look that was put off waits while a save has just been asked for: that one first.
-        if (whole && wholeLater && askedFor.isNotEmpty()) wholeOwed.set(true)
-        val named = if (whole && !(wholeLater && askedFor.isNotEmpty())) null else askedFor.toSet().also(askedFor::removeAll).takeIf { it.isNotEmpty() }
+        val putOff = wholeLater && askedFor.isNotEmpty() && !overdue()
+        if (whole && putOff) wholeOwed.set(true)
+        val named = if (whole && !putOff) null else askedFor.toSet().also(askedFor::removeAll).takeIf { it.isNotEmpty() }
         // A whole look sees to everything that was named before it began.
         val first = if (named == null && gamesSeen != null) askedFor.toSet().takeIf { it.isNotEmpty() } else null
         if (named == null) { wholeLater = false; askedFor.clear() }
         mayPutOff = true
         try {
             // Everything was asked for as well as some alone: those first, and everything right after them (PR-SYNC-2).
-            if (named == null && first != null) sync("", first)
-            sync("", named)
+            if (named == null && first != null) sync(ASKED, first)
+            sync(ASKED, named)
         } finally { mayPutOff = false }
     }
 
@@ -3355,6 +3461,23 @@ class Engine private constructor(private val context: Context) {
 
     /** When each emulator was last seen to write a save or a save state, and not just something in its folder (PR-DISKO-1.9). */
     private val foundIn = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Whether a save's file holds what it held at the last look (PR-DISKO-1.9): Gopher64 writes a game's save anew each time the game
+     * is started. False wherever that cannot be told, as for a memory card or a save state. Reads the file: not on the screen's thread.
+     */
+    fun asLastSeen(id: String, path: String): Boolean = runCatching {
+        val file = File(path).invariantSeparatorsPath
+        fun below(folder: String?) = folder?.let { File(it).invariantSeparatorsPath + "/" }?.takeIf { file.startsWith(it) }?.let(file::removePrefix)
+        for (source in SaveSources.under(id)) for (home in homesOf(id)) {
+            val tree = source.treeIn(this, home) ?: continue
+            // A path as it is asked for begins with the folder; one that Android tells of, with where the saves are in it.
+            for (inside in listOfNotNull(below(tree.path), below(home)).flatMap { listOfNotNull(it, source.named(listOf(it))(it)) }.distinct()) if (source.keyOf(inside) != null) return Line(null, tree, stagingDir(source), source, this) { false }.asPacked(inside)
+        }
+        val plain = below(savesRoot?.path?.takeIf { id == RETROARCH && !locked(it) }) ?: return false
+        val last = ledger.records().values.firstOrNull { !it.isCard && it.sourcePath.equals(plain, ignoreCase = true) }?.versions?.maxByOrNull { it.seenAtMillis } ?: return false
+        last.hash == io.github.anakin06labs.pixelrelay.core.BackupLedger.sha256(File(path).readBytes())
+    }.getOrDefault(false)
 
     /** An emulator wrote a file in its folders now: whether it is a save or a save state, which is noted. */
     fun found(emulatorId: String, file: File, at: Long = System.currentTimeMillis()): Boolean =
@@ -3396,6 +3519,9 @@ class Engine private constructor(private val context: Context) {
     @Volatile private var stepsAside = true
     /** Looks at some emulators alone that wait for the one under way: what they are for is off the list by then. */
     private val fewWaiting = java.util.concurrent.atomic.AtomicInteger()
+    /** Whether a look at everything stops here, before it has come to the saves, for one that was asked for or for a press. The first of all goes to its end. */
+    private fun stopsFor(only: Set<String>?): Boolean = (only == null && gamesSeen != null && makesWay()).also { if (it) { cutShort = true; Diag.detail(madeWay()) } }
+    private fun madeWay() = if (presses.get() > 0) "look stopped for a press" else "look made way for a save"
     private fun makesWay() = presses.get() > 0 || stepsAside && (askedFor.isNotEmpty() || fewWaiting.get() > 0)
     @Volatile private var wholeLook = true
 
@@ -3513,18 +3639,21 @@ class Engine private constructor(private val context: Context) {
         // An emulator left the screen moments ago and none is in front now: nothing is writing, so a moment of quiet is enough.
         quick = justClosed()
         ledger.quietOverride = if (quick) QUICK_QUIET_MILLIS else null
+        if (stopsFor(only)) return@synchronized
         if (only == null) Emulators.refresh(context, store)
         runCatching { whoIsHere(); if (only == null) store.skippedIds().filter(::gone).forEach(::leftOff) }.onFailure { Diag.error("what is installed", it) }
         // Emulators are looked for before anything else: with none found yet, this is what finds the first (PR-FIND-1).
         // What RetroArch's settings say is known before anything is searched for: where it keeps its saves decides what a look-alike may be (PR-FIND-1).
         if (store.paired && only == null && hasAllFilesAccess()) runCatching { followRetroArch() }
         if (store.paired && hasAllFilesAccess()) runCatching { giveBack() }.onFailure { Diag.error("folders that are RetroArch's", it) }
+        if (stopsFor(only)) return@synchronized
         if (store.paired && only == null) { readGrants(); runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) }
             runCatching { for (found in installedHere()) lookForPicked(found.emulator.id, listOf(found.packageName)) }.onFailure { Diag.error("folders picked for one game", it) } }
         // An emulator that was left without a save where it is known to save may have been pointed at another folder: it is
         // looked for now, by the look at it alone, not at the next look at everything (PR-FIND-2). Only what is owed is searched.
         else if (store.paired && only != null && store.textsStarting("due:").any { (id, since) -> (since.toLongOrNull() ?: -1) >= 0 && Emulators.familyOf(id) in only })
             runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) }
+        if (stopsFor(only)) return@synchronized
         if (store.paired && hasAllFilesAccess()) runCatching { followPlaces(only) }.onFailure { Diag.error("the folders the emulators use", it) }
         var root = savesRoot
         if (root == null && (!store.paired || (cardEmulators().isEmpty() && SaveSources.all.none { chosen(it.emulator) }))) {
@@ -3535,6 +3664,7 @@ class Engine private constructor(private val context: Context) {
             moveGames()
             return@synchronized
         }
+        if (stopsFor(only)) return@synchronized
         settleFolderChange()
         if (!hasAllFilesAccess()) {
             // Said out loud: a revoked permission must not look like "all synced".
@@ -3586,6 +3716,7 @@ class Engine private constructor(private val context: Context) {
                 problem = held
                 state.value.statuses.filter { it.source == null && !onCard(it.platform) }
             } else try {
+                if (only == null && makesWay()) throw io.github.anakin06labs.pixelrelay.core.GaveWay()
                 files = root?.let { retroArch(roms, it) }
                 Diag.times("retroarch: ready by ${android.os.SystemClock.elapsedRealtime() - asked}ms")
                 inSaves(write = true) {
@@ -3698,7 +3829,8 @@ class Engine private constructor(private val context: Context) {
         if (!cutShort && statuses.filter { it.state == GameState.FAILED && (only == null || Emulators.familyOf(ownedBy(it)) in only) }.map { standOf(it); calm.failed(calmKey(it)) }.any { it }) state.update { it.copy(settling = true) }
         announce(statuses, before)
         // What follows a look waits for the whole one.
-        if (cutShort) { if (asPressed) pressed = true; progressNow.value = null; Diag.detail("look stopped for a press"); return@synchronized }
+        if (cutShort) { if (asPressed) pressed = true; progressNow.value = null; Diag.detail(madeWay()); return@synchronized }
+        if (only == null) putOffSince = 0L
         // The save states follow: they are the last step of a look at everything.
         if (only == null) progressNow.value = progressNow.value?.let { Progress("Save states", it.of, it.of) }
         if (store.paired) releasePins()
@@ -4567,6 +4699,10 @@ class Engine private constructor(private val context: Context) {
                 pausedNow = { store.pausedAll },
                 only = statesOnly,
                 places = places,
+                // A list that is no longer kept says what was played long ago.
+                cores = RetroArchRecord.keepsList(context).let { kept -> io.github.anakin06labs.pixelrelay.core.StateCores(
+                    if (kept) played else emptyList(), if (kept) RetroArchRecord.lastStarted()?.first else null, RetroArchRecord.stateSorting(context, closedAt), RetroArchRecord::logged, RetroArchRecord.listHolds(context),
+                ) },
             ).run(folder)
             raStates = statesOfGame(result, raStates)
             moved += result
@@ -4936,6 +5072,10 @@ class Engine private constructor(private val context: Context) {
         const val PAUSE = 5_000L
         /** A look this long after a save was written finds it quiet. */
         const val SOON_MILLIS = QUICK_QUIET_MILLIS + 300
+        /** A look the service was asked for. */
+        private const val ASKED = "asked for"
+        /** How long a look at everything may be put off for saves just written. A test waits less. */
+        @Volatile internal var putOffMillis = 30_000L
 
         /** Where the codes read from PS2 discs here are kept. */
         const val PS2_CODES = "ps2"
@@ -4945,6 +5085,8 @@ class Engine private constructor(private val context: Context) {
         private const val LOOK_FOR_FOLDERS = 6 * 3_600_000L
         /** By then RetroArch has written the game it was opened with at the top of its list. */
         private const val LIST_WRITTEN = 8_000L
+        /** After this nothing names a game any more but its save: a file tells it within one or two seconds, a list an emulator writes as it starts one within [LIST_WRITTEN]. */
+        private const val TOLD_WITHIN = LIST_WRITTEN + 2_000
         /** How often it is asked whether RetroArch closed its game. */
         internal var CLOSED_AGAIN = 4_000L
 

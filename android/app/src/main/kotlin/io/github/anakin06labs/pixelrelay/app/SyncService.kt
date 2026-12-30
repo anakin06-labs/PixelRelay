@@ -48,7 +48,7 @@ class SyncService : Service() {
     private val watcher = HandlerThread("pixelrelay-watch").apply { start() }
     private val watching by lazy { Handler(watcher.looper) }
     private val engine by lazy { Engine.get(this) }
-    private var observers: List<FileObserver> = emptyList()
+    private val watch = FolderWatch()
     private var observedRoot: String? = null
     private var nudges: Nudge.Listener? = null
 
@@ -192,7 +192,7 @@ class SyncService : Service() {
             private var ranAt = 0L
             private var notedAt = 0L
             @Volatile private var askingList = false
-            private var gameScreen = false
+            private var gameScreen = Engine.GameUnknown.NOT
 
             /** Android cannot tell the app of a save behind the unlock: the open emulator, and no other, is asked about every few seconds (PR-SYNC-5). */
             private fun peek(now: Long) {
@@ -206,7 +206,7 @@ class SyncService : Service() {
                         val id = Emulators.installed(this@SyncService).firstOrNull { it.packageName == open }?.emulator?.id ?: return@launch
                         if (!engine.peeks(id)) return@launch
                         if (engine.madeItsFolders(id)) request(0)
-                        else if (engine.peek(id)) { engine.wrote(id, engine.noticedWrite); sleep.wrote(); OpenDisko.refresh(this@SyncService, engine); request(engine.afterWriteMillis(emulatorId = id, written = engine.noticedWrite), setOf(id)) }
+                        else if (engine.peek(id)) { if (!engine.noticedSame) engine.wrote(id, engine.noticedWrite); sleep.wrote(); OpenDisko.refresh(this@SyncService, engine); request(engine.afterWriteMillis(emulatorId = id, written = engine.noticedWrite), setOf(id)) }
                     } catch (error: Exception) { Diag.error("an open emulator's saves", error) } finally { peeking.set(false) }
                 }
             }
@@ -253,10 +253,10 @@ class SyncService : Service() {
                 // A game of a folder Android tells nothing of: how the emulator was opened, or RetroArch's own list, names it.
                 if (opened != null && (playing == null || engine.supposed || OpenDisko.emulator == Engine.RETROARCH) && !askingList && now - openedAt > 1_500) { askingList = true; scope.launch(Dispatchers.IO) { runCatching { engine.askWhatRuns() }.onFailure { Diag.error("what runs", it) }; askingList = false } }
                 // The emulator went to its game screen or back to its menu, and no game is told: what he says is another then (PR-DISKO-1.7).
-                if (opened != null && playing == null && now - openedAt > 4_500) {
-                    val on = OpenDisko.emulator?.let(engine::onGameScreen) == true
+                if (opened != null && playing == null) {
+                    val on = OpenDisko.emulator?.let(engine::unknownGame) ?: Engine.GameUnknown.NOT
                     if (on != gameScreen) { gameScreen = on; OpenDisko.refresh(this@SyncService, engine) }
-                } else if (opened == null) gameScreen = false
+                } else gameScreen = Engine.GameUnknown.NOT
                 // Another game in the same emulator, or the first one: Disko shows how that one stands (PR-DISKO-1).
                 if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; engine.noteFiles(); Diag.now("game being played: $it"); OpenDisko.refresh(this@SyncService, engine); scope.launch(Dispatchers.IO) { runCatching { engine.noteRunning() }.onFailure { Diag.error("the running game", it) } } } }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
@@ -311,8 +311,7 @@ class SyncService : Service() {
         runCatching { unregisterReceiver(wake) }; runCatching { unregisterReceiver(apps) }
         sleep.release()
         runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) }
-        observers.forEach { it.stopWatching() }
-        gameWatch.forEach { it.stopWatching() }
+        watch.close()
         nudges?.stop()
         worker.quitSafely()
         super.onDestroy()
@@ -332,7 +331,6 @@ class SyncService : Service() {
     }
     @Volatile private var dueAt = 0L
 
-    private var gameWatch: List<FileObserver> = emptyList()
     private var gameWatchOf: List<Any>? = null
 
     /**
@@ -349,23 +347,23 @@ class SyncService : Service() {
         val keys = HashMap<String, String>()
         for (game in games) { val main = File(game.local!!.path); for (file in listOf(main) + game.local!!.members.map { File(main.parentFile, it) }) keys.putIfAbsent(file.path, game.key) }
         for ((file, game) in told) keys.putIfAbsent(file, game)
-        gameWatch.forEach { it.stopWatching() }
         val endings = keys.keys.map { it.substringAfterLast('.').lowercase() }.toSet() - "sav"
-        gameWatch = keys.keys.mapNotNull { File(it).parentFile }.distinct().take(600).map { folder ->
-            object : FileObserver(folder, OPEN or CLOSE_NOWRITE or MOVED_FROM or MOVED_TO or DELETE) {
-                override fun onEvent(event: Int, path: String?) {
-                    // A game was renamed, moved or deleted by hand: the games are read again, so that its save is where it will be looked for (PR-MATCH-1).
-                    if (event and (MOVED_FROM or MOVED_TO or DELETE) != 0) { if (path != null && path.substringAfterLast('.').lowercase() in endings) gamesChanged(); return }
-                    val file = File(folder, path ?: return).path
-                    engine.gameFile(keys[file] ?: return, file, opened = event and OPEN != 0)
-                }
-            }.also { it.startWatching() }
-        }
-        if (engine.gamesWatchedFrom == 0L && gameWatch.isNotEmpty()) engine.gamesWatchedFrom = System.currentTimeMillis()
-        Diag.detail("watching ${gameWatch.size} games folders")
+        val all = keys.keys.mapNotNull { File(it).parentFile }.distinct(); val folders = all.take(MOST_FOLDERS)
+        // One that is copied in is whole once it is closed after the writing.
+        val moved = FileObserver.MOVED_FROM or FileObserver.MOVED_TO or FileObserver.DELETE or FileObserver.CLOSE_WRITE
+        watch.ask("games", folders.map { folder ->
+            FolderWatch.Want(folder, FileObserver.OPEN or FileObserver.CLOSE_NOWRITE or moved) hear@{ event, path ->
+                // A game was copied in, renamed, moved or deleted by hand: the games are read again, so that its save is where it will be looked for (PR-MATCH-1).
+                if (event and moved != 0) { if (path != null && path.substringAfterLast('.').lowercase() in endings) gamesChanged(); return@hear }
+                val file = File(folder, path ?: return@hear).path
+                engine.gameFile(keys[file] ?: return@hear, file, opened = event and FileObserver.OPEN != 0)
+            }
+        })
+        if (engine.gamesWatchedFrom == 0L && folders.isNotEmpty()) engine.gamesWatchedFrom = System.currentTimeMillis()
+        Diag.detail("watching ${folders.size} games folders" + if (all.size > folders.size) ", and ${all.size - folders.size} more are not watched: a game started from there is told by its save" else "")
     }
 
-    private val readGames = Runnable { scope.launch(Dispatchers.IO) { Diag.detail("a game file was renamed, moved or deleted"); runCatching { engine.library.upToDate() }.onFailure { Diag.error("the games read again", it) } } }
+    private val readGames = Runnable { scope.launch(Dispatchers.IO) { Diag.detail("a game file was copied, renamed, moved or deleted"); runCatching { engine.library.upToDate() }.onFailure { Diag.error("the games read again", it) } } }
     /** Once for many: a few seconds after the last of them. */
     private fun gamesChanged() { watching.removeCallbacks(readGames); watching.postDelayed(readGames, GAMES_CHANGED_MILLIS) }
 
@@ -380,7 +378,7 @@ class SyncService : Service() {
         val byEmulator = LinkedHashMap<String, List<File>>()
         fun add(id: String, folders: List<File>) { if (folders.isNotEmpty()) byEmulator[id] = (byEmulator[id].orEmpty() + folders).distinct() }
         if (engine.chosen(Engine.RETROARCH)) {
-            add(Engine.RETROARCH, below(engine.retroArchFolders(), 3))
+            add(Engine.RETROARCH, below(engine.retroArchFolders(), 3).filterNot(engine::anothers))
             if (engine.statesOn) add(Engine.RETROARCH, if (engine.statesBeside) engine.statesWatched().take(600) else below(listOfNotNull(engine.store.text("src:states")), 9))
         }
         // Some keep a save many folders down (a 3DS save is eleven below its folder): all of them are watched.
@@ -393,29 +391,31 @@ class SyncService : Service() {
         // Every other emulator's save states folder, where it is an ordinary one: a state made goes as a save does (PR-STATE-1).
         if (engine.statesOn) for (line in StateLines.all) if (engine.chosen(line.emulator)) add(line.emulator, below(listOfNotNull(engine.statesFolderOf(line.emulator)), 4))
         // Nothing to watch (the SD card is out): the old watch is dead, and is set up afresh when the folder is back.
-        if (byEmulator.isEmpty()) { observers.forEach { it.stopWatching() }; observers = emptyList(); observedRoot = null; return }
+        if (byEmulator.isEmpty()) { watch.ask("saves", emptyList()); observedRoot = null; return }
         val signature = byEmulator.entries.joinToString("|") { (id, folders) -> id + ":" + folders.joinToString(",") { it.path } }
-        if (signature == observedRoot) return
-        observers.forEach { it.stopWatching() }
+        // The same folders: only one whose watch was lost, as with a card that is back, is watched anew.
+        if (signature == observedRoot) return watch.mend()
         observedRoot = signature
         // One watch for each folder: what is written is then known by its whole path, and a save is told from another file (PR-DISKO-1.9).
-        observers = byEmulator.flatMap { (id, folders) -> folders.map { id to it } }.map { (id, folder) ->
-            object : FileObserver(folder, CLOSE_WRITE or MOVED_TO or CREATE or DELETE) {
+        watch.ask("saves", byEmulator.flatMap { (id, folders) -> folders.map { id to it } }.map { (id, folder) ->
+            FolderWatch.Want(folder, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.CREATE or FileObserver.DELETE) hear@{ event, path ->
                 // A look in seconds, whether or not the emulator is still open (PR-SYNC-2).
-                override fun onEvent(event: Int, path: String?) {
-                    // A save the app itself has just put in place is not news: looking at it again would only repeat the look.
-                    if (path != null && io.github.anakin06labs.pixelrelay.core.OwnWrites.named(path)) return
-                    // melonDS opens each game's save for writing as the game starts, and writes nothing: a file as old as before is no save made now.
-                    if (path != null && event and CLOSE_WRITE != 0 && File(folder, path).let { it.isFile && System.currentTimeMillis() - it.lastModified() !in -60_000..15_000 }) return
-                    // Disko says that a save was found the moment it is written, and the look comes after.
-                    if (path != null && event and (CLOSE_WRITE or MOVED_TO) != 0 && engine.found(id, File(folder, path))) OpenDisko.found(this@SyncService, engine, id)
-                    Diag.detail("written by $id: $path ($event)"); engine.wrote(id); sleep.wrote(); request(engine.afterWriteMillis(emulatorId = id), setOf(id))
-                }
-            }.also { it.startWatching() }
-        }
+                // A save the app itself has just put in place is not news: looking at it again would only repeat the look.
+                if (path != null && io.github.anakin06labs.pixelrelay.core.OwnWrites.named(path)) return@hear
+                // melonDS opens each game's save for writing as the game starts, and writes nothing: a file as old as before is no save made now.
+                if (path != null && event and FileObserver.CLOSE_WRITE != 0 && File(folder, path).let { it.isFile && System.currentTimeMillis() - it.lastModified() !in -60_000..15_000 }) return@hear
+                // Written anew with nothing changed in it is no save found (PR-DISKO-1.9). A look follows all the same.
+                if (path != null && event and (FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) != 0 && engine.asLastSeen(id, File(folder, path).path)) { Diag.detail("written by $id without a change: $path"); request(engine.afterWriteMillis(emulatorId = id), setOf(id)); return@hear }
+                // Disko says that a save was found the moment it is written, and the look comes after.
+                if (path != null && event and (FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) != 0 && engine.found(id, File(folder, path))) OpenDisko.found(this@SyncService, engine, id)
+                Diag.detail("written by $id: $path ($event)"); engine.wrote(id); sleep.wrote(); request(engine.afterWriteMillis(emulatorId = id), setOf(id))
+            }
+        })
     }
 
     companion object {
+        /** The games folders watched at most. Android gives an app tens of thousands of watches; each costs a moment as it is set. */
+        private const val MOST_FOLDERS = 4_000
         private const val NOTIFICATION = 1
         /** How soon after an emulator leaves the screen its saves are looked at. */
         private const val AGAIN_MILLIS = 30_000L

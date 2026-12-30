@@ -358,7 +358,8 @@ fun UnderPieces(top: Dp, bottom: Dp, content: @Composable (androidx.compose.foun
     val room = remember { ListRoom() }
     // What the list has still to go for a thing that lies there, so that the highlight goes straight to where the thing comes to lie.
     val toScroll: (androidx.compose.ui.geometry.Rect) -> Float = remember(spec, room) { { thing -> if (room.height <= 0f) 0f else spec.calculateScrollDistance(thing.top - room.top, thing.height, room.height) } }
-    CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec, LocalToScroll provides toScroll) {
+    val laid: (androidx.compose.ui.geometry.Rect) -> Boolean = remember(room) { { thing -> room.height <= 0f || thing.top < room.top + room.height && thing.bottom > room.top } }
+    CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec, LocalToScroll provides toScroll, LocalLaid provides laid) {
         Box(Modifier.fillMaxSize().padding(top = top).clip(ListWindow)) {
             Box(
                 Modifier.layout { what, space ->

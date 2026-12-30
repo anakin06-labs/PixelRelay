@@ -51,6 +51,8 @@ object DiskoBubbles {
         val status: GameStatus? = null,
         /** For a game that is missing on the server: its console, and whether that plays discs. */
         val console: String = "", val disc: Boolean = false,
+        /** The save was changed here, and the server does not have it: it waits for the server, or for the next try. */
+        val waits: Boolean = false,
     ) {
         val needs: Boolean get() = stand == Stand.NEWER || stand == Stand.TWO || stand == Stand.HELD
     }
@@ -278,7 +280,8 @@ object DiskoBubbles {
      * His look at rest, and that of his strip at the edge. Red while the bubble he opens has something for the player to press, also
      * while a save moves: he carries one badge at most. The turning mark from the moment a save is found until it leaves, an arrow while a
      * save of this emulator moves, the tick for a moment once it arrived. The server out of reach and a sync that failed are
-     * nothing the player can do something about: he rests. A check nobody asked for, with no save found, is nothing to show either.
+     * nothing the player can do something about: he rests, but for a save just made that waits for it, which has the gray mark until it is on
+     * the server: whoever saves sees that it was noticed, and that it is not there yet. A check nobody asked for, with no save found, is nothing to show either.
      */
     fun look(facts: Facts, moving: Boolean? = null, arrived: Boolean = false): Look = when {
         facts.emulator.matter != null -> Look.NEEDS
@@ -287,6 +290,7 @@ object DiskoBubbles {
         moving == true || facts.game?.stand == Stand.UP -> Look.UP
         moving == false || facts.game?.stand == Stand.DOWN -> Look.DOWN
         facts.found || facts.game?.stand == Stand.FOUND -> Look.FOUND
+        facts.game?.waits == true -> Look.MISSING
         arrived -> Look.DONE
         else -> Look.RESTING
     }
@@ -396,6 +400,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
             else -> DiskoBubbles.GameFacts(
                 game.key, name, status?.takeIf { it.state != GameState.EMPTY }?.let(::fileNameOf).orEmpty(), stand,
                 at = light.syncedAt, why = why, status = status,
+                waits = (stand == DiskoBubbles.Stand.AWAY || stand == DiskoBubbles.Stand.FAILED) && status != null && onlyHere(status),
             )
         }
     } ?: light?.game?.let { key -> DiskoBubbles.GameFacts(key, light.title, "", DiskoBubbles.Stand.CHECKING) }

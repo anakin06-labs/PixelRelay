@@ -32,6 +32,16 @@ object Opened {
     /** [byAnother]: another app started it, and not at its menu. [file]: the game's file as a path on this device, where the record has it. */
     data class How(val byAnother: Boolean, val file: String?)
 
+    /** When this app itself last opened another one, by its package. Always at its menu, and never with a game, whatever the record calls it. */
+    private val byUs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** Opens an app as from the home screen. */
+    fun open(context: android.content.Context, packageName: String) {
+        byUs[packageName] = System.currentTimeMillis()
+        runCatching { context.packageManager.getLaunchIntentForPackage(packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity) }
+    }
+    /** Whether an app that comes up now was opened by this one. Asked once for each opening. */
+    fun wasUs(packageName: String): Boolean = byUs.remove(packageName)?.let { System.currentTimeMillis() - it < 30_000 } == true
+
     /** One task of the record: what it was opened with, who opened it, and when it was last in use, in the device's own count. */
     private class Task(val intent: String, val calledBy: String?, val activeAt: Long?)
 

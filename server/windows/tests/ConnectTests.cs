@@ -1,0 +1,99 @@
+// Tests for connecting a server that is there already: a person's presses in the real window, with a made-up RomM that lists the
+// folders of its library as the real one does. Nothing is looked for in the network.
+//   ConnectTests.exe <work folder>     runs the tests; the exit code is the number that failed
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+using PixelRelayHelper;
+
+static class ConnectTests
+{
+    static string work, home, roms, choose, opened; static int passed, failed, cases; static PixelRelayHelper.Window window; static Desk desk; static Helper helper; static Memory memory;
+    static string version = "5.5.2", serves; static bool account, answers; static readonly List<string> asked = new List<string>(); static ManualResetEvent sleeps;
+    const string Address = "192.0.2.40:8080", Found = "RomM 5.5.2 found";
+    static void Check(string what, bool ok) { if (ok) passed++; else { failed++; System.Console.WriteLine("        " + Text("title") + " / " + Text("found address") + " / " + Text("found folder")); } System.Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); }
+    static string Text(string part) { Drawn one = window.Part(part); return one == null || !one.Visible ? null : one.AccessibleName; }
+    static bool Can(string name) { Pressed one = window.Part(name) as Pressed; return one != null && one.Enabled; }
+    static bool Press(string name) { Pressed one = window.Part(name) as Pressed; if (one == null || !one.Enabled) return false; one.Press(); return true; }
+    static bool Soon(Func<bool> so) { for (int i = 0; i < 800; i++) { Application.DoEvents(); window.Refresh0(); if (so()) return true; Thread.Sleep(10); } return false; }
+    static bool Title(string title) { return Soon(() => Text("title") == title); }
+    static Typing Field { get { return (Typing)window.Part("entry"); } }
+    static void Type(string address) { Field.Text0 = address; Press("Check"); }
+    static bool Says(string part, string what) { return Soon(() => Text("found " + part) == what); }
+    static void Browse(string folder) { choose = folder; Press("Browse"); }
+
+    static string Beat() { return "{\"SYSTEM\":{\"VERSION\":\"" + version + "\",\"SHOW_SETUP_WIZARD\":" + (account ? "false" : "true") + "},\"FILESYSTEM\":{\"FS_PLATFORMS\":[" + string.Join(",", Directory.GetDirectories(serves).Select(d => "\"" + Path.GetFileName(d) + "\"").ToArray()) + "]}}"; }
+    /// <summary>What the network answers: one RomM, at one address.</summary>
+    static Said Net(string address, int seconds) { lock (asked) asked.Add(address); if (sleeps != null) sleeps.WaitOne(); return answers && address == "http://" + Address + "/api/heartbeat" ? new Said { Text = Beat(), Address = address } : new Said(); }
+
+    static void Case(string name, Action body)
+    {
+        System.Console.WriteLine(); System.Console.WriteLine(name); home = Path.Combine(work, (++cases).ToString()); roms = Path.Combine(home, "romm", "library", "roms"); foreach (string one in new[] { "gba", "snes" }) Directory.CreateDirectory(Path.Combine(roms, one));
+        serves = roms; version = "5.5.2"; account = answers = true; sleeps = null; asked.Clear(); memory = new Memory(Path.Combine(home, "server.json")); Window0(); try { body(); } catch (Exception error) { Check("ran to its end: " + error, false); } Shut();
+    }
+    static void Window0()
+    {
+        opened = null; desk = new Desk(null); helper = new Helper(); window = new PixelRelayHelper.Window(desk, helper, null, false, memory) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several, begins) => choose == null ? new string[0] : new[] { choose }, Says = delegate { }, Opens = what => opened = what, Listens = () => false };
+        // The folder of the test stands for one on another device.
+        window.Connecting.Asks = Net; window.Connecting.WhoseIs = folder => new Whose { Name = "DISKSTATION" }; window.Connecting.Mine = () => "192.0.2.20"; window.Show();
+    }
+    static void Shut() { if (sleeps != null) sleeps.Set(); window.Close(); window.Dispose(); }
+
+    [STAThread]
+    static int Main(string[] options)
+    {
+        work = Path.GetFullPath(options[0]); Style.Scale = 1; const string Not = "Not reached \u00B7 Check address and network";
+
+        Case("A server on another device is connected once, and is the one from then on", delegate
+        {
+            Press("Connect server"); Check("two fields, and nothing to go on with yet", Text("title") == "Connect server" && Field.AccessibleName == "Server address, Same as in the browser" && Text("field Games folder") == "RomM library folder" && !Can("Connect")); Press("RomM guide"); Check("RomM's own guide is one press away", opened == "https://docs.romm.app/latest/install/");
+            Type("http://" + Address + "/login?next=/"); Check("an address as it stands in the browser", Says("address", Found) && !Can("Connect") && Text("RomM guide") == null); Browse(Path.Combine(home, "romm")); Check("its folder, also from above it, with what was measured", Soon(() => (Text("found folder") ?? "").EndsWith(" free \u00B7 Writing allowed")) && Can("Connect")); Check("nothing was left in it", Directory.GetDirectories(roms).Length == 2);
+            Press("Connect"); Check("ready, by the name of its device", Title("Server ready") && Text("under") == "RomM on DISKSTATION" && Text("field") == Address && Text("field Games folder") == Path.GetDirectoryName(roms) && Text("note") == "Keep server on \u00B7 Required for save sync"); Check("games go there", desk.Server.Address == "http://" + Address && memory.IsUsed);
+            Shut(); memory = new Memory(Path.Combine(home, "server.json")); Window0(); Press("Connect server"); Check("opened again, one press leads to it, with nothing typed", Title("Server ready") && Text("field") == Address); Press("Other server"); Check("another can take its place", Text("title") == "Connect server" && Field.Text0 == Address); Press("Back"); Check("Back keeps the one there is", Title("Server ready")); Press("Back"); Check("and leads out", window.Here == Page.Start);
+        });
+
+        Case("What does not fit is said in one line, and nothing is connected", delegate
+        {
+            Press("Connect server"); Type("192.0.2.99:8080"); Check("nothing answers there", Says("address", Not) && !Can("Connect")); account = false; Type(Address); Check("no account", Says("address", "No RomM account \u00B7 Create in RomM") && !Can("Connect")); account = true; version = "5.4.1"; Type(Address); Check("too old", Says("address", "RomM 5.5 or newer required") && !Can("Connect")); version = "5.5.2"; Type(Address); Says("address", Found);
+            string movies = Path.Combine(home, "movies"); Directory.CreateDirectory(movies); Browse(movies); Check("no library", Says("folder", "Not a RomM library") && !Can("Connect")); string other = Path.Combine(home, "other", "roms"); Directory.CreateDirectory(Path.Combine(other, "psx")); Browse(other); Check("another server's library", Says("folder", "Library of another server") && !Can("Connect") && Directory.GetDirectories(other).Length == 1);
+            System.Security.AccessControl.DirectorySecurity rights = Directory.GetAccessControl(roms); System.Security.AccessControl.FileSystemAccessRule deny = new System.Security.AccessControl.FileSystemAccessRule(WindowsMe, System.Security.AccessControl.FileSystemRights.CreateDirectories, System.Security.AccessControl.AccessControlType.Deny); rights.AddAccessRule(deny); Directory.SetAccessControl(roms, rights);
+            try { Browse(roms); Check("no right to write", Says("folder", "No write access") && !Can("Connect")); } finally { rights.RemoveAccessRule(deny); Directory.SetAccessControl(roms, rights); } Check("and nothing is remembered", memory.Server == null); Browse(roms); Soon(() => Can("Connect")); Field.Text0 = "192.0.2.9"; Check("another address typed: it is not connected with the old answer", !Can("Connect"));
+        });
+
+        Case("A certificate that nobody vouches for is told apart from no answer", delegate
+        {
+            using (RSA key = RSA.Create()) using (X509Certificate2 made = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1).CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddDays(1))) using (X509Certificate2 own = new X509Certificate2(made.Export(X509ContentType.Pfx, "x"), "x"))
+            {
+                TcpListener one = new TcpListener(IPAddress.Loopback, 0); one.Start(); Thread serve = new Thread(delegate() { try { while (true) using (TcpClient c = one.AcceptTcpClient()) try { using (SslStream s = new SslStream(c.GetStream())) s.AuthenticateAsServer(own, false, SslProtocols.Tls12, false); } catch (IOException) { } catch (AuthenticationException) { } } catch (SocketException) { } }) { IsBackground = true }; serve.Start();
+                window.Connecting.Asks = Web.Ask; Press("Connect server"); Type("https://127.0.0.1:" + ((IPEndPoint)one.LocalEndpoint).Port); Check("said, and not gone around", Says("address", "Certificate not trusted") && !Can("Connect")); one.Stop();
+            }
+        });
+
+        Case("The real way over HTTP: an answer, and one that is no RomM", delegate
+        {
+            TcpListener one = new TcpListener(IPAddress.Loopback, 0); one.Start(); bool romm = false; Thread serve = new Thread(delegate() { try { while (true) using (TcpClient c = one.AcceptTcpClient()) { NetworkStream s = c.GetStream(); byte[] into = new byte[4096]; s.Read(into, 0, into.Length); byte[] body = Encoding.UTF8.GetBytes(romm ? Beat() : "<html>router</html>"); byte[] head = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n"); s.Write(head, 0, head.Length); s.Write(body, 0, body.Length); } } catch (SocketException) { } catch (IOException) { } }) { IsBackground = true }; serve.Start();
+            window.Connecting.Asks = Web.Ask; window.Connecting.WhoseIs = Whose.Of; string at = "localhost:" + ((IPEndPoint)one.LocalEndpoint).Port; Press("Connect server"); Type(at); Check("something else answers", Says("address", Not)); romm = true; Type(at); Check("RomM does", Says("address", Found)); Browse(roms); Soon(() => Can("Connect")); Press("Connect");
+            Check("one on this PC is called so, with an address that a handheld can use", Title("Server ready") && Text("under") == "RomM on this PC" && Text("field") == "192.0.2.20:" + at.Substring(10) && Text("note").StartsWith("Keep PC on") && helper.Folder != null); one.Stop();
+        });
+
+        Case("The connected server does not answer: that is said for each, and nobody waits in a dead window", delegate
+        {
+            memory.Server = new Server("http://" + Address, GamesFolder.Of(roms), new Whose { Name = "DISKSTATION" }); sleeps = new ManualResetEvent(false); System.Diagnostics.Stopwatch time = System.Diagnostics.Stopwatch.StartNew(); Press("Connect server"); for (int i = 0; i < 50; i++) { Application.DoEvents(); window.Refresh0(); } Check("while it is looked for the window lives: " + time.ElapsedMilliseconds + " ms", time.ElapsedMilliseconds < 1500 && Text("row Looking for server").EndsWith("At work.") && Can("Back"));
+            answers = false; sleeps.Set(); Check("the address does not answer, the folder does", Title("Server not reached") && Text("under") == "RomM on DISKSTATION" && Text("row Server address") == "Server address. " + Address + " \u00B7 Not reached" && Text("row Games folder").EndsWith(" \u00B7 Reached Done.")); Press("Try again"); Title("Server not reached"); answers = true; Press("Try again"); Check("once it does, it goes on, with nothing typed", Title("Server ready"));
+        });
+
+        System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed"); return failed;
+    }
+    static System.Security.Principal.SecurityIdentifier WindowsMe { get { return System.Security.Principal.WindowsIdentity.GetCurrent().User; } }
+}

@@ -575,15 +575,19 @@ object SavesStep {
 
     /**
      * The strip. [emulators]: how many were found; [synced]: the saves that are synced; [locked]: the emulators Android
-     * locks; [needs]: the saves that need a decision, which is asked about on Home, right after.
+     * locks; [needs]: the saves that need a decision, which is asked about on Home, right after; [passed]: the other saves that
+     * are not synced, null when saves were passed over and it is not known how many.
      */
-    fun strip(phase: Phase, emulators: Int, inHand: String?, step: Int?, of: Int?, synced: Int, locked: Int, needs: Int): Strip = when {
+    fun strip(phase: Phase, emulators: Int, inHand: String?, step: Int?, of: Int?, synced: Int, locked: Int, needs: Int, passed: Int? = 0): Strip = when {
         emulators == 0 -> Strip(emulators(0))
         phase == Phase.OPEN -> Strip(emulators(emulators))
         phase == Phase.SYNCING -> if (inHand == null || step == null || of == null) Strip(emulators(emulators), bar = true) else Strip(inHand, count = "$step of $of", bar = true)
         phase == Phase.NOT_REACHED -> Strip("Server not reached")
         locked > 0 -> Strip(saves(synced) + " · " + locked(locked), button = UNLOCK)
-        needs > 0 -> Strip(saves(synced) + " · " + waiting(needs), sign = Sign.NEEDS)
+        needs > 0 -> Strip(saves(synced) + " · " + waiting(needs + (passed ?: 0)), sign = Sign.NEEDS)
+        // The app tries these again by itself: gray, and nothing is asked.
+        passed == null -> Strip(saves(synced), sign = Sign.AWAY)
+        passed > 0 -> Strip(saves(synced) + " · " + waiting(passed), sign = Sign.AWAY)
         else -> Strip(saves(synced), sign = Sign.SYNCED)
     }
 
@@ -601,7 +605,7 @@ object SavesStep {
     /** While the first sync runs, B does nothing and Back is dim. */
     fun backLit(phase: Phase): Boolean = phase != Phase.SYNCING
 
-    fun disko(phase: Phase, emulators: Int, locked: Int, needs: Int): Pair<Mood, String> = when {
+    fun disko(phase: Phase, emulators: Int, locked: Int, needs: Int, passed: Int? = 0): Pair<Mood, String> = when {
         emulators == 0 -> Mood.ASLEEP to "No emulators here yet."
         phase == Phase.OPEN -> Mood.CARRY to "Ready when you are."
         phase == Phase.SYNCING -> Mood.WORKING to "Finding your saves."
@@ -609,6 +613,7 @@ object SavesStep {
         locked > 0 -> Mood.ALERT to "Android locks some saves. Unlock them?"
         needs == 1 -> Mood.ALERT to "One save needs you. I'll show you on Home."
         needs > 1 -> Mood.ALERT to "$needs saves need you. I'll show you on Home."
+        passed != 0 -> Mood.DONE to "Saves sync by themselves now."
         else -> Mood.DONE to "All set. Saves sync by themselves now."
     }
 }

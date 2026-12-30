@@ -318,14 +318,20 @@ public static class FolderWindow {
     }
     [ComImport, Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")] class Dialog { }
 
-    static IDialog Make(string title, bool several) {
+    // The places of Windows it can begin at, as Windows itself names them; a folder or a drive is given by its path.
+    public const string ThisPc = "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", Network = "::{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}";
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHCreateItemFromParsingName(string path, IntPtr with, ref Guid kind, out IItem item);
+
+    static IDialog Make(string title, bool several, string begins) {
         var d = (IDialog)new Dialog(); uint had; d.GetOptions(out had);
         // Folders, that are really on a disk, and more than one of them.
-        d.SetOptions(had | 0x20 | 0x40 | (several ? 0x200u : 0)); d.SetTitle(title); return d;
+        d.SetOptions(had | 0x20 | 0x40 | (several ? 0x200u : 0)); d.SetTitle(title);
+        IItem at; Guid kind = typeof(IItem).GUID; if (begins != null && SHCreateItemFromParsingName(begins, IntPtr.Zero, ref kind, out at) >= 0) try { d.SetFolder(at); } catch (COMException) { }
+        return d;
     }
     // None when the window was closed.
-    public static string[] Ask(IntPtr owner, string title, bool several) {
-        var d = Make(title, several); int said = d.Show(owner);
+    public static string[] Ask(IntPtr owner, string title, bool several, string begins) {
+        var d = Make(title, several, begins); int said = d.Show(owner);
         if (said == unchecked((int)0x800704C7)) return new string[0]; Marshal.ThrowExceptionForHR(said);
         IItems items; d.GetResults(out items); return Paths(items);
     }
@@ -594,11 +600,13 @@ public static class Sort {
     static readonly HashSet<string> Plain = new HashSet<string> { "switch", "nintendo", "nsw", "ns", "n", "ds", "cia", "cci", "game", "games", "rom", "roms", "my", "new", "folder", "all", "nsp", "xci", "nsz", "xcz", "full", "set", "collection", "backup", "backups", "other", "misc", "download", "downloads", "update", "updates", "dlc", "dlcs", "base", "the", "and" };
     static bool Pile(string name) { return Regex.Split(name.ToLowerInvariant(), "[^a-z]+").All(w => w.Length == 0 || Plain.Contains(w)); }
 
-    static IEnumerable<string> Named(Found list) {
-        foreach (string raw in Files.Lines(list.Path)) {
+    static IEnumerable<string> Named(Found list) { return Named(list.Path, list.Ext); }
+    /// <summary>The files a list of discs names, as they stand in it.</summary>
+    public static IEnumerable<string> Named(string path, string ext) {
+        foreach (string raw in Files.Lines(path)) {
             string t = raw.Trim(); if (t.Length == 0) continue;
-            if (list.Ext == ".m3u") { if (!t.StartsWith("#")) yield return t; }
-            else if (list.Ext == ".cue") { var m = Regex.Match(t, @"^FILE\s+(?:""([^""]+)""|(\S+))", RegexOptions.IgnoreCase); if (m.Success) yield return m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value; }
+            if (ext == ".m3u") { if (!t.StartsWith("#")) yield return t; }
+            else if (ext == ".cue") { var m = Regex.Match(t, @"^FILE\s+(?:""([^""]+)""|(\S+))", RegexOptions.IgnoreCase); if (m.Success) yield return m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value; }
             else { var m = Regex.Match(t, @"^\d+\s+\d+\s+\d+\s+\d+\s+(?:""([^""]+)""|(\S+))"); if (m.Success) yield return m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value; }
         }
     }

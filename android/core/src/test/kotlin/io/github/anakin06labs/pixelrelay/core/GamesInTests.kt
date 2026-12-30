@@ -54,5 +54,5 @@ fun CardSyncRunner(
 fun StateSyncRunner(
     ledger: StateLedger, roms: List<RemoteRom>, server: StateServer, keepDir: File, mayWrite: () -> Boolean = { true }, wanted: (RemoteRom) -> Boolean = { true },
     quietMillis: Long = 60_000, clock: () -> Long = System::currentTimeMillis, log: (String) -> Unit = {}, read: (File) -> ByteArray = { it.readBytes() },
-    pausedNow: () -> Boolean = { false }, only: Long? = null,
-) = StateSyncRunner(ledger, roms, server, keepDir, gamesByName { onDevice(roms, wanted = wanted) }, mayWrite, quietMillis, clock = clock, log = log, read = read, pausedNow = pausedNow, only = only)
+    pausedNow: () -> Boolean = { false }, only: Long? = null, cores: StateCores? = null,
+) = StateSyncRunner(ledger, roms, server, keepDir, gamesByName { onDevice(roms, wanted = wanted) }, mayWrite, quietMillis, clock = clock, log = log, read = read, pausedNow = pausedNow, only = only, cores = cores)

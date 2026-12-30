@@ -5,7 +5,7 @@
 // JSON. A file is its bytes, as many as was said, and after them the SHA-256 of what was read, 32 bytes.
 //
 //   hello  the handheld's name, whether it has room, its free room in bytes ("free", which may be left out), and two lists of games: "up", those it has and the server lacks, and
-//          "down", those the server has and it lacks; for each its console, its name and its size, and for a game the server keeps as a folder each of its files.
+//          "down", those the server has and it lacks; how many are on both ("both") and the names of games of several files that stay ("left"), which may both be missing; for each its console, its name and its size, and for a game the server keeps as a folder each of its files.
 //          Answer: ready, busy (another handheld is on) or other (another form of this talk).
 //   ask    how it stands, with "room" and "free" as they are by now. Until Start is pressed: ready. After it: go, with the run's key and what is to move. One run goes one way: the other list is empty.
 //   send   one game for this PC: go, then the game, then whether it was kept.
@@ -23,6 +23,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
@@ -92,7 +93,7 @@ namespace PixelRelayHelper
         /// <summary>For tests: the free room on this PC in place of Windows' answer.</summary>
         public Func<string, long> Free = Files.Free;
 
-        readonly object gate = new object();
+        readonly object gate = new object(); readonly Beside beside = new Beside();
         TcpListener listener;
         volatile bool closed;
         int atOnce;
@@ -103,6 +104,8 @@ namespace PixelRelayHelper
         string name, ticksOf;
         TcpClient on;
         List<Game> up = new List<Game>(), down = new List<Game>();
+        // How many games are on both, which an earlier app does not say, and what it leaves out.
+        int? both; List<string> leaves = new List<string>(); Pair pair; string pairOf;
         bool roomThere = true; long freeThere = -1;
         Stand stand = Stand.Waiting;
         // The game on its way. Only looked at, so it needs no gate.
@@ -147,6 +150,9 @@ namespace PixelRelayHelper
         /// <summary>Stop: whole games stay, the one on its way is dropped.</summary>
         public void Stop() { TcpClient one; lock (gate) { if (!started) return; stop = true; one = on; } Close(one); }
 
+        /// <summary>The room at the server's folder for whoever only shows it: a drive that does not answer holds up nobody. Before a game is written it is asked for itself.</summary>
+        long Room(GamesFolder at) { return beside.Ask("room of " + at.Root, () => Free(at.Root), long.MaxValue); }
+
         public Picture Look() { return Look(false); }
 
         public Picture Look(bool consoles)
@@ -164,16 +170,35 @@ namespace PixelRelayHelper
                 p.Again = stoppedOf != null && stoppedOf == name && stoppedToServer == toServer; if (p.Again) { p.AgainArrived = stopped.Arrived; p.AgainTotal = stopped.Total; if (consoles) p.Consoles = stopped.Consoles; }
                 if (!toServer && p.Total > 0 && (freeThere < 0 ? !roomThere : freeThere - SpareThere < p.Bytes)) p.NoRoom = name;
             }
-            if (at != null && p.ToServer && p.Total > 0 && Free(at.Root) - Spare < p.Bytes) p.NoRoom = "this PC";
+            if (at != null && p.ToServer && p.Total > 0 && Room(at) - Spare < p.Bytes) p.NoRoom = "this PC";
             p.CanStart = at != null && p.Total > 0 && p.NoRoom == null;
             return p;
         }
+
+        /// <summary>What is missing where, as the app says it, and as it is by now. When the handheld is not there it is the last that was known.</summary>
+        public Pair Compare(string handheld)
+        {
+            GamesFolder at; Pair p = null;
+            lock (gate)
+            {
+                at = folder; bool its = name == handheld && stand != Stand.Waiting;
+                if (its)
+                {
+                    List<Game> goes = up.FindAll(g => !g.Arrived), comes = down.FindAll(g => !g.Arrived); p = new Pair { Up = goes.Count, UpSize = Bytes(goes), Down = comes.Count, DownSize = Bytes(comes), Both = both == null ? (int?)null : both.Value + up.Count - goes.Count + down.Count - comes.Count, Connected = on != null && stand == Stand.Ready };
+                    p.Out.AddRange(leaves.Select(n => new Stay { Name = Called(n), Reason = "Several files \u00B7 Use cable" })); pair = p; pairOf = handheld;
+                }
+                else if (pairOf == handheld && pair != null) { p = pair; p.Connected = false; }
+            }
+            if (p != null && at != null) p.Fits = p.UpSize == 0 || Room(at) - Spare >= p.UpSize; return p;
+        }
+
+        public void TickAll() { lock (gate) if (!started && stand == Stand.Ready && !toServer) foreach (Game one in down) ticked.Add(Id(one.Console)); }
 
         /// <summary>How it stands with one handheld, as the window shows it for every other way as well.</summary>
         public View View(string handheld)
         {
             Picture p = Look(true); View v = new View { Way = p.ToServer ? Way.HandheldToServer : Way.ServerToHandheld, Handheld = new Device { Name = handheld }, Stage = Stage.Stopped }; bool its = p.Handheld == handheld;
-            GamesFolder at = Folder; if (at != null) v.Free = Free(at.Root); long there = p.Free < 0 || !its ? long.MaxValue : p.Free; if (p.ToServer) v.FreeFrom = there; else v.Free = there;
+            GamesFolder at = Folder; if (at != null) v.Free = Room(at); long there = p.Free < 0 || !its ? long.MaxValue : p.Free; if (p.ToServer) v.FreeFrom = there; else v.Free = there;
             // Until it comes, or comes back, there is nothing to say of its games.
             v.Gone = !its || !p.Connected; if (!its || p.Stand == Stand.Waiting) return v;
             v.Stage = p.Stand == Stand.Moving ? Stage.Copying : p.Stand == Stand.Done ? Stage.Done : p.Stand == Stand.Stopped || p.Again ? Stage.Stopped : Stage.Ready; if (v.Stage == Stage.Done) v.Gone = false;
@@ -255,7 +280,7 @@ namespace PixelRelayHelper
                 {
                     if (on == null && !closed)
                     {
-                        mine = true; on = client; name = called; up = goesUp; down = goesDown; if (called != ticksOf) ticked.Clear(); ticksOf = called;
+                        mine = true; on = client; name = called; up = goesUp; down = goesDown; both = hello.ContainsKey("both") ? (int)Math.Max(0, Number(hello, "both")) : (int?)null; leaves = List(hello, "left").OfType<string>().Take(MostGames).ToList(); if (called != ticksOf) ticked.Clear(); ticksOf = called;
                         roomThere = Flag(hello, "room"); freeThere = Room(hello); stand = Stand.Ready; stop = false; key = null;
                     }
                 }

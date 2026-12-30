@@ -1,5 +1,9 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -129,7 +133,7 @@ internal class GameView(
     val key: String, val emulator: String, val entry: Entry,
     /** The name as a person says it, and the name its files go by. */
     val name: String, val title: String, val system: String,
-    val sign: Sign?, /** When it was last saved in this emulator, or nothing. */ val at: String, /** The console, the size and the discs. */ val about: String, /** Where the game, its saves and its save states lie. */ val ways: List<GamePage.Way>,
+    val sign: Sign?, /** When the save in use was made, or nothing. */ val at: String, /** The console, the size and the discs. */ val about: String, /** Where the game, its saves and its save states lie. */ val ways: List<GamePage.Way>,
     val delete: Boolean, val download: Boolean,
     /** The other emulators on this device that have saved the game, the one its line leads to first. */
     val also: List<String>,
@@ -147,11 +151,13 @@ internal class GameView(
     val missing: Boolean,
     /** Its saves in this emulator cannot be synced, and there is none that is (PR-FIND-8). */
     val unsupported: Boolean = false,
+    /** When it was last played in this emulator, or nothing: the same time as on Home and in the list. An earlier save put back does not change it. */
+    val played: String,
 ) {
-    /** What stands beside the mark: its words, and the time of the last save. The time alone while the emulator's sync is off. */
+    /** What stands beside the mark: its words, and the time of the save in use. The time alone while the emulator's sync is off. */
     fun said(): String = listOf(sign?.word.orEmpty(), at).filter { it.isNotEmpty() }.joinToString(" · ")
     /** The same beside the list, where the game's row has the mark in view: a tick is not said twice, only what is not as it should be. */
-    fun saidBeside(): String = if (sign == null || sign == Sign.SYNCED) (if (at.isEmpty()) "" else "Last played · $at") else said()
+    fun saidBeside(): String = if (sign == null || sign == Sign.SYNCED) (if (played.isEmpty()) "" else "Last played · $played") else said()
 }
 
 /** Which save of a game is being restored, and which was restored since its details were opened. */
@@ -188,7 +194,8 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     // The mark and when it was last played are that emulator's, as its saves are.
     val game = remember(parts, allStates, owner) { engine.games(parts, owner).firstOrNull() }
     val mine = remember(saves, owner) { saves.filter { engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner } }
-    val mark = remember(game) { game?.takeIf { it.played }?.let(engine::signOf) }
+    // Asked anew each time the page is drawn: how a save stands changes with the time it is shown for, while the game stays as it is (PR-SYNC-5.4).
+    val mark = game?.takeIf { it.played }?.let(engine::signOf)
     // Where this emulator's saves of the game lie on this device: the folder of its save, else the emulator's own (PR-SCREEN-3).
     val savesFolder by produceState<String?>(null, mine, owner) {
         value = if (engine.unplaced(owner)) null else withContext(Dispatchers.IO) { mine.firstNotNullOfOrNull { runCatching { engine.savePlace(it) }.getOrNull() } ?: runCatching { engine.given(owner) }.getOrNull() }
@@ -240,7 +247,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
         GamePage.ways((here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, savesFolder.takeIf { !unsupported }, statesFolder.takeIf { !unsupported }),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),
         GamePage.others(owner, history?.also.orEmpty()), history?.rows?.distinctBy(GamePage::rowId), asked, asking, mine, discs,
-        missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported,
+        missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported, played = game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
     )
 }
 
@@ -384,11 +391,26 @@ internal fun SavesList(engine: Engine, scope: CoroutineScope, restoring: Restori
     }
 }
 
+private val RestoreWidth = 76.dp
+
+/**
+ * A finger presses this only where it goes down and up on the last [width] of it, over its whole height. Nothing is taken on the way, so that a
+ * list scrolls from anywhere on it: only the lifting is, and a press that is not lifted is none. Buttons and keys are as ever.
+ */
+private fun Modifier.touchAtEnd(width: Dp): Modifier = pointerInput(width) {
+    awaitEachGesture {
+        val from = size.width - width.toPx()
+        var change = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); val began = change.position.x >= from
+        while (change.pressed) change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == change.id } ?: return@awaitEachGesture
+        if (!began || change.position.x < from) change.consume()
+    }
+}
+
 /**
  * One save or save state of a game: an icon that tells the two apart; what it is and when; under it the device it came
  * from and its size; and last the file's real name with what made it. Its right side holds one of four things and nothing else: "In
  * use", "Restore", a bar while it is being restored, or "Restored". The row is what the highlight stands on, and A or a
- * tap on a row that shows "Restore" restores it. In an emulator's list view ([small]) the file's name is left to the page.
+ * tap on "Restore" restores it: a finger that touches the row anywhere else, as while scrolling, does nothing. In an emulator's list view ([small]) the file's name is left to the page.
  */
 @Composable
 internal fun SaveRow(row: HistoryRow, right: GamePage.Right, small: Boolean = false, press: () -> Unit) {
@@ -399,7 +421,7 @@ internal fun SaveRow(row: HistoryRow, right: GamePage.Right, small: Boolean = fa
     Row(
         Modifier.fillMaxWidth().height(if (small) Look.RowHeight else Look.SaveHeight).place(GamePage.rowId(row)).highlight(focused, Look.RowCorner).pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner)
             .semantics(mergeDescendants = true) { contentDescription = listOf(time, GamePage.rowFrom(row), file, right.word).filter { it.isNotEmpty() }.joinToString(". ") }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press).padding(horizontal = 13.dp),
+            .touchAtEnd(RestoreWidth + 25.dp).clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press).padding(horizontal = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(if (row.state) PxIcon.State else PxIcon.Save, 18.dp, Px.Dim)
@@ -415,8 +437,8 @@ internal fun SaveRow(row: HistoryRow, right: GamePage.Right, small: Boolean = fa
         when (right) {
             GamePage.Right.IN_USE, GamePage.Right.RESTORED -> Text(right.word, color = MarkLook.SYNCED.color(), fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false)
             // The work shows where the button was, so nothing on the row moves.
-            GamePage.Right.BAR -> Box(Modifier.width(76.dp)) { WorkingBar() }
-            GamePage.Right.RESTORE -> Box(Modifier.width(76.dp).height(30.dp).pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = ChipCorner), contentAlignment = Alignment.Center) {
+            GamePage.Right.BAR -> Box(Modifier.width(RestoreWidth)) { WorkingBar() }
+            GamePage.Right.RESTORE -> Box(Modifier.width(RestoreWidth).height(30.dp).pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = ChipCorner), contentAlignment = Alignment.Center) {
                 Text(right.word, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, maxLines = 1, softWrap = false)
             }
             GamePage.Right.NOTHING -> Unit

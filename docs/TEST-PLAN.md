@@ -442,11 +442,11 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1038 | app | PR-SETUP-3.16 | the cards of the last step are Home's own cards, each with the mark Home gives it |
 | TC-SETUP-1107 | app | PR-SETUP-3.12 | with no games folder, Games folder says so and has Choose, and Set up game library stands under it |
 | TC-SETUP-1108 | app | PR-SETUP-3.13 | Change on Address opens the server page with Use another and leads back to Server, and Open on Server website opens the browser |
-| TC-SETUP-1700 | app | PR-SETUP-3.8 | with Copy games pressed on the PC the games go the way that was chosen, and before it nothing moves |
+| TC-SETUP-1700 | app | PR-SETUP-3.8 | with Upload or Download pressed on the PC the games go that way, and before it nothing moves |
 | TC-SETUP-1701 | app | PR-SETUP-3.23 | stopped in the middle, the games that arrived stay, half ones go, and the next run moves only what is left |
 | TC-SETUP-1702 | app | PR-SETUP-3.8 | a game that arrives damaged or is cut off is not kept, and the others are |
 | TC-SETUP-1703 | app | PR-SETUP-3.8 | a file of the same name that is another game is never replaced by one that comes |
-| TC-SETUP-1704 | app | PR-SETUP-3.22 | leaving the page before Copy games ends the looking, and once games move they go on without it |
+| TC-SETUP-1704 | app | PR-SETUP-3.22 | leaving the page before games move ends the looking, and once they move they go on without it |
 | TC-SETUP-1705 | app | PR-SETUP-3.18 | downloads begun in setup arrive and sync no save, and unticking a console stops its games and no others |
 | TC-SETUP-1706 | app | PR-SETUP-3.18 | games on their way when the app was closed in setup go on when setup is opened again |
 | TC-SETUP-1707 | app | PR-SETUP-3.6 | consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays cannot be ticked |
@@ -5383,7 +5383,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-009 | pc | PR-PROJECT-2.3 | PixelRelay Helper tells what it found by console, however many games there are |
 | TC-PROJECT-010 | pc | PR-PROJECT-2.3 | PixelRelay Helper says what is wrong with a file, and the file stays |
 | TC-PROJECT-011 | pc | PR-PROJECT-2.14 | PixelRelay Helper keeps a 3DS game's updates and DLC with it |
-| TC-PROJECT-013 | pc | PR-PROJECT-2.5 | PixelRelay Helper copies nothing before Copy games, and leaves the player's files as they were |
+| TC-PROJECT-013 | pc | PR-PROJECT-2.5 | PixelRelay Helper copies nothing before its button is pressed, and leaves the player's files as they were |
 | TC-PROJECT-015 | pc | PR-PROJECT-2.15 | PixelRelay Helper goes on after a copy that was cut off |
 | TC-PROJECT-016 | pc | PR-PROJECT-2.8 | PixelRelay Helper looks through every folder that was chosen |
 | TC-PROJECT-018 | pc | PR-PROJECT-2.4 | PixelRelay Helper knows a game that RomM has with its update, and one it has only some of |

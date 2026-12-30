@@ -14,7 +14,7 @@ namespace PixelRelayHelper
     static class Style
     {
         public static readonly Color Page = Hex(0x12110F), Glow = Hex(0x40281A), Bar = Hex(0x1E1B18), Card = Hex(0x24211E), CardUp = Hex(0x302C28), Rim = Hex(0x35312D), RimUp = Hex(0x57514B), Border = Hex(0x57514B), BorderUp = Hex(0x7A7269),
-            Ink = Hex(0xF4F1EC), Soft = Hex(0xB5ACA2), Label = Hex(0x8F887F), Faint = Hex(0x6D6760), Title = Hex(0xC9C2BA), Accent = Hex(0xFF7A0A), AccentUp = Hex(0xFF9238), Ask = Hex(0xFF9A45), Ahead = Hex(0x4A443E), Off = Hex(0x262320), OffIcon = Hex(0x5D5750), Empty = Hex(0x1B1917), Well = Hex(0x0F0E0C), Chosen = Hex(0x3A291D), Number = Hex(0x3A3530), Good = Hex(0x4F9A2F), Edge = Hex(0x2B2723), Paper = Hex(0xF0EEEA), OnPaper = Hex(0x17130F);
+            Low = Hex(0x1A1715), Live = Hex(0x4CC271), Said = Hex(0xC9C0B6), Ink = Hex(0xF4F1EC), Soft = Hex(0xB5ACA2), Label = Hex(0x8F887F), Faint = Hex(0x6D6760), Title = Hex(0xC9C2BA), Accent = Hex(0xFF7A0A), AccentUp = Hex(0xFF9238), Ask = Hex(0xFF9A45), Ahead = Hex(0x4A443E), Off = Hex(0x262320), OffIcon = Hex(0x5D5750), Empty = Hex(0x1B1917), Well = Hex(0x0F0E0C), Chosen = Hex(0x3A291D), Number = Hex(0x3A3530), Good = Hex(0x4F9A2F), Edge = Hex(0x2B2723), Paper = Hex(0xF0EEEA), OnPaper = Hex(0x17130F);
 
         /// <summary>How much larger than drawn everything is. Set once, before anything is made.</summary>
         public static float Scale = 1;
@@ -31,6 +31,10 @@ namespace PixelRelayHelper
         static readonly FontFamily plainFace = Load("Roboto-Regular.ttf"), boldFace = Load("Roboto-Bold.ttf");
         static readonly Dictionary<string, Font> made = new Dictionary<string, Font>();
 
+        // A field to type in is drawn by an older part of Windows, which has to be told of the typeface as well.
+        [DllImport("gdi32.dll")] static extern IntPtr AddFontMemResourceEx(IntPtr font, uint size, IntPtr reserved, ref uint many);
+        public static Font Typed(float size) { return Of(size, true); }
+
         static FontFamily Load(string name)
         {
             using (Stream from = typeof(Style).Assembly.GetManifestResourceStream(name))
@@ -38,7 +42,7 @@ namespace PixelRelayHelper
                 if (from == null) return new FontFamily("Segoe UI");
                 byte[] all = new byte[from.Length]; from.Read(all, 0, all.Length); PrivateFontCollection fonts = new PrivateFontCollection();
                 // Kept for as long as the program runs: Windows reads the letters from it.
-                IntPtr at = Marshal.AllocCoTaskMem(all.Length); Marshal.Copy(all, 0, at, all.Length); fonts.AddMemoryFont(at, all.Length); kept.Add(fonts);
+                IntPtr at = Marshal.AllocCoTaskMem(all.Length); Marshal.Copy(all, 0, at, all.Length); fonts.AddMemoryFont(at, all.Length); kept.Add(fonts); uint many = 0; AddFontMemResourceEx(at, (uint)all.Length, IntPtr.Zero, ref many);
                 return fonts.Families[0];
             }
         }
@@ -154,20 +158,20 @@ namespace PixelRelayHelper
             using (GraphicsPath path = Round(R(x + b / 2 + 0.5f, y + b / 2 + 0.5f, w - b - 1, h - b - 1), corner * Scale)) using (Pen pen = new Pen(Ink, b * Scale)) g.DrawPath(pen, path);
         }
 
-        public static void Tick(Graphics g, float x, float y, float size, bool on, bool up)
+        public static void Tick(Graphics g, float x, float y, float size, bool on, bool up, bool asks = false)
         {
             float corner = size * 0.29f;
-            if (!on) { Panel(g, x, y, size, size, corner, Empty, up ? BorderUp : Faint, 2); return; }
+            if (!on) { Panel(g, x, y, size, size, corner, Empty, asks ? up ? AccentUp : Accent : up ? BorderUp : Faint, 2); return; }
             Panel(g, x, y, size, size, corner, up ? AccentUp : Accent, up ? AccentUp : Accent, 0);
             g.SmoothingMode = SmoothingMode.AntiAlias; Func<float, float, PointF> at = (a, b) => new PointF((x + size * a) * Scale, (y + size * b) * Scale);
             using (Pen pen = new Pen(Color.White, size * 0.083f * Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(0.33f, 0.54f), at(0.45f, 0.67f), at(0.68f, 0.34f) });
         }
 
         /// <summary>A dashed line of so many whole dashes that it ends with one.</summary>
-        public static void Dashes(Graphics g, Color color, float x, float y, float wide, float until)
+        public static void Dashes(Graphics g, Color color, float x, float y, float wide, float until, float from = 0)
         {
             int n = (int)Math.Round((wide + 4) / 12f); float gap = (wide - n * 8) / (n - 1);
-            for (int i = 0; i < n; i++) { float at = i * (8 + gap), end = Math.Min(at + 8, until); if (end > at) Fill(g, color, x + at, y, end - at, 4); }
+            for (int i = 0; i < n; i++) { float at = i * (8 + gap), end = Math.Min(at + 8, until); at = Math.Max(at, from); if (end > at) Fill(g, color, x + at, y, end - at, 4); }
         }
 
         // ---- the page behind everything: dark, with the accent's glow from its top edge ----
@@ -206,7 +210,15 @@ namespace PixelRelayHelper
             all["Pc"] = new[] { Fill(Box(1.8f, 3.6f, 20.4f, 13.4f, 2.4f)), Cut(Box(4.2f, 6, 15.6f, 8.6f, 0.9f)), Fill(Box(9.6f, 16.6f, 4.8f, 2.8f, 0.2f)), Fill(Box(7, 19, 10, 2.2f, 1)) };
             all["Handheld"] = new[] { Fill(Box(1.6f, 5.4f, 20.8f, 13.2f, 3.4f)), Cut(Box(7, 7.8f, 10, 8.4f, 1)), Cut(Dot(4.4f, 12, 1.2f)), Cut(Dot(19.6f, 12, 1.2f)) };
             all["Server"] = new[] { Fill(Box(2.5f, 3.6f, 19, 7.4f, 2.2f)), Fill(Box(2.5f, 13, 19, 7.4f, 2.2f)), Cut(Dot(6.8f, 7.3f, 1.4f)), Cut(Dot(6.8f, 16.7f, 1.4f)) };
-            all["Usb"] = new[] { Fill(Box(8, 8, 8, 8.6f, 2)), Fill(Box(9.4f, 2.6f, 5.2f, 6, 1)), CutLine(1.3f, "M10.9 4.8v1.8M13.1 4.8v1.8"), Line(2.4f, "M12 16.6v4.8") };
+            all["Network"] = new[] { Line(1.9f, "M12 8v8M5 18.5V16h14v2.5"), Fill(Box(8.4f, 2.2f, 7.2f, 6.4f, 1.2f)), Fill(Box(1.6f, 17.4f, 6.8f, 5, 1.2f)), Fill(Box(15.6f, 17.4f, 6.8f, 5, 1.2f)), CutLine(1.2f, "M10.9 4.6v1.6M13.1 4.6v1.6") };
+            all["Folder"] = new[] { Line(2, "M3.2 6h5.8l2 2.5h9.800V18.800H3.200z") };
+            all["Save"] = new[] { Line(1.9f, "M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7") };
+            all["Equal"] = new[] { Line(2.4f, "M6 9.500h12M6 14.500h12") };
+            all["Storage"] = new[] { Line(1.9f, "M6 3h8l4 4v14H6zM9 6v3M12 6v3M15 8v2") };
+            all["Right"] = new[] { Line(2.6f, "M4 12h15M13 6l6 6-6 6") };
+            all["Left"] = new[] { Line(2.6f, "M20 12H5M11 6l-6 6 6 6") };
+            all["Both"] = new[] { Line(2.3f, "M3 8.500h15M13.500 4l4.500 4.500-4.500 4.500M21 16H6M10.500 11.500L6 16l4.500 4.500") };
+            all["Usb"] = new[] { Line(1.9f, "M7 9h10v10a2.4 2.4 0 0 1-2.400 2.400H9.400A2.4 2.4 0 0 1 7 19zM8.800 9V2.800h6.400V9M11 5.700h.1M13 5.700h.1") };
             all["Wifi"] = new[] { Line(2.9f, "M2.8 9.4a13.4 13.4 0 0 1 18.4 0M6.6 13.6a7.8 7.8 0 0 1 10.8 0"), Fill(Dot(12, 18, 2.1f)) };
             all["Cartridge"] = new[] { Fill("M6 2.6h12a2 2 0 0 1 2 2v14.8a2 2 0 0 1-2 2h-2.2v-2.2H8.2v2.2H6a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2z"), Cut(Box(7, 5.6f, 10, 7.6f, 1)) };
             all["Disc"] = new[] { Fill(Dot(12, 12, 10)), Cut(Dot(12, 12, 3)), CutLine(1.5f, "M6.4 12A5.6 5.6 0 0 1 12 6.4") };

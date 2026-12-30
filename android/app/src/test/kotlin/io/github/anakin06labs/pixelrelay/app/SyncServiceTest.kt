@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
  * question, and what Sync, Pause and Resume do when they reach it. A look is told by what it does: a save that waited is sent.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], shadows = [AndroidWatch::class])
 class SyncServiceTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private val server = FakeServer().apply { games += FakeServer.Game(5, "gba", "Game"); games += FakeServer.Game(6, "gba", "Other") }
@@ -123,6 +123,49 @@ class SyncServiceTest {
         File("build/arrival.txt").writeText(out.toString())
         for ((placed, said, record) in times) { assertTrue(placed < 2_500, "in place after $placed ms: $out"); assertTrue(said < 2_500, "said after $said ms: $out"); assertTrue(record < 1_000, "the record says it came to rest $record ms after it had come: $out") }
         assertEquals(0, looked, "another emulator was gone through")
+    }
+
+    // ---- PR-SYNC-2.10, PR-DISKO-1.13: games and saves in one folder ----
+
+    /** melonDS keeps its saves beside the games, as it does by itself. The service runs, and both are in step. */
+    private fun besideTheGames(): Pair<File, String> {
+        AndroidWatch.clear(); val nds = File(shelf, "nds").apply { mkdirs() }
+        server.games += FakeServer.Game(8, "nds", "Fourth"); File(nds, "Fourth.nds").writeBytes(contents("Fourth")); server.gameData["Fourth"] = contents("Fourth"); engine.library.refreshNow()
+        val save = File(nds, "Fourth.sav").apply { writeBytes(ByteArray(400) { (it * 3 % 250 + 1).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
+        engine.give("melonds", nds.path, "melonDS"); start(); until("the save that waited is sent") { server.saves.any { it.romId == 8L } && !engine.snapshot.value.running && engine.store.firstSyncDone }; quiet()
+        return save to engine.library.flow.value.games.first { it.title == "Fourth" }.key
+    }
+
+    @Test
+    fun `a game that is copied into a games folder is noticed once it is whole`() {
+        settled(); quiet(); val game = File(shelf, "gba/Other.gba"); val whole = game.readBytes(); assertTrue(game.delete()); engine.library.refreshNow()
+        fun here() = engine.library.flow.value.games.any { it.title == "Other" && it.here }
+        assertTrue(!here()); quiet()
+        // As a file manager or a shell copies it: made, written, and closed at the end.
+        fun passes(millis: Long) { val end = System.currentTimeMillis() + millis; while (System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(80)); Thread.sleep(20) } }
+        game.writeBytes(whole.copyOf(20)); AndroidWatch.happens(game, android.os.FileObserver.CREATE); passes(1_500); assertTrue(!here(), "half a game was taken for one")
+        game.writeBytes(whole); AndroidWatch.happens(game, android.os.FileObserver.CLOSE_WRITE)
+        until("the game is here") { passes(100); here() }
+    }
+
+    @Test
+    fun `a game whose save lies beside it is seen to start, also after the watch on the saves was set anew`() {
+        val (save, game) = besideTheGames(); val since = System.currentTimeMillis()
+        // Recorded on a handheld: another folder came into use, and from then on nothing was heard of the games in the folder of both.
+        played(3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.ask(null); tell(running!!.get(), SyncService.ACTION_SYNC); until("RetroArch's saves are watched too") { AndroidWatch.watched(File(saves, "mGBA")) }; quiet()
+        AndroidWatch.happens(save, android.os.FileObserver.OPEN); Thread.sleep(200)
+        assertTrue(engine.play.openedSince(game, since), "the emulator opened the game's save, and the app did not hear of it")
+    }
+
+    @Test
+    fun `a save that lies beside its game is heard as it is written, also after the watch on the games was set anew`() {
+        val (save, _) = besideTheGames(); val sent = server.uploads
+        // Another game came: the games are watched anew, as on the other handheld, where the saves of that folder went unheard.
+        File(shelf, "gba/Third.gba").writeBytes(ByteArray(64) { 9 }); engine.library.refreshNow(); quiet(); assertEquals(sent, server.uploads)
+        // Its emulator is on the screen, as when a game saves.
+        Foreground.frontForTest = { "me.magnum.melonds" }; save.writeBytes(ByteArray(400) { (it * 7 % 250 + 1).toByte() }); assertTrue(AndroidWatch.happens(save, android.os.FileObserver.CLOSE_WRITE), "nobody hears of a save that is written")
+        // Android's clock stands still in these tests, and the look is asked for some seconds after the write: it is moved on as time passes.
+        until("the new save goes up", 12) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == sent + 1 }
     }
 
     // ---- PR-SYNC-7: it runs, and looks as it starts ----

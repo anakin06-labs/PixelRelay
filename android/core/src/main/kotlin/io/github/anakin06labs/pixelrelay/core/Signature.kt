@@ -274,7 +274,9 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
         of.firstOrNull { listedAs(it)?.romId == rom.id && (known(it) as? Tie.Same)?.rom?.id == rom.id }?.let { return Presence.Here(it, (known(it) as Tie.Same).sure) }
         var unsure = false
         for (game in of.filter { couldBe(it, rom) && File(it.path).isFile && possible(it, rom) && known(it) == null && !apart(it, rom) }.sortedBy { relax(it.stem) != relax(rom.nameNoExtension) }) {
-            try { if (compare(game, rom, quick = true) == Found.OTHER) { links.setApart(game.path, stampOf(game), rom); learned = true; continue } } catch (_: Exception) { unsure = true; continue }
+            // The server does not say: what is known here already may be enough, as for a game whose file was only renamed.
+            fun looked(): Found = try { compare(game, rom, quick = true) } catch (_: Exception) { compare(game, rom, quick = false) }
+            try { if (looked() == Found.OTHER) { links.setApart(game.path, stampOf(game), rom); learned = true; continue } } catch (_: Exception) { unsure = true; continue }
             when (val tie = of(game)) { is Tie.Same -> if (tie.rom.id == rom.id) return Presence.Here(game, tie.sure); Tie.Unknown -> unsure = true; Tie.NotThere -> {} }
         }
         return if (unsure) Presence.Unknown else Presence.NotHere

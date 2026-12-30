@@ -30,7 +30,8 @@ object GamePackage {
         val bytes: Long get() = if (parts.isEmpty()) rom.sizeBytes else parts.sumOf { it.sizeBytes }
     }
 
-    data class Content(val upload: List<Up>, val download: List<Down>) {
+    /** What goes each way, how many games are on [both] sides, and the names of those that stay since they are several files ([left]): the helper says both beside the two ways. */
+    data class Content(val upload: List<Up>, val download: List<Down>, val both: Int = 0, val left: List<String> = emptyList()) {
         val upBytes: Long get() = upload.sumOf { it.bytes }
         val downBytes: Long get() = download.sumOf { it.bytes }
     }
@@ -51,13 +52,17 @@ object GamePackage {
      * them in ([download]). [console] gives the server's folder name for a system, [parts] the files of a game the server keeps
      * as a folder: one without any is left out.
      */
-    fun build(games: List<LibraryGame>, console: (String) -> String, parts: (RemoteRom) -> List<RemoteFile>, download: Boolean = true): Content = Content(
+    fun build(games: List<LibraryGame>, console: (String) -> String, parts: (RemoteRom) -> List<RemoteFile>, download: Boolean = true): Content {
+        val left = games.filter { it.here && (!it.onServer && !offered(it, true) || it.partThere) }.map { it.local!!.fileName }.toMutableList()
+        return Content(
         games.filter { offered(it, true) }.map { Up(it.local!!.path, it.local!!.sizeBytes, console(it.system)) }.sortedBy { it.path },
         games.filter { download && offered(it, false) }.mapNotNull { game ->
             val rom = game.rom!!
-            if (rom.singleFile) Down(game.key, game.system, rom.platform, rom) else parts(rom).takeIf { it.isNotEmpty() }?.let { Down(game.key, game.system, rom.platform, rom, it) }
+            if (rom.singleFile) Down(game.key, game.system, rom.platform, rom) else parts(rom).takeIf { it.isNotEmpty() }?.let { Down(game.key, game.system, rom.platform, rom, it) } ?: null.also { left += rom.fileName }
         }.sortedWith(compareBy({ it.console }, { it.rom.fileName })),
-    )
+        both = games.count { it.here && it.onServer && !it.partThere }, left = left,
+        )
+    }
 
     private fun listed(roms: List<RemoteRom>): Set<Pair<String, String>> = roms.map { Systems.canon(it.platform) to it.fileName }.toSet()
 
@@ -112,8 +117,8 @@ object MovePage {
     const val HEADING = "PIXELRELAY HELPER"
     const val LINE = "Game transfer by Wi-Fi or cable"
     val STEPS = listOf(
-        HelperStep("Open PixelRelay Helper on server PC", "Download: ", ServerGuideWords.ADDRESS),
-        HelperStep("Select Copy games", "Set From and To"),
+        HelperStep("Open PixelRelay Helper on PC", "Download: ", ServerGuideWords.ADDRESS),
+        HelperStep("Select Transfer games", "Then Sync with handheld"),
         HelperStep("Select this handheld", "Wi-Fi name: "),
     )
 
@@ -141,7 +146,7 @@ object MovePage {
     fun ticked(now: MoveState): Int = when (now.stage) {
         MoveState.Stage.NONE, MoveState.Stage.WAITING, MoveState.Stage.OTHER -> 0
         MoveState.Stage.BUSY -> if (fromPc(now)) 0 else 1
-        // It takes handhelds only once "Copy games" and "Handheld" were chosen in it.
+        // It takes handhelds only once "Sync with handheld" was chosen in it.
         MoveState.Stage.CONNECTED -> 2
         else -> 3
     }

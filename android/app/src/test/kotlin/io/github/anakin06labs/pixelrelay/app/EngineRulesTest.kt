@@ -2017,9 +2017,10 @@ class EngineRulesTest {
             assertTrue(engine.reachable(folder)); assertFalse(engine.outOfReach("dolphin"))
         } finally { ProtectedAccess.shut = false; engine.pairedForTest = null }
         // What says so is the one place a connection is opened in: when no port is found or none can be opened it is shut, and once the work runs on one it is not.
-        val access = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().replace("\r\n", "\n").substringAfter("fun <T> atPort(").substringBefore("\n    }\n")
+        val whole = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().replace("\r\n", "\n"); assertTrue("private fun failed(context: Context, why: String) {\n        shut = true\n" in whole)
+        val access = whole.substringAfter("fun <T> atPort(").substringBefore("\n    }\n")
         assertEquals(4, Regex("reached\\(context, \\w+, work\\)").findAll(access).count()); assertFalse("work(" in access)
-        assertTrue("val found = port ?: run { shut = true; return null }" in access && "if (!opened) shut = true" in access)
+        assertTrue("val found = port ?: run { failed(context, \"no port\"); return null }" in access && "if (!opened) failed(context, " in access)
     }
 
     @Test
@@ -4777,7 +4778,9 @@ class EngineRulesTest {
         // And that is what the screen coming on and the network coming back do: neither asks for a look by itself.
         val service = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/SyncService.kt").readText()
         assertTrue("sleep.on()\n            lookIfNews(\"screen on\")" in service.replace("\r\n", "\n"), "the screen coming on")
-        assertTrue("else lookIfNews(\"network back\")" in service, "the network coming back")
+        assertTrue("else { lookIfNews(\"network back\"); scope.launch(Dispatchers.IO) { kotlinx.coroutines.delay(NETWORK_MILLIS); askUnlock(now = true) } }" in service, "the network coming back")
+        // App storage that was out of reach is asked for as well, and a look follows only when that changed something.
+        assertTrue("runCatching { ProtectedAccess.again(this, now) }.getOrDefault(false)) request(0) }" in service, "app storage asked for again")
     }
 
     @Test

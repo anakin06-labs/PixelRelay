@@ -289,7 +289,7 @@ class GameLibraryScreenTest {
             val heading = stage.words().single { it.text == "SET UP GAME LIBRARY" }.bounds; val tab = stage.thing("On server").bounds; val room = stage.things().single { it.pressable && it.name.endsWith(" free") }.bounds
             assertTrue(tab.top >= heading.bottom - 24 && kotlin.math.abs(tab.center.y - room.center.y) <= 3 && room.left > stage.thing("Only on device").bounds.right, "heading $heading, tab $tab, storage $room")
             stage.press(Key.RB); stage.settle(); stage.picture("skip-only-here"); found += faults(1); assertEquals(listOf("B Back", "Skip", "Use helper"), atFoot()); assertTrue(orange("Use helper")); stage.press(Key.LB)
-            stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle(); stage.picture("skip-ticked"); found += faults(); assertEquals(listOf("B Back", "Skip", "Download"), atFoot()); assertTrue(orange("Download") && !orange("Skip")); assertTrue(stage.words().any { it.text == "Good pick." })
+            stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle(); stage.picture("skip-ticked"); found += faults(); assertEquals(listOf("B Back", "Skip", "Download"), atFoot()); assertTrue(orange("Download") && !orange("Skip")); assertTrue(stage.words().any { Regex("(Internal storage · )?17\\u00a0KB of \\d+\\u00a0[GT]B").matches(it.text) }, "what is ticked is not held against the room: " + stage.describe()); assertTrue(stage.words().any { it.text == "Good pick." })
             stage.press(Key.RB); assertEquals(listOf("B Back", "Skip", "Use helper"), atFoot(), "what is ticked on the other tab is downloaded from here"); stage.press(Key.LB)
             assertEquals(emptyList(), found.distinct())
         }

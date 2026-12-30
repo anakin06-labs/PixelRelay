@@ -182,7 +182,7 @@ internal fun MissingMark(none: Boolean) {
  * Without a games folder it is a button that makes one, and that is what comes next. Where [said] has too little room, it says what is [short].
  */
 @Composable
-internal fun StorageButton(said: String, short: String, icon: PxIcon, over: Boolean, next: Boolean, focus: Any?, onClick: () -> Unit) {
+internal fun StorageButton(said: String, short: String, icon: PxIcon, over: Boolean, next: Boolean, focus: Any?, /** All of it is shown, also where it takes two lines. */ whole: Boolean = over, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val ink = if (next) Px.OnAccent else if (over) Px.Need else Px.Dim
@@ -192,8 +192,8 @@ internal fun StorageButton(said: String, short: String, icon: PxIcon, over: Bool
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(icon, 13.dp, ink)
-        // That there is too little is said in full, on two lines where one is too short.
-        if (over) Text(said, color = ink, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 2, modifier = Modifier.weight(1f, fill = false)) else FitWords(said, short, Look.Small, Modifier.weight(1f, fill = false), ink)
+        // What is ticked against the room, or that there is too little, is said in full, on two lines where one is too short. A number keeps its unit.
+        if (whole) Text((if (over || !LocalTight.current) said else short).replace(Regex("(\\d) ([KMG]B)"), "$1\u00a0$2"), color = ink, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 2, modifier = Modifier.weight(1f, fill = false)) else FitWords(said, short, Look.Small, Modifier.weight(1f, fill = false), ink)
         if (!next) PixelIcon(PxIcon.Right, 9.dp, Px.Dim)
     }
 }

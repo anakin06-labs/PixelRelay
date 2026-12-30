@@ -358,5 +358,7 @@ class HelperTalkTest {
         val none = page(setOf("psx"), null)
         none.tiles.single { it.system == "psx" }.let { assertTrue(it.pressable); assertTrue(Regex("1 game · .+").matches(it.line), it.line) }; assertEquals(setOf("psx"), none.ticked); assertEquals(Main("Download", true), lit(none))
         assertEquals(listOf("Not enough storage", "SD card · 97 KB free", "97 KB free"), listOf(page(setOf("snes"), 99_999).room("SD card"), page(emptySet(), 99_999).room("SD card"), page(emptySet(), 99_999).roomShort("SD card")))
+        // What is ticked against the room: one unit where both have the same.
+        assertEquals(listOf("SD card · 97 of 117 KB", "97 of 117 KB", "97 KB of 4.0 GB"), listOf(page(setOf("snes"), 120_000).room("SD card"), page(setOf("snes"), 120_000).roomShort("SD card"), page(setOf("snes"), 4L shl 30).roomShort("SD card")))
     }
 }

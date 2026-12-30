@@ -136,7 +136,7 @@ unless the player asked for it.
 - **PR-SETUP-3.6** What is chosen is shown with its count and its size, against the room
   where the games go, and nothing is downloaded that does not fit. That room stands in the
   row of the two tabs, as quiet words that also choose another folder, on the SD card or on
-  the device.
+  the device. With consoles ticked they say what those take of it.
 - **PR-SETUP-3.7** No time is promised.
 - **PR-SETUP-3.8** With the helper the player chooses on the PC which way the games go and,
   to a handheld, which consoles (PR-PROJECT-2). The ticks in the app count for the download

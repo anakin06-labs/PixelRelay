@@ -451,8 +451,12 @@ object LibraryTiles {
 
         /** Where downloads go and the room there, or that it is too little for what is ticked. */
         fun room(storage: String): String = if (!fits) "Not enough storage" else if (free == null) storage else storage + " · " + roomShort(storage)
-        /** The same where there is no room for the words: what is free. */
-        fun roomShort(storage: String): String = if (free == null) storage else MoveChoice.size(free) + " free"
+        /** The same without the storage's name: what is free, or with consoles ticked what they take of it, as in "12.9 of 149 GB". */
+        fun roomShort(storage: String): String = when {
+            free == null -> storage
+            ticked.isEmpty() -> MoveChoice.size(free) + " free"
+            else -> MoveChoice.size(free).let { all -> MoveChoice.size(bytes).removeSuffix(" " + all.substringAfterLast(' ')) + " of " + all }
+        }
     }
 
     /** As many games as a list shows by name; the last line says how many more there are. */

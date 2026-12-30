@@ -1032,7 +1032,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                 if (side == 0) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     val root = roots.firstOrNull()
                     if (root == null) StorageButton(LibraryStep.CREATE, LibraryStep.CREATE, PxIcon.Folder, over = false, next = true, focus = if (start == LibraryStep.At.CREATE) key else null) { session.create() }
-                    else StorageButton(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, next = false, focus = null) { folders(root) }
+                    else StorageButton(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, next = false, focus = null, whole = page.ticked.isNotEmpty()) { folders(root) }
                 }
             }
         }),

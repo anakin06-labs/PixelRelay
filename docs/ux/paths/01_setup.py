@@ -31,7 +31,7 @@ SET = ('Setup', [
   ('Open here', 0, 'Presses Open here', 'RomM\'s own page opens in the browser of this handheld, with the code filled in. The player signs in and approves', None),
   (None, 0, 'Scans the QR code with a phone on the same Wi-Fi', 'RomM\'s page opens on the phone, with the code filled in. The player signs in and approves there', None),
   ('?', 'Code approved?', [('yes', 'The row says Connected and Next lights up', 's3.2c'), ('refused, or run out', 'The card says "Code refused" or "Code expired" and its button is "Try again"', 's3.13'), ('not yet', 'The strip goes on saying "Waiting for approval"', None)]),
-  ('?', 'Does the server answer?', [('yes', 'The page goes on waiting for the approval', None), ('no', '"Connection to the server lost." stands under the card', 's3.18')]),
+  ('?', 'Does the server answer?', [('yes', 'The page goes on waiting for the approval', None), ('no', '"Connection to the server lost." stands under the strip, as the last line', 's3.18')]),
   ('Back', 0, 'Presses Back', 'The page it was opened from: this one, or "I need a server"', 's3.1')]),
  ('s3.2c', 'Server: connected', 'setup', '3.2c', [
   ('Next', 0, 'Presses Next', 'Games folder opens, and the handheld is searched', 's4.32')]),

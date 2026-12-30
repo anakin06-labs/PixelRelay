@@ -6895,7 +6895,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Code approved?" is answered "refused, or run out": The card says "Code refused" or "Code expired" and its button is "Try again". The screen is then "Server: the code is refused".
 5. When "Code approved?" is answered "not yet": The strip goes on saying "Waiting for approval".
 6. When "Does the server answer?" is answered "yes": The page goes on waiting for the approval.
-7. When "Does the server answer?" is answered "no": "Connection to the server lost." stands under the card. The screen is then "Server: the connection is lost while the code waits".
+7. When "Does the server answer?" is answered "no": "Connection to the server lost." stands under the strip, as the last line. The screen is then "Server: the connection is lost while the code waits".
 8. Presses Back: The page it was opened from: this one, or "I need a server". The screen is then "Server: searching".
 
 **TC-FLOW-SETUP-007.** Server: connected.

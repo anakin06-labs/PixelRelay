@@ -106,6 +106,10 @@ something that cannot work.
   need Unlock again, at every place that says so. The app takes that from the device alone,
   when it turns the app down twice, and never from Wi-Fi that is off. Unlocked again, what was
   saved meanwhile goes up by itself.
+- **PR-SETUP-2.5** Unlock is offered as well when the device is on Wi-Fi and no connection to it
+  has opened in several tries over some minutes, whatever the reason. A single failure, a
+  restart, waking and missing Wi-Fi never lead there. The app goes on trying, and the offer
+  goes by itself as soon as a connection opens.
 
 #### PR-SETUP-3 Games are brought over by console, in setup
 **Requirement.** The game library step of setup compares the games on the handheld

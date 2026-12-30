@@ -20,7 +20,7 @@ Windows PC.
 - **Save states** of every one of them that has them.
 - **PlayStation 2 memory cards, game by game.** The other saves on the card stay as they are.
 - **Two different saves are never settled for you.** You choose, and the other one is kept. A save
-  that was wiped or went back to an earlier version is held until you have decided.
+  that looks wiped, or went back to an earlier version, is held until you have decided.
 - **Earlier saves are kept,** on the handheld and on the server, and can be restored.
 - **"Synced" means that your server has that very save.**
 - **Saves that Android hides** are reached with Unlock, once for all emulators and without root.

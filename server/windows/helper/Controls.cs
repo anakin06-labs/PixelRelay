@@ -143,8 +143,8 @@ namespace PixelRelayHelper
         public override void Draw(Graphics g) { Style.Say(g, path ? Style.FitPath(text, size, bold, W) : Style.Fit(text, size, bold, W), size, bold, color, 0, 0, W, H, side); }
     }
 
-    /// <summary>One end of the way: what it is, its name, and its size or room. It is orange while it waits for the player.</summary>
-    struct Cell { public string Kind, Icon, Name, Under; public bool Asks, UnderAsks; public string Whole; }
+    /// <summary>One end of the way: what it is, its name, and its size or room. That line is orange while it waits for the player.</summary>
+    struct Cell { public string Kind, Icon, Name, Under; public bool UnderAsks; public string Whole; }
 
     /// <summary>The bar at the top of every page: from where, Disko on the line with one count under it, and to where.</summary>
     sealed class Bar : Drawn
@@ -159,7 +159,7 @@ namespace PixelRelayHelper
             Set(ref left, toLeft); Set(ref still, stands); Set(ref from, a); Set(ref to, b); Set(ref at, (float)Math.Round(far, 3)); Set(ref carries, parcel); Set(ref count, said ?? "");
             string all = "From " + Told(a) + ". To " + Told(b) + ". " + count; if (AccessibleName != all) AccessibleName = all;
         }
-        static string Told(Cell c) { return string.Join(", ", new[] { c.Kind, c.Whole ?? c.Name, c.Asks && c.Whole != null && c.Whole != c.Name ? c.Name : null, c.Under }.Where(t => !string.IsNullOrEmpty(t)).ToArray()); }
+        static string Told(Cell c) { return string.Join(", ", new[] { c.Kind, c.Whole ?? c.Name, c.Under }.Where(t => !string.IsNullOrEmpty(t)).ToArray()); }
         /// <summary>What is cut short in a cell, for the pointer, or null.</summary>
         public string Whole(int x) { Cell c = x < Style.S(CellWide) ? from : x > Width - Style.S(CellWide) ? to : new Cell(); return c.Whole != null && c.Whole != c.Name ? c.Whole : null; }
 
@@ -176,13 +176,13 @@ namespace PixelRelayHelper
         {
             if (c.Kind == null) return;
             // Nothing is chosen for it yet: its icon is there, and pale.
-            Color lies = Style.At(Left / Style.Scale + x + 22, Top / Style.Scale + 56); Icons.Draw(g, c.Icon ?? (c.Kind == "Handheld" ? "Handheld" : "Folder"), x, 34, 44, c.Asks ? Style.Accent : c.Icon == null ? Style.Mix(lies, Style.Ink, 0.35f) : Style.Ink, lies);
+            Color lies = Style.At(Left / Style.Scale + x + 22, Top / Style.Scale + 56); Icons.Draw(g, c.Icon ?? (c.Kind == "Handheld" ? "Handheld" : "Folder"), x, 34, 44, c.Icon == null ? Style.Mix(lies, Style.Ink, 0.35f) : Style.Ink, lies);
             // A long name goes on two lines, and gets smaller before a letter of it is left out.
             float size, line; string[] name = Style.Lines(c.Name ?? "", NameWide, new[] { new float[] { 18, 24, 1 }, new float[] { 18, 22, 2 }, new float[] { 16, 20, 2 }, new float[] { 16, 19, 3 }, new float[] { 13, 15, 4 } }, out size, out line);
             bool under = !string.IsNullOrEmpty(c.Under); float left = x + 60, y = (H0 - 16 - line * name.Length - (under ? 20 : 0)) / 2; string kind = c.Kind.ToUpperInvariant();
             // Its letters stand a little apart.
             for (int i = 0; i < kind.Length; i++) Style.Say(g, kind[i].ToString(), 13, true, Style.Label, left + Style.Wide(kind.Substring(0, i), 13, true) + 0.8f * i, y, 60, 16, -1);
-            for (int i = 0; i < name.Length; i++) Style.Say(g, name[i], size, true, c.Asks ? Style.Ask : c.Icon == null ? Style.Label : Style.Ink, left, y + 16 + i * line, NameWide, line, -1);
+            for (int i = 0; i < name.Length; i++) Style.Say(g, name[i], size, true, c.Icon == null ? Style.Label : Style.Ink, left, y + 16 + i * line, NameWide, line, -1);
             float small = under && Style.Wide(c.Under, 16, false) > 130 ? 15 : 16; if (under) Style.Say(g, Style.Fit(c.Under, small, false, 132), small, false, c.UnderAsks ? Style.Ask : Style.Soft, left, y + 16 + line * name.Length, 130, 20, -1);
         }
     }
@@ -239,12 +239,13 @@ namespace PixelRelayHelper
     /// <summary>What is missing on one side, or on neither: the two sides with the way between them, and how many games.</summary>
     sealed class Between : Drawn
     {
-        readonly string way, name, says; readonly bool done;
-        public Between(string way, string name, string says, bool done) { this.way = way; this.name = name; this.says = says; this.done = done; AccessibleName = name + ", " + says + (done ? ". Done." : ""); }
+        readonly string way, name, says, asks; readonly bool done;
+        /// <summary>What keeps it from going stands behind its size, in orange: it is about this way alone.</summary>
+        public Between(string way, string name, string says, bool done, string asks = null) { this.way = way; this.name = name; this.says = says; this.done = done; this.asks = asks; AccessibleName = name + ", " + says + (asks == null ? "" : " \u00B7 " + asks) + (done ? ". Done." : ""); }
         public override void Draw(Graphics g)
         {
             Style.Panel(g, 0, 0, W, H, 18, Style.Card, Style.Rim, 2); Icons.Draw(g, "Handheld", 24, (H - 36) / 2, 36, Style.Ink, Style.Card); Icons.Draw(g, way, 70, (H - 26) / 2, 26, way == "Equal" ? Style.Soft : Style.Accent, Style.Card); Icons.Draw(g, "Server", 104, (H - 36) / 2, 36, Style.Ink, Style.Card);
-            Style.Say(g, name, 19, true, Style.Ink, 162, (H - 48) / 2, W, 26, -1); Style.Say(g, says, 15.5f, false, Style.Soft, 162, (H - 48) / 2 + 26, W, 20, -1); if (!done) return;
+            Style.Say(g, name, 19, true, Style.Ink, 162, (H - 48) / 2, W, 26, -1); Style.Say(g, says, 15.5f, false, Style.Soft, 162, (H - 48) / 2 + 26, W, 20, -1); if (asks != null) { string dot = " \u00B7 "; Style.Say(g, dot + asks, 15.5f, false, Style.Ask, 162 + Style.Wide(says, 15.5f, false), (H - 48) / 2 + 26, W, 20, -1); } if (!done) return;
             float x = W - 88, y = (H - 28) / 2; Style.Panel(g, x, y, 28, 28, 14, Style.Good, Style.Good, 0); g.SmoothingMode = SmoothingMode.AntiAlias; Func<float, float, PointF> at = (a, b) => new PointF((x + a) * Style.Scale, (y + b) * Style.Scale); using (Pen pen = new Pen(Color.White, 2.4f * Style.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(8.8f, 14.6f), at(12.4f, 18.4f), at(19.4f, 10) });
         }
     }

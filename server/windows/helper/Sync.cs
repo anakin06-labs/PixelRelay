@@ -73,7 +73,7 @@ namespace PixelRelayHelper
         void MakeCompared(Scene s)
         {
             float right = Margin0 + Inner, left = Margin0; back = Button("Back", false, false, left, Foot, delegate { if (!air) desk.Begin(Way.HandheldToServer, null); ToSync(); }); left += Press.Wide("Back", false) + 12; if (Compares(s)) { if (!s.View.Gone && s.HandFolder != null) Put(new Ring("", true), Margin0, 270, Inner, 90).Name = "comparing"; return; } Pair p = s.Pair; bool there = p.Connected, first = s.Came == null;
-            Press up = Between0("Right", "Missing on server", p.Up, p.UpSize, Top0, "Upload", p.Up > 0 && first, delegate { Upload(); }), down = Between0("Left", "Missing on handheld", p.Down, p.DownSize, Top0 + 67, "Download", p.Up == 0 && p.Down > 0 && first, delegate { Download(); });
+            Press up = Between0("Right", "Missing on server", p.Up, p.UpSize, Top0, "Upload", p.Up > 0 && first, delegate { Upload(); }, !p.Fits), down = Between0("Left", "Missing on handheld", p.Down, p.DownSize, Top0 + 67, "Download", p.Up == 0 && p.Down > 0 && first, delegate { Download(); });
             if (up != null) up.Enabled = there && p.Fits; if (down != null) down.Enabled = there; if (p.Both != null) Put(new Between("Equal", "On both", Words.Games(p.Both.Value), false), Margin0, Top0 + 134, Inner, 58).Name = "between On both";
             if (p.NotIncluded > 0) Shows0("files", Out(p.NotIncluded), true, Margin0); if (!there && s.OnAir && s.Lost) Put(new Todo("In the PixelRelay app:", "Settings \u203A Games \u203A Set up game library \u203A ", "Use helper", false, 15, 1), right - 500, Notes - 20, 500, 48).Name = "ask"; else Put(new Line(15, false, 1), right - 360, Notes, 360, 28).Show(s.Scan ? "Next: Scan in RomM \u00B7 Games appear after scan" : "Games only \u00B7 Saves sync in PixelRelay", Style.Said, false).Name = "next";
             // The first time the way that is there is Enter's. After one way what comes next is, and with nothing left to do the end.
@@ -82,10 +82,10 @@ namespace PixelRelayHelper
         }
 
         /// <summary>One row: what is missing, how much, and the way that brings it. With nothing missing it has its tick.</summary>
-        Press Between0(string arrow, string what, int games, long size, float y, string button, bool isMain, EventHandler does)
+        Press Between0(string arrow, string what, int games, long size, float y, string button, bool isMain, EventHandler does, bool noRoom = false)
         {
             Press press = null; if (games > 0) { float wide = Math.Max(104, Press.Wide(button, true)); press = Put(new Press(button, isMain, true) { Letter = 15, On = Style.Card }, Margin0 + Inner - 22 - wide, y + 11, wide, 36); press.Name = button; press.Click += does; }
-            Put(new Between(arrow, what, Words.Games(games) + (games > 0 ? " \u00B7 " + Words.Size(size) : ""), games == 0), Margin0, y, Inner, 58).Name = "between " + what; return press;
+            Put(new Between(arrow, what, Words.Games(games) + (games > 0 ? " \u00B7 " + Words.Size(size) : ""), games == 0, noRoom && games > 0 ? "Not enough space" : null), Margin0, y, Inner, 58).Name = "between " + what; return press;
         }
 
         void Aim(bool up)
@@ -122,9 +122,11 @@ namespace PixelRelayHelper
                 string at = s.HandFolder ?? ""; pocket.Under = Style.Wide(at, 15, false) <= 130 ? at : at.Substring(at.LastIndexOf('\\') + 1).Trim(); if (s.View.Gone) { if (s.View.ServerGone) { server.Under = "Not found"; server.UnderAsks = true; } else { pocket.Under = "Not connected"; pocket.UnderAsks = true; } } else server.Under = Words.Free(s.ServerFree);
                 bar.Show(pocket, server, 0.5, s.HandFolder == null ? "Waiting for handheld" : s.View.Gone ? "Stopped" : "Comparing", false, false, true); Ring ring = Part("comparing") as Ring; if (ring != null) ring.Show(s.View.Files > 0 ? Words.Files(s.View.Files) : ""); return;
             }
-            Pair p = s.Pair; Numbers(ref pocket, ref server, s); if (!p.Connected && s.Lost) { pocket.Under = "Not connected"; pocket.UnderAsks = true; } if (!p.Fits) { server.Name = "Too full"; server.Under = Words.Free(s.ServerFree); server.Asks = true; server.UnderAsks = false; }
+            Pair p = s.Pair; Numbers(ref pocket, ref server, s); if (!p.Connected && s.Lost) { pocket.Under = "Not connected"; pocket.UnderAsks = true; } if (!p.Fits) { server.Under = Words.Free(s.ServerFree); server.UnderAsks = false; }
             bar.Show(pocket, server, 0.5, s.Came ?? "Compared", false, false, true);
         }
+        /// <summary>Where the games do not fit the room is said as too little, and nothing takes the place of the name.</summary>
+        static string Only(long free) { return "Only " + Words.Free(free); }
         /// <summary>How many games each side has, as far as that is known.</summary>
         static void Numbers(ref Cell pocket, ref Cell server, Scene s) { Pair p = s.Pair; if (s.OnAir) { pocket.Under = "Wi-Fi"; server.Under = Words.Free(s.ServerFree); return; } pocket.Under = p == null || p.Both == null ? "" : Words.Games(p.Both.Value + p.Up); server.Under = p == null || p.Both == null ? Words.Free(s.ServerFree) : Words.Games(p.Both.Value + p.Down); if (s.Scan) { server.Under = "Scan required"; server.UnderAsks = true; } }
     }

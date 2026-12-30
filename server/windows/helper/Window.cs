@@ -405,7 +405,7 @@ namespace PixelRelayHelper
             if (s.Scan && Scans(s)) { server.Under = "Scan required"; server.UnderAsks = true; }
             // With a handheld each side says how many games it has, and the handheld its room where games go to it.
             if (!v.FromPc) { string room = pocket.Under; Numbers(ref pocket, ref server, s); if (v.ToHandheld) pocket.Under = room; }
-            if (v.ToHandheld && v.NoRoom) { pocket.Name = "Too full"; pocket.Asks = true; } else if (v.NoRoom) { server.Name = "Too full"; server.Under = Words.Free(v.Free); server.Asks = true; server.UnderAsks = false; }
+            if (v.ToHandheld && v.NoRoom) { pocket.Under = Only(v.Free); pocket.UnderAsks = true; } else if (v.NoRoom) { server.Under = Only(v.Free); server.UnderAsks = true; }
             // The side that is gone is the one that says so.
             if (v.Gone && v.ServerGone) { server.Under = "Not found"; server.UnderAsks = true; }
             else if (v.Gone && v.FromPc) { pc.Under = "Not found"; pc.UnderAsks = true; }

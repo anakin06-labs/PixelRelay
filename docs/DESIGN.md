@@ -178,17 +178,18 @@ Of a cable, and of games that go from the PC to the server, it sees nothing else
 server to look through its library as the page opens and then every two minutes, never while a
 look is going on. Coming back, the page before it reads and compares again.
 
-**Who calls whom.** The helper runs on the PC that holds the server's games. The app has
-that PC's address from the server, so the handheld calls the helper and never the other
+**Who calls whom.** Over Wi-Fi the app calls the server's own address, so it finds a helper that
+is open on the PC the server runs on. The handheld calls the helper and never the other
 way round: a PC cannot be sure to reach a handheld, and the player would have to find an
-address. Neither has to be there first. The app goes on calling while the helper's page
+address. With a server on a NAS or another PC nobody answers there, and the helper offers the
+cable alone (PR-PROJECT-2.9). Neither has to be there first. The app goes on calling while the helper's page
 is open, and the helper listens from the moment a handheld is wanted in it.
 
 **What passes between them.** The app tells the helper the handheld's name, the games of every
 console that could go each way, with their consoles, names and sizes, and the free room. The
 helper answers that it is ready, that another handheld is connected, or that the two are too far
-apart in version, and the page says which. No game's contents pass before "Copy games" is pressed
-in the helper's window. That press is the permission for the one handheld that was picked. The
+apart in version, and the page says which. No game's contents pass before "Upload" or "Download" is
+pressed in the helper's window. That press is the permission for the one handheld that was picked. The
 app puts a game that comes into its console's folder itself. A game that cannot be read is left
 out of the lists and does not end the talk.
 
@@ -236,7 +237,7 @@ by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
 
 ## PR-SETUP-4 A server can be set up without knowing how
 
-**PixelRelay Helper does it.** "Set up server" is one of its two features (PR-PROJECT-2). It
+**PixelRelay Helper does it.** "Set up server" is one of the three things it does (PR-PROJECT-2). It
 reaches the PC by the cable, because at that moment there is no server and so no address the
 app could call.
 
@@ -1238,7 +1239,7 @@ that sends a game, and when it pairs it does not ask the server for the right to
 change one. It asks to read games, to read and write saves and save states, to manage
 this device, and to have the server scan its games folder. The one way a game goes from
 a handheld to the server is PixelRelay Helper, over Wi-Fi or by cable. It writes the game into
-the server's games folder after "Copy games" was pressed on the PC (PR-SETUP-3).
+the server's games folder after "Upload" was pressed on the PC (PR-SETUP-3).
 
 **A game already on the device is not downloaded again.** A game is known by what is in
 its file (PR-MATCH-1). Once the server has the same file, under any name, the game here
@@ -1889,14 +1890,27 @@ Activity. Nothing is put together before Share is pressed.
 
 ## PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
 
-**One program with two features.** `server/windows/helper` is one window: "Set up server"
-(PR-SETUP-4) and "Copy games". It is opened, used and closed, and "Copy games" writes no
-settings. It is about games and RomM: nothing in it depends on the app.
+**One program, three things to do.** `server/windows/helper` is one window: "Set up server" and
+"Connect server" (PR-SETUP-4), and "Transfer games". It is opened, used and closed. It is about
+games and RomM: nothing in it depends on the app.
 
-**The player says from where and to where.** From the PC, a handheld or the server, to a handheld
-or the server, one way at a time. The pages are the same for everybody: what the helper finds
-fills a field or a list, and never opens a page or starts anything. Windows' question about the
-network comes only once a handheld is wanted.
+**The server is an address and a games folder, wherever it runs.** That both are on this PC is one
+case. The address answers without a sign-in (`/api/heartbeat`): the version of RomM, whether an
+account is there, and which console folders the server sees. By those the folder that was chosen
+is known to be this server's. A server that was connected is remembered with both. Whoever waits
+for a server never holds up the window: room, right and reach are asked beside it, and the last
+answer is shown. A sign-in to a folder in the network is Windows' own.
+
+**The player says what is to be done, and that decides the rest.** "Add to server" asks only where
+the games are. "Sync with handheld" asks only which handheld, and then compares. No game goes from
+a PC to a handheld past the server: only what the server has gets its saves synced. What the helper
+finds fills a list, and never opens a page or starts anything. Windows' question about the network
+comes only once a handheld is searched for over Wi-Fi.
+
+**One comparison for both ways.** A handheld and the server are read once, a game is known by its
+contents on both sides, and a game of several files is one game whichever way it goes. So what is
+on both and what is missing on the other side add up to what each side has. What cannot go is
+counted apart. After a run the numbers follow from what was done.
 
 **It never guesses a console.** What console a game is for is read from what is in the file.
 Where that says nothing, an ending that only one console's games have decides; the rest of
@@ -1908,18 +1922,25 @@ known, its kind of file is one the emulators of that console open, its discs, up
 are with it, and RomM has no such game. What did not pass is behind "Show", each with one
 reason. A faulty copy of a game is not found this way.
 
-**It always copies.** Nothing in a folder of the player's own is moved, renamed or deleted, so
-there is nothing to undo. Nothing on the server or on a handheld is replaced or deleted. A game
-that is there already is known by its files, is passed over, and is not among the files to
-check. A file on its way has a name of its own until it is whole.
+**Copy or move.** A copy leaves the player's folder as it is. Nothing on the server or on a
+handheld is replaced or deleted, whichever of the two it is. A game that is there already is known
+by its files, is passed over, and is counted. A file on its way has a name of its own until it is
+whole.
+
+**A move loses no game** (PR-PROJECT-2.23). It is a copy, and a deletion for each game after it: the
+copy on the server is read again and compared with the game, and only when every file of the game
+is the same does the game leave its old folder. A move that is broken off at any moment leaves
+each game whole in the old place, in the new one, or in both. It is offered only between drives of
+this PC. Over a network Windows may answer from its own memory in place of the other device, so
+that reading again would prove less. A folder that OneDrive keeps is left out, since deleting there
+deletes elsewhere too. On one and the same drive the room of the largest game is enough.
 
 **One game's failure is its own.** A game that cannot be read or written is left out with its
 reason, and the run goes on. Only Stop, a handheld that is gone and a full target end it, and the
 next run copies what is left.
 
 **Where a game goes.** On the server into the folder of its console, in either of RomM's two
-layouts, `roms/<console>` and `<console>/roms`. The helper fills in the games folder where it
-finds it, and the player can choose another. On a handheld into the folder that is there for the
+layouts, `roms/<console>` and `<console>/roms`. On a handheld into the folder that is there for the
 console. A folder is known by any of the console's names in the app's own table. A new one on
 the server has the server's name for the console (`neo-geo-pocket`), and one on a handheld the
 short name of that table (`ngp`). It is made when the console's first game is copied, and not
@@ -1930,7 +1951,7 @@ way to a device in Android's "File transfer" mode, with no developer setting. Th
 device and its SD card are both there. While the handheld's USB is set to charging only, Windows
 lists no storage, and the handheld is not in the list. Over Wi-Fi the app calls the helper
 (PR-SETUP-3) and says which games the handheld has and lacks; the helper decides what goes, and
-the app knows where its console folders are. Games in a folder on the PC go to a handheld by cable only.
+the app knows where its console folders are.
 
 **What came from outside is checked before it is used.** A console is one plain folder name, and no
 name leads out of the games folder. Room is checked where the games go before the first copy;

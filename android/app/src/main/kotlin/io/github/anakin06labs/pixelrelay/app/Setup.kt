@@ -932,6 +932,13 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
 
 // --------------------------------------------------------------------------- 4. set up game library
 
+/** While [on], and while the app is in front, the server is asked to look through its folders (PR-SETUP-3.29). Never behind a game. */
+@Composable
+private fun LooksWhile(on: Boolean, session: SetupSession) {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(on, lifecycle) { if (on) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { session.lookAgain() } }
+}
+
 /**
  * Set up game library (PR-SETUP-3): it reads the games on this handheld by itself, compares them with the server, and
  * shows a tile for each console: those the server has games for, to tick and download, and those with games the server
@@ -991,7 +998,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     }
     // Not while games are on their way: what is compared then is not over yet.
     val rests = phase == LibraryStep.Phase.TILES && !page.goingDown && !move.moving
-    LaunchedEffect(rests) { if (rests) session.lookAgain() }
+    LooksWhile(rests, session)
     val helper = LibraryStep.mover != null
     session.missing?.takeIf { system -> phase == LibraryStep.Phase.TILES && missing.any { it.system == system } }?.let { return MissingPage(engine, session, step, it, helper) { session.useHelper() } }
     BackHandler(enabled = step != null) { back() }

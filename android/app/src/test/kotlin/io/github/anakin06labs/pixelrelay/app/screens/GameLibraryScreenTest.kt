@@ -36,6 +36,7 @@ class GameLibraryScreenTest {
         var run: GamePackage.Run? = null
         override fun prepare(): GamePackage.Run? = run
         override fun open(run: GamePackage.Run) { if (!state.value.moving) state.value = MoveState(MoveState.Stage.WAITING, run) }
+        override fun front(on: Boolean) = Unit
         override fun again() { state.value = MoveState(MoveState.Stage.WAITING, state.value.run) }
         override fun leave() { if (!state.value.moving) state.value = MoveState() }
     }
@@ -306,5 +307,9 @@ class GameLibraryScreenTest {
         assertTrue(stage.begins("PlayStation 1 game") != null, "nobody asked the server to look: " + stage.describe()); assertFalse(stage.words().any { it.text == "Reading" })
         stage.server.copiedOnPc("psx", "Second Disc.chd"); most = 60; while (stage.begins("PlayStation 2 games") == null && most-- > 0) { stage.step(5_000); stage.settle(200) }
         assertTrue(stage.begins("PlayStation 2 games") != null, "the server is asked only once: " + stage.describe())
+        // Behind another app it is not asked, and at once when the page is come back to.
+        fun asked() = stage.server.asked.count { it == "POST /api/tasks/scan" }
+        stage.away(); Thread.sleep(300); val then = asked(); repeat(60) { stage.step(5_000) }; Thread.sleep(300); assertEquals(then, asked(), "the server is asked behind another app")
+        stage.back(); most = 20; while (asked() == then && most-- > 0) stage.settle(200); assertTrue(asked() > then, "it does not go on")
     }
 }

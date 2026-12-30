@@ -285,6 +285,7 @@ internal fun MoveHelperPage(session: SetupSession, step: Int?) {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     val leave = { mover.leave(); session.helping = false }
+    androidx.lifecycle.compose.LifecycleResumeEffect(mover) { mover.front(true); onPauseOrDispose { mover.front(false) } }
     val said = MovePage.said(now, mover.name); val main = MovePage.main(now)
     // "Continue" leads to the games that came, and Back to the three steps, for more. Until then the player is at the PC, and there is nothing to go on to: Back alone.
     val back = { if (main != null) mover.again() else leave() }

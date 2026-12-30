@@ -228,6 +228,7 @@ class SetupScreenTest {
         override val state = MutableStateFlow(MoveState()); override val name = "Made-up Handheld"
         override fun prepare() = GamePackage.Run(GamePackage.Content(emptyList(), emptyList()))
         override fun open(run: GamePackage.Run) { state.value = MoveState(MoveState.Stage.WAITING, run) }
+        override fun front(on: Boolean) = Unit
         override fun again() { state.value = MoveState(MoveState.Stage.WAITING, state.value.run) }
         override fun leave() { state.value = MoveState() }
     }

@@ -45,6 +45,9 @@ interface GameMover {
     /** What the page said of a run, or of new games, was read: it is at its steps again, for more. */
     fun again()
 
+    /** Whether the page is in front: behind another app the server is not asked to look through its library. */
+    fun front(on: Boolean)
+
     /** The page is left: the looking ends, and so does what the page said of a run that is over. A move goes on. */
     fun leave()
 }
@@ -80,6 +83,8 @@ class HelperMover(
     private var turn: Turn? = null
     /** The page is open. */
     @Volatile private var open = false
+    @Volatile private var front = true
+    override fun front(on: Boolean) { front = on }
     /** The files of each game the server keeps as a folder, by its number and size: the server is asked about each of them only once. */
     private val parts = java.util.concurrent.ConcurrentHashMap<Pair<Long, Long>, List<io.github.anakin06labs.pixelrelay.core.RemoteFile>>()
     /** One look of the server through its library at a time. */
@@ -140,13 +145,15 @@ class HelperMover(
      */
     private fun count(mine: Turn) {
         fun idle(millis: Long) { val until = System.currentTimeMillis() + millis; while (!mine.over && System.currentTimeMillis() < until) Thread.sleep(minOf(apart, 200)) }
-        fun waits() = !mine.over && !now.value.moving
+        fun waits() = !mine.over && front && !now.value.moving
         while (!mine.over) {
             // What it lists before the first look is what new games are told from (UX-SLIB-121).
             if (mine.first == null && waits()) CableLink.total(engine)?.let { counted(mine, it) }
             val n = if (waits() && mine.first != null) synchronized(scans) { CableLink.listed(engine, ::waits, ::idle) } else null
             if (n != null && waits()) counted(mine, n)
-            idle(if (n == null) minOf(every, LibraryStep.LOOKS_SOON_MILLIS) else every)
+            // Come back to, the page has it asked at once.
+            if (front) idle(if (n == null) minOf(every, LibraryStep.LOOKS_SOON_MILLIS) else every)
+            while (!front && !mine.over) idle(apart)
         }
     }
 

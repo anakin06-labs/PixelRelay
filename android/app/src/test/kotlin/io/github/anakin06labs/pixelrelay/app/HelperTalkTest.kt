@@ -276,7 +276,10 @@ class HelperTalkTest {
     @Test
     fun `games copied just before the page was opened, and not listed by the server yet, are new`() {
         val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 60)
-        server.copiedOnPc("snes", "Unlisted.sfc"); mover.open(mover.prepare()!!); until("it is said") { mover.state.value.newGames == 1 }; mover.leave()
+        server.copiedOnPc("snes", "Unlisted.sfc"); mover.open(mover.prepare()!!); until("it is said") { mover.state.value.newGames == 1 }
+        // Behind another app the server is not asked.
+        fun scans() = server.asked.count { it == "POST /api/tasks/scan" }
+        mover.front(false); Thread.sleep(300); val then = scans(); Thread.sleep(400); assertEquals(then, scans(), "asked behind another app"); mover.front(true); until("it goes on") { scans() > then }; mover.leave()
     }
 
     @Test

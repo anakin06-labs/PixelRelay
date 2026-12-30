@@ -3492,7 +3492,7 @@ class EngineRulesTest {
     @Test
     fun `a game copied into a new folder of the games folder is there once the app is opened`() {
         rom("gba/Mine.gba"); addGames(roms.path); engine.library.refreshNow()
-        rom("snes/New one.sfc"); engine.appOpened(); assertEquals(listOf("Mine", "New one"), gamesBy { it.here }.sorted())
+        rom("snes/New one.sfc"); engine.appOpened(); until("it is known") { gamesBy { it.here } == listOf("Mine", "New one") }
     }
 
     // ---- PR-GAME-4: the queue ----

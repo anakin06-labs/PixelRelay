@@ -862,7 +862,8 @@ class Engine private constructor(private val context: Context) {
 
     /** The app was opened: those emulators are looked at now, and are not called synced before that look is over (PR-SYNC-2, PR-SYNC-5.1). */
     fun appOpened() {
-        library.asOpened()
+        // On its own: reading the games can take long, and what was not looked at has to be marked at once.
+        kotlin.concurrent.thread(name = "games-as-opened", isDaemon = true) { runCatching { library.asOpened() }.onFailure { Diag.error("the games as the app was opened", it) } }
         if (!store.setupDone || !store.paired || store.pausedAll) return
         val now = System.currentTimeMillis()
         // Gone to and fro between the app and Android's settings: looked at a moment ago.

@@ -7,7 +7,7 @@ SET = ('Disko, over an emulator', [
   (None, 0, 'Taps Disko. A game is running', 'His bubble opens and is about that game', 'dg1'),
   (None, 0, 'Taps Disko while a save of the game is moving', 'His bubble opens with the line "Uploading" or "Downloading", and the moving bar in the place of Sync', 'dg2'),
   (None, 0, 'Taps Disko. The game is missing on the server', 'His bubble opens with the game\'s name, its console and the line that it is not on the server', 'dg6'),
-  (None, 0, 'Taps Disko. A game runs that he cannot name', 'His bubble opens with "Unknown game" and the line that he cannot tell which game it is', 'dg7'),
+  (None, 0, 'Taps Disko. A game has run for some seconds, and nothing has named it', 'His bubble opens with "Unknown game" and the line that he cannot tell which game it is', 'dg7'),
   (None, 0, 'Moves Disko to another place', 'He is moved by dragging, along the left or the right side of the screen. He stays where he is put, also the next time. Syncing goes on', None),
   (None, 0, 'Drags Disko against the edge of the screen', 'He becomes the see-through strip there until the emulator is left. Syncing goes on', 'd6a'),
   ('?', 'Game played missing on the server?', [

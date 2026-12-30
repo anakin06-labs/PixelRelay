@@ -834,7 +834,10 @@ on from it.
 **A save follows you in seconds.** From leaving a game to its save being on the server:
 under five seconds. How: a look can be for one emulator alone. The service watches each
 emulator's folders apart, so a write says whose it is; the emulator that leaves the screen
-is known by its app. That look uses the games the last whole look listed, goes through
+is known by its app. Android keeps one watch for a folder in an app, and a second one silently
+takes the place of the first. So the app has one watch for each folder, for the games and for
+every emulator's saves together, and what happens there is told to all who asked
+(PR-SYNC-2.10, PR-DISKO-1.13). That look uses the games the last whole look listed, goes through
 that emulator's saves and no other's, and every other emulator keeps what was last found
 of it. A save needs one second of quiet once its emulator has left the screen, two while
 it is still on it, counted from the writing. The device that sent it tells the others on the network, each by its
@@ -1392,7 +1395,8 @@ nothing came to the front since (`OnScreen.stayed`).
 
 While no game is known, the screen the emulator shows tells whether one runs
 (`Engine.onGameScreen`): most emulators have a screen of their own for the game. Then he says
-"Unknown game", from four seconds after the emulator was opened. A game started while the
+"Checking", and "Unknown game" only once that screen has stood for some seconds and nothing
+has named the game (PR-DISKO-1.13). A game started while the
 emulator still draws or looks through its list is told by that screen
 (`GameInPlay.underScreen`): it is the one file opened with the screen that stays in use under
 it. A file that was let go of names nobody, nor do two. Where nothing names the game, its folder

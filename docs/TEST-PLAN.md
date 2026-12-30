@@ -6012,7 +6012,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-DGAME-05 | manual | UX-DGAME-12 to UX-DGAME-22 | The action form |
 | TC-UX-DGAME-06 | manual | UX-DGAME-48 to UX-DGAME-50 | A game that is missing on the server |
 | TC-UX-DGAME-07 | manual | UX-DGAME-58 to UX-DGAME-59 | A game that is not supported |
-| TC-UX-DGAME-08 | manual | UX-DGAME-52 to UX-DGAME-55 | A game he cannot place |
+| TC-UX-DGAME-08 | manual | UX-DGAME-52, UX-DGAME-62, UX-DGAME-53 to UX-DGAME-55 | A game he cannot place |
 | TC-UX-DGAME-09 | manual | UX-DGAME-23 to UX-DGAME-25 | The Sync button |
 | TC-UX-DGAME-10 | manual | UX-DGAME-26 to UX-DGAME-28, UX-DGAME-56, UX-DGAME-29 to UX-DGAME-33 | When a thing appears and when it goes |
 | TC-UX-DGAME-11 | manual | UX-DGAME-34 to UX-DGAME-38 | What a press does |
@@ -9212,7 +9212,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Taps Disko. A game is running: His bubble opens and is about that game. The screen is then "A game: synced".
 3. Taps Disko while a save of the game is moving: His bubble opens with the line "Uploading" or "Downloading", and the moving bar in the place of Sync. The screen is then "A game: a save is moving".
 4. Taps Disko. The game is missing on the server: His bubble opens with the game's name, its console and the line that it is not on the server. The screen is then "A game: missing on the server".
-5. Taps Disko. A game runs that he cannot name: His bubble opens with "Unknown game" and the line that he cannot tell which game it is. The screen is then "A game: he cannot tell which".
+5. Taps Disko. A game has run for some seconds, and nothing has named it: His bubble opens with "Unknown game" and the line that he cannot tell which game it is. The screen is then "A game: he cannot tell which".
 6. Moves Disko to another place: He is moved by dragging, along the left or the right side of the screen. He stays where he is put, also the next time. Syncing goes on.
 7. Drags Disko against the edge of the screen: He becomes the see-through strip there until the emulator is left. Syncing goes on. The screen is then "At the edge: nothing needs you".
 8. When "Game played missing on the server?" is answered "yes": His badge is the gray mark. He stays gray and does not open by himself. The screen is then "Disko at rest: the game is missing on the server".

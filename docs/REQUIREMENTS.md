@@ -648,6 +648,8 @@ others.
   follows the one before.
 - **PR-SYNC-2.9** A device that could not be told of a new save asks the server for one every
   half minute while its screen is on.
+- **PR-SYNC-2.10** A save is noticed equally soon wherever it lies: in a folder of its own,
+  beside the games, or in a folder that another emulator uses too.
 
 **Exceptions.**
 - **PR-SYNC-2.5** a save that is still being written is left until it is finished.
@@ -1151,6 +1153,9 @@ pressed.
   its way he stays until it is there and said, but not for ever when the server does not
   answer. From the moment it is left he speaks of nothing but what he spoke of, and of that
   save.
+- **PR-DISKO-1.13** He names the game within seconds of its start, wherever its saves lie.
+  Until then he says "Checking". That he cannot tell which game is played he says only once
+  it has been on the screen for some seconds and nothing has named it.
 
 #### PR-DISKO-2 Nothing else is put over other apps
 **Requirement.** Outside an emulator, the app shows only notifications and puts

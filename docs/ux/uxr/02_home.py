@@ -41,7 +41,7 @@ CHAPTERS = [
   ('UX-HOME-25', 'A save is moving. The game, "Uploading" with its bar. Nothing to press. Once the server has confirmed the save the card says "Synced" for a moment and goes.', 'PR-SYNC-5', ''),
   ('UX-HOME-53', 'A newer version of the app is there. PixelRelay\'s picture, "PixelRelay" and "Version 0.2.2", then "Update ready" and the size, as in "24 MB". To press: Update. It comes after every card that needs the player, once a day at most, and goes when the player goes on.', 'PR-PROJECT-4.2', ''),
   ('UX-HOME-54', 'After "Update" the same card says "Downloading" with its bar. To press: Cancel. When it is done, Android\'s own window asks where Android wants an answer. With a no there the card is back as before.', 'PR-PROJECT-4.3, PR-PROJECT-4.5', ''),
-  ('UX-HOME-55', 'An update that failed. The same card with a red mark, "Not updated" and the one reason: "Not enough room", "Download failed" or "The file is not genuine". To press: Retry. For a file that is not genuine there is nothing to press.', 'PR-PROJECT-4.7, PR-PROJECT-4.4', ''),
+  ('UX-HOME-55', 'An update that failed. The same card with a red mark, "Not updated" and the one reason: "Not enough storage", "Download failed" or "The file is not genuine". To press: Retry. For a file that is not genuine there is nothing to press.', 'PR-PROJECT-4.7, PR-PROJECT-4.4', ''),
   ('UX-HOME-26', 'When several apply, they come one at a time, in the order of UX-ALL-37.', 'PR-SCREEN-2', ''),
  ], [('home', '2', 'Emulators locked: red marks, and the bottom card with Unlock'), ('home', '16', 'A newer version of the app'), ('bottom-card', '1g', 'The update downloading'), ('bottom-card', '1h', 'An update that failed')]),
  ('What is not on Home', [

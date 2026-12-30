@@ -452,6 +452,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1705 | app | PR-SETUP-3.18 | downloads begun in setup arrive and sync no save, and unticking a console stops its games and no others |
 | TC-SETUP-1706 | app | PR-SETUP-3.18 | games on their way when the app was closed in setup go on when setup is opened again |
 | TC-SETUP-1707 | app | PR-SETUP-3.6 | consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays is a console like any other |
+| TC-SETUP-2033 | app | PR-SETUP-3.6 | the storage beside the heading is pressed by finger and by controller, and another folder takes the place of the first |
 | TC-SETUP-1708 | app | PR-SETUP-3.4 | on the page itself a console is ticked and downloaded, and the page says what is missing on the server |
 | TC-SETUP-1709 | app | PR-SETUP-3.20 | with no games folder Create makes one on the card and the consoles can be ticked |
 | TC-SETUP-1727 | app | PR-SETUP-3.27 | with its page still open the handheld is back after a run, with what is left, and what the run came to is said until the next one begins |
@@ -565,7 +566,7 @@ for the build at hand. Results are not kept in this document.
 4. Press "Download" for the small console, and then "Use helper".
 5. Look at the page once more within setup.
 
-**Expected result.** Does it work: one tab is open at a time, each with its number of consoles, and a tick is kept while the other is open. "Download to" with the storage and its room stands under the list of "On server", and "Saves not synced" under the other. "Use helper" has the accent with nothing ticked, "Download" with a console ticked, and in setup "Next", never two. Would a player complain: no. The person never takes the SD card for the server, sees at least nine consoles without scrolling, and does not look for the next button.
+**Expected result.** Does it work: one tab is open at a time, each with its number of consoles, and a tick is kept while the other is open. The storage and its room are one button beside the heading under "On server", and "Saves not synced" stands below the tiles of the other. "Use helper" has the accent with nothing ticked, "Download" with a console ticked, and in setup "Next", never two. Would a player complain: no. The person never takes the SD card for the server, sees at least nine consoles without scrolling, and does not look for the next button.
 
 **TC-SETUP-2032.** The consoles and the numbers of games are those a count of the files gives.
 
@@ -626,13 +627,14 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Read the room under the list with nothing ticked.
-2. Tick two consoles and read the room and the bar.
+1. Read the button beside the heading with nothing ticked.
+2. Tick two consoles and read the button.
 3. Tick consoles until more is ticked than fits.
-4. Read the room, the bar and the main button.
+4. Read the button beside the heading and the main button.
 5. Untick one console so that the rest fits.
+6. Press the button beside the heading, once by touch and once with the controller. Choose a folder on the other storage, and then the first one again.
 
-**Expected result.** With nothing ticked the room says where downloads go and what is free, as in "Download to SD card · 203 GB free", equal to Android's figure. With two ticked it says their size against the room, as in "12.9 GB of 203 GB", equal to the sum of the two tiles, and the bar grows by it. With more than fits the bar runs over in red, the room says "Not enough room" and "Download" is dim. With the rest fitting again "Download" is lit.
+**Expected result.** With nothing ticked the button says the storage and what is free, as in "SD card · 203 GB free", equal to Android's figure. With two ticked it says their size against the room, as in "12.9 GB of 203 GB", equal to the sum of the two tiles. With more than fits it says "Not enough storage", in orange, and "Download" is dim. With the rest fitting again "Download" is lit. A press opens the folder browser both ways. The page reads and compares again with the folder that was chosen, and the button says its storage and its room.
 
 **TC-SETUP-052.** No time is promised while games are ticked, downloaded and moved.
 
@@ -884,13 +886,13 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Read the line under the list and look at the tiles.
+1. Read the button beside the heading and look at the tiles.
 2. Try to tick a tile.
-3. Press "Create".
+3. Press "Create folder".
 4. Look at the SD card in a file manager.
 5. Repeat on a handheld with no SD card.
 
-**Expected result.** The place says "No games folder" with the button "Create", and the tiles are dim and cannot be ticked. "Create" makes a folder named ROMs on the SD card, the place then says the storage and its free room with "Change", and the tiles can be ticked. With no card the folder ROMs is made on internal storage.
+**Expected result.** The button is "Create folder", filled, with the highlight on it, and the tiles are dim and cannot be ticked. It makes a folder named ROMs on the SD card, then says the storage and its free room, and the tiles can be ticked. With no card the folder ROMs is made on internal storage.
 
 ### PR-SETUP-4 A server can be set up without knowing how
 
@@ -5552,7 +5554,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-021 | manual | PR-PROJECT-2.8 | Games in folders on the PC need no handheld, and the player's own files stay where they are |
 | TC-PROJECT-1300 | manual | PR-PROJECT-2.10 | Nothing is copied before the button for it is pressed, and nothing begins by itself |
 | TC-PROJECT-1301 | manual | PR-PROJECT-2.11 | Games land in the right folder in both layouts, nothing there is replaced, and their saves start to sync |
-| TC-PROJECT-1302 | manual | PR-PROJECT-2.13 | The helper says where there is not enough room |
+| TC-PROJECT-1302 | manual | PR-PROJECT-2.13 | The helper says where there is not enough storage |
 | TC-PROJECT-2002 | manual | PR-PROJECT-2.16 | A handheld without PixelRelay gives and gets games by cable, by the consoles the player ticks |
 | TC-PROJECT-2003 | manual | PR-PROJECT-2.15 | A run that was stopped leaves whole games only, and the next one copies the rest |
 | TC-PROJECT-2004 | manual | PR-PROJECT-2.17 | The helper is used with the keyboard alone, and with the mouse alone |
@@ -5632,7 +5634,7 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** Each game is in its console's folder of that layout. The folder with the other name was used, and there is no second one for that console. The new folder has RomM's name, "neo-geo-pocket". No file that was there changed, on either side. At the end the helper says "Next: Scan in RomM", and "Open RomM" opens RomM's page for it. After the scan the server lists the new games, and the save is on the server.
 
-**TC-PROJECT-1302.** The helper says where there is not enough room.
+**TC-PROJECT-1302.** The helper says where there is not enough storage.
 
 **Precondition.** The drive with the server's games has less room than the games on the PC need. A handheld on the cable has less room than one of the server's consoles needs.
 
@@ -5642,7 +5644,7 @@ for the build at hand. Results are not kept in this document.
 2. Then choose "Transfer games" and "Sync with handheld", select the handheld, press "Download", tick the console that does not fit, and read the bar.
 3. Take its tick off and tick a smaller one.
 
-**Expected result.** On the way to the server the server's part of the bar keeps its name and says how little is free under it, as in "Only 3.0 GB free", the count has the number of games and their size, and "Copy" is dim. "Move" is lit only where the games are on the server's own drive. On the way to the handheld it is the handheld's part that says so, until the tick is off. On the page with the three rows nothing was picked yet: the bar has the free room alone, and the row "Missing on server" says "Not enough space" when its games do not fit. Nothing was copied.
+**Expected result.** On the way to the server the server's part of the bar keeps its name and says how little is free under it, as in "Only 3.0 GB free", the count has the number of games and their size, and "Copy" is dim. "Move" is lit only where the games are on the server's own drive. On the way to the handheld it is the handheld's part that says so, until the tick is off. On the page with the three rows nothing was picked yet: the bar has the free room alone, and the row "Missing on server" says "Not enough storage" when its games do not fit. Nothing was copied.
 
 **TC-PROJECT-2002.** A handheld without PixelRelay gives and gets games by cable, by the consoles the player ticks.
 
@@ -6616,7 +6618,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-024 | manual | setup 4.5 | Set up game library: the consoles |
 | TC-FLOW-SETUP-025 | manual | setup 4.28 | Set up game library: only on device |
 | TC-FLOW-SETUP-026 | manual | setup 4.6 | Set up game library: consoles ticked |
-| TC-FLOW-SETUP-027 | manual | setup 4.7 | Set up game library: not enough room |
+| TC-FLOW-SETUP-027 | manual | setup 4.7 | Set up game library: not enough storage |
 | TC-FLOW-SETUP-028 | manual | setup 4.8 | Set up game library: downloading |
 | TC-FLOW-SETUP-029 | manual | setup 4.9 | Set up game library: a console has arrived |
 | TC-FLOW-SETUP-030 | manual | setup 4.10 | Set up game library: no games folder |
@@ -6699,7 +6701,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-107 | manual | helper 48 | PixelRelay Helper: games go to the server |
 | TC-FLOW-SETUP-108 | manual | helper 49 | PixelRelay Helper: copied |
 | TC-FLOW-SETUP-109 | manual | helper 50 | PixelRelay Helper: moved |
-| TC-FLOW-SETUP-110 | manual | helper 51 | PixelRelay Helper: not enough room |
+| TC-FLOW-SETUP-110 | manual | helper 51 | PixelRelay Helper: not enough storage |
 | TC-FLOW-SETUP-111 | manual | helper 52 | PixelRelay Helper: nothing to copy |
 | TC-FLOW-SETUP-112 | manual | helper 53 | PixelRelay Helper: folders to check |
 | TC-FLOW-SETUP-113 | manual | helper 54 | PixelRelay Helper: files not included |
@@ -6976,8 +6978,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on a console: Its tile is ticked. The bar grows by it, and the main button is Download. The screen is then "Set up game library: consoles ticked".
-2. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+1. Presses A on a console: Its tile is ticked, and the main button is Download. The screen is then "Set up game library: consoles ticked".
+2. Presses the button beside the heading: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
 3. Presses RB, or taps the tab: The other tab opens, with the highlight on its first tile. The screen is then "Set up game library: only on device".
 4. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
 5. When "Highlight on Use helper?" is answered "yes": Disko says "My helper copies games from your PC." Nothing else on the page changes. The screen is then "Set up game library: the highlight on Use helper".
@@ -7004,21 +7006,21 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on a ticked console: Its tick is taken away. With nothing ticked the main button is Next again.
-2. Presses A on another console: It is ticked too, and the bar grows by it.
+2. Presses A on another console: It is ticked too, and the button beside the heading counts it.
 3. When "Room for what is ticked?" is answered "yes": Download is lit.
-4. When "Room for what is ticked?" is answered "no": The bar runs over in red, the room says "Not enough room", and Download is dim. The screen is then "Set up game library: not enough room".
+4. When "Room for what is ticked?" is answered "no": The button beside the heading says "Not enough storage", and Download is dim. The screen is then "Set up game library: not enough storage".
 5. Presses Download: The games of the ticked consoles are fetched in the app, over the network. Each tile fills as its games arrive. The screen is then "Set up game library: downloading".
 6. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
 7. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-027.** Set up game library: not enough room.
+**TC-FLOW-SETUP-027.** Set up game library: not enough storage.
 
 **Precondition.** The screen of drawing setup 4.7 is shown.
 
 **Steps and expected results.**
 
 1. Presses A on a ticked console: Its tick is taken away. When the rest fits, the room is stated again and Download is lit. The screen is then "Set up game library: consoles ticked".
-2. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+2. Presses the button beside the heading: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
 3. Presses Back: The server step. The screen is then "Server: connected".
 
 **TC-FLOW-SETUP-028.** Set up game library: downloading.
@@ -7052,7 +7054,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Create: A folder named ROMs is made on the SD card, or on internal storage when there is no card. The page says where the games go and the room there, and the tiles can be ticked. The screen is then "Set up game library: the consoles".
+1. Presses Create folder: A folder named ROMs is made on the SD card, or on internal storage when there is no card. The button says the storage and the room there, and the tiles can be ticked. The screen is then "Set up game library: the consoles".
 2. Presses Use helper: Nothing is copied yet. The helper's page opens. The screen is then "Set up game library: the helper's page".
 3. Presses Next: Appearance. No folder is made and nothing is downloaded. The screen is then "Appearance".
 4. Presses Back: The server step. The screen is then "Server: connected".
@@ -7066,7 +7068,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. When "Has this handheld games to bring?" is answered "no": The page has no tabs.
 2. When "Has this handheld games to bring?" is answered "yes": The two tabs stand as always, and the first says that the server has none.
 3. Presses Use helper: Nothing is copied yet. The helper's page opens. Games on the PC are chosen there. The screen is then "Set up game library: the helper's page".
-4. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+4. Presses the button beside the heading: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
 5. Presses Next: Appearance. Nothing is copied. The screen is then "Appearance".
 6. Presses Back: The server step. The screen is then "Server: connected".
 
@@ -7194,7 +7196,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses Use helper: Nothing is copied yet. The helper's page opens, for more games from the PC. The screen is then "Set up game library: the helper's page".
-2. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+2. Presses the button beside the heading: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
 3. Presses Next: Appearance. The screen is then "Appearance".
 4. Presses Back: The server step. The screen is then "Server: connected".
 
@@ -7205,7 +7207,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on a console: Its tile is ticked, and Download stands where Next is in setup. The screen is then "Set up game library: consoles ticked".
-2. Presses Change: The folder browser opens. With another folder chosen, the page reads and compares again.
+2. Presses the button beside the heading: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads and compares again.
 3. Presses RB, or taps the tab: The other tab opens, with the highlight on its first tile. The screen is then "Set up game library: only on device".
 4. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Set up game library: the helper's page".
 5. Presses Back: Settings, at "Games".
@@ -7911,7 +7913,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. Clicks Move: It asks first. The screen is then "PixelRelay Helper: move asks first".
 6. Clicks Back, or presses Esc: The choice of the source. Nothing was copied. The screen is then "PixelRelay Helper: add to server, the source".
 7. When "Room for the games?" is answered "yes": Copy is lit.
-8. When "Room for the games?" is answered "no": The server's part says how little is free. The screen is then "PixelRelay Helper: not enough room".
+8. When "Room for the games?" is answered "no": The server's part says how little is free. The screen is then "PixelRelay Helper: not enough storage".
 9. When "May they be moved?" is answered "both folders on drives of this PC": Move stands beside Copy.
 10. When "May they be moved?" is answered "network, OneDrive, or a server elsewhere": Copy stands alone.
 
@@ -7975,7 +7977,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 5. Clicks Close: The window closes.
 
-**TC-FLOW-SETUP-110.** PixelRelay Helper: not enough room.
+**TC-FLOW-SETUP-110.** PixelRelay Helper: not enough storage.
 
 **Precondition.** The screen of drawing helper 51 is shown.
 
@@ -8172,7 +8174,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 5. When "Does every game fit on the server?" is answered "yes": Upload is lit.
-6. When "Does every game fit on the server?" is answered "no": The row says "Not enough space", and Upload is dim. The screen is then "PixelRelay Helper: the games do not fit on the server".
+6. When "Does every game fit on the server?" is answered "no": The row says "Not enough storage", and Upload is dim. The screen is then "PixelRelay Helper: the games do not fit on the server".
 7. When "Is the handheld still there?" is answered "yes": The buttons are lit.
 8. When "Is the handheld still there?" is answered "no, over Wi-Fi": The foot says where to press on it. The screen is then "PixelRelay Helper: the handheld on Wi-Fi has gone".
 9. When "Is the handheld still there?" is answered "no, by cable": Under its name stands "Not connected", and the buttons are dim.
@@ -8695,7 +8697,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 12. When "Any game ticked?" is answered "no": No card.
 13. When "Download finished?" is answered "yes": Each game leaves "On server" when its download ends and stands under "On device". Activity has a row for each.
 14. When "Download finished?" is answered "still running": The card says how far the queue is, with the bar and Cancel. The game that is downloading shows a bar in the place of its size, and a game waiting shows "Waiting" there. Neither has a box to tick. The screen is then "An emulator: On server, downloads running".
-15. When "Download finished?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, such as "Not enough room", with Retry. Activity has a row "Not downloaded" with the same reason. The screen is then "A game: a download failed".
+15. When "Download finished?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, such as "Not enough storage", with Retry. Activity has a row "Not downloaded" with the same reason. The screen is then "A game: a download failed".
 
 **TC-FLOW-APP-015.** An emulator: Search open.
 
@@ -8876,7 +8878,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Is Download pressed?" is answered "no": The page stays as it is.
 8. When "Download finished?" is answered "yes": The card is gone. With all discs here, the page is like any other game's. The screen is then "A game: its page".
 9. When "Download finished?" is answered "still running": The card shows the bar. To press: Cancel, with X.
-10. When "Download finished?" is answered "failed": The card shows the game, "Not downloaded" and the one reason, such as "Not enough room", with Retry. The screen is then "A game: a download failed".
+10. When "Download finished?" is answered "failed": The card shows the game, "Not downloaded" and the one reason, such as "Not enough storage", with Retry. The screen is then "A game: a download failed".
 
 **TC-FLOW-APP-024.** A game: the game is still open.
 
@@ -8933,7 +8935,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses B, Back: Back one level. The card stays up.
 3. When "Does the retry go through?" is answered "yes, a game from "On server"": The game shows a bar in the place of its size. The card says "Downloading" with the bar and Cancel. The screen is then "An emulator: On server, downloads running".
 4. When "Does the retry go through?" is answered "yes, a disc of this game": The card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. The screen is then "A game: several discs".
-5. When "Does the retry go through?" is answered "no": The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough room", with Retry.
+5. When "Does the retry go through?" is answered "no": The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough storage", with Retry.
 6. When "Is the card left alone?" is answered "yes": It stays up on every page until Retry is pressed, also after the app was closed.
 7. When "Is the card left alone?" is answered "a more pressing matter": That card comes first. The row "Not downloaded" in Activity has the same reason. The screen is then "Activity: Saves".
 8. When "Several cards at once?" is answered "yes": One card at a time, the most pressing first.

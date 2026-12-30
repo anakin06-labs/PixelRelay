@@ -85,8 +85,8 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c'),
   ('?', 'Does the server answer again?', [('yes', 'The page compares by itself', 's4.3'), ('not yet', 'The strip goes on saying "Server not reached"', None)])]),
  ('s4.5', 'Set up game library: the consoles', 'setup', '4.5', [
-  ('Game Boy Advance', 0, 'Presses A on a console', 'Its tile is ticked. The bar grows by it, and the main button is Download', 's4.6'),
-  ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
+  ('Game Boy Advance', 0, 'Presses A on a console', 'Its tile is ticked, and the main button is Download', 's4.6'),
+  ('SD card · 203 GB free', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
   ('Only on device · 3', 0, 'Presses RB, or taps the tab', 'The other tab opens, with the highlight on its first tile', 's4.28'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('?', 'Highlight on Use helper?', [('yes', 'Disko says "My helper copies games from your PC." Nothing else on the page changes', 's4.13'), ('no', 'Disko says "Pick what you want here."', None)]),
@@ -100,14 +100,14 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.6', 'Set up game library: consoles ticked', 'setup', '4.6', [
   ('Nintendo DS', 0, 'Presses A on a ticked console', 'Its tick is taken away. With nothing ticked the main button is Next again', None),
-  ('PlayStation', 0, 'Presses A on another console', 'It is ticked too, and the bar grows by it', None),
-  ('?', 'Room for what is ticked?', [('yes', 'Download is lit', None), ('no', 'The bar runs over in red, the room says "Not enough room", and Download is dim', 's4.7')]),
+  ('PlayStation', 0, 'Presses A on another console', 'It is ticked too, and the button beside the heading counts it', None),
+  ('?', 'Room for what is ticked?', [('yes', 'Download is lit', None), ('no', 'The button beside the heading says "Not enough storage", and Download is dim', 's4.7')]),
   ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network. Each tile fills as its games arrive', 's4.8'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
- ('s4.7', 'Set up game library: not enough room', 'setup', '4.7', [
+ ('s4.7', 'Set up game library: not enough storage', 'setup', '4.7', [
   ('PlayStation 2', 0, 'Presses A on a ticked console', 'Its tick is taken away. When the rest fits, the room is stated again and Download is lit', 's4.6'),
-  ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
+  ('Not enough storage', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.8', 'Set up game library: downloading', 'setup', '4.8', [
   ('Game Boy Advance', 0, 'Presses A on a console that is downloading', 'It is unticked and its downloads stop. The other consoles go on', None),
@@ -122,14 +122,14 @@ SET = ('Setup', [
   ('Next', 0, 'Presses Next', 'Appearance. The downloads go on', 's5'),
   ('Back', 0, 'Presses Back', 'The server step. The downloads go on', 's3.2c')]),
  ('s4.10', 'Set up game library: no games folder', 'setup', '4.10', [
-  ('Create', 0, 'Presses Create', 'A folder named ROMs is made on the SD card, or on internal storage when there is no card. The page says where the games go and the room there, and the tiles can be ticked', 's4.5'),
+  ('Create folder', 0, 'Presses Create folder', 'A folder named ROMs is made on the SD card, or on internal storage when there is no card. The button says the storage and the room there, and the tiles can be ticked', 's4.5'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens', 's4.14'),
   ('Next', 0, 'Presses Next', 'Appearance. No folder is made and nothing is downloaded', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.11', 'Set up game library: a server with no games', 'setup', '4.11', [
   ('?', 'Has this handheld games to bring?', [('no', 'The page has no tabs', None), ('yes', 'The two tabs stand as always, and the first says that the server has none', None)]),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Games on the PC are chosen there', 's4.14'),
-  ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
+  ('SD card · 203 GB free', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
   ('Next', 0, 'Presses Next', 'Appearance. Nothing is copied', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.12', 'Set up game library: the games of a console missing on the server', 'setup', '4.12', [
@@ -176,12 +176,12 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
  ('s4.18', 'Set up game library: everything in place', 'setup', '4.18', [
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens, for more games from the PC', 's4.14'),
-  ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
+  ('SD card · 203 GB free', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
   ('Next', 0, 'Presses Next', 'Appearance', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.19', 'Set up game library, opened from Settings', 'setup', '4.19', [
   ('Nintendo DS', 0, 'Presses A on a console', 'Its tile is ticked, and Download stands where Next is in setup', 's4.6'),
-  ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads and compares again', None),
+  ('SD card · 171 GB free', 0, 'Presses the button beside the heading', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads and compares again', None),
   ('Only on device · 1', 0, 'Presses RB, or taps the tab', 'The other tab opens, with the highlight on its first tile', 's4.28'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Back', 0, 'Presses Back', 'Settings, at "Games"', None)]),
@@ -472,7 +472,7 @@ SET = ('Setup', [
   ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw53'),
   ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw54'),
   ('Close', 0, 'Clicks Close', 'The window closes', None)]),
- ('hw51', 'PixelRelay Helper: not enough room', 'helper', '51', [
+ ('hw51', 'PixelRelay Helper: not enough storage', 'helper', '51', [
   ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw44'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw40'),
   ('?', 'Are both folders on the same drive?', [('yes', 'Move is lit when the largest game fits', 'hw47'), ('no', 'Copy and Move are dim', None)])]),
@@ -543,7 +543,7 @@ SET = ('Setup', [
   ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60'),
-  ('?', 'Does every game fit on the server?', [('yes', 'Upload is lit', None), ('no', 'The row says "Not enough space", and Upload is dim', 'hw70')]),
+  ('?', 'Does every game fit on the server?', [('yes', 'Upload is lit', None), ('no', 'The row says "Not enough storage", and Upload is dim', 'hw70')]),
   ('?', 'Is the handheld still there?', [('yes', 'The buttons are lit', None), ('no, over Wi-Fi', 'The foot says where to press on it', 'hw71'), ('no, by cable', 'Under its name stands "Not connected", and the buttons are dim', None)])]),
  ('hw70', 'PixelRelay Helper: the games do not fit on the server', 'helper', '70', [
   ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),

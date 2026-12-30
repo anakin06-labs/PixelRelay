@@ -487,7 +487,8 @@ This page is a step of setup, and opens later from **Settings**,
 **Games**. It has two tabs, by console:
 
 - **On server:** the games this handheld lacks. Tick the consoles you want.
-  Their size is shown against the room there is, and what does not fit cannot be
+  The button beside the heading shows where downloads go and the room there. Press it to
+  choose another folder, on the SD card or on the handheld. What does not fit cannot be
   downloaded.
 - **Only on device:** the games only this handheld has. Their saves do not sync
   until the server has them.

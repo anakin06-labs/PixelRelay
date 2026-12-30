@@ -243,7 +243,7 @@ SET = ('The app\'s pages', [
   ('?', 'Download finished?', [
    ('yes', 'Each game leaves "On server" when its download ends and stands under "On device". Activity has a row for each', None),
    ('still running', 'The card says how far the queue is, with the bar and Cancel. The game that is downloading shows a bar in the place of its size, and a game waiting shows "Waiting" there. Neither has a box to tick', 'e9'),
-   ('failed', 'The bottom card shows the game, "Not downloaded" and the one reason, such as "Not enough room", with Retry. Activity has a row "Not downloaded" with the same reason', 'g8a')])]),
+   ('failed', 'The bottom card shows the game, "Not downloaded" and the one reason, such as "Not enough storage", with Retry. Activity has a row "Not downloaded" with the same reason', 'g8a')])]),
  ('e7', 'An emulator: Search open', 'emulator', '7', [
   (None, 0, 'Presses B, or taps the cross at the end of the field', 'One press closes the keyboard and Search. The tabs are back', 'e6'),
   ('zelda', 0, 'Types a name', 'The results take the place of the line', None),
@@ -392,7 +392,7 @@ SET = ('The app\'s pages', [
   ('?', 'Download finished?', [
    ('yes', 'The card is gone. With all discs here, the page is like any other game\'s', 'g1'),
    ('still running', 'The card shows the bar. To press: Cancel, with X', None),
-   ('failed', 'The card shows the game, "Not downloaded" and the one reason, such as "Not enough room", with Retry', 'g8a')])]),
+   ('failed', 'The card shows the game, "Not downloaded" and the one reason, such as "Not enough storage", with Retry', 'g8a')])]),
  ('g6a', 'A game: the game is still open', 'game', '6a', [
   ('?', 'Is the game closed?', [
    ('yes', 'The card goes. The restore does not start by itself. The row shows "Restore", and the player presses it again', 'g1'),
@@ -426,7 +426,7 @@ SET = ('The app\'s pages', [
   ('?', 'Does the retry go through?', [
    ('yes, a game from "On server"', 'The game shows a bar in the place of its size. The card says "Downloading" with the bar and Cancel', 'e9'),
    ('yes, a disc of this game', 'The card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel', 'g4'),
-   ('no', 'The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough room", with Retry', None)]),
+   ('no', 'The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough storage", with Retry', None)]),
   ('?', 'Is the card left alone?', [
    ('yes', 'It stays up on every page until Retry is pressed, also after the app was closed', None),
    ('a more pressing matter', 'That card comes first. The row "Not downloaded" in Activity has the same reason', 'a2')]),

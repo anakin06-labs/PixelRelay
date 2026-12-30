@@ -49,7 +49,7 @@ CHAPTERS = [
   ('UX-GAME-36', 'The server cannot be reached, for longer than a short break (UX-ALL-74). "Server not reached", "Saves sync when it is back". Nothing to press.', 'PR-SYNC-4', ''),
   ('UX-GAME-37', 'A sync did not go through, also when it was tried again. "Sync failed", "Trying again by itself". Nothing to press.', 'PR-SYNC-5', ''),
   ('UX-GAME-38', 'In the three stops the card shows the game on its left.', 'PR-SCREEN-5', ''),
-  ('UX-GAME-39', 'A download that failed comes up in the card: the game with its console and size, such as "PS2 · 3.1 GB", then "Not downloaded" and the one reason, such as "Not enough room". To press: "Retry".', 'PR-GAME-4.3', ''),
+  ('UX-GAME-39', 'A download that failed comes up in the card: the game with its console and size, such as "PS2 · 3.1 GB", then "Not downloaded" and the one reason, such as "Not enough storage". To press: "Retry".', 'PR-GAME-4.3', ''),
   ('UX-GAME-40', 'When several apply, they come one at a time in the order of UX-ALL-37, kept to this game and its emulator.', 'PR-SCREEN-2', ''),
  ], [('game', '3', 'A save held back'), ('game', '6b', 'The server cannot be reached'), ('game', '6c', 'A sync that did not go through'), ('game', '8a', 'A download that failed: the card with Retry')]),
  ('States and marks', [

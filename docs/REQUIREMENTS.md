@@ -130,8 +130,9 @@ unless the player asked for it.
   Wi-Fi or by cable. The games the server lacks go to the server with the helper.
 - **PR-SETUP-3.5** Games are chosen by whole consoles, and nothing is chosen to start with.
 - **PR-SETUP-3.6** What is chosen is shown with its count and its size, against the room
-  where the games go, and nothing is downloaded that does not fit. That room is said as the
-  place downloads go to, and is never to be taken for the server's.
+  where the games go, and nothing is downloaded that does not fit. That room is said
+  apart from the server's consoles, as one button that also chooses another folder, on the SD
+  card or on the device.
 - **PR-SETUP-3.7** No time is promised.
 - **PR-SETUP-3.8** With the helper the player chooses on the PC which way the games go and,
   to a handheld, which consoles (PR-PROJECT-2). The ticks in the app count for the download

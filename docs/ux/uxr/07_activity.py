@@ -21,7 +21,7 @@ CHAPTERS = [
   ('UX-ACT-15', 'A save folder the app followed by itself: the emulator\'s mark and name, the new folder with its reason (as in "Saves folder is now RetroArch/saves, as its settings say"), and "Folder followed".', 'PR-FIND-2.2', ''),
   ('UX-ACT-16', 'An emulator that was turned off: the emulator\'s mark and name, no second line, and "Sync off".', 'PR-FIND-6', ''),
   ('UX-ACT-17', 'The server connected: the app\'s mark, "Server", the server\'s address, and "Connected".', '', ''),
-  ('UX-ACT-18', 'A download that failed: the game\'s cover and name, the one reason (as in "Not enough room"), and "Not downloaded".', 'PR-GAME-4.3', ''),
+  ('UX-ACT-18', 'A download that failed: the game\'s cover and name, the one reason (as in "Not enough storage"), and "Not downloaded".', 'PR-GAME-4.3', ''),
   ('UX-ACT-19', 'The server out of reach: the app\'s mark, "Server", "It could not be reached", and "Not synced".', 'PR-SYNC-4', ''),
   ('UX-ACT-49', 'A games folder the app found by itself: a folder, its name, where it is (as in "SD card/Games"), and "Folder added" with the tick.', 'PR-GAME-1.1', ''),
   ('UX-ACT-50', 'A row about a game or an emulator is there only when it is known for certain which game and which emulator it was. Nothing is told by a name alone.', 'PR-SCREEN-2.11', ''),

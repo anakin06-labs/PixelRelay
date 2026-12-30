@@ -163,7 +163,10 @@ read and written through the unlock, for every emulator alike, RetroArch include
 **The step.** "Set up game library" reads the games on the handheld, compares them with
 the server, and shows two tabs by console: what the server has and the handheld lacks,
 and what only this handheld has. One is open at a time, so neither is taken for the other.
-The page goes by console and knows nothing of emulators: one console can have several, or none. A folder whose console cannot be told
+The page goes by console and knows nothing of emulators: one console can have several, or none.
+Where downloads go is one button beside the heading (`StorageButton`), so that the storage is not
+taken for a part of the server's list. It says the room, chooses the folder, and makes one where
+there is none. A folder whose console cannot be told
 (`RomFolders.unknown`) is asked about first, with a list of consoles, and can be left as
 it is.
 
@@ -252,7 +255,7 @@ was fetched earlier is used when it is whole. A file that is the newest already 
 page's own mark of the file (its ETag or date, and its length) is remembered. The card says
 the one reason a fetch did not go through, and offers "Retry": "No internet connection" when
 the page did not answer and no whole file is there, "File not found" when the page has no
-such file, "No room on this handheld", or "Download failed". The file is written under the
+such file, "Not enough storage", or "Download failed". The file is written under the
 temporary name and renamed once whole. The four numbered steps for the PC appear only once
 the file is in storage.
 

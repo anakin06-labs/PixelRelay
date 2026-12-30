@@ -294,9 +294,9 @@ class SetupRulesTest {
         assertTrue("focus = mainFocus" in foot)
         // They are the app's own buttons. Back carries the letter B while it can be pressed, and no other button of setup carries a letter.
         assertTrue("key = PadKey.B.takeIf { back && enabled }" in part("Setup.kt", "internal fun FootButton(")); assertEquals(1, Regex("back = true").findAll(foot).count()); assertFalse("KeyCap(" in source("Setup.kt"))
-        // The last page: on "Sync" as it opens, on what the strip asks for when it does, on "Done" otherwise. The strip's button has the accent then, and "Done" has none.
+        // The last page: on "Sync" as it opens, on what the strip asks for when it does, on "Done" otherwise. While games are missing on the server the strip's button has the accent, and "Done" has none.
         val saves = part("Setup.kt", "private fun SavesPage(")
-        assertTrue("back, main.takeIf { !asks }, if (main.lit) main.text + phase else null" in saves && "focus = if (asks) strip.button + phase else null" in saves && "second = main.takeIf { asks }" in saves)
+        assertTrue("back, main.takeIf { !asks }, if (main.lit && strip.button == null) main.text + phase else null" in saves && "focus = strip.button?.let { it + phase }" in saves && "second = main.takeIf { asks }" in saves)
     }
 
     @Test

@@ -296,7 +296,14 @@ namespace PixelRelayHelper
         }
     }
 
-    /// <summary>One of the two cards of the first page.</summary>
+    /// <summary>One line that says what has to stay as it is.</summary>
+    sealed class Note : Drawn
+    {
+        public Note(string text) { AccessibleName = text; }
+        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, 10, Style.Low, Style.Low, 0); Style.Fill(g, Style.Low, 0, 0, 12, H); Style.Fill(g, Style.Ahead, 0, 0, 4, H); Style.Say(g, AccessibleName, 15.5f, false, Style.Said, 18, 0, W, H, -1); }
+    }
+
+    /// <summary>One of the cards that lead on.</summary>
     sealed class Card : Pressed
     {
         readonly string icon; readonly List<string> under;

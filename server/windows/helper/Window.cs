@@ -229,7 +229,7 @@ namespace PixelRelayHelper
         void Pressed0(string what)
         {
             if (page == Page.Failed) { if (what == "Close") { asked = true; Close(); } else if (what == "Details") details = true; else if (what == "Copy") Clip(failure); if (!IsDisposed) Refresh0(); return; }
-            if (page == Page.Start) { if (what == "Copy games") Go(Page.Ends); else if (setup != null) { page = Page.Setup; setup.Begin(); } }
+            if (page == Page.Start) { if (what == "Transfer games") Go(Page.Ends); else if (setup != null) { page = Page.Setup; setup.Begin(); } }
             else setup.Press(what);
             if (!IsDisposed) Refresh0();
         }
@@ -263,10 +263,11 @@ namespace PixelRelayHelper
                 Bit bit = one; string button = bit.Buttons.FirstOrDefault();
                 switch (bit.Kind)
                 {
-                    case BitKind.Card: Put(Named(new Card(bit.Icon, bit.Text, bit.Under), bit.Text), Beside, y, Words1, 104).Enabled = desk == null || setup != null || bit.Text == "Copy games"; y += 116; break;
+                    case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under), bit.Text), Beside, y, Words1, high).Enabled = desk == null || bit.Text != "Connect server" && (setup != null || bit.Text == "Transfer games"); y += high + 12; break; }
                     case BitKind.Label: label = fields ? bit.Text : null; if (fields) y += 14; y = Text0(bit.Text, 16, 19, true, Style.Ink, y, "label") + 8; break;
                     case BitKind.Hint: y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
                     case BitKind.Warn: y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;
+                    case BitKind.Note: Put(new Note(bit.Text), Beside, y + 19, Words1, 44).Name = "note"; y += 63; break;
                     case BitKind.Field:
                     {
                         float wide = Press.Wide(button, true); Press press = Put(Named(new Press(button, false, true) { On = Style.Well }, button), Beside + Words1 - 10 - wide, y + 9, wide, 36);

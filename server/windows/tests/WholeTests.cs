@@ -13,7 +13,7 @@ using PixelRelayHelper;
 static class WholeTests
 {
     static string work; static int passed, failed, cases; static MadeUpMachine m; static Desk desk; static Helper helper; static PixelRelayHelper.Window window; static string choose; static string last; static readonly List<string> way = new List<string>();
-    const string Folder = "Server location", Next = "Installation steps", Found = "Existing server found", Old = "Previous server data found", Account = "Create account", Ready = "Server ready", Fresh = "Install new server", Permission = "Permission required";
+    const string Folder = "Server location", Next = "Installation steps", Found = "Existing server found", Old = "Previous server data found", Account = "Create RomM account", Stopped = "Server stopped", Ready = "Server ready", Fresh = "Install new server", Permission = "Permission required";
 
     static void Check(string what, bool ok)
     {
@@ -86,7 +86,7 @@ static class WholeTests
             Case(alone ? "A server Docker has and has not started is not missed either" : "Docker closed: a server in a folder of the player's own is not missed", delegate { ByHand(In("Servers\\Games"), "8080:8080"); if (!alone) m.OnWait = delegate { m.Ports.Add(8080); Answers(8080, Beat); }; }, delegate
             {
                 string before = File.ReadAllText(Files[0]); Open(); Check("it cannot be seen yet", Title(Folder)); Press("Next"); Press("Install"); Check("once Docker is up the player is asked, with nothing written and no rule made", Title(Found) && Files.Length == 1 && m.All == "Docker desktop start --detach" && window.Setting.Show().Bits[0].Under.StartsWith(In("Servers\\Games")));
-                Press("Use existing server"); Check("the one that is there", Title(Next) && Text("under") == (alone ? "Server stopped" : "Server running")); Press(alone ? "Start" : "Next"); Check("is opened, and it is the only one", Title(Ready) && Files.Length == 1 && File.ReadAllText(Files[0]) == before && !m.All.Contains(" pull"));
+                Press("Use existing server"); Check("the one that is there", Title(alone ? Stopped : Ready)); if (alone) Press("Start server"); Check("is opened, and it is the only one", Title(Ready) && Files.Length == 1 && File.ReadAllText(Files[0]) == before && !m.All.Contains(" pull"));
             });
 
         Case("A new server beside one that is there is the player's own choice, and is asked for once", delegate { ByHand(In("Servers\\Games"), "8080:8080"); }, delegate
@@ -96,7 +96,7 @@ static class WholeTests
 
         Case("What was asked is not gone on with by itself", delegate { ByHand(In("Servers\\Games"), "8080:8080"); }, delegate
         {
-            Open(); Press("Next"); Press("Install"); Title(Found); Shut(); m.Did.Clear(); Window0(); Open(); Check("opened again, it is shown", Text("title") == Next && Text("under") == "Server stopped" || Text("title") == Folder); Thread.Sleep(100); Check("and nothing begins", m.Did.Count == 0 && Files.Length == 1);
+            Open(); Press("Next"); Press("Install"); Title(Found); Shut(); m.Did.Clear(); Window0(); Open(); Check("opened again, it is shown", Text("title") == Stopped || Text("title") == Folder); Thread.Sleep(100); Check("and nothing begins", m.Did.Count == 0 && Files.Length == 1);
         });
 
         Case("What an earlier version of the program wrote down before a restart is gone on with, on page one and then on page two", delegate
@@ -121,7 +121,7 @@ static class WholeTests
             Case("The server's folder was moved, and Docker is " + (open ? "open" : "closed"), delegate { at = Ours(In("Games\\RomM"), m.RomM, true); new PcSetup(m).Remembered = new Kept { Folder = m.RomM, Port = 8080, Agreed = true, Beside = "data" }; m.StartWithWindows(m.RomM); m.Did.Clear(); if (open) m.Opened = m.Up = true; }, delegate
             {
                 Open(); Press("Next"); if (!open) Press("Install"); Check("its data is seen, and nothing is made yet", Title(Old) && Files.Length == 1 && !Rule); Check("the folder can be shown", Can(Fresh) && Can("Use existing server"));
-                choose = In("Nothing here"); Press("Use existing server"); Check("one with no server in it is a new place", Title(Folder) && Text("hint").StartsWith("New folder")); Press("Next"); Title(Old); choose = In("Games\\RomM"); Press("Use existing server"); Check("the right one is the server", Title(Next) && Text("under") == "Server stopped"); Press("Start");
+                choose = In("Nothing here"); Press("Use existing server"); Check("one with no server in it is a new place", Title(Folder) && Text("hint").StartsWith("New folder")); Press("Next"); Title(Old); choose = In("Games\\RomM"); Press("Use existing server"); Check("the right one is the server", Title(Stopped)); Press("Start server");
                 Check("it is started where it is now, under its own name, and no second one is made", (Title(Ready) || Title(Account)) && Files.Length == 1 && m.All.Contains("-p pixelrelay-romm -f") && File.ReadAllText(at).Contains(In("Games\\RomM").Replace('\\', '/') + "/library:"));
             });
         }
@@ -170,26 +170,26 @@ static class WholeTests
             string file = null; Action put = delegate { file = ours ? Ours(In("Servers\\RomM"), In("Servers\\RomM"), false) : ByHand(In("Servers\\RomM"), "127.0.0.1:8080:8080"); };
             Case("A server for this PC alone, picked with Change, stays so" + (ours ? "" : ", also one made by hand"), put, delegate
             {
-                string before = File.ReadAllText(file); Open(); Change(In("Servers\\RomM")); Press("Next"); Check("it is one that is there and stopped, not one to be installed", Title(Next) && Text("under") == "Server stopped" && Can("Start") && !Can("Install"));
-                Press("Options"); Check(ours ? "its access is shown as it is" : "of one made by hand it is not to be chosen", ours ? !window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value : window.Setting.Show().Bits.All(b => b.Text != "Handheld access")); Press("Back"); Press("Start");
+                string before = File.ReadAllText(file); Open(); Change(In("Servers\\RomM")); Press("Next"); Check("it is one that is there and stopped, not one to be installed", Title(Stopped) && Can("Start server"));
+                Press("Options"); Check(ours ? "its access is shown as it is" : "of one made by hand it is not to be chosen", ours ? !window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value : window.Setting.Show().Bits.All(b => b.Text != "Handheld access")); Press("Back"); Press("Start server");
                 Check("started, its address is the one on this PC", Title(Ready) && Text("under") == "Access: this PC only" && Address("localhost:8080")); Check("its file is as it was, and no rule was made", File.ReadAllText(file) == before && !Rule);
             });
         }
 
         Case("A server for this PC alone is opened when the player turns the switch on", delegate { Ours(In("Servers\\RomM"), In("Servers\\RomM"), false); }, delegate
         {
-            Open(); Change(In("Servers\\RomM")); Press("Next"); Press("Options"); Press("Handheld access"); Press("Back"); Press("Start"); Soon(() => window.Setting.Here == At.Ready || window.Setting.Here == At.Account); Check("its file lets them in, and the rule is made", !ServerFile.In(In("Servers\\RomM")).OnlyHere && Rule && Files.Length == 1);
+            Open(); Change(In("Servers\\RomM")); Press("Next"); Press("Options"); Press("Handheld access"); Press("Back"); Press("Start server"); Soon(() => window.Setting.Here == At.Ready || window.Setting.Here == At.Account); Check("its file lets them in, and the rule is made", !ServerFile.In(In("Servers\\RomM")).OnlyHere && Rule && Files.Length == 1);
         });
 
-        Case("A server that handhelds reach, picked beside a closed one, keeps its access too", delegate { m.Opened = m.Up = true; Ours(m.RomM, m.RomM, false); ByHand(In("Servers\\Games"), "3000:8080"); m.Wall.Rules.Add(new Rule { Ports = "3000", Allows = true, Networks = 2 }); }, delegate
+        Case("A new server beside a closed one begins with the usual access", delegate { Ours(In("Servers\\RomM"), In("Servers\\RomM"), false); }, delegate
         {
-            Open(); Press("Back"); Change(In("Servers\\Games")); Press("Next"); Press("Start"); Check("ready, with the address for handhelds", Title(Ready) && Address("192.0.2.20:3000"));
+            Open(); Press("Next"); Press("Install"); Title(Found); Press(Fresh); Press("Options"); Check("on", Title("Options") && window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value);
+            Press("Back"); Press("Back"); Press("Next"); Press("Use existing server"); Check("the closed one, chosen after all", Title(Stopped)); Press("Options"); Check("is still closed", !window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value);
         });
 
-        Case("A new server beside a closed one begins with the usual access", delegate { m.Opened = m.Up = true; Ours(m.RomM, m.RomM, false); }, delegate
+        Case("A server that runs is opened to handhelds from its own page, and closed again", delegate { m.Opened = m.Up = true; Ours(m.RomM, m.RomM, false); Answers(8080, Beat); }, delegate
         {
-            Open(); Press("Back"); choose = In("New"); Press("Change"); Soon(() => (Text("field") ?? "").StartsWith(In("New"))); Press("Next"); Title(Found); Press(Fresh); Press("Options"); Check("on", Title("Options") && window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value);
-            Press("Back"); Press("Back"); Press("Next"); Press("Use existing server"); Press("Options"); Check("and the closed one, chosen after all, is still closed", !window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value);
+            Open(); Check("for this PC alone", Title(Ready) && Text("under") == "Access: this PC only" && m.All == ""); Press("Options"); Press("Handheld access"); Press("Back"); Check("its file lets them in, it is started anew, and the rule is made: " + m.All, Soon(() => Text("title") == Ready && Rule) && !ServerFile.In(m.RomM).OnlyHere && m.All.Contains(" up -d") && !m.All.Contains(" pull") && Files.Length == 1);
         });
 
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed"); return failed;

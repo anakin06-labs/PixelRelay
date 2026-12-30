@@ -295,7 +295,7 @@ static class PcTests
             // The PC was restarted, and the program is opened again.
             m.Is.Started += TimeSpan.TicksPerHour; m.Is.Virtualizes = true; m.Did.Clear(); m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); setup = new Setup(pc = new PcSetup(m)) { Every = 20, Lingers = 0 }; begin(); Check("it goes on after one press, with Docker, and Windows is not asked again", soon(() => setup.Here == At.Account) && m.Did[0].StartsWith("Winget") && !m.All.Contains("rights"));
             Check("the server's page is opened", soon(() => m.Did.Contains("show http://localhost:8080"))); Answers(8080, Beat); Check("then it is ready, with its address", soon(() => setup.Here == At.Ready) && setup.Show().Bits.Any(b => b.Text == "192.0.2.20:8080")); setup.Dispose(); m.Did.Clear();
-            setup = new Setup(pc = new PcSetup(m)) { Every = 20, Lingers = 0 }; begin(); Check("chosen once more, both of its page are ticked", setup.Here == At.Next && setup.Show().Bits.Count(b => b.Mark == Mark.Done) == 2); setup.Press("Next"); Check("and nothing is done to show the address", soon(() => setup.Here == At.Ready) && m.Did.Count == 0); setup.Dispose();
+            setup = new Setup(pc = new PcSetup(m)) { Every = 20, Lingers = 0 }; begin(); Check("chosen once more it is ready at once, and nothing is done to show the address", setup.Here == At.Ready && m.Did.Count == 0); setup.Dispose();
         });
 
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed");

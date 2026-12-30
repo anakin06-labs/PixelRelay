@@ -386,7 +386,8 @@ renaming anything.
   there, until RetroArch itself has played that very game with another core. Another game that
   is played, tried in another core or renamed changes nothing for it.
 - **PR-FIND-3.4** The core that a console was last played with counts only for a game that was
-  not played here and has no save here.
+  not played here and never had a save here. A save that was deleted, or whose folder was
+  emptied, comes back to where it last lay.
 
 #### PR-FIND-4 An emulator works fully, or it is "Soon"
 **Requirement.** The app calls an emulator working only after a real save has gone

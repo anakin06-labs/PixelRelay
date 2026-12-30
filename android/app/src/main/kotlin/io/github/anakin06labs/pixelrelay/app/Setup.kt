@@ -297,11 +297,11 @@ fun Onboarding(engine: Engine, refresh: Int, /** Opened again from Settings: a p
     // Opened again from Settings, B on Welcome leads back there. A device that has no server is not that.
     val again = SetupSteps.again(opened, store.setupDone, Engine.hasAllFilesAccess())
     var index by rememberSaveable {
-        mutableIntStateOf(startPage?.coerceIn(SetupSteps.WELCOME, SetupSteps.SAVES) ?: SetupSteps.SERVER.takeIf { !store.paired && Engine.hasAllFilesAccess() && PendingCode.kept(store) != null } ?: SetupSteps.opensAt(store.setupDone && !opened, Engine.hasAllFilesAccess(), backgroundAllowed(context), store.paired))
+        mutableIntStateOf(startPage?.coerceIn(SetupSteps.WELCOME, SetupSteps.FOLDER) ?: SetupSteps.SERVER.takeIf { !store.paired && Engine.hasAllFilesAccess() && PendingCode.kept(store) != null } ?: SetupSteps.opensAt(store.setupDone && !opened, Engine.hasAllFilesAccess(), backgroundAllowed(context), store.paired))
     }
     // Games that were on their way when the app was closed go on (PR-SETUP-3.18).
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { GamesService.goOn(context.applicationContext, engine) } } }
-    // A page opened from a step: the Unlock page, or the games folders.
+    // A page opened from a step: the Unlock page, or the folder browser.
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
     val finish = {
         // An emulator not found yet is left undecided: it is picked up at its first save (PR-FIND-1).
@@ -324,7 +324,7 @@ fun Onboarding(engine: Engine, refresh: Int, /** Opened again from Settings: a p
         FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding).padding(top = 6.dp, bottom = 12.dp)) {
             when (page) {
                 "unlock" -> UnlockPage(engine, leave)
-                // The folder browser, for a games folder to choose or to change.
+                // The folder browser, for the games folder.
                 else -> SetupBrowser(engine, page.substringAfter('|'), leave)
             }
         } }
@@ -340,7 +340,8 @@ fun Onboarding(engine: Engine, refresh: Int, /** Opened again from Settings: a p
             SetupSteps.WELCOME -> Welcome(again, forward) { MainActivity.setupOpen.value = false; MainActivity.wanted.value = "settings"; changed() }
             SetupSteps.ACCESS -> AccessPage(refresh, backward, changed, forward)
             SetupSteps.SERVER -> ServerPage(engine, session, refresh, SetupSteps.SERVER, backward, changed, forward)
-            SetupSteps.LIBRARY -> LibraryPage(engine, session, SetupSteps.LIBRARY, backward, forward) { sub = FolderBrowser.gamesRoute(it) }
+            SetupSteps.FOLDER -> GamesFolderPage(engine, SetupSteps.LIBRARY, backward, forward) { sub = FolderBrowser.gamesRoute() }
+            SetupSteps.LIBRARY -> LibraryPage(engine, session, SetupSteps.LIBRARY, backward, forward, folders = backward)
             SetupSteps.LOOK -> LookPage(engine, backward, forward)
             else -> SavesPage(engine, session, backward, { session.unlockedBefore = ProtectedAccess.paired(context); sub = "unlock" }, finish)
         }
@@ -361,10 +362,10 @@ fun SetupServerPage(engine: Engine, refresh: Int, back: () -> Unit, changed: () 
 
 /**
  * Set up game library by itself, as Settings opens it (PR-SETUP-3.12): the same page, not tied to the steps before it,
- * with no step counter and no "Next". [folders] opens the folder browser, for a games folder to add or, given one, to change.
+ * with no step counter and no "Next". [folders] opens the page Games folder.
  */
 @Composable
-fun SetupLibraryPage(engine: Engine, folders: (String?) -> Unit, back: () -> Unit) {
+fun SetupLibraryPage(engine: Engine, folders: () -> Unit, back: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val session = remember { SetupSession(engine, context, scope) }
@@ -382,13 +383,12 @@ internal fun Modifier.takesHighlight(key: Any?): Modifier {
 }
 
 /**
- * The app's own button (PR-SCREEN-6) at the foot of a setup page. It takes the highlight when [focus] is given or changes. Back carries
+ * The app's own button (PR-SCREEN-6) at the foot of a setup page, or beside its heading. It takes the highlight when [focus] is given or changes. Back carries
  * its letter; what the highlight is on is pressed with A, and that is not said (PR-SCREEN-7.2).
  */
 @Composable
-private fun FootButton(text: String, onClick: () -> Unit, enabled: Boolean = true, main: Boolean = true, back: Boolean = false, focus: Any? = null) {
-    val requester = remember { FocusRequester() }
-    PixelButton(text, onClick, Modifier.focusRequester(requester), enabled = enabled, primary = main, icon = PxIcon.Left.takeIf { back }, key = PadKey.B.takeIf { back && enabled })
+internal fun FootButton(text: String, onClick: () -> Unit, enabled: Boolean = true, main: Boolean = true, back: Boolean = false, focus: Any? = null, /** Lower, beside a heading. */ compact: Boolean = false, requester: FocusRequester = remember { FocusRequester() }) {
+    PixelButton(text, onClick, Modifier.focusRequester(requester), enabled = enabled, primary = main, compact = compact, icon = PxIcon.Left.takeIf { back }, key = PadKey.B.takeIf { back && enabled })
     // After the button has begun to listen: given to it any sooner, the highlight would be on it and not be seen.
     if (focus != null) LaunchedEffect(focus) { runCatching { requester.requestFocus() } }
 }
@@ -410,6 +410,8 @@ internal fun SetupPage(
     second: Main? = null, onSecond: () -> Unit = {},
     /** Kept in view above a list that scrolls: its tabs. */
     pinned: (@Composable () -> Unit)? = null,
+    /** At the right of the heading: what can be done with the whole page. */
+    aside: (@Composable () -> Unit)? = null, /** The bar moves beside the line under the heading. */ busy: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The highlight is always on one thing (PR-SCREEN-7.1): where no row and no main button has it, as while a page searches,
@@ -426,7 +428,7 @@ internal fun SetupPage(
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides (LocalHighlightPage.current to heading)) {
     Box(Modifier.fillMaxSize().then(if (LocalFramed.current) Modifier.padding(top = 6.dp, bottom = 12.dp) else Modifier).onFocusChanged { held = it.hasFocus }) {
         StagePage(
-            disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, pinned = pinned, under = under,
+            disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, pinned = pinned, under = under, aside = aside, busy = busy,
             footer = {
                 if (back != null) FootButton("Back", back, enabled = backLit, main = false, back = true, focus = toBack) else Spacer(Modifier.width(1.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -459,6 +461,7 @@ internal fun SetupRow(
     low: Boolean = false,
     /** What it says stands under its name, not beside it: where the row is too narrow for both. */
     under: Boolean = false,
+    lineInk: Color = Px.Dim, /** Its button has the accent while the highlight is on the row. */ accent: Boolean = false,
     trail: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -479,14 +482,14 @@ internal fun SetupRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (under) 0.dp else 2.dp)) {
             if (under) named(Modifier)
             if (code != null) Text(code, color = Px.Accent, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 2.sp, maxLines = 1)
-            if (line.isNotEmpty()) Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = if (under) 15.sp else 16.sp)
+            if (line.isNotEmpty()) Text(line, color = lineInk, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = if (under) 15.sp else 16.sp)
             if (small != null) Text(small, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, maxLines = 1)
             if (note != null) Text(note, color = Px.Need, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         }
         trail?.invoke()
         if (bar) WorkingBar(Modifier.width(83.dp))
         if (sign != null) SignMark(sign, 19.5.dp)
-        if (button != null) ButtonLook(button)
+        if (button != null) ButtonLook(button, next = accent && focused)
     }
 }
 
@@ -943,11 +946,10 @@ private fun LooksWhile(on: Boolean, session: SetupSession) {
  * Set up game library (PR-SETUP-3): it reads the games on this handheld by itself, compares them with the server, and
  * shows a tile for each console: those the server has games for, to tick and download, and those with games the server
  * lacks. Opened again it shows what is known at once, and reads and compares only when a games folder or the server has
- * changed. The step can be skipped (PR-SETUP-3.17). [folders] opens the folder browser, for a games folder to add or,
- * given one, to change.
+ * changed. The step can be skipped (PR-SETUP-3.17). [folders] leads to the page Games folder.
  */
 @Composable
-private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back: () -> Unit, next: (() -> Unit)?, folders: (String?) -> Unit) {
+private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back: () -> Unit, next: (() -> Unit)?, folders: () -> Unit) {
     // The pages opened from this one: the helper's, and a folder's consoles.
     if (session.helping) return MoveHelperPage(session, step)
     session.console?.let { return ConsolePage(engine, session, step, it) }
@@ -1031,8 +1033,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                 if (!page.nothing) Tabs(listOf(Tab(LibraryStep.ON_SERVER), Tab(LibraryStep.ONLY_HERE)), side, keys = true, close = true) { session.side = it }
                 if (side == 0) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     val root = roots.firstOrNull()
-                    if (root == null) StorageButton(LibraryStep.CREATE, LibraryStep.CREATE, PxIcon.Folder, over = false, next = true, focus = if (start == LibraryStep.At.CREATE) key else null) { session.create() }
-                    else StorageButton(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, next = false, focus = null, whole = page.ticked.isNotEmpty()) { folders(root) }
+                    if (root == null) FootButton(LibraryStep.CREATE, { session.create() }, focus = if (start == LibraryStep.At.CREATE) key else null, compact = true)
+                    else StorageLine(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, whole = page.ticked.isNotEmpty())
                 }
             }
         }),
@@ -1055,7 +1057,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
             LibraryStep.Phase.UNKNOWN -> {
                 for (root in roots) {
                     val games = library.games.filter { it.here && it.local?.path?.startsWith("$root/") == true }
-                    SetupRow(PxIcon.Folder, LibraryStep.folderName(root), LibraryStep.folderLine(root, games.size, games.map { it.system }.distinct().size), button = LibraryStep.CHANGE, onClick = { folders(root) })
+                    SetupRow(PxIcon.Folder, LibraryStep.folderName(root), LibraryStep.folderLine(root, games.size, games.map { it.system }.distinct().size), button = LibraryStep.CHANGE, onClick = folders)
                 }
                 unknownRows()
             }

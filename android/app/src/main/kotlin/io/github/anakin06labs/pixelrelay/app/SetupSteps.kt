@@ -30,6 +30,9 @@ object SetupSteps {
     const val LOOK = 4
     const val SAVES = 5
     const val COUNT = 6
+    /** The first part of the fourth step: which folder the games are in (PR-SETUP-1.4). Its page has the counter of [LIBRARY]. */
+    const val FOLDER = 6
+    private val ORDER = listOf(WELCOME, ACCESS, SERVER, FOLDER, LIBRARY, LOOK, SAVES)
     val NAMES = listOf("Welcome", "Access", "Server", "Set up game library", "Appearance", "Your saves")
 
     /**
@@ -46,8 +49,8 @@ object SetupSteps {
     /** The six dots beside the counter: the steps passed, the step in hand, the steps to come. */
     fun dots(step: Int): List<Dot> = (0 until COUNT).map { if (it < step) Dot.PASSED else if (it == step) Dot.IN_HAND else Dot.TO_COME }
 
-    fun after(step: Int): Int = (step + 1).coerceAtMost(SAVES)
-    fun before(step: Int): Int = (step - 1).coerceAtLeast(WELCOME)
+    fun after(step: Int): Int = ORDER.getOrElse(ORDER.indexOf(step) + 1) { SAVES }
+    fun before(step: Int): Int = ORDER.getOrElse(ORDER.indexOf(step) - 1) { WELCOME }
 
     /**
      * The step setup opens at. It begins at Welcome: the first time, and opened again from Settings. An app that was

@@ -204,6 +204,9 @@ class Library(private val context: Context, private val engine: Engine) {
     /** The games folder (PR-GAME-1): the one the player picked, also while it cannot be reached, such as on a card that is out. The app sets no other in its place. */
     val gamesFolder: File? get() = store.romsFolder?.let(::File)
 
+    /** What the page "Games folder" lists. */
+    val folderList = FolderList(this)
+
     /** The same as a list of one or none, for what goes through folders. */
     val linkedRoots: List<File> get() = listOfNotNull(gamesFolder)
     /** And only while it can be reached. */
@@ -244,7 +247,7 @@ class Library(private val context: Context, private val engine: Engine) {
 
     fun useFolder(path: String?) {
         val before = gamesFolder
-        store.romsFolder = path
+        store.romsFolder = path; state.update { it.copy(romsFolder = path) }
         if (gamesFolder != before) {
             state.update { it.copy(folderNew = path != null) }
             if (before != null && path != null) beginAnew(before)

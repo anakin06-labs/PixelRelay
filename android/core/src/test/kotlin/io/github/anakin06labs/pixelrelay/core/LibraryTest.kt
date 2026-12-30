@@ -47,7 +47,7 @@ class LibraryTest {
     fun `a folder picked too high or too deep leads to the games folder that is meant`() {
         val card = temp(); card.game("Emulation/ROMs/gba/One.gba"); card.game("Emulation/ROMs/psx/Two.chd"); card.game("Emulation/saves/One.srm")
         val roms = File(card, "Emulation/ROMs")
-        assertEquals(listOf(roms), RomFolders.meant(roms)); assertEquals(listOf(roms), RomFolders.meant(File(card, "Emulation")), "too high"); assertEquals(listOf(roms), RomFolders.meant(File(roms, "gba")), "too deep")
+        assertEquals(listOf(roms), RomFolders.meant(roms)); assertEquals(listOf(roms), RomFolders.meant(File(card, "Emulation")), "too high"); assertEquals(2, RomFolders.shown(File(card, "Emulation")).size); assertEquals(listOf(roms), RomFolders.meant(File(roms, "gba")), "too deep")
         // One console alone: its games and those of the consoles to come go into the folder over it.
         card.game("Handheld/nds/Solo.nds"); assertEquals(listOf(File(card, "Handheld")), RomFolders.meant(File(card, "Handheld/nds")))
         // Consoles at the top of the card.

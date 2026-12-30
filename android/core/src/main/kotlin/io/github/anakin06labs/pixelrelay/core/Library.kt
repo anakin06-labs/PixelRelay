@@ -305,7 +305,7 @@ object RomFolders {
      */
     fun meant(folder: File): List<File> = when {
         score(folder) > 0 || prepared(folder) > 0 -> listOf(folder)
-        Systems.of(folder.name) != null -> listOf(folder.absoluteFile.parentFile?.takeIf { it.isDirectory } ?: folder)
+        Systems.of(folder.name) != null -> listOf((folder.parentFile ?: folder.absoluteFile.parentFile)?.takeIf { it.isDirectory } ?: folder)
         else -> below(listOf(folder)) { score(it) > 0 }.ifEmpty { below(listOf(folder)) { prepared(it) >= 3 } }.ifEmpty { listOf(folder) }
     }
 
@@ -346,9 +346,11 @@ object RomFolders {
 
     /**
      * The games a folder is shown to hold where folders are browsed for a games folder: what [scanAny] finds in it, and
-     * none in a folder that is never looked into for games (a BIOS folder, saves, a front end's own), whatever lies in it.
+     * none in a folder that is never looked into for games (a BIOS folder, saves, a front end's own), whatever lies in it. Over the
+     * games folder it is what lies in that: picked there, that is the one that is meant (PR-GAME-1.9).
      */
-    fun shown(folder: File, consoles: Map<String, String> = emptyMap()): List<LocalGame> = if (forGames(folder)) scanAny(folder, consoles) else emptyList()
+    fun shown(folder: File, consoles: Map<String, String> = emptyMap()): List<LocalGame> =
+        if (!forGames(folder)) emptyList() else scanAny(folder, consoles).ifEmpty { if (Systems.of(folder.name) != null) emptyList() else meant(folder).filter { it != folder }.flatMap { scanAny(it, consoles) } }
 
     /** Every ending any system's games have. */
     private val ANY_GAME: Set<String> by lazy { PLAYED.values.flatten().toSet() }

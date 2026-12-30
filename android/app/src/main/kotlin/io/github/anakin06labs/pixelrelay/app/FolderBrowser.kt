@@ -70,25 +70,22 @@ object FolderBrowser {
     enum class What(val piece: String, val one: String, val many: String, val none: String) {
         SAVES("Saves folder", "save", "saves", "No saves here"),
         STATES("Save states folder", "save state", "save states", "No save states here"),
-        GAMES("Games folder", "game", "games", "No games here"),
+        GAMES("Browse", "game", "games", "No games here"),
     }
 
-    /** What the browser was opened for: an emulator's folder, or a games folder; [change] is the games folder a new one takes the place of. */
-    data class Target(val emulator: String?, val what: What, val change: String? = null)
+    /** What the browser was opened for: an emulator's folder, or the games folder. */
+    data class Target(val emulator: String?, val what: What)
 
-    /** Read from the page's own name: "ppsspp", "ppsspp/states", "@games" to add a games folder, "@games|/path" to change one. */
+    /** Read from the page's own name: "ppsspp", "ppsspp/states", "@games" for the games folder. */
     fun target(which: String): Target = when {
-        which.startsWith(GAMES) -> Target(null, What.GAMES, which.substringAfter('|', "").ifEmpty { null })
+        which == GAMES -> Target(null, What.GAMES)
         which.substringAfter('/', "") == "states" -> Target(which.substringBefore('/'), What.STATES)
         else -> Target(which.substringBefore('/'), What.SAVES)
     }
 
     private const val GAMES = "@games"
-    /** What the browser is called while a games folder is added. */
-    const val ADD = "Add folder"
-
-    /** The page that chooses a games folder: one more, or one in the place of [change]. */
-    fun gamesRoute(change: String? = null): String = "browse|$GAMES" + if (change == null) "" else "|$change"
+    /** The browser as the page Games folder opens it. */
+    fun gamesRoute(): String = "browse|$GAMES"
 
     /** The word a count is said in. It follows the emulator and the row the browser was opened from. */
     data class Word(val one: String, val many: String)
@@ -164,7 +161,8 @@ object FolderBrowser {
     }
 
     /** A folder's path as its card says it, such as "This device/PSP". */
-    fun path(places: List<Place>, at: String): String {
+    fun path(places: List<Place>, at: String, /** The games folder is said with its full path, as Android has it (UX-BROW-52). */ full: Boolean = false): String {
+        if (full) return at
         val place = placeOf(places, at) ?: return at
         return place.spot.short + at.removePrefix(place.root)
     }
@@ -203,19 +201,15 @@ object FolderBrowser {
             held.below > 0 -> Triple(counted(held.below, word), "in the folders below", Sign.FOLDER)
             else -> Triple(what.none, "", Sign.FOLDER)
         }
-        return BottomCards.Card(BottomCards.Kind.FOLDER, BottomCards.Picture.GAMES, name, path, sign, first, second, button = "Select".takeIf { select }, other = "Remove".takeIf { remove && select })
+        return BottomCards.Card(BottomCards.Kind.FOLDER, BottomCards.Picture.GAMES, name, path, sign, first, second, button = "Select".takeIf { select }, other = "Remove".takeIf { remove && select }, path = what == What.GAMES)
     }
 
     /** A place that cannot be opened: the place and the emulator, and what opens it. Nothing to press. */
     fun shut(emulator: String): BottomCards.Card =
         BottomCards.Card(BottomCards.Kind.FOLDER, BottomCards.Picture.GAMES, "App storage", emulator, Sign.NO_WIFI, "Cannot be opened", "Connect to Wi-Fi once")
 
-    /** "Remove" stands beside "Select" in a folder that is in use: an added save states folder, or a games folder. Never for saves. */
-    fun removable(target: Target, at: String, statesFolder: String?, gamesFolders: List<String>): Boolean = when (target.what) {
-        What.SAVES -> false
-        What.STATES -> target.emulator != Engine.RETROARCH && statesFolder == at
-        What.GAMES -> gamesFolders.any { File(it) == File(at) }
-    }
+    /** "Remove" stands beside "Select" in an added save states folder that is in use. Never for saves, and not for the games folder: there is one, and another takes its place. */
+    fun removable(target: Target, at: String, statesFolder: String?): Boolean = target.what == What.STATES && target.emulator != Engine.RETROARCH && statesFolder == at
 }
 
 /** What the folder browser hands to the bottom card, which the frame draws: the card of the folder stood in, and what its buttons do. */
@@ -269,14 +263,14 @@ private class Seen(val folders: List<FolderBrowser.Folder>, val held: FolderBrow
  * folders, which scroll under the floating pieces and under the bottom card.
  */
 @Composable
-fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: () -> Unit) {
+fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
     val target = remember(which) { FolderBrowser.target(which) }
     val id = target.emulator
     val states = target.what == FolderBrowser.What.STATES
     val context = LocalContext.current
     val found = remember(id) { if (id == null) null else Emulators.installed(context).firstOrNull { it.emulator.id == id } }
-    // Back names where it leads: the emulator, or for a games folder the page the browser was opened from.
-    val name = if (id == null) from else found?.label ?: Emulators.nameOf(id)
+    // Back names where it leads: the emulator, or for the games folder its page.
+    val name = if (id == null) "Games folder" else found?.label ?: Emulators.nameOf(id)
     // The emulator's own line of saves. One with plain save files, each named after its game, has none described.
     val source = remember(id) { SaveSources.of(id) }
     val cards = id in Engine.CARD_EMULATORS
@@ -339,8 +333,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     }
 
     // The folder the player is standing in. Null on the places to start from: the browser opens there every time.
-    // "Change" on a games folder begins in that folder, with its card in view; every other way begins on the places.
-    var at by remember { mutableStateOf(target.change?.takeIf { target.what == FolderBrowser.What.GAMES && File(it).isDirectory }) }
+    var at by remember { mutableStateOf<String?>(null) }
     var seen by remember { mutableStateOf<Seen?>(null) }
     // Which folder that is of. One that is read before the page is drawn again takes the place of the one before without a gap.
     var seenOf by remember { mutableStateOf<String?>(null) }
@@ -378,22 +371,15 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
             FolderBrowser.places(roots.firstOrNull { it == home }, roots.filter { it != home }, appDevice, appCards, appFirst = id != null && engine.keepsInAppStorage(id))
         }
         // Not under the player's feet: the way walked starts from a place, so the places change only on their own page.
-        // Opened in a folder there is no such page yet, and the way to that folder waits for them.
-        snapshotFlow { at }.first { it == null || places.isNullOrEmpty() }
+        snapshotFlow { at }.first { it == null }
         places = all
-        // The folder it opened in, written as a way from its place: the steps, the card and going up all go by that.
-        at?.let { now ->
-            val from = all.filter { File(now).startsWith(File(it.root)) }.maxByOrNull { it.root.length } ?: return@let
-            at = File(now).relativeTo(File(from.root)).invariantSeparatorsPath.let { if (it.isEmpty()) from.root else from.root + "/" + it }
-        }
     }
 
     val allPlaces = places.orEmpty()
     val stood = at
     val way = remember(allPlaces, stood) { if (stood == null) emptyList() else FolderBrowser.way(allPlaces, stood) }
     val folders = seen?.folders.orEmpty()
-    val gamesFolders = if (target.what == FolderBrowser.What.GAMES) engine.library.romsRoots.map { it.path } else emptyList()
-    val removable = stood != null && FolderBrowser.removable(target, stood, if (states && id != null) engine.statesFolderOf(id) else null, gamesFolders)
+    val removable = stood != null && FolderBrowser.removable(target, stood, if (states && id != null) engine.statesFolderOf(id) else null)
 
     val place = LocalPlace.current
     val list = remember(stood) { LazyListState() }
@@ -404,7 +390,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         // The card is the folder stood in from the first moment; "Select" is on it once the folder is known to open.
         fun say(held: FolderBrowser.Held?, opened: Boolean, counting: Boolean) {
             FolderCards.card = if (!FolderBrowser.selectable(allPlaces, now)) null
-            else FolderBrowser.card(FolderBrowser.name(allPlaces, now), FolderBrowser.path(allPlaces, now), target.what, word, held, select = opened, remove = removable, counting = counting)
+            else FolderBrowser.card(FolderBrowser.name(allPlaces, now), FolderBrowser.path(allPlaces, now, full = target.what == FolderBrowser.What.GAMES), target.what, word, held, select = opened, remove = removable, counting = counting)
         }
         say(null, opened = false, counting = true)
         val rows = java.util.concurrent.atomic.AtomicReference<List<FolderBrowser.Folder>?>(null)
@@ -465,6 +451,8 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     }
     androidx.activity.compose.BackHandler(enabled = at != null) { up() }
 
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var picking by remember { mutableStateOf(false) }
     // "Select": the folder stood in is taken, exactly as it is. It does not ask first; the saves in a folder left behind stay where they are.
     val select = rememberUpdatedState {
         val folder = at
@@ -475,7 +463,8 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
                     kotlin.concurrent.thread(name = "pixelrelay-folder-chosen") { runCatching { engine.sync() } }
                 }
                 FolderBrowser.What.STATES -> if (id != null) engine.giveStatesOf(id, folder)
-                FolderBrowser.What.GAMES -> engine.library.pick(folder)
+                // What is meant with it is looked up in the storage first, and the list then has it ticked.
+                FolderBrowser.What.GAMES -> { if (!picking) { picking = true; scope.launch { withContext(Dispatchers.IO) { engine.library.folderList.browsed(folder) }; back() } }; return@rememberUpdatedState }
             }
             back()
         }
@@ -484,7 +473,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     val remove = rememberUpdatedState {
         val folder = at
         if (folder != null && removable) {
-            if (target.what == FolderBrowser.What.GAMES) engine.library.useFolder(null) else if (id != null) engine.giveStatesOf(id, null)
+            if (id != null) engine.giveStatesOf(id, null)
             back()
         }
     }
@@ -514,8 +503,8 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         PageBar(shortTitle(name), up, found?.icon, right = {
             // The folder that is being chosen: nothing is pressed on it.
             BarPiece {
-                PixelIcon(PxIcon.Folder, 15.dp, Px.Dim, Modifier.padding(start = 6.dp))
-                Text(if (target.what != FolderBrowser.What.GAMES) target.what.piece else target.change?.let { File(it).name } ?: FolderBrowser.ADD, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, end = 4.dp))
+                if (target.what != FolderBrowser.What.GAMES) PixelIcon(PxIcon.Folder, 15.dp, Px.Dim, Modifier.padding(start = 6.dp))
+                Text(target.what.piece, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, end = 4.dp))
             }
         })
     }

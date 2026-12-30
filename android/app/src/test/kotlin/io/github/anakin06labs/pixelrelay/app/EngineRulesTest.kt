@@ -4328,10 +4328,10 @@ class EngineRulesTest {
         assertEquals(done, BottomCards.shown(null, done)); assertNull(BottomCards.shown(null, null))
         assertEquals(four, BottomCards.shown(four, done)); card(BottomCards.Facts(standing = LookEnd.NO_ANSWER)).let { assertEquals(it, BottomCards.shown(it, done), "\"Synced\" stands over what is wrong") }
         // One press leads to the page where it is settled; Allow opens Android's own screen, and a card with nothing to press leads nowhere.
-        assertEquals(listOf(null, null, "server", "pairing", "browse|retroarch", "browse|@games", null, null, null, null), BottomCards.all(all).map(BottomCards::route))
+        assertEquals(listOf(null, null, "server", "pairing", "browse|retroarch", "folders", null, null, null, null), BottomCards.all(all).map(BottomCards::route))
         // No card comes up over the pages that settle what it asks for.
         for (page in listOf("home", "history", "settings", "emu|retroarch", "game|@retroarch|gba/a.gba", "about", "link|retroarch", "browse|retroarch")) assertTrue(BottomCards.onPage(page), page)
-        for (page in listOf("pairing", "pairing|ppsspp", "server", "library")) assertFalse(BottomCards.onPage(page), page)
+        for (page in listOf("pairing", "pairing|ppsspp", "server", "library", "folders")) assertFalse(BottomCards.onPage(page), page)
         // The app draws it once, for every page: no page makes a card of its own.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
         assertTrue("val up = BottomCards.first(facts, onEmulator, onGame, " in main && "BottomCardHost(engine, card, saveTiles" in main && "LocalCardFacts provides facts" in main)
@@ -4412,7 +4412,7 @@ class EngineRulesTest {
             assertEquals(listOf("PPSSPP", reason, "Not synced", "Choose its save folder", "Choose"), said(BottomCards.first(BottomCards.Facts(choose = listOf(BottomCards.Emulator("ppsspp", "PPSSPP", reason))), "ppsspp")!!))
         // What each button does: one press leads to where it is settled.
         assertEquals(BottomCards.Act.Go("pairing"), BottomCards.act(one(K.LOCKED))); assertEquals(BottomCards.Act.Go("browse|retroarch"), BottomCards.act(one(K.SAVE_FOLDER)))
-        assertEquals(BottomCards.Act.Go("server"), BottomCards.act(one(K.NO_SERVER))); assertEquals(BottomCards.Act.Go("browse|@games"), BottomCards.act(one(K.GAMES_FOLDER)))
+        assertEquals(BottomCards.Act.Go("server"), BottomCards.act(one(K.NO_SERVER))); assertEquals(BottomCards.Act.Go("folders"), BottomCards.act(one(K.GAMES_FOLDER)))
         assertEquals(BottomCards.Act.Saves, BottomCards.act(one(K.CHOICE))); assertEquals(BottomCards.Act.Allow, BottomCards.act(one(K.BACKGROUND))); assertNull(BottomCards.act(one(K.SERVER_AWAY)))
         for (card in here + home) {
             assertTrue(card.button == null || card.saves.isEmpty(), "one thing to press: ${card.kind}")
@@ -4530,8 +4530,8 @@ class EngineRulesTest {
         // Nor is a game never played here marked "No save yet" while the server may have saves of it, or has.
         assertNull(GamePage.sign(off = false, played = false, mark = null, downloading = false, unsaid = true)); assertEquals(Sign.SYNCED, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = false, unsaid = true))
         assertNull(GamePage.none(known = false, LookEnd.FINE)); assertEquals("No saves yet", GamePage.none(known = true, LookEnd.FINE)); assertEquals("Server not reached", GamePage.none(known = true, LookEnd.NO_ANSWER))
-        // Settings: a folder that was just added has no number of games yet, and one that is read again keeps the number it had.
-        fun folder(games: Int, known: Boolean) = SettingsParts.Facts(folders = listOf(SettingsParts.Folder("ROMs", true, games)), gamesKnown = known).let { facts -> (SettingsParts.first(facts) + SettingsParts.part(SettingsParts.GAMES, facts)).toString() }
+        // Settings: a folder that was just picked has no number of games yet, and one that is read again keeps the number it had.
+        fun folder(games: Int, known: Boolean) = SettingsParts.first(SettingsParts.Facts(folder = SettingsParts.Folder("/storage/1A2B-3C4D/ROMs", games), gamesKnown = known)).toString()
         assertFalse("0 games" in folder(0, false)); assertTrue("reading" in folder(0, false)); assertTrue("0 games" in folder(0, true)); assertTrue("12 games" in folder(12, false))
         // Its devices: read, not reached, or there.
         fun devices(known: List<SettingsParts.Device>?, away: Boolean) = SettingsParts.part(SettingsParts.SERVER, SettingsParts.Facts(paired = true, address = "http://192.0.2.10:8080", devices = known, devicesSaid = awayIf(away))).toString()

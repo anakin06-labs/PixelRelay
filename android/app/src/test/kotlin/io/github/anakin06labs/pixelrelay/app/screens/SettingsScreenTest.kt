@@ -298,18 +298,13 @@ class SettingsScreenTest {
         assertTrue(stage.has("UNLOCK"), "A on App storage did not open the Unlock page:\n" + stage.describe())
     }
 
-    // UX-SET-22, UX-SET-57, UX-SET-55, UX-SET-58
+    // UX-SET-22, UX-SET-55
     @Test
-    fun `Games holds a row named by the games folder with its games, then Add folder and Set up game library, and no button removes`() {
+    fun `Games holds the games folder with its full path, then Set up game library`() {
         stage.setUp()
         stage.open("settings")
         openPart("Games")
-        val rows = said()
-        assertEquals(3, rows.size, rows.toString())
-        assertTrue(Regex(Regex.escape(stage.games.name) + " " + games(3).pattern + " Change").matches(rows[0]), rows[0])
-        assertEquals("Add folder Choose", rows[1])
-        assertTrue(rows[2].startsWith("Set up game library ") && rows[2].endsWith(" Open"), rows[2])
-        assertFalse(stage.words().any { it.text in setOf("Remove", "Delete") }, "a row of Games has a button that removes")
+        assertEquals(listOf("Games folder " + stage.games.path + " Change", "Set up game library Your games, by console Open"), said())
         stage.picture("set-up-Games")
     }
 
@@ -834,22 +829,16 @@ class SettingsScreenTest {
         }
     }
 
-    // UX-SET-22, UX-SET-57, UX-SET-55, UX-ALL-23
+    // UX-SET-22, UX-SET-55, UX-GFOL-48 to UX-GFOL-51
     @Test
-    fun `Change opens the folder browser in that folder and under its name, Choose opens it as Add folder, and Set up game library opens by itself and leads back to Games`() {
-        stage.setUp()
-        stage.open("settings")
-        openPart("Games")
-        for ((name, called) in listOf(stage.games.name to stage.games.name, "Add folder" to "Add folder")) {
-            moveTo(name); stage.press(Key.A)
-            assertEquals(listOf("Disko", "Back", called), bar().take(2) + bar().last(), "'$name' did not open the folder browser")
-            assertEquals("B Settings", stage.thing("Back").words)
-            stage.picture("set-up-browser-" + name.replace(' ', '-'))
-            // B goes up from the folder, one after another, to the places and out.
-            repeat(12) { if (bar().last() == called) stage.press(Key.B) }
-            assertEquals(listOf("Disko", "Back", "Games"), bar(), "B in the folder browser did not lead back to Games")
-            assertTrue(onRow(name), "back on Games the highlight is on '${on()}'")
-        }
+    fun `Change opens the page Games folder, Select there takes the folder at once, and it and Set up game library lead back to Games`() {
+        stage.setUp(); val other = File(stage.sdCard, "Emulation/ROMs"); File(other, "gba/Another.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 4 }) }
+        io.github.anakin06labs.pixelrelay.app.Storage.rootsForTest = listOf(android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }, stage.sdCard)
+        stage.open("settings"); openPart("Games"); moveTo("Games folder"); stage.press(Key.A)
+        stage.until("the folders are listed") { stage.settle(200); stage.things().count { it.pressable && it.words.contains("ROMs") } == 2 }; stage.picture("games-folder")
+        stage.press(Key.UP, 3); stage.press(Key.DOWN); assertTrue("Emulation" in on(), on()); stage.press(Key.A)
+        stage.until("it is the games folder") { stage.engine.library.gamesFolder == other }; stage.settle(); assertTrue(stage.has("GAMES FOLDER"), stage.describe()); stage.picture("games-folder-changed")
+        stage.press(Key.B); assertEquals(listOf("Disko", "Back", "Games"), bar()); assertTrue(said().first().contains("Emulation"), said().first()); assertTrue(onRow("Games folder"), on())
         moveTo("Set up game library"); stage.press(Key.A)
         assertTrue(stage.has("SET UP GAME LIBRARY"), "Open did not open Set up game library:\n" + stage.describe())
         stage.press(Key.B)

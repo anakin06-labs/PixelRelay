@@ -85,46 +85,7 @@ class GameLibraryScreenTest {
         assertEquals(emptyList(), found.distinct())
     }
 
-    /** A card with three folders of games on it, each with one game of its own. Returns their paths, as the app hands them on. */
-    private fun folders(): List<String> {
-        stage.setUp()
-        val own = android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }
-        Storage.rootsForTest = listOf(own, stage.sdCard)
-        stage.engine.library.useFolder(null)
-        return listOf("Alpha", "Beta", "Gamma").map { name ->
-            File(stage.sdCard, "$name/gba/$name Quest.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { (name.hashCode() shr (it % 4 * 8)).toByte() }) }
-            File(stage.sdCard, name).path
-        }
-    }
-    private fun roots() = stage.engine.library.romsRoots.map { it.path }.sorted()
-    private fun files() = stage.sdCard.walkTopDown().filter { it.isFile }.map { it.path }.toSet()
     private fun on() = stage.highlighted()?.name ?: "(nothing)"
-    private fun downTo(name: String) { var most = 14; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "down never led to '$name', but to '${on()}':\n" + stage.describe()) }
-
-    @Test
-    fun `the storage beside the tabs is pressed by finger and by controller, and another folder takes the place of the first`() {
-        LibraryStep.mover = Mover(); stage.library()
-        val (alpha, gamma) = listOf("Alpha", "Gamma").map { File(stage.sdCard, "$it/gba").mkdirs(); File(stage.sdCard, it).path }
-        Storage.rootsForTest = listOf(android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }, stage.sdCard)
-        val library = stage.engine.library
-        fun storage() = stage.things().firstOrNull { it.pressable && it.name.endsWith(" free") }
-        for (finger in listOf(false, true)) {
-            library.useFolder(alpha); library.refreshNow(); assertEquals(listOf(alpha), roots())
-            stage.open("library"); stage.until("the storage is there") { stage.settle(200); storage() != null }
-            if (finger) stage.tap(storage()!!) else { var most = 14; while (most-- > 0 && storage()?.highlighted != true) stage.press(Key.UP); assertTrue(storage()?.highlighted == true, "the controller does not reach it: " + stage.describe()); stage.press(Key.A) }
-            stage.settle(1_500); assertTrue(stage.words().any { it.text == "Select" }, "no folder browser: " + stage.describe())
-            stage.press(Key.B); stage.settle(800); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
-            assertEquals(listOf(gamma), roots(), "finger $finger"); assertTrue(stage.words().any { it.text == "SET UP GAME LIBRARY" }, "it does not come back to the page: " + stage.describe())
-        }
-    }
-
-    @Test
-    fun `B in a games folder that Change opened goes up onto that folder`() {
-        val (_, beta, _) = folders(); stage.engine.library.useFolder(beta); stage.engine.library.refreshNow()
-        stage.open("settings"); downTo("Games"); stage.press(Key.A); val to = stage.things().single { it.pressable && it.name.startsWith("Beta") }.name
-        var most = 8; while (on() != to && most-- > 0) stage.press(Key.DOWN); assertEquals(to, on(), stage.describe()); stage.press(Key.A); stage.settle(1_500)
-        stage.send(Key.B, between = { stage.live(50) }); stage.live(1_500); assertTrue(on().startsWith("Beta"), on())
-    }
 
     /** A button at the foot. */
     private fun foot(name: String) = stage.things().firstOrNull { it.name == name }
@@ -221,26 +182,6 @@ class GameLibraryScreenTest {
         assertEquals(emptyList(), faults(1))
     }
 
-    // PR-SETUP-1.4
-    @Test
-    fun `in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step`() {
-        LibraryStep.mover = Mover()
-        val (alpha, beta, _) = folders()
-        stage.engine.library.useFolder(alpha); stage.engine.library.refreshNow(); stage.engine.store.setupDone = false
-        val before = files()
-        stage.open("home") { putExtra("setupPage", 3) }; stage.settle(2_000)
-        fun step() = assertTrue(stage.has("SET UP GAME LIBRARY"), "this is not the step Set up game library:\n" + stage.describe())
-        fun storage() = stage.things().single { it.pressable && it.name.endsWith(" free") }
-        step(); stage.tap(storage())
-        stage.settle(1_000); assertTrue(stage.words().any { it.text == "SD card" }, "Change did not open the folder browser:\n" + stage.describe())
-        stage.press(Key.B); stage.settle(800); downTo("Beta"); stage.press(Key.A); stage.picture("setup-browser")
-        stage.press(Key.X); stage.settle(2_000)
-        step(); assertEquals(listOf(beta), roots(), "the folder selected is not the one in use")
-        // B on the places to start from changes nothing.
-        stage.tap(storage()); repeat(6) { if (!stage.has("SET UP GAME LIBRARY")) { stage.press(Key.B); stage.settle(600) } }; step(); assertEquals(listOf(beta), roots())
-        assertEquals(before, files(), "a file was moved or deleted")
-    }
-
     // ---- in setup: the header, the foot, LB and RB, and games that come to the server meanwhile ----
 
     private fun setup(size: Size = Size.NOVA) { stage.engine.store.setupDone = false; stage.open("home", size) { putExtra("setupPage", 3) }; stage.settle(2_000) }
@@ -267,7 +208,7 @@ class GameLibraryScreenTest {
             assertEquals(listOf("B Back", "Skip", "Use helper"), atFoot()); assertEquals("Use helper", on()); assertTrue(orange("Use helper") && !orange("Skip"))
             // The header: the heading alone, and under it one row with the two tabs and the storage. No line explains, and no tab counts.
             val said = stage.words().map { it.text }; assertTrue(said.none { "later" in it.lowercase() || "optional" in it.lowercase() || " · 1" in it && it.startsWith("O") } && "Missing games? My helper copies them." in said, "$said")
-            val heading = stage.words().single { it.text == "SET UP GAME LIBRARY" }.bounds; val tab = stage.thing("On server").bounds; val room = stage.things().single { it.pressable && it.name.endsWith(" free") }.bounds
+            val heading = stage.words().single { it.text == "SET UP GAME LIBRARY" }.bounds; val tab = stage.thing("On server").bounds; val room = stage.words().single { it.text.endsWith(" free") }.bounds
             assertTrue(tab.top >= heading.bottom - 24 && kotlin.math.abs(tab.center.y - room.center.y) <= 3 && room.left > stage.thing("Only on device").bounds.right, "heading $heading, tab $tab, storage $room")
             stage.press(Key.RB); stage.settle(); stage.picture("skip-only-here"); found += faults(1); assertEquals(listOf("B Back", "Skip", "Use helper"), atFoot()); assertTrue(orange("Use helper")); stage.press(Key.LB)
             stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle(); stage.picture("skip-ticked"); found += faults(); assertEquals(listOf("B Back", "Skip", "Download"), atFoot()); assertTrue(orange("Download") && !orange("Skip")); assertTrue(stage.words().any { Regex("(Internal storage · )?17\\u00a0KB of \\d+\\u00a0[GT]B").matches(it.text) }, "what is ticked is not held against the room: " + stage.describe()); assertTrue(stage.words().any { it.text == "Good pick." })

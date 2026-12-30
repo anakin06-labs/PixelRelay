@@ -79,7 +79,8 @@ class SetupRulesTest {
         assertEquals(Strip("Searching the network", bar = true), ServerStep.strip(searching = true, found = 0))
         // While the search still runs the strip stays, also with a server already listed.
         assertEquals(Strip("Searching the network", bar = true), ServerStep.strip(searching = true, found = 1))
-        assertEquals(Strip("No server found"), ServerStep.strip(false, 0)); assertEquals(Strip("Found 1 server"), ServerStep.strip(false, 1)); assertEquals(Strip("Found 2 servers"), ServerStep.strip(false, 2))
+        // Between two searches as well: with nothing found it goes on, and the page never says that this is the end of it.
+        assertEquals(Strip("Searching the network", bar = true), ServerStep.strip(false, 0)); assertEquals(Strip("Found 1 server"), ServerStep.strip(false, 1)); assertEquals(Strip("Found 2 servers"), ServerStep.strip(false, 2))
         // A found server's row: its address and version, and "Connect". The newest first.
         val old = FoundServer("http://192.0.2.24:8080", "5.4.0"); val new = FoundServer("http://192.0.2.10:8080", "5.5.2"); val fresh = FoundServer("http://192.0.2.30:8080", "5.10.0", fresh = true)
         assertEquals("192.0.2.10:8080 · RomM\u00a05.5.2", ServerStep.line(new)); assertEquals("Connect", ServerStep.button(new))
@@ -120,47 +121,29 @@ class SetupRulesTest {
         val lapsed = page.lines().single { "button = ServerStep.AGAIN" in it }
         assertTrue("sign = Sign.NEEDS" in lapsed && "code =" !in lapsed)
         // Approved: the page does not go on by itself. It is drawn again, and "Next" lights up for the player to press.
-        assertTrue("if (current != null && link.awaitApproval(current, inSetup = step != null)) changed()" in page)
-        assertFalse(Regex("awaitApproval\\(current[^)]*\\)\\) (next|forward)").containsMatchIn(page))
+        assertTrue("if (current != null && link.awaitApproval(current, inSetup = step != null)) { session.helper = false; changed() }" in page)
+        assertFalse(Regex("awaitApproval\\(current[^)]*\\)\\) \\{? ?(next|forward)").containsMatchIn(page))
     }
 
     // ---- PR-SETUP-4, I need a server ----
 
     @Test
     fun `the page for a player without a server waits for the server and its account, and Continue lights up only then`() {
-        val none = HelperPage.Server.NONE; val fresh = HelperPage.Server.NO_ACCOUNT; val there = HelperPage.Server.THERE; val fetched = HelperFetch.State.Fetched
-        assertEquals("Setup on a Windows PC", HelperPage.LINE); assertEquals("PixelRelay Helper", HelperPage.CARD)
-        // The card's three states, and any other reason with "Retry".
-        assertEquals(HelperPage.Card("Downloading", bar = true), HelperPage.card(HelperFetch.State.Fetching))
-        assertEquals(HelperPage.Card("No internet connection", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
-        assertEquals(HelperPage.Card("Internal storage › PixelRelay", sign = Sign.SYNCED), HelperPage.card(fetched))
-        assertEquals(HelperPage.Card("Not enough storage", button = "Retry"), HelperPage.card(HelperFetch.State.Failed(HelperFetcher.NO_ROOM)))
-        // The four numbered steps appear when the file is in the handheld's storage, and not before: until then they would not be true.
-        assertEquals(listOf("Connect handheld to PC" to "USB mode: File transfer", "Open handheld in File Explorer" to "", "Copy PixelRelay-Helper to PC" to "", "Open PixelRelay-Helper" to "Select: Set up server"), HelperPage.steps(fetched).map { it.title to it.line })
-        for (state in listOf(null, HelperFetch.State.Fetching, HelperFetch.State.NoInternet)) assertEquals(emptyList(), HelperPage.steps(state))
+        val none = HelperPage.Server.NONE; val fresh = HelperPage.Server.NO_ACCOUNT; val there = HelperPage.Server.THERE
+        assertEquals("Setup on a Windows PC", HelperPage.LINE)
+        // Two steps, both at the PC. The helper is got there: the app fetches nothing, and no cable is needed.
+        assertEquals(listOf("Open PixelRelay Helper on your Windows PC" to "Get it: github.com/anakin06-labs/PixelRelay", "Select Set up server" to "The app finds the server by itself"), HelperPage.STEPS.map { it.title to it.line })
+        assertFalse(java.io.File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.any { file -> file.readText().let { "PixelRelay-Helper.exe" in it || "releases/latest/download" in it } }, "the app fetches the helper")
         // One strip waits for the server. A server without an account is not ready: only with one does "Continue" light up.
-        assertEquals(Strip("Waiting for server", bar = true, line = "Same Wi-Fi network required"), HelperPage.strip(fetched, none))
-        assertEquals(Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC"), HelperPage.strip(fetched, fresh))
-        assertEquals(Strip("Server found", sign = Sign.SYNCED, line = "Cable no longer needed"), HelperPage.strip(fetched, there))
-        assertNull(HelperPage.strip(HelperFetch.State.Fetching, none)); assertNull(HelperPage.strip(HelperFetch.State.NoInternet, none))
+        assertEquals(Strip("Waiting for server", bar = true, line = "Same Wi-Fi network required"), HelperPage.strip(none)); assertEquals(Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC"), HelperPage.strip(fresh)); assertEquals(Strip("Server found", sign = Sign.SYNCED), HelperPage.strip(there))
         assertEquals(listOf(false, false, true), listOf(none, fresh, there).map { HelperPage.main(it).lit })
         val old = FoundServer("http://192.0.2.5:8080", "5.5.2"); val new = FoundServer("http://192.0.2.6:8080", "5.5.2", fresh = true)
         assertEquals(listOf(none, fresh, there, there), listOf(emptyList(), listOf(new), listOf(old), listOf(new, old)).map(HelperPage::server))
-        // What Disko says.
-        assertEquals(listOf("One moment.", "I'll try again.", "I'll try again."), listOf(HelperFetch.State.Fetching, HelperFetch.State.NoInternet, HelperFetch.State.Failed("Download failed")).map { HelperPage.disko(it, none).second })
-        assertEquals(listOf("Let's set one up.", "Almost there.", "There it is!"), listOf(none, fresh, there).map { HelperPage.disko(fetched, it).second })
-        // No word is a sentence or speaks to the player, but for Disko's.
-        val said = listOf(HelperPage.LINE, HelperPage.CARD) + HelperPage.steps(fetched).flatMap { listOf(it.title, it.line) } + HelperPage.Server.entries.flatMap { HelperPage.strip(fetched, it)!!.let { one -> listOf(one.text, one.line) } } +
-            listOf(null, HelperFetch.State.Fetching, HelperFetch.State.NoInternet, fetched, HelperFetch.State.Failed(HelperFetcher.NO_ROOM), HelperFetch.State.Failed(HelperFetcher.FAILED), HelperFetch.State.Failed(HelperFetcher.NOT_FOUND)).map { HelperPage.card(it).line }
-        for (words in said) assertFalse(Regex("\\b(you|your|it|this|I|my)\\b|[.!?]$", RegexOption.IGNORE_CASE).containsMatchIn(words), words)
-        // The app carries no copy of the server setup. What fetches it is given as the app starts; without it the card says where the
-        // installer is fetched on the PC, claims nothing about the handheld's storage, and the page still waits for the server.
-        assertTrue("if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(" in source("GameLibrary.kt") && "CableLink.install(this, engine)" in source("MainActivity.kt"))
-        assertEquals(HelperPage.Card("Download on PC: ", address = ServerGuideWords.ADDRESS), HelperPage.card(null))
-        assertEquals("Waiting for server", HelperPage.strip(null, none)!!.text); assertEquals("Let's set one up.", HelperPage.disko(null, none).second)
-        // "Continue" goes back to the first page of the step, where the new server is already found. It does not connect by itself.
+        assertEquals(listOf("Let's set one up.", "Almost there.", "There it is!"), listOf(none, fresh, there).map { HelperPage.disko(it).second })
+        assertTrue("CableLink.install(this, engine)" in source("MainActivity.kt"))
+        // "Continue" connects the server that is there, which Back does not. While the server is asked it cannot be pressed again.
         val page = part("Setup.kt", "private fun ServerPage(")
-        assertTrue("ServerStep.Page.HELPER -> session.helper = false" in page)
+        assertTrue("ServerStep.Page.HELPER -> servers.singleOrNull()?.takeIf { !it.fresh }?.let { link.connect(it.url) } ?: run { session.helper = false }" in page); assertFalse(HelperPage.main(there, asked = true).lit)
         // USB debugging is not asked for on this page.
         assertFalse("usbDebugging" in page || "USB" in page)
     }
@@ -196,7 +179,7 @@ class SetupRulesTest {
         for (step in listOf("ServerPage(engine, session,", "LibraryPage(engine, session,", "SavesPage(engine, session,")) assertTrue(step in start, "$step has a memory of its own")
         // The server: found servers stay found, and the network is searched again only while none is known. A connected one is shown at once.
         val server = part("Setup.kt", "private fun ServerPage(")
-        assertEquals(2, Regex("if \\(link\\.found\\.isEmpty\\(\\)\\) link\\.search\\(\\)").findAll(server).count()); assertEquals(2, Regex("link\\.search\\(\\)").findAll(server).count())
+        assertEquals(1, Regex("if \\(link\\.found\\.isEmpty\\(\\)\\) link\\.search\\(\\)").findAll(server).count()); assertEquals(1, Regex("link\\.search\\(\\)").findAll(server).count())
         assertFalse("keepLooking()" in server)
         // The saves: whether the first sync has been through is kept with the server it went through with, and nothing but a press starts it.
         assertTrue("engine.store.text(SetupSession.SYNCED_WITH).let { it != null && it == engine.store.serverUrl }" in part("Setup.kt", "private fun SavesPage("))
@@ -219,7 +202,7 @@ class SetupRulesTest {
         assertEquals(listOf(null, null, null), SavesStep.cards(home, SavesStep.Phase.OPEN, null, emptySet()).map { it.sign })
         assertTrue(SavesStep.cards(home, SavesStep.Phase.OPEN, null, emptySet()).none { it.dim })
         assertEquals(Strip("10 emulators found"), SavesStep.strip(SavesStep.Phase.OPEN, 10, null, null, null, 0, 0, 0)); assertEquals(Strip("1 emulator found"), SavesStep.strip(SavesStep.Phase.OPEN, 1, null, null, null, 0, 0, 0))
-        assertEquals(Main("Sync", true), SavesStep.main(SavesStep.Phase.OPEN, 10)); assertFalse(SavesStep.onUnlock(SavesStep.Phase.OPEN, 10, 4))
+        assertEquals(Main("Sync", true), SavesStep.main(SavesStep.Phase.OPEN, 10))
         assertEquals("Ready when you are.", SavesStep.disko(SavesStep.Phase.OPEN, 10, 0, 0).second)
         // No emulator found: said, with no cards, and "Done".
         assertEquals(Strip("No emulators found"), SavesStep.strip(SavesStep.Phase.OPEN, 0, null, null, null, 0, 0, 0)); assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.OPEN, 0))
@@ -230,7 +213,7 @@ class SetupRulesTest {
         assertTrue(again.trimStart().startsWith("while (phase == SavesStep.Phase.NOT_REACHED) {") && "if (session.pressed) session.sync() else" in again, again)
         val page = whole.replace(again, "")
         assertEquals(1, Regex("session\\.sync\\(\\)").findAll(page).count())
-        assertTrue("onMain = { if (main.text == \"Sync\") session.sync() else finish() }" in page)
+        assertTrue("val go = { if (main.text == \"Sync\") session.sync() else finish() }" in page)
         assertFalse("engine.sync(" in page, "the page syncs by itself")
         val setup = source("Setup.kt").replace(again, "")
         assertEquals(1, Regex("engine\\.sync\\(").findAll(setup).count(), "something else in setup starts a sync")
@@ -269,12 +252,12 @@ class SetupRulesTest {
         assertEquals(SavesStep.Phase.ENDED, SavesStep.phase(running = false, notReached = false, synced = true))
         // Nothing locked: the result, with a green tick, and "Done" with the highlight on it.
         assertEquals(Strip("85 saves synced", sign = Sign.SYNCED), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 85, 0, 0)); assertEquals(Strip("1 save synced", sign = Sign.SYNCED), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 1, 0, 0))
-        assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.ENDED, 10)); assertFalse(SavesStep.onUnlock(SavesStep.Phase.ENDED, 10, 0))
+        assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.ENDED, 10))
         assertEquals("All set. Saves sync by themselves now.", SavesStep.disko(SavesStep.Phase.ENDED, 10, 0, 0).second)
         // Emulators locked: said once, in the strip, with one button for all of them. The highlight is on it, and "Done" works without it.
         assertEquals(Strip("41 saves synced · 4 emulators locked by Android", button = "Unlock"), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 41, 4, 0))
         assertEquals(Strip("3 saves synced · 1 emulator locked by Android", button = "Unlock"), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 3, 1, 0))
-        assertTrue(SavesStep.onUnlock(SavesStep.Phase.ENDED, 10, 4)); assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.ENDED, 10))
+        assertEquals(Main("Done", true), SavesStep.main(SavesStep.Phase.ENDED, 10))
         assertEquals("Android locks some saves. Unlock them?", SavesStep.disko(SavesStep.Phase.ENDED, 10, 4, 0).second)
         // A save that needs a decision is not asked about here: the strip says how it ended, with the red mark, and the button is "Done".
         assertEquals(Strip("84 saves synced · 1 save not synced", sign = Sign.NEEDS), SavesStep.strip(SavesStep.Phase.ENDED, 10, null, null, null, 84, 0, 1))
@@ -287,7 +270,7 @@ class SetupRulesTest {
         assertEquals(home.map { it.sign }, ended.map { it.sign }); assertTrue(ended.none { it.dim })
         assertTrue("HomePage.cards(tiles.orEmpty(), Emulators.known.map { it.id })" in page)
         // "Unlock" opens the Unlock page; "Done" ends setup. Unlock is asked once, for all, in the strip and nowhere on a card.
-        assertTrue("SetupStrip(strip, " in page && "onClick = unlock)" in page); assertEquals(1, Regex("unlock").findAll(page.substringAfter("SetupPage(")).count())
+        assertTrue("onClick = if (strip.button == SavesStep.UNLOCK) unlock else ({ session.useHelper() })" in page); assertEquals(1, Regex("unlock").findAll(page.substringAfter("SetupPage(")).count())
     }
 
     // ---- PR-SCREEN-7, the controller in setup ----
@@ -296,11 +279,11 @@ class SetupRulesTest {
     fun `on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words`() {
         // The words of every main button there is.
         val mains = listOf(WelcomeStep.MAIN, AccessStep.main(listOf(true, true, true, true, true)), ServerStep.main(ServerStep.Page.FIRST), ServerStep.main(ServerStep.Page.TYPING, "x"), HelperPage.main(HelperPage.Server.THERE),
-            LibraryStep.main(LibraryStep.Phase.TILES, false, true, true)!!, LibraryStep.main(LibraryStep.Phase.TILES, true, true, true)!!, LookStep.MAIN, UnlockRows.MAIN) +
+            Main(LibraryStep.SKIP, true), Main(LibraryStep.HELPER, true), Main(LibraryStep.DOWNLOAD, true), LookStep.MAIN, UnlockRows.MAIN) +
             SavesStep.Phase.entries.map { SavesStep.main(it, 3) }
         assertEquals(SetupSteps.BUTTONS.toSet() - "Retry", mains.map { it.text }.toSet())
         val word = Regex("[A-Z][a-z]+( [a-z]+)?")
-        val buttons = SetupSteps.BUTTONS + listOf(AccessStep.ALLOW, ServerStep.HAVE_BUTTON, ServerStep.NEED_BUTTON, ServerStep.CONNECT, ServerStep.OPEN, ServerStep.AGAIN, HelperPage.RETRY, LibraryStep.CHOOSE, LibraryStep.CHANGE, LibraryStep.RETRY, SavesStep.UNLOCK) +
+        val buttons = SetupSteps.BUTTONS + listOf(AccessStep.ALLOW, ServerStep.HAVE_BUTTON, ServerStep.NEED_BUTTON, ServerStep.CONNECT, ServerStep.OPEN, ServerStep.AGAIN, LibraryStep.CHOOSE, LibraryStep.CHANGE, LibraryStep.RETRY, SavesStep.UNLOCK) +
             UnlockRows.rows(false, false, false, true, false).mapNotNull { it.button }
         for (button in buttons) assertTrue(button.matches(word), "\"$button\" is more than two words")
         // The page's own button takes the highlight when nothing is left to do: on the last page too, where it once started on Back.
@@ -309,22 +292,18 @@ class SetupRulesTest {
         // Back takes it only where nothing else on the page has it (UX-ALL-12), never as a page with something to do opens.
         assertTrue("focus = toBack" in foot.lines().single { "FootButton(\"Back\"" in it } && Regex("toBack = ").findAll(foot).count() == 1 && "if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in foot, "Back takes the highlight as a page opens")
         assertTrue("focus = mainFocus" in foot)
-        // Back carries the letter B; the main button shows the letter A while the highlight is on it, and a dim one shows none.
-        val button = part("Setup.kt", "private fun FootButton(")
-        assertTrue("if (enabled) KeyCap(PadKey.B)" in button)
-        // The last page: on "Sync" as it opens, on "Unlock" when emulators are locked, on "Done" otherwise.
+        // They are the app's own buttons. Back carries the letter B while it can be pressed, and no other button of setup carries a letter.
+        assertTrue("key = PadKey.B.takeIf { back && enabled }" in part("Setup.kt", "private fun FootButton(")); assertEquals(1, Regex("back = true").findAll(foot).count()); assertFalse("KeyCap(" in source("Setup.kt"))
+        // The last page: on "Sync" as it opens, on what the strip asks for when it does, on "Done" otherwise. The strip's button has the accent then, and "Done" has none.
         val saves = part("Setup.kt", "private fun SavesPage(")
-        assertTrue("if (main.lit && !onUnlock) main.text + phase else null" in saves && "focus = if (onUnlock) phase else null" in saves)
+        assertTrue("back, main.takeIf { !asks }, if (main.lit) main.text + phase else null" in saves && "focus = if (asks) strip.button + phase else null" in saves && "second = main.takeIf { asks }" in saves)
     }
 
     @Test
-    fun `LB, RB, X, Y, Select and Start do nothing in setup`() {
-        val main = source("MainActivity.kt")
-        val keys = main.substringAfter("override fun dispatchKeyEvent(").substringBefore("\n    }\n")
-        // Taken before Android reads one of them as A or B, and with nothing done while the app's frame is not shown.
-        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in keys && "if (!Pad.framed) return true" in keys)
-        assertTrue(keys.indexOf("if (!Pad.framed) return true") < keys.indexOf("Pad.press(key)"))
-        assertTrue("Pad.frame(me, !inSetup)" in main)
+    fun `in setup too LB, RB, X, Y, Select and Start do what the control with their letter does, and are never read as A or B`() {
+        val keys = source("MainActivity.kt").substringAfter("override fun dispatchKeyEvent(").substringBefore("\n    }\n")
+        // Taken before Android reads one of them as A or B, on every page alike: a page that shows a letter says what it does.
+        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in keys && "Pad.press(key)" in keys); assertFalse("framed" in keys, "setup is made an exception")
         for (code in listOf(android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1, android.view.KeyEvent.KEYCODE_BUTTON_X, android.view.KeyEvent.KEYCODE_BUTTON_Y, android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_START)) assertTrue(Pad.of(code) != null)
         // A and B, and the D-pad, stay Android's own.
         for (code in listOf(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_DPAD_DOWN)) assertNull(Pad.of(code))
@@ -333,7 +312,7 @@ class SetupRulesTest {
     // ---- PR-SETUP-2, the Unlock page ----
 
     @Test
-    fun `the Unlock page has four numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked`() {
+    fun `the Unlock page has four numbered rows that tick as Android reports them, and Done stands in the place of Back when all are ticked`() {
         assertEquals("UNLOCK", UnlockRows.HEADING); assertEquals("Done once, for every emulator", UnlockRows.LINE)
         val rows = UnlockRows.rows(unlocked = false, developer = false, wireless = false, wifi = true, notifications = false)
         assertEquals(listOf(1, 2, 3, 4), rows.map { it.number })
@@ -354,9 +333,9 @@ class SetupRulesTest {
         val done = UnlockRows.rows(unlocked = true, developer = true, wireless = false, wifi = false, notifications = true)
         assertTrue(done.all { it.ticked && it.button == null && it.line.isEmpty() }); assertTrue(UnlockRows.done(done)); assertNull(UnlockRows.highlight(done))
         assertEquals("Unlocked.", UnlockRows.disko(done).second); assertEquals(Main("Done", true), UnlockRows.MAIN)
-        // The page: no step counter, Back, and "Done" only when every row is ticked, with the highlight on it. It goes back to where Unlock was opened from.
+        // The page: no step counter, Back, and once every row is ticked "Done" alone, with the highlight on it. It goes back to where Unlock was opened from.
         val page = part("Unlock.kt", "fun UnlockPage(")
-        assertTrue("UnlockRows.HEADING, UnlockRows.LINE, null, back, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back)" in page)
+        assertTrue("UnlockRows.HEADING, UnlockRows.LINE, null, back.takeIf { !done }, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back)" in page)
         // The press of the fourth row starts the wait for the code and opens Android's page; the code is typed in the notification, not on this page.
         assertTrue("4 -> { PairingService.start(context); wireless() }" in page)
         for (never in listOf("NativeTextBox(", "PixelField(", "userCode", "\"Cancel\"", "ProtectedAccess.forget(")) assertFalse(never in page, "$never on the Unlock page")
@@ -385,7 +364,7 @@ class SetupRulesTest {
         // While an address is typed the keyboard has the field: the highlight is not taken from it.
         assertFalse(SetupSteps.fallsToBack(held = false, back = true, lit = true, field = true))
         val page = part("Setup.kt", "internal fun SetupPage(")
-        assertTrue("if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in page && "FootButton(\"Back\", back, enabled = backLit, main = false, focus = toBack)" in page)
+        assertTrue("if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in page && "FootButton(\"Back\", back, enabled = backLit, main = false, back = true, focus = toBack)" in page)
         assertTrue("onFocusChanged { held = it.hasFocus }" in page)
         assertTrue("field = page == ServerStep.Page.TYPING" in part("Setup.kt", "private fun ServerPage("))
     }

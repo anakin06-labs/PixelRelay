@@ -16,10 +16,10 @@ import io.github.anakin06labs.pixelrelay.core.Systems
 data class Strip(val text: String, val count: String = "", val bar: Boolean = false, val sign: Sign? = null, val button: String? = null, /** What belongs to it, on a line of its own. */ val line: String = "")
 
 /** One numbered step on a page of the helper: what to do, and the one thing that has to be known for it. */
-data class HelperStep(val title: String, val line: String = "", /** An address, at the end of the line. */ val address: String = "")
+data class HelperStep(val title: String, val line: String = "")
 
-/** The main button at the foot of a setup page: what it is named for, and whether it can be pressed. */
-data class Main(val text: String, val lit: Boolean)
+/** A button at the foot of a setup page: what it is named for, whether it can be pressed, and whether it is what comes next, which has the accent. */
+data class Main(val text: String, val lit: Boolean, val next: Boolean = true)
 
 /** The six steps of setup, in their order, and what the counter says (PR-SETUP-1). */
 object SetupSteps {
@@ -67,7 +67,7 @@ object SetupSteps {
     fun again(opened: Boolean, done: Boolean, files: Boolean): Boolean = opened && done && files
 
     /** The words on the main buttons of setup: none is more than two words. */
-    val BUTTONS = listOf("Start", "Next", "Connect", "Continue", "Done", "Download", "Retry", "Sync", "Syncing")
+    val BUTTONS = listOf("Start", "Next", "Skip", "Connect", "Continue", "Done", "Download", "Use helper", "Retry", "Sync", "Syncing")
 }
 
 /** Welcome (PR-SETUP-1): one state, one button. */
@@ -138,6 +138,7 @@ object ServerStep {
     const val CODE_EXPIRED = "Code expired"
     const val AGAIN = "Try again"
     const val CONNECTED = "Connected"
+    const val WIFI_OFF = "Turn Wi-Fi on"
 
     /** The pages of the step. */
     enum class Page { FIRST, TYPING, CODE, CONNECTED, HELPER }
@@ -168,10 +169,10 @@ object ServerStep {
         (0 until maxOf(x.size, y.size)).map { (y.getOrElse(it) { 0 }).compareTo(x.getOrElse(it) { 0 }) }.firstOrNull { it != 0 } ?: a.url.compareTo(b.url)
     }
 
-    /** The strip under the two cards: the search while it runs, and how many were found when it has ended. */
-    fun strip(searching: Boolean, found: Int): Strip = when {
-        searching -> Strip("Searching the network", bar = true)
-        found == 0 -> Strip("No server found")
+    /** The strip under the two cards: the search, which goes on for as long as nothing is found, and then how many there are. */
+    fun strip(searching: Boolean, found: Int, /** The handheld is on no network. */ offline: Boolean = false): Strip = when {
+        offline && found == 0 -> Strip(WIFI_OFF)
+        searching || found == 0 -> Strip("Searching the network", bar = true)
         found == 1 -> Strip("Found 1 server")
         else -> Strip("Found $found servers")
     }
@@ -201,102 +202,50 @@ object ServerStep {
 }
 
 /**
- * What fetches PixelRelay Helper onto this handheld (PR-SETUP-4.4): the newest one from the project's page, put where the PC
- * shows it under "Internal shared storage". The page shows what it reports and starts it again on "Retry".
- */
-interface HelperFetch {
-    sealed interface State {
-        data object Fetching : State
-        data object NoInternet : State
-        /** Any other reason, as the card says it: "Not enough storage", "Download failed", "File not found". */
-        data class Failed(val reason: String) : State
-        data object Fetched : State
-    }
-    val state: kotlinx.coroutines.flow.StateFlow<State>
-    /** Fetches the newest one, or keeps the file in storage when it is the newest. */
-    fun fetch()
-    /** The same after one that failed, quietly: the page changes only when it is there. */
-    fun again() = Unit
-}
-
-/**
- * "I need a server" (PR-SETUP-4): PixelRelay Helper is fetched and taken to the PC, and sets the server up there. The page waits for the
- * server to appear on the network, and follows nothing else. Titles are names or states, lines are values or the next thing to do; only
- * Disko talks.
+ * "I need a server" (PR-SETUP-4): PixelRelay Helper is got on the PC, and sets the server up there. The page waits for the server to
+ * appear on the network, and follows nothing else. Titles are names or states, lines are values or the next thing to do; only Disko talks.
  */
 object HelperPage {
     const val LINE = "Setup on a Windows PC"
-    const val CARD = "PixelRelay Helper"
-    const val FETCHING = "Downloading"
-    const val NO_INTERNET = "No internet connection"
-    /** Where a PC finds it: a folder of its own in the handheld's internal storage. */
-    const val PLACE = "Internal storage › " + GamePackage.FOLDER
-    const val RETRY = "Retry"
     val STEPS = listOf(
-        // Without "File transfer" a PC sees nothing of the handheld's storage.
-        HelperStep("Connect handheld to PC", "USB mode: File transfer"),
-        HelperStep("Open handheld in File Explorer"),
-        HelperStep("Copy PixelRelay-Helper to PC"),
-        HelperStep("Open PixelRelay-Helper", "Select: Set up server"),
+        HelperStep("Open PixelRelay Helper on your Windows PC", "Get it: " + ServerGuideWords.ADDRESS),
+        HelperStep("Select Set up server", "The app finds the server by itself"),
     )
-
-    /** What fetches it: given when the app starts. Without one the card says where it is fetched on the PC. */
-    @Volatile var fetch: HelperFetch? = null
 
     /** What the network shows. A server whose first account is not made yet cannot be connected. */
     enum class Server { NONE, NO_ACCOUNT, THERE }
 
     fun server(found: List<FoundServer>): Server = if (found.any { !it.fresh }) Server.THERE else if (found.isNotEmpty()) Server.NO_ACCOUNT else Server.NONE
 
-    /** The card: the line under its name, and what stands at its right end. */
-    data class Card(val line: String, val bar: Boolean = false, val sign: Sign? = null, val button: String? = null, val address: String = "")
-
-    fun card(state: HelperFetch.State?): Card = when (state) {
-        null -> Card(ServerGuideWords.GET, address = ServerGuideWords.ADDRESS)
-        HelperFetch.State.Fetching -> Card(FETCHING, bar = true)
-        HelperFetch.State.NoInternet -> Card(NO_INTERNET, button = RETRY)
-        is HelperFetch.State.Failed -> Card(state.reason, button = RETRY)
-        HelperFetch.State.Fetched -> Card(PLACE, sign = Sign.SYNCED)
-    }
-
-    /** The four numbered steps appear when the file is in the handheld's storage: before that they would not be true. */
-    fun steps(state: HelperFetch.State?): List<HelperStep> = if (state == HelperFetch.State.Fetched) STEPS else emptyList()
-
-    /** How it stands: shown once there is something to wait for. */
-    fun strip(state: HelperFetch.State?, server: Server): Strip? = if (state != null && state != HelperFetch.State.Fetched) null else when (server) {
-        Server.THERE -> Strip("Server found", sign = Sign.SYNCED, line = "Cable no longer needed")
+    /** How it stands, under the steps. */
+    fun strip(server: Server, offline: Boolean = false): Strip = if (offline && server == Server.NONE) Strip(ServerStep.WIFI_OFF) else when (server) {
+        Server.THERE -> Strip("Server found", sign = Sign.SYNCED)
         Server.NO_ACCOUNT -> Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC")
         Server.NONE -> Strip("Waiting for server", bar = true, line = "Same Wi-Fi network required")
     }
 
-    /** "Continue" is dim until there is a server to connect. */
-    fun main(server: Server): Main = Main("Continue", server == Server.THERE)
+    /** "Continue" goes on to connect the server: dim until there is one, and while it is being asked. */
+    fun main(server: Server, asked: Boolean = false): Main = Main("Continue", server == Server.THERE && !asked)
 
     /** The server beside him gets its lights as it comes. */
     fun prop(server: Server): Prop = when (server) { Server.NONE -> Prop.SERVER_DARK; Server.NO_ACCOUNT -> Prop.SERVER_STARTING; Server.THERE -> Prop.SERVER_ON }
 
-    fun disko(state: HelperFetch.State?, server: Server): Pair<Mood, String> = when {
-        state == HelperFetch.State.Fetching -> Mood.CARRY to "One moment."
-        state is HelperFetch.State.Failed || state == HelperFetch.State.NoInternet -> Mood.HAPPY to "I'll try again."
-        server == Server.THERE -> Mood.DONE to "There it is!"
-        server == Server.NO_ACCOUNT -> Mood.HAPPY to "Almost there."
-        else -> Mood.HAPPY to "Let's set one up."
+    fun disko(server: Server): Pair<Mood, String> = when (server) {
+        Server.THERE -> Mood.DONE to "There it is!"
+        Server.NO_ACCOUNT -> Mood.HAPPY to "Almost there."
+        Server.NONE -> Mood.HAPPY to "Let's set one up."
     }
 }
 
 /** Set up game library (PR-SETUP-3): the games on this handheld against the server, by console. */
 object LibraryStep {
     const val HEADING = "SET UP GAME LIBRARY"
-    const val LINE = "Optional. You can also do this later."
-    /** Under the heading when the page is opened from Settings. */
-    const val LINE_ALONE = "Your games, by console"
     /** The two tabs: what the server has for each console, and what only this handheld has. */
     const val ON_SERVER = "On server"
     const val ONLY_HERE = "Only on device"
     const val MISSING_SAYS = "These aren't on your server."
     const val NOT_SYNCED = "Saves not synced"
     const val NONE = "None"
-    const val NO_FOLDER = "No games folder"
     const val EMPTY_SERVER = "No games on your server yet"
     const val CREATE = "Create folder"
     const val CHOOSE = "Choose"
@@ -304,8 +253,10 @@ object LibraryStep {
     const val RETRY = "Retry"
     const val DOWNLOAD = "Download"
     const val HELPER = "Use helper"
+    const val SKIP = "Skip"
+    const val NEXT = "Next"
     const val PREPARING = "Preparing game list"
-    const val HELPER_SAYS = "My helper copies games from your PC."
+    const val HELPER_SAYS = "Missing games? My helper copies them."
     const val EMPTY_SAYS = "Games on your PC? My helper copies them."
 
     /** What moves games with the helper: given when the app starts. */
@@ -322,6 +273,10 @@ object LibraryStep {
      */
     /** How often the server is asked while it is not reached. */
     const val ASKED_AGAIN_MILLIS = 5_000L
+    /** How long after one look of the server through its folders the next is asked for, while the page is open. */
+    const val LOOKS_AGAIN_MILLIS = 120_000L
+    /** And after one it did not begin, since it was looking already or did not answer. */
+    const val LOOKS_SOON_MILLIS = 15_000L
 
     fun phase(asked: Boolean, read: Int?, compared: Boolean, tried: Boolean, unknown: Boolean = false): Phase = when {
         asked -> if (read == null) Phase.READING else Phase.COMPARING
@@ -375,35 +330,40 @@ object LibraryStep {
     /** The storage a games folder is on, without the folder. */
     fun storage(path: String): String = if (path.startsWith("/storage/") && !path.startsWith("/storage/emulated/")) "SD card" else "Internal storage"
 
+    /** The two buttons across from Back: what comes next, and the plain one beside it. */
+    data class Foot(val main: Main? = null, val second: Main? = null)
+
     /**
-     * The main button. With consoles ticked it is "Download", dim while they do not fit. Else in setup it is "Next", dim
-     * while the page reads and compares. Opened from Settings the page has no "Next".
+     * The step is skipped, or done with the helper or with "Download" (PR-SETUP-3.17). What comes next has the accent: "Download"
+     * with consoles ticked on the first tab, dim while they do not fit, else "Use helper". Once games are on their way or were downloaded
+     * from here ([begun]) there is nothing to skip: "Next" comes next, with "Use helper" plain beside it. With every game in place it
+     * stands alone. Opened from Settings the page has neither "Skip" nor "Next": Back leaves it.
      */
-    fun main(phase: Phase, ticked: Boolean, fits: Boolean, inSetup: Boolean): Main? = when {
-        phase == Phase.TILES && ticked -> Main(DOWNLOAD, fits)
-        !inSetup -> null
-        else -> Main("Next", phase != Phase.READING && phase != Phase.COMPARING)
-    }
-
-    /** What the highlight starts on, and goes to when the page changes under it. */
-    enum class At { CREATE, TILE, HELPER, RETRY, MAIN, BACK, UNKNOWN }
-
-    fun highlight(phase: Phase, page: LibraryTiles.Page?, inSetup: Boolean): At = when (phase) {
-        Phase.NOT_REACHED -> if (inSetup) At.MAIN else At.RETRY
-        Phase.READING, Phase.COMPARING -> At.BACK
-        Phase.UNKNOWN -> At.UNKNOWN
-        Phase.TILES -> when {
-            page == null -> At.BACK
-            !page.folder -> At.CREATE
-            page.goingDown -> if (inSetup) At.MAIN else At.TILE
-            page.open.isNotEmpty() -> At.TILE
-            page.up > 0 || page.nothing -> At.HELPER
-            inSetup -> At.MAIN
-            else -> At.BACK
+    fun foot(phase: Phase, page: LibraryTiles.Page?, side: Int, begun: Boolean, helper: Boolean, inSetup: Boolean): Foot {
+        // While it reads and compares there is nothing to do or to skip yet. A folder whose console is not known is left as it is with "Next", and the tiles follow.
+        if (phase != Phase.TILES || page == null) return Foot(Main(NEXT, phase != Phase.READING && phase != Phase.COMPARING).takeIf { inSetup })
+        val settled = begun || page.goingDown || page.move.moving || page.allHere
+        val on = Main(if (settled) NEXT else SKIP, true, next = false).takeIf { inSetup }
+        return when {
+            side == 0 && page.ticked.isNotEmpty() -> Foot(Main(DOWNLOAD, page.fits), on)
+            settled && inSetup -> Foot(Main(NEXT, true), Main(HELPER, helper, next = false).takeIf { !page.allHere })
+            // Without a games folder "Create folder" comes first.
+            else -> Foot(Main(HELPER, helper, next = page.folder), on)
         }
     }
 
-    fun disko(phase: Phase, page: LibraryTiles.Page? = null, inSetup: Boolean = true, arrived: Int? = null): Pair<Mood, String> = when (phase) {
+    /** What the highlight starts on, and goes to when the page changes under it. */
+    enum class At { CREATE, RETRY, MAIN, BACK, UNKNOWN }
+
+    fun highlight(phase: Phase, page: LibraryTiles.Page?, side: Int = 0, inSetup: Boolean = true): At = when (phase) {
+        Phase.NOT_REACHED -> if (inSetup) At.MAIN else At.RETRY
+        Phase.READING, Phase.COMPARING -> At.BACK
+        Phase.UNKNOWN -> At.UNKNOWN
+        Phase.TILES -> if (page == null) At.BACK else if (!page.folder && side == 0) At.CREATE else At.MAIN
+    }
+
+    /** [onTile]: the highlight is on one of the consoles. */
+    fun disko(phase: Phase, page: LibraryTiles.Page? = null, side: Int = 0, arrived: Int? = null, onTile: Boolean = false, inSetup: Boolean = true): Pair<Mood, String> = when (phase) {
         Phase.READING -> Mood.WORKING to "Reading your games."
         Phase.COMPARING -> Mood.WORKING to "Comparing with your server."
         Phase.NOT_REACHED -> Mood.ALERT to "I can't reach your server."
@@ -411,14 +371,15 @@ object LibraryStep {
         Phase.TILES -> when {
             page == null -> Mood.WORKING to "Reading your games."
             !page.folder -> Mood.ALERT to "Where should games go?"
-            page.ticked.isNotEmpty() -> if (page.fits) Mood.HAPPY to "Good picks." else Mood.ALERT to "That won't fit."
+            side == 1 && page.missing.isNotEmpty() -> Mood.HAPPY to MISSING_SAYS
+            page.ticked.isNotEmpty() -> if (!page.fits) Mood.ALERT to "That won't fit." else Mood.HAPPY to if (page.ticked.size == 1) "Good pick." else "Good picks."
             arrived != null -> Mood.DONE to games(arrived) + " in. Nice."
-            page.goingDown -> Mood.CARRY to "On their way. Carry on."
-            page.open.isNotEmpty() -> Mood.HAPPY to if (inSetup) "Pick what you want here." else "Your server has more games."
-            page.missing.isNotEmpty() -> Mood.HAPPY to "Your server needs these."
+            page.goingDown -> Mood.CARRY to "They come while we go on."
             page.allHere -> Mood.DONE to "All in place."
-            page.nothing -> Mood.HAPPY to EMPTY_SAYS
-            else -> Mood.HAPPY to "Here's where your games stand."
+            page.tiles.isEmpty() -> Mood.HAPPY to EMPTY_SAYS
+            page.open.isEmpty() -> Mood.HAPPY to "Your server needs these."
+            !inSetup -> Mood.HAPPY to "Your server has more games."
+            else -> Mood.HAPPY to if (onTile) "Pick what you want here." else HELPER_SAYS
         }
     }
 }
@@ -475,7 +436,7 @@ object LibraryTiles {
     fun missing(games: List<LibraryGame>): List<MoveChoice.Line> = MoveChoice.lines(games.filter { it.here && !it.onServer })
 
     /** Everything the page shows, worked out at once. [free]: the room now, null when it is not known; [left]: what is still to come of what is on its way. */
-    data class Page(val tiles: List<Tile>, val missing: List<MoveChoice.Line>, val folder: Boolean, val picked: Set<String>, val free: Long?, val left: Long, /** Games the helper would take to the server. */ val up: Int, val move: MoveState) {
+    data class Page(val tiles: List<Tile>, val missing: List<MoveChoice.Line>, val folder: Boolean, val picked: Set<String>, val free: Long?, val left: Long, val move: MoveState) {
         val open: List<Tile> get() = tiles.filter { it.kind == Kind.OPEN }
         /** A console that came whole, or is on its way, is ticked no longer. */
         val ticked: Set<String> = if (!folder) emptySet() else open.map { it.system }.toSet().intersect(picked)
@@ -488,13 +449,13 @@ object LibraryTiles {
         /** Neither the server nor this handheld has a game. */
         val nothing: Boolean get() = tiles.isEmpty() && missing.isEmpty()
 
-        /** The place of the room: what is free, or with consoles ticked what they take of it. */
-        fun room(storage: String): String = when {
-            !folder -> LibraryStep.NO_FOLDER
-            !fits -> "Not enough storage"
+        /** Where downloads go and the room there, or that it is too little for what is ticked. */
+        fun room(storage: String): String = if (!fits) "Not enough storage" else if (free == null) storage else storage + " · " + roomShort(storage)
+        /** The same without the storage's name: what is free, or with consoles ticked what they take of it, as in "12.9 of 149 GB". */
+        fun roomShort(storage: String): String = when {
             free == null -> storage
-            ticked.isEmpty() -> storage + " · " + MoveChoice.size(free) + " free"
-            else -> storage + " · " + MoveChoice.size(bytes) + " of " + MoveChoice.size(free)
+            ticked.isEmpty() -> MoveChoice.size(free) + " free"
+            else -> MoveChoice.size(free).let { all -> MoveChoice.size(bytes).removeSuffix(" " + all.substringAfterLast(' ')) + " of " + all }
         }
     }
 
@@ -538,6 +499,7 @@ object LookStep {
 object SavesStep {
     const val HEADING = "YOUR SAVES"
     const val UNLOCK = "Unlock"
+    const val NOT_REACHED = "Server not reached"
 
     enum class Phase { OPEN, SYNCING, NOT_REACHED, ENDED }
 
@@ -555,14 +517,15 @@ object SavesStep {
     /**
      * The cards. [cards] are Home's own, so Home shows nothing that this step did not (PR-SETUP-3.16). While the sync
      * runs, the emulator [inHand] shows the turning mark, those [done] have their mark, and the others wait, dimmed. Both are
-     * told by the emulator and never by a name two of them may have.
+     * told by the emulator and never by a name two of them may have. An emulator that is [lacking] games on the server, and has no
+     * other save, has no mark: that it has no save yet would not be true.
      */
-    fun cards(cards: List<HomePage.Card>, phase: Phase, inHand: String?, done: Set<String>): List<Card> = cards.map { card ->
+    fun cards(cards: List<HomePage.Card>, phase: Phase, inHand: String?, done: Set<String>, lacking: Set<String> = emptySet()): List<Card> = cards.map { card ->
         val id = Emulators.familyOf(card.id)
         when (phase) {
             Phase.OPEN -> Card(card.id, card.name, null, false)
             // Its mark is Home's: what the strip says of the server and what the cards say come from one place.
-            Phase.ENDED, Phase.NOT_REACHED -> Card(card.id, card.name, card.sign, false)
+            Phase.ENDED, Phase.NOT_REACHED -> Card(card.id, card.name, card.sign.takeIf { it != Sign.WAITING || id !in lacking }, false)
             Phase.SYNCING -> if (id == inHand) Card(card.id, card.name, Sign.CHECKING, false) else if (id in done) Card(card.id, card.name, card.sign, false) else Card(card.id, card.name, null, true)
         }
     }
@@ -571,18 +534,21 @@ object SavesStep {
     fun saves(n: Int): String = if (n == 1) "1 save synced" else "%,d saves synced".format(n)
     fun locked(n: Int): String = if (n == 1) "1 emulator locked by Android" else "$n emulators locked by Android"
     fun waiting(n: Int): String = if (n == 1) "1 save not synced" else "%,d saves not synced".format(n)
+    fun missing(n: Int, synced: Int): String = if (synced == 0) LibraryStep.games(n) + " · Missing on server" else saves(synced) + " · " + LibraryStep.games(n) + " missing on server"
 
     /**
      * The strip. [emulators]: how many were found; [synced]: the saves that are synced; [locked]: the emulators Android
      * locks; [needs]: the saves that need a decision, which is asked about on Home, right after; [passed]: the other saves that
-     * are not synced, null when saves were passed over and it is not known how many.
+     * are not synced, null when saves were passed over and it is not known how many; [missing]: the games here that the server lacks,
+     * which the helper brings there. Unlock comes before them, and they come before what is settled on Home or goes by itself.
      */
-    fun strip(phase: Phase, emulators: Int, inHand: String?, step: Int?, of: Int?, synced: Int, locked: Int, needs: Int, passed: Int? = 0): Strip = when {
+    fun strip(phase: Phase, emulators: Int, inHand: String?, step: Int?, of: Int?, synced: Int, locked: Int, needs: Int, passed: Int? = 0, missing: Int = 0): Strip = when {
         emulators == 0 -> Strip(emulators(0))
         phase == Phase.OPEN -> Strip(emulators(emulators))
         phase == Phase.SYNCING -> if (inHand == null || step == null || of == null) Strip(emulators(emulators), bar = true) else Strip(inHand, count = "$step of $of", bar = true)
-        phase == Phase.NOT_REACHED -> Strip("Server not reached")
+        phase == Phase.NOT_REACHED -> Strip(NOT_REACHED)
         locked > 0 -> Strip(saves(synced) + " · " + locked(locked), button = UNLOCK)
+        missing > 0 -> Strip(missing(missing, synced), sign = Sign.AWAY, button = LibraryStep.HELPER)
         needs > 0 -> Strip(saves(synced) + " · " + waiting(needs + (passed ?: 0)), sign = Sign.NEEDS)
         // The app tries these again by itself: gray, and nothing is asked.
         passed == null -> Strip(saves(synced), sign = Sign.AWAY)
@@ -598,13 +564,10 @@ object SavesStep {
         else -> Main("Done", true)
     }
 
-    /** The highlight is on "Unlock" when emulators are locked, and on the main button otherwise. It never stands on a card. */
-    fun onUnlock(phase: Phase, emulators: Int, locked: Int): Boolean = emulators > 0 && phase == Phase.ENDED && locked > 0
-
     /** While the first sync runs, B does nothing and Back is dim. */
     fun backLit(phase: Phase): Boolean = phase != Phase.SYNCING
 
-    fun disko(phase: Phase, emulators: Int, locked: Int, needs: Int, passed: Int? = 0): Pair<Mood, String> = when {
+    fun disko(phase: Phase, emulators: Int, locked: Int, needs: Int, passed: Int? = 0, missing: Int = 0): Pair<Mood, String> = when {
         emulators == 0 -> Mood.ASLEEP to "No emulators here yet."
         phase == Phase.OPEN -> Mood.CARRY to "Ready when you are."
         phase == Phase.SYNCING -> Mood.WORKING to "Finding your saves."
@@ -612,6 +575,7 @@ object SavesStep {
         locked > 0 -> Mood.ALERT to "Android locks some saves. Unlock them?"
         needs == 1 -> Mood.ALERT to "One save needs you. I'll show you on Home."
         needs > 1 -> Mood.ALERT to "$needs saves need you. I'll show you on Home."
+        missing > 0 -> Mood.ALERT to "Your server needs these games."
         passed != 0 -> Mood.DONE to "Saves sync by themselves now."
         else -> Mood.DONE to "All set. Saves sync by themselves now."
     }
@@ -637,7 +601,7 @@ object UnlockRows {
         return listOf(
             row(1, "Enable Developer options", "Tap \"Build number\" 7 times", "Open", developer),
             row(2, "Allow notifications", "To type the pairing code", "Allow", notifications),
-            row(3, "Enable Wireless debugging", if (wifi) "Needs Wi-Fi" else "Turn Wi-Fi on", "Open".takeIf { wifi }, wireless),
+            row(3, "Enable Wireless debugging", if (wifi) "Needs Wi-Fi" else ServerStep.WIFI_OFF, "Open".takeIf { wifi }, wireless),
             row(4, PairingService.PAIR_STEP, PairingService.PAIR_LINE, "Open".takeIf { developer && notifications && wireless }, false),
         )
     }

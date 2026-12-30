@@ -160,4 +160,13 @@ class UpdatesTest {
         assertEquals(listOf("PixelRelay", "Version 0.2.2", "Not updated", "The file is not genuine", null) to null, said(UpdateState.Failed(new, "The file is not genuine", false)))
         assertTrue(card(UpdateState.None).isEmpty())
     }
+
+    @Test
+    fun `a newer version of the app is asked for somewhere else only by a debug build, and only on this handheld itself`() {
+        val own = "http://127.0.0.1:8793/latest.json"
+        assertEquals(own, Updates.trial(own, debuggable = true))
+        assertNull(Updates.trial(own, debuggable = false), "a build that is published takes no other address")
+        for (other in listOf("http://192.0.2.10:8793/latest.json", "https://example.com/latest.json", "http://127.0.0.1.example.com:80/x", "http://127.0.0.1:8793/a/../b", "", null))
+            assertNull(Updates.trial(other, debuggable = true), "$other")
+    }
 }

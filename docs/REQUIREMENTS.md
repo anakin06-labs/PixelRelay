@@ -52,9 +52,11 @@ saves stand, so the player starts from what is true.
 **Details.**
 - **PR-SETUP-1.1** Setup asks, in this order, for access (Android's permissions), for the
   server, and for the game library.
-- **PR-SETUP-1.2** A player who has a server connects to it over the network.
-- **PR-SETUP-1.3** A player who needs one gets PixelRelay Helper from the app, and copies it to
-  the PC with the handheld plugged in (PR-SETUP-4).
+- **PR-SETUP-1.2** A player who has a server connects to it over the network. The app searches
+  for it for as long as the page is open and none is found, so a server that is switched on
+  meanwhile appears by itself. With no network it says that Wi-Fi has to be turned on.
+- **PR-SETUP-1.3** A player who needs one sets it up with PixelRelay Helper on a Windows PC
+  (PR-SETUP-4).
 - **PR-SETUP-1.4** The game library page finds the games on the handheld by itself, states
   the folder it found with its count, and asks only when it found none.
 - **PR-SETUP-1.5** A page never moves on by itself: when what the player waited for has
@@ -70,8 +72,10 @@ saves stand, so the player starts from what is true.
   be chosen or left as they are.
 - **PR-SETUP-1.11** Its last step says what is ready: for each emulator found on the device,
   that its saves were found, that it starts at its first save, or that it needs Unlock. It
-  counts the saves that were synced and those that were passed over, and says that all is set
-  only when none was. Games missing on the server are not counted.
+  counts the saves that were synced, those that were passed over, and the games on this
+  handheld that the server lacks, and offers the helper for those games. It says that all is
+  set only when no save was passed over and no game is missing on the server. Where emulators
+  are locked, Unlock comes first. Once the server has more of the games, Sync is offered again.
 - **PR-SETUP-1.12** It shows nothing the user cannot settle there: a save that needs a
   decision is asked about on the home page, right after.
 - **PR-SETUP-1.13** The last step starts nothing by itself: it shows the emulators found,
@@ -130,16 +134,16 @@ unless the player asked for it.
   Wi-Fi or by cable. The games the server lacks go to the server with the helper.
 - **PR-SETUP-3.5** Games are chosen by whole consoles, and nothing is chosen to start with.
 - **PR-SETUP-3.6** What is chosen is shown with its count and its size, against the room
-  where the games go, and nothing is downloaded that does not fit. That room is said
-  apart from the server's consoles, as one button that also chooses another folder, on the SD
-  card or on the device.
+  where the games go, and nothing is downloaded that does not fit. That room stands in the
+  row of the two tabs, as quiet words that also choose another folder, on the SD card or on
+  the device. With consoles ticked they say what those take of it.
 - **PR-SETUP-3.7** No time is promised.
 - **PR-SETUP-3.8** With the helper the player chooses on the PC which way the games go and,
   to a handheld, which consoles (PR-PROJECT-2). The ticks in the app count for the download
   alone. A cable can be used and is not needed, and neither is a developer setting.
 - **PR-SETUP-3.9** The handheld counts the games as they arrive whole. What goes by cable,
   or from the PC to the server, the app does not see, and it says nothing of it but how many
-  games the server has.
+  new games the server has.
 - **PR-SETUP-3.10** The step can be passed with nothing downloaded and nothing moved.
 - **PR-SETUP-3.11** Setup uses no SD card reader.
 - **PR-SETUP-3.12** The same page opens from Settings afterward, by itself, to get more
@@ -149,8 +153,10 @@ unless the player asked for it.
   starts nothing by itself: the player presses Sync.
 - **PR-SETUP-3.15** Where saves are locked, Unlock is offered there, once for all emulators.
 - **PR-SETUP-3.16** The home page that follows shows nothing that this step did not.
-- **PR-SETUP-3.17** The step says that it is optional and that it can be done later. Single
-  games are downloaded later, on an emulator's page (PR-GAME-5).
+- **PR-SETUP-3.17** The step can be passed: "Skip" stands beside the one thing to do next, for
+  as long as nothing is on its way and not every game is in place. Once games are on their way
+  "Next" is what comes next, with "Use helper" beside it. The same page opens from Settings
+  later. Single games are downloaded on an emulator's page (PR-GAME-5).
 - **PR-SETUP-3.18** Downloads started in this step go on while the player goes on with
   setup, and the downloads of one console can be stopped on their own.
 - **PR-SETUP-3.19** Games are brought over by console, whether an emulator on this handheld
@@ -160,17 +166,20 @@ unless the player asked for it.
   named ROMs on the SD card, or on internal storage when there is no card.
 - **PR-SETUP-3.21** Over Wi-Fi the app finds the helper by itself where the helper is open on
   the PC the server runs on: the app knows that PC's address from the server. Nothing is
-  typed, and it does not matter which of the two is opened first. The page says when the
-  helper sees this handheld, under which name the helper lists it, and when the helper works
-  with another handheld. It says one thing at a time: on which of the two devices the player
-  goes on and the way there, or how the copying stands. With a server on another device the cable is the way
-  (PR-PROJECT-2.9).
+  typed, and it does not matter which of the two is opened first. The page names what is done
+  on the PC in three steps, from where the helper is got to the choice of where the games are.
+  It says when the helper sees this handheld, under which name the helper lists it, and when
+  the helper works with another handheld, and then how the copying stands. With a server on
+  another device the cable is the way (PR-PROJECT-2.9).
 - **PR-SETUP-3.22** Setup never waits for the helper. The player can leave the helper's page
   at any time and go on with setup, also while games are copied, and the page shows how the
-  copying stands when it is opened again.
+  copying stands when it is opened again. "Continue" stands there only once games have come,
+  and leads to them, while Back leads to the three steps, for more.
 - **PR-SETUP-3.25** The helper's page is the same for every way, also for a player whose
-  games are in folders on the PC. While it is open the app asks the server to look through
-  its library, and says when the server has more games than before.
+  games are in folders on the PC. While it is open the app asks the server again and again to
+  look through its library, and says how many new games have come: only once their number has
+  stood still, never in the middle of a copy, and not counting games that the server listed
+  before the page was opened.
 - **PR-SETUP-3.23** When the copying stops early, both sides keep the games that arrived
   whole, no game is left half written under its own name, and the next run copies what is
   left. A run that went to its end with some games not copied is told apart from one that
@@ -185,6 +194,10 @@ unless the player asked for it.
   themselves once it answers. What the last step says of the server and what its cards say
   never differ, also when it is opened again later. Once the first sync has gone through, a
   server that is away keeps nobody in setup.
+- **PR-SETUP-3.29** While the game library page shows its consoles, the app asks the server to
+  look through its folders, as the page opens and again and again. Games copied there on the
+  PC come onto the page by themselves, and what is ticked stays ticked. The last step does the
+  same while games are missing. Behind another app nothing is asked.
 
 **Exceptions.**
 - **PR-SETUP-3.24** Over Wi-Fi a game that is several files on the handheld is not taken to the
@@ -210,17 +223,12 @@ player who has one connects the helper to it. What is there already is left as i
   opens the helper again and chooses "Set up server", and it goes on at the step it was at.
   The same holds after it was closed or stopped at any step. A restart of the PC between
   setting up the server and transferring games loses nothing.
-- **PR-SETUP-4.4** When it is needed, the app fetches the newest PixelRelay Helper, puts it
-  in the folder PixelRelay of the handheld's internal storage and says so; the player
-  connects the handheld in "File transfer" mode, copies that one file to the PC and opens
-  it. The player does not go to a website for it.
-- **PR-SETUP-4.5** With no internet on the handheld, and no whole file from an earlier
-  fetch, the app says so and offers to try again.
-- **PR-SETUP-4.6** The app carries no copy of its own and uses the newest file it can get.
-  With no internet that is the one it fetched earlier, if it is whole.
+- **PR-SETUP-4.4** The app says where PixelRelay Helper is got and what to choose in it. It is
+  got on the PC: nothing is fetched to the handheld, and no cable is used.
 - **PR-SETUP-4.7** The app does not follow the helper's work: it waits for the server to
   appear on the network, says when its account is still missing and when it is ready, and
-  the player goes on from there.
+  "Continue" then goes on to the code of that server. Where the network has several, the
+  player chooses among them.
 - **PR-SETUP-4.8** What Windows and Docker themselves ask is answered on the PC. The helper
   says that Windows will ask for permission before it does, and says so when it waits for an
   answer.
@@ -1414,7 +1422,9 @@ does the same thing on every page, and what the controller is on is always marke
 - **PR-SCREEN-7.2** A button does the same thing on every page, and Y does what the page has
   for finding something in its list: Search where games are listed, Filter on Activity.
   Everything in the bar has a button of its own, shows its letter on itself and can be
-  tapped; there is no strip of hints.
+  tapped; there is no strip of hints. A letter stands on a control only where its button
+  presses it from anywhere on the page, in setup as everywhere. What the highlight is on is
+  pressed with A, and no letter says so.
 - **PR-SCREEN-7.3** A page that is come back to is as it was left.
 
 **Exceptions.**

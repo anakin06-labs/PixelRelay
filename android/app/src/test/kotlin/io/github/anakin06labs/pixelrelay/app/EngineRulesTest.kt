@@ -4226,21 +4226,6 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the app carries no copy of PixelRelay Helper, and no page hands one over from its own files`() {
-        // The newest helper is always the one on the project's page: that is where the app fetches it from (PR-SETUP-4.4).
-        assertEquals("github.com/anakin06-labs/PixelRelay", ServerGuideWords.ADDRESS)
-        assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe", HelperFetcher.address(ServerGuideWords.ADDRESS))
-        // Nothing of it is packed into the app: the build takes none in, and none is among the app's own files.
-        val build = java.io.File("build.gradle.kts").readText()
-        for (name in listOf("PixelRelay-Server-Setup", "PixelRelay-Game-Organizer", "PixelRelay-Helper")) assertFalse(name in build, "the build takes in $name")
-        val packed = java.io.File("src/main").walkTopDown().filter { it.isFile && (it.extension.lowercase() in setOf("cmd", "bat", "ps1", "exe", "msi") || it.name.startsWith("PixelRelay-")) }.map { it.path }.toList()
-        assertTrue(packed.isEmpty(), "the app carries: $packed")
-        // No page offers to copy one off the handheld by hand: the file is the one the app has just fetched.
-        val setup = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText()
-        assertFalse("copyHelper" in setup || "by USB" in setup, "a page still hands the installer over from the handheld")
-    }
-
-    @Test
     fun `a game's card and page say where it is - the storage by an icon, the folder in words, and two of one title by their folders`() {
         // A card that can be taken out, or the device's own storage.
         assertEquals(PxIcon.Card, TilePlace.icon("/storage/1A2B-3C4D/saves/mGBA")); assertEquals(PxIcon.Handheld, TilePlace.icon("/storage/emulated/0/RetroArch/saves"))
@@ -4780,9 +4765,9 @@ class EngineRulesTest {
             Pad.take(PadKey.Y, other); Pad.press(PadKey.Y); assertEquals(2 to 1, searched to inner)
             Pad.take(PadKey.Y, search); assertFalse(Pad.press(PadKey.Y))
         } finally { Pad.clear() }
-        // The activity takes these keys whatever the page, so that none of them is ever read as A or B; in setup they do nothing.
+        // The activity takes these keys whatever the page, in setup as well, so that none of them is ever read as A or B.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText().replace("\r\n", "\n")
-        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "if (!Pad.framed) return true" in main && "Pad.press(key)\n        }\n        return true" in main)
+        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "Pad.framed" !in main && "Pad.press(key)\n        }\n        return true" in main)
         // X presses the bottom card's button from anywhere, and with two saves to pick from it moves the highlight onto them.
         assertTrue("OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }" in main && "runCatching { saveTiles.requestFocus() }" in main)
     }
@@ -7363,15 +7348,15 @@ class EngineRulesTest {
     private fun sentSince(before: Int) = server.saves.drop(before).map { it.romId }.sorted()
 
     @Test
-    fun `setup counts the saves that were passed over, and none of a game the server lacks`() {
+    fun `setup counts the saves that were passed over, and by themselves the games here that the server lacks`() {
         val (gba, _, ds) = three(); engine.sync(); until("all are synced") { !engine.snapshot.value.running }; assertEquals(Engine.SavesCounted(3, 0, 0), engine.savesCounted())
         // A save that could not go, and a game that is only here.
         play(gba); server.trouble = { if (it.startsWith("POST /api/saves?rom_id=5&")) answer(500) else null }; engine.sync(); until("the look is over") { !engine.snapshot.value.running }
         assertEquals(Engine.SavesCounted(2, 0, 1), engine.savesCounted(), soFar()); server.trouble = { null }; engine.sync(); until("it went") { !engine.snapshot.value.running }; assertEquals(Engine.SavesCounted(3, 0, 0), engine.savesCounted())
-        save(games, "gba/Mine alone.gba", 41); engine.library.refreshNow(); save(saves, "mGBA/Mine alone.srm", 12); engine.sync(); until("the look is over") { !engine.snapshot.value.running }; assertEquals(Engine.SavesCounted(3, 0, 0), engine.savesCounted(), soFar())
+        save(shelf, "gba/Mine alone.gba", 41); engine.library.refreshNow(); save(saves, "mGBA/Mine alone.srm", 12); engine.sync(); until("the look is over") { !engine.snapshot.value.running }; assertEquals(Engine.SavesCounted(3, 0, 0, missing = 1), engine.savesCounted(), soFar())
         // An emulator that failed: what was found of it before is not called synced.
         val out = File(ds.parentFile.path + "-out"); assertTrue(ds.parentFile.renameTo(out)); engine.sync(); until("the look is over") { !engine.snapshot.value.running }
-        assertEquals(Engine.SavesCounted(2, 0, 1), engine.savesCounted(), soFar()); assertTrue(out.renameTo(ds.parentFile))
+        assertEquals(Engine.SavesCounted(2, 0, 1, missing = 1), engine.savesCounted(), soFar()); assertTrue(out.renameTo(ds.parentFile))
     }
 
     @Test

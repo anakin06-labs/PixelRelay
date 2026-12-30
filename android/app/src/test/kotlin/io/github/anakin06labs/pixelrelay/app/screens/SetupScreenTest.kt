@@ -2,10 +2,14 @@ package io.github.anakin06labs.pixelrelay.app.screens
 
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import io.github.anakin06labs.pixelrelay.app.Discovery
+import io.github.anakin06labs.pixelrelay.app.FakeServer
 import io.github.anakin06labs.pixelrelay.app.FoundServer
-import io.github.anakin06labs.pixelrelay.app.HelperFetch
+import io.github.anakin06labs.pixelrelay.app.GameMover
+import io.github.anakin06labs.pixelrelay.app.GamePackage
 import io.github.anakin06labs.pixelrelay.app.HelperPage
+import io.github.anakin06labs.pixelrelay.app.LibraryStep
 import io.github.anakin06labs.pixelrelay.app.LocalWeb
+import io.github.anakin06labs.pixelrelay.app.MoveState
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Rule
@@ -78,7 +82,7 @@ class SetupScreenTest {
     // ---- PR-SETUP-1.5: a button lights up, and the player presses it ----
 
     private fun heading(what: String) = stage.words().any { it.text == what }
-    private fun button(name: String) = stage.things().firstOrNull { it.name == name || it.name == "A $name" }
+    private fun button(name: String) = stage.things().firstOrNull { it.name == name }
 
     /** What the page waited for has come true: its button is lit, and the page is still there after ten more seconds. */
     private fun stays(heading: String, main: String) {
@@ -126,51 +130,43 @@ class SetupScreenTest {
         val there = java.util.concurrent.atomic.AtomicBoolean()
         Discovery.neighborsForTest = { listOf("192.0.2.5") }
         Discovery.lookForTest = { url, _ -> if (there.get() && url == "http://192.0.2.5:8080") FoundServer(url, "5.5.2", fresh = false) else null }
-        HelperPage.fetch = object : HelperFetch { override val state = MutableStateFlow<HelperFetch.State>(HelperFetch.State.Fetched); override fun fetch() = Unit }
         try {
             stage.setUp(); stage.engine.disconnect(); step(3)
             stage.tap(stage.begins("I NEED A SERVER")!!); waits("ROMM SERVER", "Continue"); assertTrue(heading("Waiting for server"), stage.describe())
             there.set(true)
             repeat(40) { if (!heading("Server found")) { stage.step(1_000); Thread.sleep(50) } }
             stays("ROMM SERVER", "Continue"); assertTrue(heading("Server found"), stage.describe())
-        } finally { HelperPage.fetch = null; Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+        } finally { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
     }
 
     @Test
     fun `the page for a player without a server shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost`() {
-        val state = MutableStateFlow<HelperFetch.State>(HelperFetch.State.Fetching); val server = java.util.concurrent.atomic.AtomicReference<FoundServer?>(null); val again = java.util.concurrent.atomic.AtomicInteger(); val wrong = mutableListOf<String>()
+        val server = java.util.concurrent.atomic.AtomicReference<FoundServer?>(null); val wrong = mutableListOf<String>(); val url = "http://192.0.2.5:8080"
         Discovery.neighborsForTest = { listOf("192.0.2.5") }; Discovery.lookForTest = { url, _ -> server.get()?.takeIf { it.url == url } }
-        HelperPage.fetch = object : HelperFetch { override val state = state; override fun fetch() = Unit; override fun again() { again.incrementAndGet() } }
-        val steps = listOf("Connect handheld to PC", "USB mode: File transfer", "Open handheld in File Explorer", "Copy PixelRelay-Helper to PC", "Open PixelRelay-Helper", "Select: Set up server")
-        class Shown(val name: String, val fetched: HelperFetch.State, val server: FoundServer?, val disko: String, val lines: List<String>, val lit: Boolean = false)
-        val whole = "Internal storage › PixelRelay"; val url = "http://192.0.2.5:8080"
+        val steps = listOf("Open PixelRelay Helper on your Windows PC", "Get it: github.com/anakin06-labs/PixelRelay", "Select Set up server", "The app finds the server by itself")
+        class Shown(val name: String, val server: FoundServer?, val disko: String, val lines: List<String>, val lit: Boolean = false)
         val states = listOf(
-            Shown("downloading", HelperFetch.State.Fetching, null, "One moment.", listOf("Downloading")), Shown("no-internet", HelperFetch.State.NoInternet, null, "I'll try again.", listOf("No internet connection", "Retry")),
-            Shown("failed", HelperFetch.State.Failed("Download failed"), null, "I'll try again.", listOf("Download failed", "Retry")), Shown("no-room", HelperFetch.State.Failed("Not enough storage"), null, "I'll try again.", listOf("Not enough storage", "Retry")),
-            Shown("steps", HelperFetch.State.Fetched, null, "Let's set one up.", steps + whole + "Waiting for server" + "Same Wi-Fi network required"),
-            Shown("account", HelperFetch.State.Fetched, FoundServer(url, "5.5.2", fresh = true), "Almost there.", steps + whole + "Account required" + "Create in PixelRelay Helper on PC"),
-            Shown("found", HelperFetch.State.Fetched, FoundServer(url, "5.5.2"), "There it is!", steps + whole + "Server found" + "Cable no longer needed", lit = true),
+            Shown("steps", null, "Let's set one up.", steps + "Waiting for server" + "Same Wi-Fi network required"),
+            Shown("account", FoundServer(url, "5.5.2", fresh = true), "Almost there.", steps + "Account required" + "Create in PixelRelay Helper on PC"),
+            Shown("found", FoundServer(url, "5.5.2"), "There it is!", steps + "Server found", lit = true),
         )
         try {
             stage.setUp(); stage.engine.disconnect()
             for (text in listOf(1f, 1.3f)) for (size in Size.entries) for (setup in listOf(true, false)) {
                 if (!setup && text > 1f) continue
-                org.robolectric.RuntimeEnvironment.setFontScale(text); state.value = HelperFetch.State.Fetching; server.set(null)
+                org.robolectric.RuntimeEnvironment.setFontScale(text); server.set(null)
                 stage.engine.store.setupDone = !setup; if (setup) stage.open("home", size) { putExtra("setupPage", 2) } else stage.open("server", size); stage.settle(1_500); stage.tap(stage.begins("I NEED A SERVER")!!); stage.settle(500)
                 for (one in states) {
-                    val how = "$size, x$text, ${if (setup) "setup" else "Settings"}, ${one.name}"; state.value = one.fetched; server.set(one.server); var most = 40
+                    val how = "$size, x$text, ${if (setup) "setup" else "Settings"}, ${one.name}"; server.set(one.server); var most = 40
                     while (most-- > 0 && stage.words().none { it.text == one.disko && one.lines.all { want -> stage.words().any { word -> word.text == want } } }) { stage.step(1_000); Thread.sleep(30) }
                     stage.settle(400); val said = stage.words().filter { it.seen.height >= it.bounds.height - 1 }.map { it.text }; stage.picture("need-${one.name}" + (if (setup) "-setup" else "") + if (text > 1f) "-x$text" else "")
-                    for (want in one.lines + one.disko + listOf("Setup on a Windows PC", "PixelRelay Helper", if (setup) "ROMM SERVER" else "SERVER")) if (want !in said) wrong += "$how: '$want' is not to be seen in $said"
-                    if (one.lines.size < 4 && steps.any { it in said }) wrong += "$how: steps are shown for a file that is not there"
+                    for (want in one.lines + one.disko + listOf("Setup on a Windows PC", if (setup) "ROMM SERVER" else "SERVER")) if (want !in said) wrong += "$how: '$want' is not to be seen in $said"
                     if (setup != ("3 of 6" in said)) wrong += "$how: the counter"
                     if (button("Continue")?.let { it.pressable && !it.dimmed } != one.lit) wrong += "$how: Continue is " + (if (one.lit) "dim" else "lit")
                     if (text == 1f) wrong += LayoutChecks.all(stage, highlights = stage.things().count { it.highlighted }).map { "$how: $it" }
                 }
             }
-            // Without internet it is tried again by itself, as Disko says.
-            state.value = HelperFetch.State.NoInternet; val before = again.get(); stage.step(40_000); assertTrue(again.get() > before, "nothing is tried again")
-        } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f); HelperPage.fetch = null; Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+        } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f); Discovery.neighborsForTest = null; Discovery.lookForTest = null }
         assertTrue(wrong.isEmpty(), wrong.distinct().joinToString("\n"))
     }
 
@@ -190,7 +186,7 @@ class SetupScreenTest {
         for (n in 0..12) { stage.step(5_000); stage.settle(); if (!heading("Server not reached") || button("Next")?.dimmed != false || stage.words().any { "Reading" in it.text }) wrong += "after ${n * 5} s: " + stage.words().map { it.text } }
         assertEquals(emptyList(), wrong.take(2))
         stage.server.down = false; var most = 12; while (stage.begins("Game Boy Advance") == null && most-- > 0) { stage.step(2_500); stage.settle() }
-        assertTrue(stage.begins("Game Boy Advance") != null && !heading("Server not reached"), "it did not go on by itself:\n" + stage.describe()); assertTrue(button("Next")?.dimmed == false)
+        assertTrue(stage.begins("Game Boy Advance") != null && !heading("Server not reached"), "it did not go on by itself:\n" + stage.describe()); assertTrue(button("Skip")?.dimmed == false)
     }
 
     @Test
@@ -227,10 +223,191 @@ class SetupScreenTest {
         stays("YOUR SAVES", "Done"); assertFalse(stage.engine.store.setupDone, "setup ended by itself")
     }
 
+    /** A stand-in for the talk with the helper. */
+    private class Helper : GameMover {
+        override val state = MutableStateFlow(MoveState()); override val name = "Made-up Handheld"
+        override fun prepare() = GamePackage.Run(GamePackage.Content(emptyList(), emptyList()))
+        override fun open(run: GamePackage.Run) { state.value = MoveState(MoveState.Stage.WAITING, run) }
+        override fun front(on: Boolean) = Unit
+        override fun again() { state.value = MoveState(MoveState.Stage.WAITING, state.value.run) }
+        override fun leave() { state.value = MoveState() }
+    }
+
+    @Test
+    fun `the last step names the games the server lacks, Use helper leads to the helper and back, and once they are there Sync ends it with all set`() {
+        LibraryStep.mover = Helper()
+        try {
+            stage.library(); stage.saveFile(Stage.MISSING).writeBytes(ByteArray(400) { 55 }); stage.saveFile(Stage.MISSING).setLastModified(System.currentTimeMillis() - 600_000)
+            fun sync() { stage.press(Key.A); stage.until("the sync is over") { stage.step(1_000); button("Done")?.dimmed == false }; stage.settle() }
+            step(6); assertEquals("Sync", stage.highlighted()?.name, stage.describe()); sync(); stage.picture("missing")
+            val strip = stage.things().firstOrNull { it.pressable && it.words.contains("1 game missing on server") }; assertTrue(strip != null && strip.highlighted, stage.describe())
+            assertTrue(heading("Your server needs these games.") && stage.words().none { "All set" in it.text }, stage.describe()); assertEquals(emptyList(), LayoutChecks.all(stage))
+            stage.press(Key.A); stage.until("the helper's page is there") { stage.settle(200); heading("PIXELRELAY HELPER") }; assertTrue(heading("6 of 6"), stage.describe())
+            // Nothing came of it: the page stands as it was.
+            stage.press(Key.B); stage.settle(1_500); assertTrue(heading("YOUR SAVES") && heading("Your server needs these games."), stage.describe()); assertTrue(stage.highlighted()?.words.orEmpty().contains("1 game missing on server"), stage.describe())
+            stage.press(Key.A); stage.until("the helper's page is there") { stage.settle(200); heading("PIXELRELAY HELPER") }; stage.server.games += FakeServer.Game(400, "gba", Stage.MISSING)
+            stage.press(Key.B); stage.until("Sync is offered again") { stage.settle(200); button("Sync") != null }; assertEquals("Sync", stage.highlighted()?.name, stage.describe()); sync(); stage.picture("missing-over")
+            assertTrue(heading("All set. Saves sync by themselves now."), stage.describe()); assertEquals("Done", stage.highlighted()?.name)
+            // Without the helper's page as well: a game that is only here is copied on the PC while the step is open.
+            java.io.File(stage.games, "gba/Second Find.gba").writeBytes(ByteArray(64) { 71 }); stage.engine.library.refreshNow(); stage.until("it is said to be missing") { stage.settle(200); stage.things().any { "1 game missing on server" in it.words } }
+            stage.server.copiedOnPc("gba", "Second Find.gba"); stage.until("Sync is offered again") { stage.step(5_000); stage.settle(200); button("Sync") != null }
+        } finally { LibraryStep.mover = null }
+    }
+
     @Test
     fun `the Unlock page stays on the screen once Unlock is done, and Done lights up`() {
         stage.setUp(unlocked = false); stage.open("pairing"); stage.settle(1_500); waits("UNLOCK", "Done")
         stage.unlockNow(); stage.step(3_000)
-        stays("UNLOCK", "Done")
+        stays("UNLOCK", "Done"); assertTrue(button("B Back") == null, "Back and Done lead to one place"); assertEquals("Done", stage.highlighted()?.name)
+        stage.press(Key.B); assertFalse(heading("UNLOCK"), "B does not leave the page: " + stage.describe())
+    }
+
+    // ---- PR-SCREEN-7.2: a letter stands only on what its button presses from anywhere ----
+
+    @Test
+    fun `the highlight is seen round the main button of every step as the step opens`() {
+        stage.setUp(); val wrong = mutableListOf<String>()
+        for ((size, light) in looks) for (page in 0..5) {
+            stage.engine.store.setupDone = false; stage.open("home", size, light) { putExtra("setupPage", page) }; stage.settle(1_500)
+            val on = stage.highlighted() ?: continue; val edge = 4 * on.scale
+            // Its outline stands a little outside the button, in the accent.
+            val ring = androidx.compose.ui.geometry.Rect(on.bounds.left - edge * 1.5f, on.bounds.center.y - 4, on.bounds.left - 1, on.bounds.center.y + 4)
+            if (stage.ink(stage.drawn(), ring, like = { red, green, blue -> red > 220 && green in 90..160 && blue < 60 }) == 0) wrong += "$size light=$light step ${page + 1}: '${on.name}' has the highlight, and nothing is drawn round it"
+        }
+        assertEquals(emptyList(), wrong)
+    }
+
+    @Test
+    fun `no button of setup or of Unlock carries the letter A, wherever the highlight is`() {
+        stage.library(); val wrong = mutableListOf<String>()
+        fun look(where: String) { if (stage.words().any { it.text == "A" }) wrong += "$where, with the highlight on '${stage.highlighted()?.name}'" }
+        for (page in 0..5) { step(page + 1); look("step ${page + 1}"); for (key in listOf(Key.LEFT, Key.UP, Key.DOWN, Key.DOWN, Key.RIGHT, Key.RIGHT)) { stage.press(key); look("step ${page + 1}") } }
+        stage.engine.store.setupDone = true; stage.open("pairing"); stage.settle(1_500); look("Unlock"); for (key in listOf(Key.DOWN, Key.DOWN, Key.RIGHT)) { stage.press(key); look("Unlock") }
+        assertEquals(emptyList(), wrong.distinct())
+    }
+
+    // ---- PR-SETUP-1: Welcome ----
+
+    private fun welcome(size: Size) {
+        stage.setUp(); stage.engine.store.setupDone = false
+        // In the light look the black outline of a picture stands apart from the page behind it.
+        stage.open("home", size, light = true) { putExtra("setupPage", 0) }; stage.settle(1_500); stage.picture("columns")
+        val shot = stage.drawn(); val words = stage.words(); val dp = stage.things().first().scale
+        val labels = listOf("1" to "YOU SAVE", "2" to "IT'S KEPT SAFE", "3" to "READY WHEN YOU ARE").map { (number, label) -> (words.single { it.text == number }.bounds.left + words.single { it.text == label }.bounds.right) / 2 }
+        val foot = (words.single { it.text == "YOU SAVE" }.bounds.top - 17 * dp).toInt()
+        // Each picture, by the first and the last black point of its third of the screen, just above the floor.
+        val pictures = (0..2).map { at ->
+            val third = shot.width / 3; val black = (at * third until (at + 1) * third).filter { x -> (foot - (45 * dp).toInt() until foot).any { y -> shot.getPixel(x, y).let { android.graphics.Color.red(it) + android.graphics.Color.green(it) + android.graphics.Color.blue(it) < 40 } } }
+            (black.first() + black.last()) / 2f
+        }
+        val said = "$size: labels at $labels, pictures at $pictures, the middle of the screen is ${shot.width / 2}"
+        for (at in 0..2) assertTrue(kotlin.math.abs(labels[at] - pictures[at]) <= 4 * dp, "a label is not under its picture. $said")
+        assertTrue(kotlin.math.abs(labels[1] - shot.width / 2) <= 2, said); assertTrue(kotlin.math.abs((labels[1] - labels[0]) - (labels[2] - labels[1])) <= 3, "the three are not equally far apart. $said")
+        assertEquals(emptyList(), LayoutChecks.all(stage))
+    }
+
+    @Test fun `on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the nearly square screen`() = welcome(Size.NOVA)
+
+    @Test fun `on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the wide screen`() = welcome(Size.DUO)
+
+    // ---- PR-SETUP-1.2: the server ----
+
+    private val found = FoundServer("http://192.0.2.5:8080", "5.5.2")
+    /** The server step of a handheld with no server, on a made-up network where [there] answers. */
+    private fun serverStep(there: java.util.concurrent.atomic.AtomicReference<FoundServer?>, act: () -> Unit) {
+        Discovery.neighborsForTest = { listOf("192.0.2.5") }; Discovery.lookForTest = { url, _ -> there.get()?.takeIf { it.url == url } }
+        try { stage.setUp(); stage.engine.disconnect(); step(3); act() } finally { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+    }
+
+    @Test
+    fun `the first server page goes on searching for as long as it is open, says so, and shows a server that is switched on later`() {
+        val there = java.util.concurrent.atomic.AtomicReference<FoundServer?>(null)
+        serverStep(there) {
+            val wrong = mutableListOf<String>()
+            for (n in 1..20) { stage.step(2_000); Thread.sleep(40); if (!heading("Searching the network")) wrong += "after ${n * 2} s: " + stage.words().map { it.text } }
+            assertEquals(emptyList(), wrong.take(2)); stage.picture("searching")
+            there.set(found); var most = 40; while (!heading("Found on your network") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+            assertTrue(heading("Found on your network") && heading("Found 1 server"), stage.describe())
+        }
+    }
+
+    /** The keyboard on the screen comes, or goes: Android tells the page the room it takes. */
+    private fun keyboard(open: Boolean) {
+        val type = android.view.WindowInsets.Type.ime(); val insets = android.view.WindowInsets.Builder().setInsets(type, android.graphics.Insets.of(0, 0, 0, if (open) 300 else 0)).setVisible(type, open).build()
+        stage.activity.window.decorView.dispatchApplyWindowInsets(insets); stage.settle(600)
+    }
+
+    @Test
+    fun `nothing is searched for while another app is in front, and the search goes on when the page is come back to`() {
+        val rounds = java.util.concurrent.atomic.AtomicInteger()
+        serverStep(java.util.concurrent.atomic.AtomicReference(null)) {
+            Discovery.neighborsForTest = { rounds.incrementAndGet(); listOf("192.0.2.5") }
+            fun wait() = repeat(30) { stage.step(1_000); Thread.sleep(10) }
+            wait(); assertTrue(rounds.get() >= 2, "the page does not search on: $rounds")
+            stage.away(); Thread.sleep(200); val then = rounds.get(); wait(); assertEquals(then, rounds.get(), "it searches behind another app")
+            stage.back(); wait(); assertTrue(rounds.get() > then, "it does not go on"); assertTrue(heading("Searching the network"), stage.describe())
+        }
+    }
+
+    @Test
+    fun `with Wi-Fi off the server step says to turn it on, and searches once it is`() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication(); val wifi = app.getSystemService(android.net.wifi.WifiManager::class.java); val network = org.robolectric.Shadows.shadowOf(app.getSystemService(android.net.ConnectivityManager::class.java))
+        serverStep(java.util.concurrent.atomic.AtomicReference(null)) {
+            @Suppress("DEPRECATION") wifi.isWifiEnabled = false; network.setActiveNetworkInfo(null); stage.step(3_000); stage.settle(); stage.picture("wifi-off")
+            assertTrue(heading("Turn Wi-Fi on") && !heading("Searching the network"), stage.describe())
+            stage.tap(stage.begins("I NEED A SERVER")!!); assertTrue(heading("Turn Wi-Fi on") && !heading("Waiting for server"), stage.describe())
+            @Suppress("DEPRECATION") wifi.isWifiEnabled = true; stage.step(3_000); stage.settle(); assertTrue(heading("Waiting for server") && !heading("Turn Wi-Fi on"), stage.describe())
+        }
+    }
+
+    @Test
+    fun `closing the keyboard keeps the address that was typed and its field, with the highlight on Connect, and an empty field leads back to the two cards`() {
+        serverStep(java.util.concurrent.atomic.AtomicReference(null)) {
+            fun cards() = stage.begins("I HAVE A SERVER") != null
+            stage.tap(stage.begins("I HAVE A SERVER")!!); keyboard(true); assertFalse(cards()); assertTrue(heading("Server address"), stage.describe())
+            keyboard(false); assertTrue(cards(), "nothing was typed, and the field is still there: " + stage.describe())
+            stage.tap(stage.begins("I HAVE A SERVER")!!); keyboard(true); stage.type("192.0.2.77:8080"); keyboard(false); stage.picture("typed")
+            assertTrue(heading("Server address") && !cards(), "the field is gone with what was typed: " + stage.describe()); assertTrue(button("Connect")?.dimmed == false, stage.describe())
+            // Opened with the controller, what comes next has the highlight.
+            stage.press(Key.B); assertTrue(cards(), stage.describe()); var most = 8; while (most-- > 0 && stage.highlighted()?.name?.startsWith("I HAVE A SERVER") != true) stage.press(Key.UP)
+            stage.press(Key.A); stage.settle(600); keyboard(true); keyboard(false); assertEquals("Connect", stage.highlighted()?.name, stage.describe())
+            // The address is reached from there, with the highlight on it, and a press types in it again.
+            stage.press(Key.UP); assertEquals("192.0.2.77:8080", stage.highlighted()?.words, stage.describe()); stage.picture("typed-field"); stage.press(Key.A); stage.settle(600); keyboard(true); stage.type("192.0.2.78:8080"); keyboard(false)
+            assertEquals("Connect", stage.highlighted()?.name, stage.describe()); assertTrue(heading("192.0.2.78:8080"), stage.describe())
+        }
+    }
+
+    @Test
+    fun `a server that cannot be connected from the page for a player without one is not called found`() {
+        val there = java.util.concurrent.atomic.AtomicReference<FoundServer?>(found)
+        serverStep(there) {
+            stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (!heading("Server found") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+            there.set(null); stage.tap(button("Continue")!!); most = 30; while (!heading("Server not found") && most-- > 0) { stage.step(200); Thread.sleep(40) }
+            assertTrue(heading("Server not found") && !heading("Server found") && !heading("There it is!"), stage.describe()); assertTrue(button("Continue")?.dimmed == false, "it cannot be tried again: " + stage.describe())
+        }
+    }
+
+    @Test
+    fun `Continue leads to the list where the network has an old server and the new one still waits for its account`() {
+        Discovery.neighborsForTest = { listOf("192.0.2.5", "192.0.2.6") }; Discovery.lookForTest = { url, _ -> listOf(found, FoundServer("http://192.0.2.6:8080", "5.5.2", fresh = true)).firstOrNull { it.url == url } }
+        try {
+            stage.setUp(); stage.engine.disconnect(); step(3); stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (button("Continue")?.dimmed != false && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+            stage.tap(button("Continue")!!); stage.settle(1_000); assertTrue(heading("Found 2 servers") && heading("I NEED A SERVER"), stage.describe())
+        } finally { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+    }
+
+    @Test
+    fun `Continue on the page for a player without a server goes on to the code of the server that was found`() {
+        LocalWeb { _, address, _ ->
+            if (address.endsWith("/api/auth/device/init")) 201 to """{"device_code":"secret","user_code":"WXYZ-2468","verification_path_complete":"/pair?user_code=WXYZ-2468","expires_in":600,"interval":5}""" else 400 to """{"detail":"authorization_pending"}"""
+        }.forEveryAddress().use { web ->
+            serverStep(java.util.concurrent.atomic.AtomicReference(found)) {
+                stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (!heading("Server found") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+                stage.tap(button("Continue")!!); most = 30; while (!heading("WXYZ-2468") && most-- > 0) { stage.step(200); Thread.sleep(40) }
+                assertTrue(heading("WXYZ-2468"), "it does not lead to the code: " + stage.describe()); assertTrue(web.asked.any { it == "POST http://192.0.2.5:8080/api/auth/device/init" }, web.asked.toString())
+                // B leads back one page.
+                stage.press(Key.B); assertTrue(heading("Server found"), stage.describe())
+            }
+        }
     }
 }

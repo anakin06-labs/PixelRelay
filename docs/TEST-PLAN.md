@@ -91,12 +91,21 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1103 | app | PR-SETUP-1.8 | Allow on each permission opens Android's own screen for it, and one that was allowed says so in its place |
 | TC-SETUP-1104 | app | PR-SETUP-1.15 | Open on Setup runs setup again, and nothing is erased |
 | TC-SETUP-1712 | app | PR-SETUP-1 | the six steps of setup can be read and pressed in both shapes |
+| TC-SETUP-2050 | app | PR-SETUP-1 | on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the nearly square screen |
+| TC-SETUP-2051 | app | PR-SETUP-1 | on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the wide screen |
 | TC-SETUP-1713 | app | PR-SETUP-1.2 | the code to approve is shown whole on the nearly square screen |
 | TC-SETUP-1714 | app | PR-SETUP-1.2 | the code to approve is shown whole on the wide screen |
+| TC-SETUP-2052 | app | PR-SETUP-1.2 | the first server page goes on searching for as long as it is open, says so, and shows a server that is switched on later |
+| TC-SETUP-2061 | app | PR-SETUP-1.2 | nothing is searched for while another app is in front, and the search goes on when the page is come back to |
+| TC-SETUP-2063 | app | PR-SETUP-1.2 | with Wi-Fi off the server step says to turn it on, and searches once it is |
+| TC-SETUP-2053 | app | PR-SETUP-1.2 | closing the keyboard keeps the address that was typed and its field, with the highlight on Connect, and an empty field leads back to the two cards |
 | TC-SETUP-1716 | app | PR-SETUP-1.4 | in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step |
 | TC-SETUP-1717 | app | PR-SETUP-1.5 | Access stays on the screen once everything is allowed, and Next lights up |
 | TC-SETUP-1718 | app | PR-SETUP-1.5 | the server step stays on the screen once the code is approved, and Next lights up |
 | TC-SETUP-1719 | app | PR-SETUP-1.5 | the page for a player without a server stays on the screen once the new server is found, and Continue lights up |
+| TC-SETUP-2054 | app | PR-SETUP-4.7 | Continue on the page for a player without a server goes on to the code of the server that was found |
+| TC-SETUP-2060 | app | PR-SETUP-4.7 | Continue leads to the list where the network has an old server and the new one still waits for its account |
+| TC-SETUP-2062 | app | PR-SETUP-4.7 | a server that cannot be connected from the page for a player without one is not called found |
 | TC-SETUP-1720 | app | PR-SETUP-1.5 | Set up game library stays on the screen once the ticked console is downloaded, and Next is there to press |
 | TC-SETUP-1721 | app | PR-SETUP-1.5 | the last step stays on the screen once the first sync is over, and Done lights up |
 | TC-SETUP-1722 | app | PR-SETUP-1.5 | the Unlock page stays on the screen once Unlock is done, and Done lights up |
@@ -104,8 +113,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1723 | app | PR-SETUP-1.13 | while setup is open nothing goes up before its Sync is pressed, also when it is run again with another server, and a device that was synced goes on |
 | TC-SETUP-1724 | app | PR-SETUP-1.14 | Setup opened again is a page and not a state of the app - sync goes on, B leads back, and closed there the app opens on Home |
 | TC-SETUP-1725 | app | PR-SETUP-1.13 | another server connected in setup waits for Sync there, one connected from Settings does not, and nothing else in the app undoes setup |
-| TC-SETUP-2027 | app | PR-SETUP-1.11 | setup counts the saves that were passed over, and none of a game the server lacks |
+| TC-SETUP-2027 | app | PR-SETUP-1.11 | setup counts the saves that were passed over, and by themselves the games here that the server lacks |
 | TC-SETUP-2028 | app | PR-SETUP-1.11 | where saves were passed over, the last step does not say that all is set |
+| TC-SETUP-2058 | app | PR-SETUP-1.11 | where the server lacks games of this handheld, the last step names them and offers the helper, and never says that all is set |
+| TC-SETUP-2059 | app | PR-SETUP-1.11 | the last step names the games the server lacks, Use helper leads to the helper and back, and once they are there Sync ends it with all set |
 
 #### TS-SETUP-1.2 By hand
 
@@ -202,7 +213,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Go through setup to the Server step.
-2. Wait until the strip says No server found.
+2. Wait a minute. The strip says "Searching the network" all the time.
 3. Try to press Next with A and by tap.
 4. Type an address where nothing answers and press Connect.
 5. Try to press Next again.
@@ -339,7 +350,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-034 | pc | PR-SETUP-2.1 | a save that could not be put back is put back on the next look |
 | TC-SETUP-035 | pc | PR-SETUP-2.1 | but not over a save the emulator has written since |
 | TC-SETUP-036 | app | PR-SETUP-2.2 | an emulator used with nothing new in the folders that can be read says that it needs Unlock |
-| TC-SETUP-611 | app | PR-SETUP-2 | the Unlock page has four numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked |
+| TC-SETUP-611 | app | PR-SETUP-2 | the Unlock page has four numbered rows that tick as Android reports them, and Done stands in the place of Back when all are ticked |
 | TC-SETUP-612 | app | PR-SETUP-2 | without Wi-Fi the row for Wireless debugging has no button, and gets it back once Wi-Fi is on |
 | TC-SETUP-1105 | app | PR-SETUP-2 | while app storage is locked its row says Locked by Android with the red lock and Unlock, and the card that says the same stands on every other page |
 | TC-SETUP-1106 | app | PR-SETUP-2 | App storage is always the first row of Emulators, unlocked or not needed with nothing to press |
@@ -452,7 +463,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1705 | app | PR-SETUP-3.18 | downloads begun in setup arrive and sync no save, and unticking a console stops its games and no others |
 | TC-SETUP-1706 | app | PR-SETUP-3.18 | games on their way when the app was closed in setup go on when setup is opened again |
 | TC-SETUP-1707 | app | PR-SETUP-3.6 | consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays is a console like any other |
-| TC-SETUP-2033 | app | PR-SETUP-3.6 | the storage beside the heading is pressed by finger and by controller, and another folder takes the place of the first |
+| TC-SETUP-2033 | app | PR-SETUP-3.6 | the storage beside the tabs is pressed by finger and by controller, and another folder takes the place of the first |
 | TC-SETUP-1708 | app | PR-SETUP-3.4 | on the page itself a console is ticked and downloaded, and the page says what is missing on the server |
 | TC-SETUP-1709 | app | PR-SETUP-3.20 | with no games folder Create makes one on the card and the consoles can be ticked |
 | TC-SETUP-1727 | app | PR-SETUP-3.27 | with its page still open the handheld is back after a run, with what is left, and what the run came to is said until the next one begins |
@@ -461,9 +472,14 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1730 | app | PR-SETUP-3.8 | the helper is told of every console and of the free room, one game that cannot be read is left out, and without a games folder nothing is to come |
 | TC-SETUP-1731 | app | PR-SETUP-3.21 | what the helper answers is told apart, that it is connected, that another handheld is on, and that its version is another |
 | TC-SETUP-1732 | app | PR-SETUP-3.8 | the bar goes by what has come and the count by whole games, and only the consoles of this run are shown as coming |
-| TC-SETUP-1733 | app | PR-SETUP-3.25 | games copied from the PC to the server are seen at the server itself, which is asked to look through its library, and the helper then has the new lists |
+| TC-SETUP-1733 | app | PR-SETUP-3.25 | games copied from the PC to the server are said by their own number once no more are coming, never those that were there before, and the helper then has the new lists |
+| TC-SETUP-2064 | app | PR-SETUP-3.25 | while the server looks through its library already it is not counted and is asked again, and one that takes no order is counted all the same |
+| TC-SETUP-2065 | app | PR-SETUP-3.25 | games copied just before the page was opened, and not listed by the server yet, are new |
 | TC-SETUP-1734 | app | PR-SETUP-3.8 | the helper's page shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost |
-| TC-SETUP-1736 | app | PR-SETUP-3.4 | Use helper can be pressed whatever is ticked, missing or there, and with an empty server it has the highlight and Disko says what it is for |
+| TC-SETUP-1736 | app | PR-SETUP-3.4 | Use helper is there until a console is ticked, on the second tab always, and with an empty server it has the highlight and Disko says what it is for |
+| TC-SETUP-2055 | app | PR-SETUP-3.17 | in setup the foot has Skip and one orange button, Use helper or Download, and once games are on their way Next with Use helper beside it |
+| TC-SETUP-2056 | app | PR-SETUP-3.17 | Set up game library is skipped or done, one button at most is what comes next, and Next stands there only once nothing is left to skip |
+| TC-SETUP-2057 | app | PR-SETUP-3.29 | games copied to the server on the PC come onto the page by themselves, before and while it is open |
 | TC-SETUP-2022 | app | PR-SETUP-3.28 | Set up game library says that the server is not reached for as long as that is so, never that it is reading, and goes on by itself once it answers |
 | TC-SETUP-2023 | app | PR-SETUP-3.28 | in the last step the strip, Disko and the cards say the same of the server, no card is without a word, and it ends by itself once a look got through |
 | TC-SETUP-2024 | app | PR-SETUP-3.28 | the last step opened again while the server is away says so in its line, by Disko and on the cards alike, and can still be left with Done |
@@ -499,7 +515,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-058 | manual | PR-SETUP-3.14 | The last step lists the emulators the app found and starts nothing until Sync is pressed |
 | TC-SETUP-059 | manual | PR-SETUP-3.15 | Where saves are locked, Unlock is offered on Your saves, once for all emulators |
 | TC-SETUP-060 | manual | PR-SETUP-3.16 | The home page that follows shows nothing that Your saves did not |
-| TC-SETUP-1111 | manual | PR-SETUP-3.17 | The step says that it is optional and can be done later |
+| TC-SETUP-1111 | manual | PR-SETUP-3.17 | The step can be skipped and done later |
 | TC-SETUP-1112 | manual | PR-SETUP-3.18 | Downloads started in the step go on while setup goes on, and one console can be stopped on its own |
 | TC-SETUP-1113 | manual | PR-SETUP-3.19 | A console that no emulator on this handheld plays is a console like any other |
 | TC-SETUP-1114 | manual | PR-SETUP-3.20 | On a handheld with no games folder the step offers to make one |
@@ -751,7 +767,7 @@ for the build at hand. Results are not kept in this document.
 3. Watch both screens until the games have arrived, and press what is to be pressed on the handheld.
 4. Open "Use helper" again, choose "USB cable" in the helper, and read the handheld's page.
 
-**Expected result.** Does it work: the page has one thing at a time. First "Continue on your PC" with the way "Transfer games", "Sync with handheld", which are the very names on the helper's cards. Then the name the helper lists this handheld under, with "Select". Then the count of the games, and at the end how many were copied. "Continue" is filled, with the highlight on it, only at the end; before that the highlight is on Back, and both can be pressed. With the cable the page goes on waiting and nothing on it turns red. Would a player complain: no. At every moment the person says without a pause which of the two devices waits for them.
+**Expected result.** Does it work: the page has one thing at a time. First three steps, from "Open PixelRelay Helper on your PC" with the address where it is got, to "Add to server" and "Sync with handheld", which are the very names on the helper's cards. Then the name the helper lists this handheld under, with "Select". Then the count of the games, and at the end how many were copied. "Continue" is there only at the end, with the highlight on it; before that Back is the one button. With the cable the page keeps the three steps and nothing on it turns red. Would a player complain: no. At every moment the person says without a pause which of the two devices waits for them.
 
 **TC-SETUP-2017.** Back from the helper's page the game library stands as the games stand now.
 
@@ -788,7 +804,7 @@ for the build at hand. Results are not kept in this document.
 3. On the PC open the helper, choose "Transfer games", "Add to server" and the folder, and press "Copy".
 4. Wait on the handheld until the page changes, up to three minutes after the helper is done, and press "Continue". Do not press Scan in RomM.
 
-**Expected result.** The highlight is on "Use helper", Disko says "Games on your PC? My helper copies them." and the page has no tabs. The helper's page says "Waiting for helper". Once the server has the games it says "Server library updated" with how many. The step then shows the three consoles as tiles.
+**Expected result.** The highlight is on "Use helper" with "Skip" beside it, Disko says "Games on your PC? My helper copies them." and the page has no tabs. The helper's page has its three steps. Once the server has the games, and no more are coming, it says "Server library updated" with how many are new. The step then shows the three consoles as tiles.
 
 **TC-SETUP-057.** The same page opens from Settings afterward, by itself, to get more games.
 
@@ -841,18 +857,18 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** Every emulator on Home has the mark it had on Your saves, and Home lists no other emulator. Nothing on Home is new except a question about a save that needs a decision.
 
-**TC-SETUP-1111.** The step says that it is optional and can be done later.
+**TC-SETUP-1111.** The step can be skipped and done later.
 
 **Precondition.** Setup is at Set up game library, compared. The server has games of several consoles that the handheld lacks, and the handheld has games of several consoles that the server lacks.
 
 **Steps.**
 
-1. Read the line under the heading.
-2. Press "Next" with nothing ticked and finish setup.
+1. Read the buttons at the foot.
+2. Press "Skip" with nothing ticked and finish setup.
 3. Open Settings, Games, and press "Open" on "Set up game library".
 4. Open an emulator's page and its tab "On server".
 
-**Expected result.** The line under the heading is "Optional. You can also do this later." After setup the same page opens from Settings with the same consoles to tick, and a single game can be downloaded under "On server".
+**Expected result.** "Skip" stands beside "Use helper", which has the accent, and no line explains it. After setup the same page opens from Settings with the same consoles to tick, and a single game can be downloaded under "On server".
 
 **TC-SETUP-1112.** Downloads started in the step go on while setup goes on, and one console can be stopped on its own.
 
@@ -921,10 +937,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2014 | pc | PR-SETUP-4.15 | PixelRelay Helper - The address is shown at the end and each time Set up server is chosen |
 | TC-SETUP-2015 | pc | PR-SETUP-4.16 | PixelRelay Helper - Stop asks first and says what stays |
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
-| TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of PixelRelay Helper, and no page hands one over from its own files |
 | TC-SETUP-618 | app | PR-SETUP-4.7 | the page for a player without a server waits for the server and its account, and Continue lights up only then |
-| TC-SETUP-913 | app | PR-SETUP-4.4 | PixelRelay Helper is fetched from the project's page into the handheld's storage, kept when it is the newest, and without a whole one the page goes no further than Retry |
-| TC-SETUP-1040 | app | PR-SETUP-4.4 | PixelRelay Helper is fetched from somewhere else only by a debug build, and only from this handheld itself |
 | TC-SETUP-1005 | app | PR-SETUP-4.7 | a server newly set up, with no account yet, is told from one that has one |
 | TC-SETUP-1009 | app | PR-SETUP-4.7 | every address on the network is asked on each of RomM's ports, the usual one twice when nothing was found |
 | TC-SETUP-1010 | app | PR-SETUP-4.7 | the two usual home ranges are asked as well, on the usual ports only, for a server on the router behind a mesh |
@@ -932,8 +945,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1012 | app | PR-SETUP-4.7 | every server that answers is found once, told the moment it answers, and listed in one order |
 | TC-SETUP-1017 | app | PR-SETUP-4.7 | a server that still waits for its first account is not asked for a code |
 | TC-SETUP-1026 | app | PR-SETUP-4.7 | while a page is open a known server is asked again, so the one whose account was made since gets its button |
-| TC-SETUP-1027 | app | PR-SETUP-4.7 | with no server known the network is searched again only where the page waits for one to appear |
-| TC-SETUP-1039 | app | PR-SETUP-4.5 | with no internet and no whole file the helper's card says so and has Retry, and nothing is said that is not true yet |
+| TC-SETUP-1027 | app | PR-SETUP-4.7 | with no server known the network is searched again and again while a page is open, and one that is switched on later is listed |
 | TC-SETUP-1737 | app | PR-SETUP-4.4 | the page for a player without a server shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost |
 
 #### TS-SETUP-4.2 By hand
@@ -944,9 +956,6 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SETUP-066 | manual | PR-SETUP-4.2 | Set up server runs on the PC alone, and nothing passes between it and the app while it runs |
 | TC-SETUP-067 | manual | PR-SETUP-4.3 | A restart loses nothing, in the middle of the setup and after it |
-| TC-SETUP-068 | manual | PR-SETUP-4.4 | The app fetches the newest PixelRelay Helper, puts it in the handheld's storage and says where it is |
-| TC-SETUP-069 | manual | PR-SETUP-4.5 | With no internet on the handheld the app says so and offers to try again |
-| TC-SETUP-2016 | manual | PR-SETUP-4.6 | Without internet the app uses the helper it fetched earlier, if it is whole |
 | TC-SETUP-070 | manual | PR-SETUP-4.7 | The app waits for the server to appear on the network and says when it has, and when its account is missing |
 | TC-SETUP-071 | manual | PR-SETUP-4.8 | What Windows and Docker ask is answered on the PC, and the helper says when it waits |
 | TC-SETUP-2001 | manual | PR-SETUP-4.9 | Everything is asked before it begins, and each step and option says why |
@@ -986,46 +995,6 @@ for the build at hand. Results are not kept in this document.
 5. Restart the PC once more, sign in, and copy a game to the server with "Transfer games".
 
 **Expected result.** Without a restart, and after shutting down, the page for the restart stands there again. After the restart the helper does not open by itself. Opened, it goes on with Docker, with the folder and the option as they were set, and without asking for them again. After the last restart the server is running and the game is copied.
-
-**TC-SETUP-068.** The app fetches the newest PixelRelay Helper, puts it in the handheld's storage and says where it is.
-
-**Precondition.** PixelRelay is in setup at the Server step. The handheld has internet. Note the size of the newest PixelRelay-Helper.exe on the project's page from another device. The folder PixelRelay of the handheld has a file "PixelRelay-Server-Setup.cmd" and a file of the tester's own.
-
-**Steps.**
-
-1. Press Set up on I NEED A SERVER.
-2. Wait until the card shows a green tick, and read where it says the file is.
-3. Connect the handheld to the PC with File transfer and open it in File Explorer.
-4. Copy the file to the PC and open it.
-
-**Expected result.** The app downloads the helper without opening a website. The file is in the folder the card names, "Internal storage › PixelRelay". It is the newest one, and it opens on the PC. The .cmd file is gone, and the tester's own file is as it was.
-
-**TC-SETUP-069.** With no internet on the handheld the app says so and offers to try again.
-
-**Precondition.** PixelRelay is in setup at the Server step and has fetched no file before. The handheld's Wi-Fi has no internet.
-
-**Steps.**
-
-1. Press Set up on I NEED A SERVER.
-2. Read the card.
-3. Press Retry while there is still no internet.
-4. Give the handheld internet, press Retry, and cut the connection to the project's page in the middle.
-5. Press Retry once more.
-
-**Expected result.** The card says "No internet connection" with the button Retry, and no steps stand under it. A download that broke off says "Download failed" in the same place. Afterward Retry fetches the helper and the card shows where the file is.
-
-**TC-SETUP-2016.** Without internet the app uses the helper it fetched earlier, if it is whole.
-
-**Precondition.** PixelRelay is in setup at the Server step and has fetched PixelRelay Helper once. The handheld's Wi-Fi has no internet.
-
-**Steps.**
-
-1. Open the page of "I need a server" and read the card.
-2. Connect the handheld to a PC, copy the file and open it.
-3. Cut the file on the handheld short, and open the page again.
-4. Give the handheld internet and press Retry.
-
-**Expected result.** Without internet the card says where the file is, and the file opens on the PC. The file that was cut short is not used: the card says "No internet connection" with Retry. With internet a whole one is fetched.
 
 **TC-SETUP-070.** The app waits for the server to appear on the network and says when it has, and when its account is missing.
 
@@ -5253,7 +5222,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-904 | app | PR-SCREEN-7 | a row opens what it is about by its identifiers, and one that does not say what it is about is no row |
 | TC-SCREEN-908 | app | PR-SCREEN-7 | left is minus and right is plus, and a number stops at its end |
 | TC-SCREEN-601 | app | PR-SCREEN-7 | on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words |
-| TC-SCREEN-602 | app | PR-SCREEN-7 | LB, RB, X, Y, Select and Start do nothing in setup |
+| TC-SCREEN-602 | app | PR-SCREEN-7.2 | in setup too LB, RB, X, Y, Select and Start do what the control with their letter does, and are never read as A or B |
+| TC-SCREEN-2150 | app | PR-SCREEN-7.2 | no button of setup or of Unlock carries the letter A, wherever the highlight is |
+| TC-SCREEN-2152 | app | PR-SCREEN-7.1 | the highlight is seen round the main button of every step as the step opens |
+| TC-SCREEN-2151 | app | PR-SCREEN-7.2 | in setup LB and RB go from tab to tab wherever the highlight is |
 | TC-SCREEN-953 | app | PR-SCREEN-7.1 | where only Back can be pressed on a setup page, the highlight stands on Back |
 | TC-SCREEN-1118 | app | PR-SCREEN-7 | A on each of the seven rows opens its part, and B comes back to the seven rows with the highlight on the row that was opened |
 | TC-SCREEN-1119 | app | PR-SCREEN-7.1 | a tap on a row opens its part and a tap on Back leaves it, and the next button of the controller shows the highlight again |
@@ -5965,6 +5937,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-1311 | app | PR-PROJECT-4.2 | a newer version is offered on Home once a day after everything that needs the player, goes when the player goes on, and About offers it too |
 | TC-PROJECT-1312 | app | PR-PROJECT-4.6 | the file is handed over only when no emulator is open and no save moves, however long that takes, and when the emulator is closed it goes on by itself |
 | TC-PROJECT-1313 | app | PR-PROJECT-4.5 | when Android's question is left open the version is offered as before once the app is looked at again, and a late answer does no harm |
+| TC-PROJECT-2150 | app | PR-PROJECT-4 | a newer version of the app is asked for somewhere else only by a debug build, and only on this handheld itself |
 
 ## The screens
 

@@ -93,7 +93,7 @@ frame of the app's: it keeps Disko's scene (`Stage.kt`).
 | Welcome | Nothing | Start |
 | Access | Files and Background are required; Notifications, Over other apps and Usage access are recommended | Next, lit when both required rows are ticked |
 | Server | A server found on the network, an address typed, or "I need a server" | Next, lit when a server is connected |
-| Set up game library | Nothing has to be ticked (PR-SETUP-3) | Next, or Download when a console is ticked |
+| Set up game library | Nothing has to be ticked (PR-SETUP-3) | Use helper, with Skip beside it; Download when a console is ticked; Next once games are on their way or all in place |
 | Appearance | Nothing: the theme and the accent color | Next |
 | Your saves | A press of Sync | Sync, then Done |
 
@@ -164,9 +164,11 @@ read and written through the unlock, for every emulator alike, RetroArch include
 the server, and shows two tabs by console: what the server has and the handheld lacks,
 and what only this handheld has. One is open at a time, so neither is taken for the other.
 The page goes by console and knows nothing of emulators: one console can have several, or none.
-Where downloads go is one button beside the heading (`StorageButton`), so that the storage is not
-taken for a part of the server's list. It says the room, chooses the folder, and makes one where
-there is none. A folder whose console cannot be told
+Where downloads go stands at the right in the row of the tabs (`StorageButton`): it says the room,
+chooses the folder, and makes one where there is none. What stands at the foot is worked out in one
+place (`LibraryStep.foot`): one button is what comes next, and "Skip" is beside it while there is
+something to skip. While the consoles are shown, the server is asked to look through its folders
+every two minutes (`SetupSession.lookAgain`), so games copied on the PC come onto the page. A folder whose console cannot be told
 (`RomFolders.unknown`) is asked about first, with a list of consoles, and can be left as
 it is.
 
@@ -176,10 +178,11 @@ the player chooses the way and the consoles. The ticks are for the download alon
 The app uploads no game (PR-GAME-3).
 
 **One page for every way.** The app cannot know what is chosen on the PC, so the helper's page
-is the same for all of it, and "Continue" can always be pressed. It is the main button only once a
-copy is over: before that the player goes on at the PC, and the page says how (`MovePage.said`).
-There is one thing on it at a time. What the app sees for itself it says:
-the helper that answers, a run over Wi-Fi with this handheld, and how many games the server has.
+is the same for all of it: three steps at the PC (`MovePage.STEPS`), with Back alone. "Continue"
+comes once games have come. What the app sees for itself it says (`MovePage.said`):
+the helper that answers, a run over Wi-Fi with this handheld, and how many new games the server has.
+The server is counted after each look through its folders, from the first one on, and the new games
+are said when a further look has found no more (`HelperMover.counted`).
 Of a cable, and of games that go from the PC to the server, it sees nothing else. It asks the
 server to look through its library as the page opens and then every two minutes, never while a
 look is going on. Coming back, the page before it reads and compares again.
@@ -237,31 +240,19 @@ save moves before Sync is pressed on the last step. A queue that was left when t
 closed goes on when setup is opened again.
 
 **The same page from Settings.** Settings, Games, "Set up game library" opens the page
-by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
+by itself (`SetupLibraryPage`, route `library`). There it has no "Skip" and no "Next".
 
 **The server's own pages** open in the device's browser, never inside the app.
 
 ## PR-SETUP-4 A server can be set up without knowing how
 
-**PixelRelay Helper does it.** "Set up server" is one of the three things it does (PR-PROJECT-2). It
-reaches the PC by the cable, because at that moment there is no server and so no address the
-app could call.
-
-**The app fetches it.** `HelperFetcher` downloads the newest one from the latest release on
-the project's page into the folder `PixelRelay` of the handheld's internal storage and says
-where it is. A file `PixelRelay-Server-Setup.cmd` in that folder is deleted, by its exact
-name, once the helper is there whole. The app carries no copy. With no internet a file that
-was fetched earlier is used when it is whole. A file that is the newest already is kept: the
-page's own mark of the file (its ETag or date, and its length) is remembered. The card says
-the one reason a fetch did not go through, and offers "Retry": "No internet connection" when
-the page did not answer and no whole file is there, "File not found" when the page has no
-such file, "Not enough storage", or "Download failed". The file is written under the
-temporary name and renamed once whole. The four numbered steps for the PC appear only once
-the file is in storage.
+**PixelRelay Helper does it.** "Set up server" is one of the three things it does (PR-PROJECT-2).
+It is got on the PC, from the latest release on the project's page. The app names that address,
+fetches nothing and carries no copy.
 
 **The app does not follow the helper's work.** On "I need a server" it waits for a
-server to appear on the network (`ServerLink.watch`), says "Server found", and lights
-"Continue". A server that answers and has no account yet is said to need one, and
+server to appear on the network (`ServerLink.watch`, only while the page is in front), says
+"Server found", and lights "Continue", which asks that server for its code. A server that answers and has no account yet is said to need one, and
 "Continue" stays dim.
 
 **The order.** This PC, permission, virtualization, a restart if Windows needs one, Docker,

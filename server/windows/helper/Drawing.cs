@@ -14,7 +14,7 @@ namespace PixelRelayHelper
     static class Style
     {
         public static readonly Color Page = Hex(0x12110F), Glow = Hex(0x40281A), Bar = Hex(0x1E1B18), Card = Hex(0x24211E), CardUp = Hex(0x302C28), Rim = Hex(0x35312D), RimUp = Hex(0x57514B), Border = Hex(0x57514B), BorderUp = Hex(0x7A7269),
-            Low = Hex(0x1A1715), Said = Hex(0xC9C0B6), Ink = Hex(0xF4F1EC), Soft = Hex(0xB5ACA2), Label = Hex(0x8F887F), Faint = Hex(0x6D6760), Title = Hex(0xC9C2BA), Accent = Hex(0xFF7A0A), AccentUp = Hex(0xFF9238), Ask = Hex(0xFF9A45), Ahead = Hex(0x4A443E), Off = Hex(0x262320), OffIcon = Hex(0x5D5750), Empty = Hex(0x1B1917), Well = Hex(0x0F0E0C), Chosen = Hex(0x3A291D), Number = Hex(0x3A3530), Good = Hex(0x4F9A2F), Edge = Hex(0x2B2723), Paper = Hex(0xF0EEEA), OnPaper = Hex(0x17130F);
+            Low = Hex(0x1A1715), Live = Hex(0x4CC271), Said = Hex(0xC9C0B6), Ink = Hex(0xF4F1EC), Soft = Hex(0xB5ACA2), Label = Hex(0x8F887F), Faint = Hex(0x6D6760), Title = Hex(0xC9C2BA), Accent = Hex(0xFF7A0A), AccentUp = Hex(0xFF9238), Ask = Hex(0xFF9A45), Ahead = Hex(0x4A443E), Off = Hex(0x262320), OffIcon = Hex(0x5D5750), Empty = Hex(0x1B1917), Well = Hex(0x0F0E0C), Chosen = Hex(0x3A291D), Number = Hex(0x3A3530), Good = Hex(0x4F9A2F), Edge = Hex(0x2B2723), Paper = Hex(0xF0EEEA), OnPaper = Hex(0x17130F);
 
         /// <summary>How much larger than drawn everything is. Set once, before anything is made.</summary>
         public static float Scale = 1;
@@ -212,7 +212,10 @@ namespace PixelRelayHelper
             all["Server"] = new[] { Fill(Box(2.5f, 3.6f, 19, 7.4f, 2.2f)), Fill(Box(2.5f, 13, 19, 7.4f, 2.2f)), Cut(Dot(6.8f, 7.3f, 1.4f)), Cut(Dot(6.8f, 16.7f, 1.4f)) };
             all["Network"] = new[] { Line(1.9f, "M12 8v8M5 18.5V16h14v2.5"), Fill(Box(8.4f, 2.2f, 7.2f, 6.4f, 1.2f)), Fill(Box(1.6f, 17.4f, 6.8f, 5, 1.2f)), Fill(Box(15.6f, 17.4f, 6.8f, 5, 1.2f)), CutLine(1.2f, "M10.9 4.6v1.6M13.1 4.6v1.6") };
             all["Folder"] = new[] { Line(2, "M3.2 6h5.8l2 2.5h9.800V18.800H3.200z") };
-            all["Usb"] = new[] { Fill(Box(8, 8, 8, 8.6f, 2)), Fill(Box(9.4f, 2.6f, 5.2f, 6, 1)), CutLine(1.3f, "M10.9 4.8v1.8M13.1 4.8v1.8"), Line(2.4f, "M12 16.6v4.8") };
+            all["Right"] = new[] { Line(2.6f, "M4 12h15M13 6l6 6-6 6") };
+            all["Left"] = new[] { Line(2.6f, "M20 12H5M11 6l-6 6 6 6") };
+            all["Both"] = new[] { Line(2.3f, "M3 8.500h15M13.500 4l4.500 4.500-4.500 4.500M21 16H6M10.500 11.500L6 16l4.500 4.500") };
+            all["Usb"] = new[] { Line(1.9f, "M7 9h10v10a2.4 2.4 0 0 1-2.400 2.400H9.400A2.4 2.4 0 0 1 7 19zM8.800 9V2.800h6.400V9M11 5.700h.1M13 5.700h.1") };
             all["Wifi"] = new[] { Line(2.9f, "M2.8 9.4a13.4 13.4 0 0 1 18.4 0M6.6 13.6a7.8 7.8 0 0 1 10.8 0"), Fill(Dot(12, 18, 2.1f)) };
             all["Cartridge"] = new[] { Fill("M6 2.6h12a2 2 0 0 1 2 2v14.8a2 2 0 0 1-2 2h-2.2v-2.2H8.2v2.2H6a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2z"), Cut(Box(7, 5.6f, 10, 7.6f, 1)) };
             all["Disc"] = new[] { Fill(Dot(12, 12, 10)), Cut(Dot(12, 12, 3)), CutLine(1.5f, "M6.4 12A5.6 5.6 0 0 1 12 6.4") };

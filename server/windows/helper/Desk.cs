@@ -42,6 +42,8 @@ namespace PixelRelayHelper
         /// <summary>All games of the plan, ticked or not.</summary>
         public int All;
         public int ToCheck, Have;
+        /// <summary>The folders whose console is asked for, and the files that stay where they are.</summary>
+        public int Asked, Out;
         /// <summary>The free room where the games go, or long.MaxValue where it is not known.</summary>
         public long Free = long.MaxValue;
         /// <summary>The free room on the handheld its games come from, and how many games the server has, or -1 while that is not known.</summary>
@@ -61,7 +63,7 @@ namespace PixelRelayHelper
         Way way; List<string> sources = new List<string>(); string folder; Device handheld;
         Stage stage = Stage.Idle; Sorting sorting; Shelf shelf; Plan plan; readonly HashSet<string> ticked = new HashSet<string>();
         long free = long.MaxValue, freeFrom = long.MaxValue; int onServer = -1; bool noRoom, gone, serverGone, closed; int files, turn; Copying copying; Thread work;
-        List<Device> connected = new List<Device>(); volatile int watching; List<string> wanted = new List<string>(); HashSet<string> missing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<Device> connected = new List<Device>(); List<Stick> sticks = new List<Stick>(); volatile int watching; List<string> wanted = new List<string>(); HashSet<string> missing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public Desk(ICable cable)
         {
@@ -80,6 +82,9 @@ namespace PixelRelayHelper
         /// <summary>Folders that a page names: whether each is there is looked at beside the window, for a drive that is gone can take its time.</summary>
         public void Watch(IEnumerable<string> folders) { lock (gate) { wanted = folders.ToList(); missing.RemoveWhere(m => !wanted.Contains(m)); } }
         public bool IsMissing(string folder) { lock (gate) return missing.Contains(folder); }
+        /// <summary>The USB drives that are there. The tests answer in the place of Windows.</summary>
+        public List<Stick> Sticks { get { lock (gate) return sticks.ToList(); } }
+        internal Func<List<Stick>> Drives0 = Drives.Look;
         public List<Device> Connected { get { lock (gate) return connected.ToList(); } }
 
         /// <summary>A folder on a handheld, chosen by the player, or null. The word is why it could not be taken, or null.</summary>
@@ -92,6 +97,7 @@ namespace PixelRelayHelper
                 if (watching > 0)
                 {
                     List<Device> now; try { now = cable.Look(); } catch (Exception error) { if (!(error is IOException || error is System.Runtime.InteropServices.COMException || error is UnauthorizedAccessException)) throw; now = new List<Device>(); }
+                    List<Stick> drives = Drives0(); lock (gate) sticks = drives;
                     bool again = false, back; int mine; List<string> from; Server at;
                     lock (gate)
                     {
@@ -217,7 +223,7 @@ namespace PixelRelayHelper
         {
             View v = new View { Stage = stage, Way = way, Sources = way == Way.ServerToHandheld ? new List<string>() : sources.ToList(), Handheld = handheld, Files = files, Free = ToHandheld(way) || plan != null ? free : serverFree, NoRoom = noRoom, Gone = gone, ServerGone = gone && serverGone, FreeFrom = freeFrom, OnServer = onServer };
             if (plan == null || stage == Stage.Looking) return v;
-            List<Move> go = Chosen(); v.Games = go.Count; v.Size = go.Sum(m => m.Size); v.Arrived = go.Count(m => m.Arrived); v.Failed = go.Count(m => m.Failed != null); v.All = plan.Go.Count; v.Have = plan.Have + plan.Twice; v.ToCheck = plan.NeedLook + plan.Go.Count(m => m.Failed != null);
+            List<Move> go = Chosen(); v.Games = go.Count; v.Size = go.Sum(m => m.Size); v.Arrived = go.Count(m => m.Arrived); v.Failed = go.Count(m => m.Failed != null); v.All = plan.Go.Count; v.Have = plan.Have + plan.Twice; v.ToCheck = plan.NeedLook + plan.Go.Count(m => m.Failed != null); v.Asked = plan.Asks.Count(a => a.Answer == null); v.Out = plan.Stays.Sum(s => Math.Max(1, s.Files.Count)) + plan.Go.Count(m => m.Failed != null);
             foreach (string id in Order(plan.Go)) { List<Move> its = plan.Go.Where(m => m.Console == id).ToList(); v.Tiles.Add(new Tile { Id = id, Count = its.Count, Done = its.Count(m => m.Arrived), Size = its.Sum(m => m.Size), Ticked = ticked.Contains(id) }); }
             Copying run = copying; Move now = run == null ? null : run.Now; if (now != null && !now.Arrived) { v.Now = now.Title; v.Part = run.Part; }
             if (stage == Stage.Ready || stage == Stage.Stopped)

@@ -5346,7 +5346,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-009 | pc | PR-PROJECT-2.3 | PixelRelay Helper tells what it found by console, however many games there are |
 | TC-PROJECT-010 | pc | PR-PROJECT-2.3 | PixelRelay Helper says what is wrong with a file, and the file stays |
 | TC-PROJECT-011 | pc | PR-PROJECT-2.14 | PixelRelay Helper keeps a 3DS game's updates and DLC with it |
-| TC-PROJECT-013 | pc | PR-PROJECT-2.5 | PixelRelay Helper copies nothing before Copy games, and leaves the player's files as they were |
+| TC-PROJECT-013 | pc | PR-PROJECT-2.5 | PixelRelay Helper copies nothing before its button is pressed, and leaves the player's files as they were |
 | TC-PROJECT-015 | pc | PR-PROJECT-2.15 | PixelRelay Helper goes on after a copy that was cut off |
 | TC-PROJECT-016 | pc | PR-PROJECT-2.8 | PixelRelay Helper looks through every folder that was chosen |
 | TC-PROJECT-018 | pc | PR-PROJECT-2.4 | PixelRelay Helper knows a game that RomM has with its update, and one it has only some of |

@@ -98,6 +98,8 @@ namespace PixelRelayHelper
     sealed class Press : Pressed
     {
         readonly bool main, small;
+        /// <summary>How large its text is.</summary>
+        public float Letter = 16;
         public Press(string text, bool main, bool small) { Text = text; AccessibleName = text; this.main = main; this.small = small; }
         /// <summary>How wide a button with this text is.</summary>
         public static float Wide(string text, bool small) { return (float)Math.Ceiling(Style.Wide(text, 16, true)) + (small ? 36 : 52); }
@@ -107,7 +109,7 @@ namespace PixelRelayHelper
             if (!Enabled) { fill = Style.Mix(under, Style.Card, 0.4f); border = Style.Mix(under, Style.Border, 0.4f); ink = Style.Mix(under, Style.Ink, 0.4f); }
             else if (Down) fill = Style.Mix(fill, Style.Page, 0.15f);
             Style.Panel(g, 0, 0, W, H, small ? 12 : 14, fill, border, 2);
-            Style.Say(g, Text, 16, true, ink, 0, 0, W, H, 0);
+            Style.Say(g, Text, Letter, true, ink, 0, 0, W, H, 0);
             if (HasFrame) Style.Frame(g, 3, 3, W - 6, H - 6, small ? 9 : 11);
         }
     }
@@ -170,17 +172,14 @@ namespace PixelRelayHelper
         {
             if (c.Kind == null) return;
             if (c.Icon != null) Icons.Draw(g, c.Icon, x, 34, 44, c.Asks ? Style.Accent : Style.Ink, Style.Bar);
-            else
-            {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (GraphicsPath path = Style.Round(Style.R(x + 1, 35, 42, 42), 11 * Style.Scale)) using (Pen pen = new Pen(Style.Faint, 2 * Style.Scale) { DashPattern = new[] { 2f, 1.6f } }) g.DrawPath(pen, path);
-            }
+            // Nothing is chosen for it yet.
+            else x -= 56;
             // A long name goes on two lines, and gets smaller before a letter of it is left out.
             float size, line; string[] name = Style.Lines(c.Name ?? "", 124, new[] { new float[] { 20, 26, 1 }, new float[] { 20, 24, 2 }, new float[] { 16, 20, 2 }, new float[] { 16, 19, 3 }, new float[] { 13, 15, 4 } }, out size, out line);
             bool under = !string.IsNullOrEmpty(c.Under); float left = x + 60, y = (H0 - 16 - line * name.Length - (under ? 20 : 0)) / 2; string kind = c.Kind.ToUpperInvariant();
             // Its letters stand a little apart.
             for (int i = 0; i < kind.Length; i++) Style.Say(g, kind[i].ToString(), 13, true, Style.Label, left + Style.Wide(kind.Substring(0, i), 13, true) + 0.8f * i, y, 60, 16, -1);
-            for (int i = 0; i < name.Length; i++) Style.Say(g, name[i], size, true, c.Asks ? Style.Ask : Style.Ink, left, y + 16 + i * line, 124, line, -1);
+            for (int i = 0; i < name.Length; i++) Style.Say(g, name[i], size, true, c.Asks ? Style.Ask : c.Icon == null ? Style.Label : Style.Ink, left, y + 16 + i * line, 124, line, -1);
             float small = under && Style.Wide(c.Under, 16, false) > 130 ? 15 : 16; if (under) Style.Say(g, Style.Fit(c.Under, small, false, 132), small, false, c.UnderAsks ? Style.Ask : Style.Soft, left, y + 16 + line * name.Length, 130, 20, -1);
         }
     }
@@ -242,6 +241,33 @@ namespace PixelRelayHelper
         }
     }
 
+    /// <summary>A place games can come from, or a device: what it is and one line under that. Dashed, it is not there yet.</summary>
+    sealed class Site : Drawn
+    {
+        readonly string icon, name, says; readonly bool? connected;
+        public Site(string icon, string name, string says, bool? connected) { this.icon = icon; this.name = name; this.says = says; this.connected = connected; AccessibleName = name + ", " + says + (connected == true ? ", Connected" : ""); }
+        public override void Draw(Graphics g)
+        {
+            bool none = connected == null; Style.Panel(g, 0, 0, W, H, 14, none ? Style.Page : Style.Card, none ? Style.Page : Style.Rim, 2);
+            if (none) using (GraphicsPath path = Style.Round(Style.R(1, 1, W - 2, H - 2), 13 * Style.Scale)) using (Pen pen = new Pen(Style.Ahead, 2 * Style.Scale) { DashPattern = new[] { 2f, 1.6f } }) { g.SmoothingMode = SmoothingMode.AntiAlias; g.DrawPath(pen, path); }
+            Icons.Draw(g, icon, 16, (H - 28) / 2, 28, none ? Style.OffIcon : Style.Ink, none ? Style.Page : Style.Card); Style.Say(g, Style.Fit(name, 16, true, W - 58 - 150), 16, true, none ? Style.Label : Style.Ink, 58, 6, W, 20, -1);
+            string text = says + (connected == true ? " \u00B7 " : ""); Style.Say(g, text, 14, false, none ? Style.Label : Style.Soft, 58, 25, W, 18, -1);
+            if (connected == true) { float x = 58 + Style.Wide(text, 14, false); Style.Panel(g, x + 1, 30, 8, 8, 4, Style.Live, Style.Live, 0); Style.Say(g, "Connected", 14, false, Style.Soft, x + 14, 25, W, 18, -1); }
+        }
+    }
+
+    /// <summary>The name of a list that fills by itself, with a ring that turns for as long as it is looked for more.</summary>
+    sealed class Heading : Drawn
+    {
+        readonly string text; float turn; public Heading(string text) { this.text = text; AccessibleName = text + ", Searching"; }
+        internal override void Pass(double seconds) { base.Pass(seconds); turn = (turn + (float)(360 * seconds)) % 360; Invalidate(); }
+        public override void Draw(Graphics g)
+        {
+            Style.Say(g, text, 15, true, Style.Ink, 0, 0, W, H, -1); Style.Say(g, "Searching", 14, false, Style.Soft, 0, 0, W, H, 1); float x = W - Style.Wide("Searching", 14, false) - 24; g.SmoothingMode = SmoothingMode.AntiAlias; RectangleF ring = Style.R(x, (H - 13) / 2, 13, 13);
+            using (Pen pen = new Pen(Style.Ahead, 2.4f * Style.Scale)) g.DrawEllipse(pen, ring); using (Pen pen = new Pen(Style.Accent, 2.4f * Style.Scale)) g.DrawArc(pen, ring, 45 + turn, 270);
+        }
+    }
+
     // ---- from and to ----
 
     /// <summary>The panel one side of the way is chosen on.</summary>
@@ -293,8 +319,8 @@ namespace PixelRelayHelper
             const float cell = 126 / 34f, x = 134, y = foot - 126; Action<Color, float, float, float, float> box = (c, a, b, w, h) => Style.Fill(g, c, x + a * cell, y + b * cell, w * cell, h * cell);
             box(Color.Black, 1, 1, 21, 33); box(Color.Black, 0, 0, 21, 33); box(Style.Hex(0x2B2A31), 1, 1, 19, 31);
             for (int k = 0; k < 4; k++) { box(Color.Black, 3, 3 + k * 7, 15, 5); box(k < lights ? Style.Accent : Style.Hex(0x3B3A40), 15, 5 + k * 7, 2, 1.6f); }
-            List<string> lines = Style.Wrapped(says, 15, true, 154); float wide = lines.Max(l => Style.Wide(l, 15, true)) + 26, high = 16 + 20 * lines.Count, top = 264 - high;
-            if (says.Length == 0) return; Style.Panel(g, 24, top, wide, high, 14, Style.Paper, Style.Paper, 0); Style.Fill(g, Style.Paper, 50, 264, 12, 8); for (int i = 0; i < lines.Count; i++) Style.Say(g, lines[i], 15, true, Style.OnPaper, 37, top + 8 + 20 * i, 160, 20, -1);
+            List<string> lines = Style.Wrapped(says, 15, true, 178); float wide = lines.Max(l => Style.Wide(l, 15, true)) + 26, high = 16 + 20 * lines.Count, top = 264 - high;
+            if (says.Length == 0) return; Style.Panel(g, 24, top, wide, high, 14, Style.Paper, Style.Paper, 0); Style.Fill(g, Style.Paper, 50, 264, 12, 8); for (int i = 0; i < lines.Count; i++) Style.Say(g, lines[i], 15, true, Style.OnPaper, 37, top + 8 + 20 * i, 184, 20, -1);
         }
     }
 
@@ -348,13 +374,16 @@ namespace PixelRelayHelper
     sealed class Card : Pressed
     {
         readonly string icon; readonly List<string> under;
-        public Card(string icon, string text, string says) { this.icon = icon; Text = text; under = Style.Wrapped(says, 16, false, 468 - 44 - 68); AccessibleName = text + ". " + says; }
+        public Card(string icon, string text, string says) { this.icon = icon; Text = text; under = Style.Wrapped(says, 16, false, 468 - (icon.Contains("|") ? 162 + 16 : 44 + 68)); AccessibleName = text + ". " + says; }
         public override void Draw(Graphics g)
         {
             Color fill = Up ? Style.CardUp : Style.Card; if (Down) fill = Style.Mix(fill, Style.Page, 0.15f); float y = (H - 28 - 22 * under.Count) / 2;
             Color ink = Style.Ink, soft = Style.Soft; if (!Enabled) { fill = Style.Mix(Style.Page, fill, 0.4f); ink = Style.Mix(Style.Page, ink, 0.4f); soft = Style.Mix(Style.Page, soft, 0.4f); }
-            Style.Panel(g, 0, 0, W, H, 20, fill, Up ? Style.RimUp : Style.Rim, 2); Icons.Draw(g, icon, 22, (H - 52) / 2, 52, ink, fill); Style.Say(g, Text, 20, true, ink, 90, y, W, 26, -1);
-            for (int i = 0; i < under.Count; i++) Style.Say(g, under[i], 16, false, soft, 90, y + 28 + 22 * i, W, 22, -1); if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 15);
+            // A way is shown by its two ends and an arrow, or two.
+            string[] way = icon.Split('|'); float x = way.Length == 1 ? 90 : 162; Style.Panel(g, 0, 0, W, H, 20, fill, Up ? Style.RimUp : Style.Rim, 2);
+            if (way.Length == 1) Icons.Draw(g, icon, 22, (H - 52) / 2, 52, ink, fill); else { Icons.Draw(g, way[0], 24, (H - 36) / 2, 36, ink, fill); Icons.Draw(g, way[1], 70, (H - 26) / 2, 26, Style.Accent, fill); Icons.Draw(g, way[2], 104, (H - 36) / 2, 36, ink, fill); }
+            Style.Say(g, Text, 20, true, ink, x, y, W, 26, -1);
+            for (int i = 0; i < under.Count; i++) Style.Say(g, under[i], 16, false, soft, x, y + 28 + 22 * i, W, 22, -1); if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 15);
         }
     }
 

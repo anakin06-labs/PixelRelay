@@ -44,7 +44,7 @@ static class ConnectTests
     }
     static void Window0()
     {
-        opened = null; desk = new Desk(null); helper = new Helper(); window = new PixelRelayHelper.Window(desk, helper, null, false, memory) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several) => choose == null ? new string[0] : new[] { choose }, Says = delegate { }, Opens = what => opened = what, Listens = () => false };
+        opened = null; desk = new Desk(null); helper = new Helper(); window = new PixelRelayHelper.Window(desk, helper, null, false, memory) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several, begins) => choose == null ? new string[0] : new[] { choose }, Says = delegate { }, Opens = what => opened = what, Listens = () => false };
         // The folder of the test stands for one on another device.
         window.Connecting.Asks = Net; window.Connecting.WhoseIs = folder => new Whose { Name = "DISKSTATION" }; window.Connecting.Mine = () => "192.0.2.20"; window.Show();
     }

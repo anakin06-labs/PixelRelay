@@ -5,6 +5,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// The checks on GitHub run the app's tests in several jobs at the same time, each with one of these groups: -PtestGroup=engine. A class that is in
+// none of them is in "others", so that a new one always runs. Without the property all of them run, as ever.
+val testGroups = mapOf(
+    "engine" to listOf("EngineRulesTest"),
+    "settings" to listOf("SettingsScreenTest", "HeaderStaysFreeTest"),
+    "lists" to listOf("EmulatorScreenTest", "HomeScreenTest"),
+    "pages" to listOf("GameScreenTest", "HighlightPathTest", "SetupScreenTest", "GameLibraryScreenTest", "CalmStatusTest"),
+)
+
 android {
     // Several libraries ship the same license notes at the same path; keep one copy of each.
     packaging {
@@ -72,6 +81,10 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty("robolectric.logging", "stdout")
+            providers.gradleProperty("testGroup").orNull?.let { group ->
+                fun files(classes: List<String>) = classes.map { name -> "**/$name.class" }
+                if (group == "others") it.exclude(files(testGroups.values.flatten())) else it.include(files(testGroups.getValue(group)))
+            }
             // The tests make many folders. They go to one place of their own, emptied before and after, and not to the computer's temporary files.
             val temp = layout.buildDirectory.dir("tmp/${it.name}/files").get().asFile
             it.systemProperty("java.io.tmpdir", temp.path)

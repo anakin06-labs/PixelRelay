@@ -374,12 +374,12 @@ namespace PixelRelayHelper
         }
     }
 
-    /// <summary>A tick with its sentence.</summary>
+    /// <summary>A tick with its sentence. Empty it is orange: the page waits for it.</summary>
     sealed class Agree : Pressed
     {
         readonly bool on; public Agree(string text, bool on) { this.on = on; Text = text; AccessibleName = text; AccessibleRole = AccessibleRole.CheckButton; }
         protected override bool? Ticked { get { return on; } }
-        public override void Draw(Graphics g) { Style.Tick(g, 4, 4, 24, on, Up); Style.Say(g, Text, 16, true, Style.Ink, 40, 4, W, 24, -1); if (HasFrame) Style.Frame(g, 0, 0, W, H, 9); }
+        public override void Draw(Graphics g) { Style.Tick(g, 4, 4, 24, on, Up, true); Style.Say(g, Text, 16, true, Style.Ink, 40, 4, W, 24, -1); if (HasFrame) Style.Frame(g, 0, 0, W, H, 9); }
     }
 
     /// <summary>A word that leads to a page in the browser.</summary>

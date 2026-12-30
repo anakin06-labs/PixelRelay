@@ -154,10 +154,10 @@ namespace PixelRelayHelper
             using (GraphicsPath path = Round(R(x + b / 2 + 0.5f, y + b / 2 + 0.5f, w - b - 1, h - b - 1), corner * Scale)) using (Pen pen = new Pen(Ink, b * Scale)) g.DrawPath(pen, path);
         }
 
-        public static void Tick(Graphics g, float x, float y, float size, bool on, bool up)
+        public static void Tick(Graphics g, float x, float y, float size, bool on, bool up, bool asks = false)
         {
             float corner = size * 0.29f;
-            if (!on) { Panel(g, x, y, size, size, corner, Empty, up ? BorderUp : Faint, 2); return; }
+            if (!on) { Panel(g, x, y, size, size, corner, Empty, asks ? up ? AccentUp : Accent : up ? BorderUp : Faint, 2); return; }
             Panel(g, x, y, size, size, corner, up ? AccentUp : Accent, up ? AccentUp : Accent, 0);
             g.SmoothingMode = SmoothingMode.AntiAlias; Func<float, float, PointF> at = (a, b) => new PointF((x + size * a) * Scale, (y + size * b) * Scale);
             using (Pen pen = new Pen(Color.White, size * 0.083f * Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(0.33f, 0.54f), at(0.45f, 0.67f), at(0.68f, 0.34f) });

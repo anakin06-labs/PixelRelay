@@ -121,6 +121,8 @@ class GameScreenTest {
         stage.settle(2_500); stage.picture("deleted")
         assertEquals(others, stage.games.walkTopDown().filter { it.isFile }.map { it.path }.toSet(), "another file went with it")
         assertEquals(43, inUse(), "the save changed"); assertTrue(stage.server.games.any { it.id == 5L })
+        // The page that is led to reads its games beside the screen, which a fast clock here runs ahead of.
+        stage.until("the highlight is on the page that is led to: " + stage.describe(), 5) { stage.settle(200); stage.lost() == null }
         assertNull(stage.lost(), "after Delete: " + stage.lost())
         assertFalse(stage.has("Delete"), "the page of the deleted game is still shown")
         stage.press(Key.RB, 2)

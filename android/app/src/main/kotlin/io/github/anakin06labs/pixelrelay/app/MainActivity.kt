@@ -382,10 +382,16 @@ object Sections {
         else -> 1
     }
 
+    /**
+     * How a page that is not shown lies in its layer: nothing of it is seen or pressed. What it holds may reach far beyond its own
+     * edges, as the carousel at its last card does, so it is cut at them, and drawn not at all; that it lies aside is not enough.
+     */
+    fun androidx.compose.ui.graphics.GraphicsLayerScope.unseen() { alpha = 0f; clip = true }
+
     /** A page that waits: laid out and kept, but neither drawn, nor pressed, nor read out. */
     fun Modifier.waits(waiting: Boolean): Modifier = if (!waiting) this else then(Modifier.clearAndSetSemantics { }.layout { what, room ->
         val placed = what.measure(room)
-        layout(placed.width, placed.height) { placed.placeWithLayer(placed.width * 3, 0) { alpha = 0f } }
+        layout(placed.width, placed.height) { placed.placeWithLayer(placed.width * 3, 0) { unseen() } }
     })
 
     @Composable
@@ -421,7 +427,7 @@ object Sections {
                 Box(Modifier.fillMaxSize().layout { what, room ->
                     val placed = what.measure(room)
                     layout(placed.width, placed.height) {
-                        placed.placeWithLayer(if (drawn) 0 else placed.width * 3, 0) { }
+                        placed.placeWithLayer(if (drawn) 0 else placed.width * 3, 0) { if (!drawn) unseen() }
                     }
                 }.drawWithContent {
                     // The bar stands still: only what is under it slides in.

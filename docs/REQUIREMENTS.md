@@ -1360,7 +1360,8 @@ there is to show comes up in one card at the foot of the page and moves nothing.
 **Details.**
 - **PR-SCREEN-5.1** One frame on every page, and it never moves. The content ends below the
   bar: nothing is drawn under it, and nothing in it is cut or overlapped. Every part of a
-  page keeps its place, whatever game is shown.
+  page keeps its place, whatever game is shown. Each page is alone on the screen: of a page
+  that is not shown nothing is seen or pressed, however far it reaches.
 - **PR-SCREEN-5.2** A game that several emulators open is in each of them; a game that no
   installed emulator opens is not shown.
 - **PR-SCREEN-5.3** A game's page is one emulator's, the one it was opened from: another

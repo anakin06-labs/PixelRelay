@@ -181,6 +181,46 @@ class HomeScreenTest {
         none(wrong)
     }
 
+    /** The ten emulators whose saves are synced: with "Last played" a carousel of eleven cards, as long as it gets. */
+    private val ten get() = io.github.anakin06labs.pixelrelay.app.Emulators.known.filter { io.github.anakin06labs.pixelrelay.app.Emulators.synced(it.id) }.map { it.id to it.name }.also { assertEquals(10, it.size, "$it") }
+
+    @Test
+    fun `with ten emulators and the carousel at its last card, Activity, Settings and its parts are drawn as from the first card, and a tap beside their rows does nothing on Home`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.setUp(emulators = ten); stage.engine.store.setFlag("home:carousel", true); stage.open("home", size)
+            stage.until("the game last played is read") { stage.settle(300); stage.begins("Card 1 of 11") != null }
+            // The other tabs are made ready a moment after the first.
+            stage.settle(4_000)
+            /** What is under the bar, where nothing moves by itself, on each page gone to from Home as it stands. */
+            fun pages(): Map<String, android.graphics.Bitmap> {
+                val seen = linkedMapOf<String, android.graphics.Bitmap>()
+                fun look(what: String) { stage.settle(1_500); val top = (60 * stage.thing("Back".takeIf(stage::has) ?: "Home").scale).toInt(); seen[what] = stage.drawn().let { android.graphics.Bitmap.createBitmap(it, 0, top, it.width, it.height - top) } }
+                stage.press(Key.RB); look("Activity"); stage.press(Key.RB); look("Settings")
+                for (row in listOf("Server", "Emulators", "Games", "Appearance", "Permissions", "Help", "More")) { stage.press(Key.A); look("Settings, $row"); stage.press(Key.B); stage.press(Key.DOWN) }
+                stage.press(Key.UP, 7); stage.press(Key.LB, 2)
+                return seen
+            }
+            val first = pages()
+            stage.press(Key.RIGHT, 10); assertEquals("Card 11 of 11", on())
+            for ((page, shot) in pages()) {
+                val before = first.getValue(page); var other = 0
+                for (x in 0 until shot.width) for (y in 0 until shot.height) if (shot.getPixel(x, y) != before.getPixel(x, y)) other++
+                if (other > 0) { wrong += "$size, $page: $other points are drawn otherwise than from the first card" }
+            }
+            assertEquals("Card 11 of 11", on(), "Home is not as it was left")
+            // A finger beside what the page shows reaches nothing of Home, whose cards lie to the side. Help is the shortest page.
+            stage.press(Key.RB, 2); stage.tap(stage.begins("Help")!!)
+            if (wrong.isNotEmpty()) stage.picture("from-the-last-card")
+            for (down in listOf(0.55f, 0.7f, 0.9f)) for (across in 1..19) stage.finger(androidx.compose.ui.geometry.Offset(stage.screen.width * across / 20, stage.screen.height * down))
+            if (stage.things().none { it.name.startsWith("Questions") }) wrong += "$size: a tap beside the rows of Help left the page"
+            stage.press(Key.B); stage.press(Key.LB, 2)
+            if (stage.begins("Card 11 of 11") == null) wrong += "$size: a tap on a page beside Home turned Home's cards, to ${stage.begins("Card ")?.name}"
+            stage.close()
+        }
+        none(wrong)
+    }
+
     @Test
     fun `Search on Home finds a game in each emulator that has it, a result opens its page, and B leads back to the results and then to Home`() {
         stage.library(); stage.open("home")

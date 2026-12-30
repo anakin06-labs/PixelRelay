@@ -354,7 +354,7 @@ class StateSyncTest {
 
     @Test
     fun `of two states the server took in the same second, the one it took last is the slot's`() {
-        // The server dates a state to the whole second. Two under different names for one slot, taken in the same second (F38).
+        // The server dates a state to the whole second. Two under different names for one slot, taken in the same second.
         val server = Server(); val b = Device(server)
         server.time = now - 400_000
         val first = ByteArray(600) { 1 }; val last = ByteArray(600) { 2 }
@@ -367,7 +367,7 @@ class StateSyncTest {
         assertContentEquals(last, got.single().readBytes(), "the one the server took first was taken as the slot's")
     }
 
-    // ---- PR-STATE-1: a state never goes backwards (F139) ----
+    // ---- PR-STATE-1: a state never goes backwards ----
 
     @Test
     fun `an older state found where the emulator went back to never goes over the newer one`() {

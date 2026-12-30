@@ -121,14 +121,14 @@ static class PcTests
 
         // ---- the firewall ----
 
-        Case("Who is let in, by the rules of Windows' firewall (A40 A110 A111 A126)", delegate
+        Case("Who is let in, by the rules of Windows' firewall", delegate
         {
             Func<Rule[], int, bool, bool> lets = (rules, port, open) => new Firewall { Rules = rules.ToList() }.LetsIn("com.docker.backend.exe", port, open); Rule ours = new Rule { Ports = "8080", Allows = true, Networks = 2 }, dockers = new Rule { Program = @"C:\x\com.docker.backend.exe", Allows = true, Networks = 6 }, no = new Rule { Program = @"C:\x\COM.docker.backend.exe", Allows = false, Networks = 4 };
             Check("no rule: nobody", !lets(new Rule[0], 8080, false)); Check("ours lets in on a private network, at its port", lets(new[] { ours }, 8080, false) && !lets(new[] { ours }, 8080, true) && !lets(new[] { ours }, 3000, false)); Check("Docker's own on both", lets(new[] { dockers }, 8080, true) && lets(new[] { dockers }, 3000, false));
             Check("a rule that keeps out counts more", !lets(new[] { dockers, no, ours }, 8080, true) && lets(new[] { dockers, no, ours }, 8080, false)); Check("ports from and to", lets(new[] { new Rule { Ports = "80, 8000-8100", Allows = true } }, 8080, false) && !lets(new[] { new Rule { Ports = "80, 8000-8079", Allows = true } }, 8080, false)); Check("another program's rule, and one for no program and all ports, say nothing", !lets(new[] { new Rule { Program = @"C:\x\other.exe", Allows = true }, new Rule { Allows = true } }, 8080, false)); Check("a firewall that is off", new Firewall { Guards = 1 }.LetsIn("x.exe", 1, true));
         });
 
-        Case("The helper itself is kept out by a rule of its own alone (B28)", delegate
+        Case("The helper itself is kept out by a rule of its own alone", delegate
         {
             const string me = @"C:\somewhere\PixelRelay-Helper.exe"; Func<int, Rule, bool> kept = (now, rule) => new Firewall { Now = now, Rules = { rule } }.KeepsOut(me);
             Check("somebody said no when Windows asked", kept(4, new Rule { Program = me.ToUpperInvariant(), Networks = 4 })); Check("no for another kind of network than this one", !kept(2, new Rule { Program = me, Networks = 4 })); Check("yes", !kept(2, new Rule { Program = me, Networks = 2, Allows = true })); Check("another copy of the program", !kept(2, new Rule { Program = @"D:\PixelRelay-Helper.exe" })); Check("nobody was asked yet", !new Firewall().KeepsOut(me)); Check("the rule about other traffic", !kept(2, new Rule { Program = me, Tcp = false }));
@@ -136,7 +136,7 @@ static class PcTests
 
         // ---- the server's file ----
 
-        Case("The server's settings file (A5 A6 A7 A8 A17 A41)", delegate
+        Case("The server's settings file", delegate
         {
             string at = Path.Combine(m.RomM, "a $home, \u30b2\u30fc\u30e0 & #1"), text = ServerFile.New(at, "pixelrelay-romm", 3000, "5.5.2", true); Put(Path.Combine(at, "docker-compose.yml"), text); ServerFile file = ServerFile.In(at);
             Check("a new one is ours, and says its port and name", file.IsOurs && file.IsRomM && file.Port == 3000 && !file.OnlyHere && file.Name == "pixelrelay-romm" && file.Folder == at); Check("a dollar sign in a path is written twice", text.Contains("a $$home, \u30b2\u30fc\u30e0 & #1/library:/romm/library\"") && !Regex.IsMatch(text, @"(?<!\$)\$(?!\$)")); string[] secrets = Regex.Matches(text, @"(?:PASSWD|PASSWORD|SECRET_KEY)=(\S+)").Cast<Match>().Select(x => x.Groups[1].Value).ToArray(); Check("made-up passwords, and the same one where both need it", secrets.Length == 4 && secrets.Distinct().Count() == 3 && secrets.All(x => x.Length >= 24 && Regex.IsMatch(x, "^[A-Za-z0-9]+$"))); Check("others with every server", !ServerFile.New(at, "x", 1, "5.5.2", true).Contains(secrets[0]));
@@ -156,7 +156,7 @@ static class PcTests
 
         // ---- how the PC is found ----
 
-        Case("Whether this PC can have a server (A22 A23 A24 A25 A28 A29 A30 A31)", delegate
+        Case("Whether this PC can have a server", delegate
         {
             Func<Action<Facts>, string> look = change => { New(); change(m.Is); Standing s = pc.Look(); return s.Fit + (s.Why.Length > 0 ? ": " + s.Why : "") + (s.LittleMemory > 0 ? " little" : ""); };
             Check("this one", look(f => { }) == "Ok"); Check("32-bit", look(f => f.Is64 = false) == "CannotRun: 32-bit Windows \u00B7 64-bit required"); Check("Windows Server", look(f => f.IsServer = true).StartsWith("CannotRun: Windows Server")); foreach (int build in new[] { 19044, 22000, 22621 }) Check("too old: " + build, look(f => f.Build = build) == "WindowsTooOld"); foreach (int build in new[] { 19045, 22631, 26100 }) Check("new enough: " + build, look(f => f.Build = build) == "Ok");
@@ -164,7 +164,7 @@ static class PcTests
             Check("a processor that cannot is known only while nothing virtualizes", look(f => { f.Able = false; f.Allowed = false; }) == "Ok" && look(f => { f.Virtualizes = false; f.Able = false; f.Allowed = true; }).StartsWith("CannotRun: Processor") && look(f => { f.Virtualizes = false; f.Able = null; f.Allowed = null; }) == "Ok");
         });
 
-        Case("What is on it already (A4 A5 A19 A20 A21 A33 A34 A85 A121 C9 C10 C11 C12 C13)", delegate
+        Case("What is on it already", delegate
         {
             Standing s = pc.Look(); Check("nothing", s.Server == null && !s.Docker && !s.Runs && s.Virtualization && !s.AsksForFeatures && s.AsksForNetwork && pc.Spot(null).Folder == m.RomM && pc.Spot(null).Is == SpotIs.New); Check("and looking did nothing", m.Did.Count == 0);
             ByHand(m.RomM, "docker-compose.yml", "8080:8080"); s = pc.Look(); Check("a server in the usual folder, that does not run", s.Server == m.RomM && !s.Runs && !s.Ours && pc.Spot(null).Is == SpotIs.Server); Answers(8080, Beat); s = pc.Look(); Check("one that runs, with an account", s.Runs && s.Account && s.Address == "192.0.2.20:8080" && s.Here == "localhost:8080"); Answers(8080, NoAccount); s = pc.Look(); Check("without one", s.Runs && !s.Account); Answers(8080, "<html>something else</html>"); Check("another program at its port is not RomM", !pc.Look().Runs);
@@ -174,13 +174,13 @@ static class PcTests
             New(); m.Is.Features = false; m.Is.IsAdministrator = false; s = pc.Look(); Check("features off, and no administrator", s.AsksForFeatures && s.AsksForAdministrator && !s.Virtualization); New(); m.Is.Wsl = new Version(2, 0, 9); Check("a Linux layer that is too old for Docker", pc.Look().AsksForFeatures);
         });
 
-        Case("Handhelds that cannot reach it, and why (A40 A41 A111 A113 A114 A115)", delegate
+        Case("Handhelds that cannot reach it, and why", delegate
         {
             Put(Path.Combine(m.RomM, "docker-compose.yml"), ServerFile.New(m.RomM, "pixelrelay-romm", 8080, "5.5.2", true)); Answers(8080, Beat); Standing s = pc.Look(); Check("a private network, and no rule", s.KeptOut && s.PublicNetwork == null); m.Way.Public = true; m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); s = pc.Look(); Check("a public one, and our rule is for private ones", s.PublicNetwork == "Home" && !s.KeptOut);
             m.Wall.Rules.Add(new Rule { Program = @"C:\d\com.docker.backend.exe", Allows = true, Networks = 6 }); s = pc.Look(); Check("Docker's own rule lets them in", s.PublicNetwork == null && !s.KeptOut && !s.AsksForNetwork); m.Way.Address = "192.0.2.99"; Check("another address on another day", pc.Look().Address == "192.0.2.99:8080"); m.Way = null; Check("no network", pc.Look().Address == null); New(); Put(Path.Combine(m.RomM, "docker-compose.yml"), ServerFile.New(m.RomM, "pixelrelay-romm", 8080, "5.5.2", false)); Answers(8080, Beat); s = pc.Look(); Check("for this PC alone nothing is amiss", s.OnlyHere && !s.KeptOut && s.PublicNetwork == null);
         });
 
-        Case("Where the server goes (A3 A4 A6 A7 A9 A10 A11 A12 A15 A16)", delegate
+        Case("Where the server goes", delegate
         {
             string games = Path.Combine(m.RomM, "..", "Games"); games = Path.GetFullPath(games); Directory.CreateDirectory(games); Func<string, string> spot = folder => { Spot s = pc.Spot(folder); return s.Is + " " + s.Folder; };
             Check("a folder of its own inside the chosen one", spot(games) == "New " + Path.Combine(games, "RomM") && spot(games + "\\") == "New " + Path.Combine(games, "RomM")); Check("one that is called so already", spot(Path.Combine(games, "romm")) == "New " + Path.Combine(games, "romm")); ByHand(games, "compose.yaml", "8080:8080"); Check("unless a server is in it", spot(games) == "Server " + games);
@@ -191,13 +191,13 @@ static class PcTests
 
         // ---- the parts of the work ----
 
-        Case("Windows is asked once, and only for what is needed (A36 A39 A44 A47 A53 A55 C14)", delegate
+        Case("Windows is asked once, and only for what is needed", delegate
         {
             m.Is.Features = false; m.Is.Wsl = null; Check("all of it at once", Do(Work.Permission) == Answer.Ok && m.All == "rights: features wsl rule=8080"); New(); Check("only the network", Do(Work.Permission) == Answer.Ok && m.All == "rights: rule=8080"); New(); with.Handhelds = false; Check("nothing, when handhelds are not to connect", Do(Work.Permission) == Answer.Ok && m.Did.Count == 0); New(); m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); Check("nothing, when the rule is there", Do(Work.Permission) == Answer.Ok && m.Did.Count == 0);
             New(); m.Ports.Add(8080); m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); Check("a rule for another port does not count", Do(Work.Permission) == Answer.Ok && m.All == "rights: rule=3000"); Check("the setup program from before does not open by itself any more", m.Ended == 1); New(); m.Rights0 = Answer.Refused; Check("the player says no", Do(Work.Permission) == Answer.Refused); New(); m.Is.MayNotAsk = true; Check("the PC's rules forbid it", Do(Work.Permission) == Answer.Forbidden && m.Did.Count == 0);
         });
 
-        Case("Virtualization, and the restart that belongs to it (A48 A49 A52 A54 A56 A57 A58 A59 A62 A63 A69)", delegate
+        Case("Virtualization, and the restart that belongs to it", delegate
         {
             Action off = delegate { New(); m.Is.Features = false; m.Is.Wsl = null; m.Is.Virtualizes = false; m.OnRights = delegate { m.Is.Features = true; m.Is.Wsl = new Version(2, 6, 0); }; }; Func<Answer> both = delegate { Answer said = Do(Work.Permission); return said != Answer.Ok ? said : Do(Work.Virtualization); };
             Check("on already", Do(Work.Virtualization) == Answer.Ok && m.Did.Count == 0); off(); m.Ends = 0x2002; Check("turned on, it works after a restart", both() == Answer.Restart); Check("and that is known when the program is opened again", new PcSetup(m).Remembered.StartedThen == m.Is.Started);
@@ -207,7 +207,7 @@ static class PcTests
             off(); m.OnRights = delegate { }; m.Ends = 0x2004 | 87 << 16; Check("Windows cannot turn it on", both() == Answer.Failed && written.Last().Contains("tool 87")); off(); m.Ends = null; Check("the part with rights was ended", both() == Answer.Failed); off(); m.Ends = 1; Check("or crashed", both() == Answer.Failed); off(); m.Ends = 0x2008; Check("the Linux layer did not come, without internet", both() == Answer.NoInternet); off(); m.Ends = 0x2008; m.Pages["https://github.com/"] = "x"; Check("and with it", both() == Answer.Failed); off(); m.Ends = 0x2012; Check("the rule alone went wrong: that stops nothing", both() == Answer.Restart);
         });
 
-        Case("Docker is installed for this person, by winget or from its own page (A65 A66 A67 A68 A72 A73 A74 A75 A76 A77 A83)", delegate
+        Case("Docker is installed for this person, by winget or from its own page", delegate
         {
             m.Winget = "winget"; Check("by winget", Do(Work.Docker) == Answer.Ok && m.Did[0].StartsWith("Winget install --exact --id Docker.DockerDesktop") && m.Did[0].EndsWith("--override \"install --quiet --accept-license --user\"") && m.Did[1] == "Docker desktop start --detach" && m.Did.Count == 2);
             New(); with.Agreed = false; m.Winget = "winget"; Check("not without the yes to its terms", Do(Work.Docker) == Answer.Failed && m.Did.Count == 0); New(); Check("without winget, from docker.com, and only when Docker signed it", Do(Work.Docker) == Answer.Ok && m.Did[0] == "fetch https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe signed by Docker Inc" && m.Did[1] == "DockerInstaller install --quiet --accept-license --user"); New(); m.Ports.Add(8080); Check("another person's Docker on this PC is not to be seen: this one gets its own", Do(Work.Docker) == Answer.Ok && m.Did.Any(d => d.StartsWith("DockerInstaller"))); New(); m.Is.IsArm = true; Do(Work.Docker); Check("the one for ARM", m.Did[0].Contains("/arm64/"));
@@ -220,7 +220,7 @@ static class PcTests
             foreach (object[] one in new[] { new object[] { 0x8A15003A, Answer.Forbidden }, new object[] { 0x8A15010F, Answer.Forbidden }, new object[] { 0x8A150107, Answer.NoInternet }, new object[] { 0x8A150008, Answer.NoInternet }, new object[] { 0x8A150102, Answer.OtherInstallation }, new object[] { 0x8A150105, Answer.Full }, new object[] { 0x8A150109, Answer.RestartForDocker }, new object[] { 0x8A15010C, Answer.Refused } }) { New(); m.Winget = "winget"; m.Wingets = new Ran { Code = unchecked((int)(uint)one[0]) }; Check("winget says 0x" + ((uint)one[0]).ToString("X8") + ": " + one[1], Do(Work.Docker) == (Answer)one[1] && m.Did.Count == 1); }
         });
 
-        Case("Docker is opened, and what it waits for is known (A78 A79 A80 A81 A82 A84 A86 A87 A88 A89 A90)", delegate
+        Case("Docker is opened, and what it waits for is known", delegate
         {
             Func<Asking> asked = delegate { m.Stays = false; Asking last = Asking.Nothing; int n = 0; m.OnWait = delegate { if (pc.DockerAsks != Asking.Nothing) last = pc.DockerAsks; if (++n > 12) { m.Up = true; } }; return Do(Work.Docker) == Answer.Ok ? last : Asking.Nothing; }; Action there = delegate { New(); m.Desktop = true; }; string settings = Path.Combine("own", @"..\Roaming\Docker\settings-store.json");
             there(); m.Up = true; Check("running: nothing is done", Do(Work.Docker) == Answer.Ok && m.Did.Count == 0); there(); m.UpAfter = 5; Check("closed: it is opened, and waited for", Do(Work.Docker) == Answer.Ok && m.All == "Docker desktop start --detach"); there(); m.Opened = true; Check("open, but not ready: it is not opened again", Do(Work.Docker) == Answer.Ok && m.Did.Count == 0);
@@ -234,7 +234,7 @@ static class PcTests
             New(); m.Other = "docker"; m.Up = true; with.OwnDocker = false; Check("the other Docker, when the player chose it", Do(Work.Docker) == Answer.Ok && m.Did.Count == 0); New(); m.Other = "docker"; m.Up = false; with.OwnDocker = true; Do(Work.Docker); Check("or Docker Desktop beside it", m.Did.Any(d => d.StartsWith("DockerInstaller")));
         });
 
-        Case("A new server is made, and answers (A1 A93 A94 A95 A96 A98 A102 A119)", delegate
+        Case("A new server is made, and answers", delegate
         {
             m.Desktop = m.Up = true; m.OnStart = delegate { Answers(with.Port, NoAccount); }; Check("made", Do(Work.RomM) == Answer.Ok); Check("its folder, its file, fetched and then started: " + m.All, m.All == "write ~\\win\\RomM\\docker-compose.yml | write ~\\win\\RomM\\README.txt | Docker compose -p pixelrelay-romm -f \"~\\win\\RomM\\docker-compose.yml\" pull --quiet | Docker compose -p pixelrelay-romm -f \"~\\win\\RomM\\docker-compose.yml\" up -d"); Check("and it has no account yet", pc.HasAccount() == false && Directory.Exists(Path.Combine(m.RomM, "library", "roms")));
             string text = ServerFile.In(m.RomM).Text; Check("the version that was tested, here the one built in", text.Contains("rommapp/romm:" + PcSetup.DefaultVersion + "\n")); m.Did.Clear(); Check("done again nothing is written anew: the passwords stay", Do(Work.RomM) == Answer.Ok && ServerFile.In(m.RomM).Text == text && !m.All.Contains("write"));
@@ -243,14 +243,14 @@ static class PcTests
             there(); int tries = 0; m.Starts = new Ran { Code = 1, Said = "Bind for 0.0.0.0:8080 failed: port is already allocated" }; m.OnWait = delegate { if (tries++ == 0) { m.Starts = new Ran(); Answers(3000, NoAccount); } }; Answer said = Do(Work.RomM); Check("a port that is taken in the last moment: it gets another", ServerFile.In(m.RomM).Port == 3000 && with.Port == 3000 && written.Any(l => l == "Port 8080 in use")); there(); m.Volumes = "pixelrelay-romm_mysql_data"; m.Boxes.Add(Box("pixelrelay-romm-2-db", "mariadb", "exited", "", "x")); Do(Work.RomM); Check("a name that no container and no data of an earlier server has", ServerFile.In(m.RomM).Name == "pixelrelay-romm-3");
         });
 
-        Case("A server that is there is started and left as it is (A5 A21 A34 A97 C11)", delegate
+        Case("A server that is there is started and left as it is", delegate
         {
             m.Desktop = m.Up = true; string text = ByHand(m.RomM, "compose.yaml", "8080:8080"); m.Boxes.Add(Box("games", "rommapp/romm:5.4", "exited", Path.Combine(m.RomM, "compose.yaml"), "attic")); m.OnStart = delegate { Answers(8080, Beat); }; with.Handhelds = false; Check("by hand: its own project, started and not made anew", Do(Work.RomM) == Answer.Ok && m.All == "Docker compose -p attic -f \"~\\win\\RomM\\compose.yaml\" start"); Check("its file is as it was, also where handhelds are not to connect", File.ReadAllText(Path.Combine(m.RomM, "compose.yaml")) == text && Directory.GetFiles(m.RomM).Length == 1 && !Directory.Exists(Path.Combine(m.RomM, "library")));
             New(); m.Desktop = m.Up = true; Put(Path.Combine(m.RomM, "docker-compose.yml"), "# Written by PixelRelay Server Setup. x\n" + ByHand(m.RomM, "docker-compose.yml", "\"8080:8080\"")); m.Boxes.Add(Box("games", "rommapp/romm:5.4", "exited", Path.Combine(m.RomM, "docker-compose.yml"), "games")); m.OnStart = delegate { Answers(8080, Beat); }; with.Handhelds = false; Do(Work.RomM); Check("one of ours: its one line changes with the player's choice, and it is made anew for that", m.All.EndsWith("up -d") && ServerFile.In(m.RomM).OnlyHere && !m.All.Contains("pull"));
             New(); m.Desktop = m.Up = true; ByHand(m.RomM, "compose.yaml", "\"${PORT}:8080\""); m.Boxes.Add(Box("games", "rommapp/romm", "exited", Path.Combine(m.RomM, "compose.yaml"), "attic")); m.OnStart = delegate { Answers(3456, Beat); }; Check("where its file does not say the port, Docker does", Do(Work.RomM) == Answer.Ok && pc.HasAccount() == true);
         });
 
-        Case("The server's folder went away, was moved, or has another name (A18 C12)", delegate
+        Case("The server's folder went away, was moved, or has another name", delegate
         {
             m.Desktop = m.Up = true; m.OnStart = delegate { Answers(with.Port, NoAccount); }; Check("gone before the work began: it is made again", !Directory.Exists(m.RomM) && Do(Work.RomM) == Answer.Ok && Directory.Exists(Path.Combine(m.RomM, "assets"))); string was = m.RomM, now = Path.Combine(Path.GetDirectoryName(was), "Games $ server"), text = ServerFile.In(was).Text; Directory.Move(was, now);
             pc = new PcSetup(m); m.Did.Clear(); Check("not at its place: no server is found", pc.Look().Server == null); Check("pointed to, it is", pc.Spot(now).Is == SpotIs.Server && pc.Spot(now).Folder == now); with.Folder = now; Check("and started with its games", Do(Work.RomM) == Answer.Ok); string then = ServerFile.In(now).Text; Check("its file says where it is now, three times, and nothing else in it changed", Regex.Matches(then, @"Games \$\$ server/(library|assets|config):").Count == 3 && then.Replace("Games $$ server", "RomM") == text); Check("under its own name, with its own data", m.All.Contains("-p pixelrelay-romm -f \"~\\win\\Games $ server\\docker-compose.yml\" up -d"));
@@ -267,7 +267,7 @@ static class PcTests
             Check("the PATH of the helper itself stays", Environment.GetEnvironmentVariable("PATH") == had); Check("a tool that is called by its name alone is called as before", Calls.Of("tool.exe", "").EnvironmentVariables["PATH"] == had);
         });
 
-        Case("What Docker says when RomM does not come (A70 A71 A99 A100 A101 A103 A104 A105 A123)", delegate
+        Case("What Docker says when RomM does not come", delegate
         {
             Func<string, Answer> pulls = words => { New(); m.Desktop = m.Up = true; m.Pull = new Ran { Code = 1, Said = words }; return Do(Work.RomM); };
             Check("no internet", pulls("Error response from daemon: Get \"https://registry-1.docker.io/v2/\": dial tcp: lookup registry-1.docker.io: no such host") == Answer.NoInternet && pulls("net/http: TLS handshake timeout") == Answer.NoInternet && !m.All.Contains("up -d")); Check("a proxy or a filter in between", pulls("proxyconnect tcp: dial tcp 192.0.2.1:3128: connectex") == Answer.NoInternet && pulls("x509: certificate signed by unknown authority") == Answer.NoInternet && pulls("unexpected EOF") == Answer.NoInternet); Check("asked too often", pulls("toomanyrequests: You have reached your pull rate limit") == Answer.DownloadBusy); Check("full", pulls("write /var/lib/docker/tmp: no space left on device") == Answer.Full); Check("Docker went away", pulls("error during connect: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file") == Answer.DockerClosed && pulls("Cannot connect to the Docker daemon at npipe") == Answer.DockerClosed); Check("anything else, with its last lines", pulls("one\ntwo\nsomething new") == Answer.Failed && written.Last().EndsWith("something new"));
@@ -276,7 +276,7 @@ static class PcTests
             there(); file = Path.Combine(m.RomM, "docker-compose.yml"); first = true; m.OnWait = delegate { if (first) m.Boxes.Add(Box("pixelrelay-romm", "rommapp/romm:5.5.2", "restarting", file, "pixelrelay-romm")); first = false; }; Check("it ends again and again", Do(Work.RomM) == Answer.Failed); there(); Answers(8080, "hello"); Check("another program answers there", Do(Work.RomM) != Answer.Ok); there(); m.OnWait = delegate { m.Up = false; }; Check("Docker is closed while it is waited for", Do(Work.RomM) == Answer.DockerClosed && m.Waited < 60000); Check("and then the account is not known", pc.HasAccount() == null);
         });
 
-        Case("With Windows, and the network at the end (A37 A38 A42 A109 A111 C13 C15)", delegate
+        Case("With Windows, and the network at the end", delegate
         {
             Check("it starts with Windows", Do(Work.Network) == Answer.Ok && m.All == "with Windows: ~\\win\\RomM"); with.StartWithWindows = false; Do(Work.Network); Check("or does not", m.Did.Last() == "with Windows: no"); m.Desktop = m.Up = true; m.OnStart = delegate { Answers(with.Port, NoAccount); }; Do(Work.RomM); m.Did.Clear();
             m.OnRights = delegate { m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); }; pc.Allow(with); Check("with the rule handhelds are let in, and no more is to be allowed", !pc.Look().KeptOut); m.OnRights = delegate { }; m.Did.Clear();
@@ -284,7 +284,7 @@ static class PcTests
             string text = ServerFile.In(m.RomM).Text; New(); m.Desktop = true; Put(Path.Combine(m.RomM, "docker-compose.yml"), text); m.Boxes.Add(Box("pixelrelay-romm", "rommapp/romm:5.5.2", "exited", Path.Combine(m.RomM, "docker-compose.yml"), "pixelrelay-romm")); m.OnStart = delegate { Answers(8080, Beat); }; Check("when Windows starts it opens Docker and the server, and nothing else", pc.StartQuietly(m.RomM) == Answer.Ok && m.All == "Docker desktop start --detach | Docker compose -p pixelrelay-romm -f \"~\\win\\RomM\\docker-compose.yml\" start" && ServerFile.In(m.RomM).Text == text); New(); Check("where the server is gone it does nothing", pc.StartQuietly(m.RomM) == Answer.Failed && m.Did.Count == 0);
         });
 
-        Case("What is opened, restarted and kept (A35 A50 A60 A119 C5 C8)", delegate
+        Case("What is opened, restarted and kept", delegate
         {
             pc.Look(); foreach (object[] one in new[] { new object[] { Thing.Terms, "show https://www.docker.com/legal/docker-subscription-service-agreement/" }, new object[] { Thing.Update, "show ms-settings:windowsupdate" }, new object[] { Thing.Log, "show ~\\own\\PixelRelay\\setup.log" } }) { pc.Open((Thing)one[0]); Check(one[0].ToString(), m.Did.Last() == (string)one[1]); } m.Desktop = true; pc.Open(Thing.Docker); Check("Docker's window", m.Did.Last() == "show ~\\own\\Programs\\DockerDesktop\\Docker Desktop.exe");
             string there = Path.Combine(m.RomM, "with a space"); Directory.CreateDirectory(there); m.Did.Clear(); Check("the server's folder is opened", pc.OpenFolder(there) && m.Did.Count == 1 && m.Did[0].EndsWith("with a space")); m.Did.Clear(); Check("one that is not there is not, and that is said", !pc.OpenFolder(there + " no more") && !pc.OpenFolder(null) && m.Did.Count == 0);

@@ -2241,7 +2241,7 @@ class EngineRulesTest {
         engine.atOpen(app("melonds", "melonDS")); val opened = System.currentTimeMillis()
         until("the look at opening") { !engine.snapshot.value.running }
         val played = File(games, "moved/Fourth.sav").apply { val was = readBytes(); was[7] = 77; writeBytes(was); setLastModified(System.currentTimeMillis() + 2_000) }
-        // Left: the look is for this emulator alone, and it finds where the save was written (F138).
+        // Left: the look is for this emulator alone, and it finds where the save was written.
         engine.used("melonds", opened); engine.ask("melonds"); engine.syncAsked()
         assertEquals(setOf("melonds"), engine.lastOnly, "the look was a whole one")
         assertEquals(listOf(File(games, "nds"), File(games, "moved")), engine.homesOf("melonds").map(::File), "the folder was not followed by the look at the emulator alone")

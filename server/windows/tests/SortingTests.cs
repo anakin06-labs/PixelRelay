@@ -158,7 +158,7 @@ static class SortingTests
             Plan plan = Organize(); Same("by what they say of themselves", new[] { "3ds/Dragon/Dragon.cci", "3ds/Dragon/update/one.cia", "3ds/Dragon/dlc/two.cia" }, Tree(roms)); Check("one of another game stays", Why(plan, "lost.cia") == "Update without game");
         });
 
-        Case("What cannot be told is asked, and what is there is passed over (B38)", delegate
+        Case("What cannot be told is asked, and what is there is passed over", delegate
         {
             byte[] chips = Zip("a.c1", Bytes(99), "a.p1", Bytes(77));
             Put("ARCADE/fight.zip", chips); Put("ARCADE/race.zip", chips.Plus(0)); Put("Things/odd.zip", chips); Put("Things/many.zip", Zip("One.gba", gba, "Two.gba", gba.Plus(1)));
@@ -174,7 +174,7 @@ static class SortingTests
             plan = Organize("ARCADE=arcade"); Same("the answer is for that folder", new[] { "fight.zip", "race.zip" }, Directory.GetFiles(Path.Combine(roms, "arcade")).Select(f => Path.GetFileName(f))); Check("and for no other", plan.Asks.Single(a => a.Answer == null).Name == "Things");
         });
 
-        Case("An answer can be changed and taken back (B39)", delegate
+        Case("An answer can be changed and taken back", delegate
         {
             Put("misc/a.bin", Bytes(5000)); Put("misc/b.bin", Bytes(6000)); Sorting it = Look(); string at = Path.Combine(pile, "misc"); Func<Plan> plan = () => it.Plan(Shelf.OfServer(Server));
             Check("asked", plan().NeedLook == 2 && plan().Go.Count == 0); it.Answer(at, "atari2600"); Check("answered", plan().Go.All(m => m.Console == "atari2600") && plan().Go.Count == 2 && plan().NeedLook == 0 && plan().Asks[0].Answer == "atari2600");
@@ -204,7 +204,7 @@ static class SortingTests
             Plan plan = Organize(); Same("nothing is added to what is there", before, Tree(roms)); Check("one is there, the other is said to be there in part", plan.Have == 1 && plan.Stays.Single().Reason == "Incomplete on server" && plan.NeedLook == 2);
         });
 
-        Case("What is wrong with a file is said, and it stays (B38)", delegate
+        Case("What is wrong with a file is said, and it stays", delegate
         {
             byte[] rar = Hex("526172211a0700").Concat(Bytes(500)).ToArray(), seven = Hex("377abcaf271c").Concat(Bytes(500)).ToArray();
             Put("Switch/packed.rar", rar); Put("Switch/packed too.zip", Zip("Game.xci", xci)); Put("GBA/fine.zip", Zip("Game.gba", gba)); Put("GBA/pair.zip", Zip("One.gba", gba.Plus(1), "Two.gba", gba.Plus(2))); Put("ARCADE/board.7z", seven);
@@ -264,7 +264,7 @@ static class SortingTests
             There(roms, "gba/There.gba", gba.Plus(8)); it = Look(home); Check("the server's folder inside a chosen one is left out", it.Files == 2);
         });
 
-        Case("Long paths, long names, and names in other letters (B44)", delegate
+        Case("Long paths, long names, and names in other letters", delegate
         {
             string deep = "deep/" + new string('n', 120) + "/" + new string('m', 110) + ".gba"; Put(deep, gba.Plus(3)); Put("\u30bc\u30eb\u30c0 & Pok\u00e9mon's 100% [!].gba", gba); Put(new string('x', 245) + ".gba", gba.Plus(4));
             Plan plan = Organize(); Same("they are copied", new[] { "gba/" + new string('m', 110) + ".gba", "gba/\u30bc\u30eb\u30c0 & Pok\u00e9mon's 100% [!].gba" }, Tree(roms)); Check("one that leaves no room for the name it is written under stays", plan.Stays.Single().Reason == "Name too long");
@@ -276,7 +276,7 @@ static class SortingTests
             Same("and nothing of it is left", new[] { "gba/One.gba" }, Tree(roms)); Check("the game is whole", File.ReadAllBytes(Path.Combine(roms, "gba", "One.gba")).SequenceEqual(gba)); Check("nor a folder of it", !Directory.Exists(Path.Combine(roms, "psx", "Set" + Names.Partial)));
         });
 
-        Case("Stop leaves whole games and nothing half, and the rest goes on (B49)", delegate
+        Case("Stop leaves whole games and nothing half, and the rest goes on", delegate
         {
             for (int n = 0; n < 6; n++) Put("g" + n + ".gba", Large(3000000 + n)); Put("set/Long.m3u", Text("a.chd\nb.chd\n")); Put("set/a.chd", Disc("cd.chd")); Put("set/b.chd", Disc("cd.chd").Plus(1));
             Shelf shelf = Shelf.OfServer(Server); Plan plan = Look().Plan(shelf); int total = plan.Go.Count, seen = 0; bool half = false, wrong = false;
@@ -289,7 +289,7 @@ static class SortingTests
             Check("nothing half was ever left", !half); Check("a game is there exactly when it arrived whole", !wrong); Check("it was stopped and came to its end", seen > 0 && plan.Go.All(m => m.Arrived) && Tree(roms).Count == total + 2);
         });
 
-        Case("A game that came up meanwhile is not replaced, and a failure is its own (B43 B45 B52)", delegate
+        Case("A game that came up meanwhile is not replaced, and a failure is its own", delegate
         {
             Put("A.gba", gba); Put("B.gba", gba.Plus(1)); Put("C.gba", gba.Plus(2)); string gone = Put("D.gba", gba.Plus(4)); string longer = Put("E.gba", gba.Plus(5, 5)); Shelf shelf = Shelf.OfServer(Server); Plan plan = Look().Plan(shelf);
             There(roms, "gba/B.gba", Text("mine")); File.Delete(gone); File.WriteAllBytes(longer, gba.Plus(5, 5, 5)); End end = Copy(plan, shelf);
@@ -337,7 +337,7 @@ static class SortingTests
             plan = FromServer.Plan(Server, Shelf.OfHandheld(root), delegate { }); Check("the next time they are found again", plan.Go.Count == 0 && plan.Have == Consoles.All.Length + 1); Check("a console's own folder that was chosen leads to the one above it", FromServer.GamesFolderOf(root + "\\GBA") == root && FromServer.GamesFolderOf(root) == root && FromServer.GamesFolderOf(pocket.Root + "\\GBA") == pocket.Root + "\\GBA" && FromServer.GamesFolderOf(pocket.Root + "\\SD card\\GBA") == pocket.Root + "\\SD card");
         });
 
-        Case("The cable is pulled in the middle (B53)", delegate
+        Case("The cable is pulled in the middle", delegate
         {
             StandIn pocket = new StandIn("Pocket", Path.Combine(home, "pocket")); Places.Set(p => pocket); string sd = Path.Combine(home, "pocket", "ROMs"); Directory.CreateDirectory(Path.Combine(sd, "gba"));
             for (int n = 0; n < 4; n++) There(roms, "gba/g" + n + ".gba", Large(500000 + n)); Shelf shelf = Shelf.OfHandheld(pocket.Root + "\\ROMs"); Plan plan = FromServer.Plan(Server, shelf, delegate { });
@@ -349,7 +349,7 @@ static class SortingTests
             Directory.Delete(roms, true); Directory.CreateDirectory(roms); shelf = Shelf.OfServer(Server); plan = Look(pocket.Root + "\\ROMs").Plan(shelf); pocket.GoneAfter = 700000; Check("also on the way to the server", Copy(plan, shelf) == End.Gone && Tree(roms).Count == plan.Go.Count(m => m.Arrived) && !Tree(roms).Any(p => p.Contains(Names.Partial)));
         });
 
-        Case("A copy that is not the same does not get its name, and a full handheld ends the run (B44 B56 B61)", delegate
+        Case("A copy that is not the same does not get its name, and a full handheld ends the run", delegate
         {
             StandIn pocket = new StandIn("Pocket", Path.Combine(home, "pocket")) { Wrong = true }; Places.Set(p => pocket); string sd = Path.Combine(home, "pocket", "ROMs"); Directory.CreateDirectory(Path.Combine(sd, "gba")); There(roms, "gba/One.gba", gba); There(roms, "gba/" + new string('\u30bc', 90) + ".gba", gba.Plus(1));
             Shelf shelf = Shelf.OfHandheld(pocket.Root + "\\ROMs"); Plan plan = FromServer.Plan(Server, shelf, delegate { }); Check("a name too long for the handheld stays", plan.Go.Count == 1 && plan.Stays.Count == 1 && plan.Stays[0].Reason == "Name too long");

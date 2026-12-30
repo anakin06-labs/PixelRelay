@@ -189,7 +189,7 @@ class HomesTest {
         assertTrue(asked > 100 && moved > 1_000, "the play has to reach both: asked $asked, moved $moved")
     }
 
-    // ---- PR-SYNC-2: what a watch on a folder is told of this app's own writing (F146) ----
+    // ---- PR-SYNC-2: what a watch on a folder is told of this app's own writing ----
 
     @Test
     fun `the old save being taken away as this app puts the new one in its place is not news of the emulator`() {

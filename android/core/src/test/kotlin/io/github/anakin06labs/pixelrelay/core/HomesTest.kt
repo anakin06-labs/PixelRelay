@@ -203,6 +203,6 @@ class HomesTest {
         // What the emulator writes over it, however soon, is news.
         save.writeBytes(ByteArray(300) { 8 }); kotlin.test.assertFalse(OwnWrites.named("Own writing.srm"), "a save written by the emulator was taken for this app's own")
         // And a file this app never wrote is always news, there or not.
-        kotlin.test.assertFalse(OwnWrites.named("Other.srm"))
+        kotlin.test.assertFalse(OwnWrites.named("Never written.srm"))
     }
 }

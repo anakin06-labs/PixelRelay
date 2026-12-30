@@ -1082,6 +1082,11 @@ done.
 **It goes where the emulator reads.** The file is worked out anew for each restore, as for a choice
 (PR-SAFE-2), and what lies there is kept first.
 
+**A game left open behind a restore** (`BackupLedger.replacedBy`). The save that was replaced is
+noted with the run of the emulator, as for a save that arrived. When that same run then writes a
+save that is plainly closer to the replaced one than to the restored one, it is a conflict. One
+that is as far from both is taken for progress.
+
 **A finger restores by the button alone.** A touch counts only when it goes down and up on
 "Restore". Nothing is taken from the list on the way, so it scrolls from anywhere on a row.
 

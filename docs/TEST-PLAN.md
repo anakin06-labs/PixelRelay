@@ -3086,6 +3086,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-2014 | pc | PR-SAFE-3.2 | the first real save on an empty card or behind a game's header goes up with nothing held, and a full one replaced by another is held |
 | TC-SAFE-2015 | pc | PR-SAFE-3.2 | whatever a new save is filled with and whatever header stands in it, its first real save is never held, and a real one that is lost always is |
 | TC-SAFE-2016 | pc | PR-SAFE-3.2 | a small real save in such a file is sent, and two of them are asked about |
+| TC-SAFE-2044 | pc | PR-SAFE-3.2 | a new game started and first saved in without a connection goes up once it is back, with nothing asked |
 
 ### PR-SAFE-4 PixelRelay never deletes a save
 
@@ -3193,6 +3194,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-2034 | app | PR-SAFE-5.5 | a finger restores a save by its button alone, however it touches the row besides or scrolls over it, and the controller by A on the row |
 | TC-SAFE-2035 | app | PR-SAFE-5.5 | a finger scrolls the list of saves wherever on a row it begins, slowly and as a fling, and restores none |
 | TC-SAFE-2038 | pc | PR-SAFE-5.1 | after a rename a restored save is in the file the emulator reads, before the game was opened under its new name and after |
+| TC-SAFE-2043 | pc | PR-SAFE-5.7 | a game left open behind a restore that saves its old progress over it is a conflict, not progress |
 
 #### TS-SAFE-5.2 On a handheld
 
@@ -4256,6 +4258,8 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-2011 | app | PR-DISKO-1.13 | a game is said to be unknown only once its screen has stood for some seconds, in every emulator, and until then he says Checking |
 | TC-DISKO-2012 | app | PR-DISKO-1.1 | a save made while the server is out of reach has a mark from the moment it is made until it is on the server, and nothing else has one |
 | TC-DISKO-2013 | app | PR-DISKO-1.13 | a game whose save lies beside it is seen to start, also after the watch on the saves was set anew |
+| TC-DISKO-2014 | app | PR-DISKO-1.14 | Disko says that there is no save only where that is known |
+| TC-DISKO-2015 | app | PR-DISKO-1.14 | at an emulator's menu Disko does not say that there are no saves while the server is away or sync is off |
 
 #### TS-DISKO-1.2 On a handheld
 
@@ -5968,7 +5972,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-GAME-02 | manual | UX-GAME-15 to UX-GAME-16 | Scrolling |
 | TC-UX-GAME-03 | manual | UX-GAME-17 to UX-GAME-27 | What a press does |
 | TC-UX-GAME-04 | manual | UX-GAME-28 to UX-GAME-40 | The bottom card on this page |
-| TC-UX-GAME-05 | manual | UX-GAME-41 to UX-GAME-44, UX-GAME-66, UX-GAME-65, UX-GAME-56 to UX-GAME-57 | States and marks |
+| TC-UX-GAME-05 | manual | UX-GAME-41 to UX-GAME-44, UX-GAME-66 to UX-GAME-67, UX-GAME-65, UX-GAME-56 to UX-GAME-57 | States and marks |
 | TC-UX-GAME-06 | manual | UX-GAME-45 to UX-GAME-47, UX-GAME-58 to UX-GAME-59 | Warnings |
 | TC-UX-GAME-07 | manual | UX-GAME-48 to UX-GAME-52 | What is not on this page |
 | TC-UX-GAME-08 | manual | UX-GAME-53, UX-GAME-64, UX-GAME-60, UX-GAME-55 | Empty and first moments |
@@ -6146,7 +6150,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-DEMU-01 | manual | UX-DEMU-01 to UX-DEMU-02, UX-DEMU-69, UX-DEMU-03 to UX-DEMU-06, UX-DEMU-70, UX-DEMU-07 to UX-DEMU-09, UX-DEMU-76 | His looks at rest |
 | TC-UX-DEMU-02 | manual | UX-DEMU-10 to UX-DEMU-11, UX-DEMU-74 to UX-DEMU-75, UX-DEMU-12 to UX-DEMU-13, UX-DEMU-71, UX-DEMU-14 to UX-DEMU-15 | At the edge |
 | TC-UX-DEMU-03 | manual | UX-DEMU-16 to UX-DEMU-18 | The two forms and the one size |
-| TC-UX-DEMU-04 | manual | UX-DEMU-19 to UX-DEMU-26, UX-DEMU-65, UX-DEMU-72 to UX-DEMU-73 | The emulator open, no game yet |
+| TC-UX-DEMU-04 | manual | UX-DEMU-19 to UX-DEMU-24, UX-DEMU-77, UX-DEMU-25 to UX-DEMU-26, UX-DEMU-65, UX-DEMU-72 to UX-DEMU-73 | The emulator open, no game yet |
 | TC-UX-DEMU-05 | manual | UX-DEMU-27 to UX-DEMU-38, UX-DEMU-66, UX-DEMU-68 | When a save needs the player |
 | TC-UX-DEMU-06 | manual | UX-DEMU-39 to UX-DEMU-49, UX-DEMU-67 | When the emulator itself needs the player |
 | TC-UX-DEMU-07 | manual | UX-DEMU-50 to UX-DEMU-54 | The Sync button |
@@ -9808,24 +9812,25 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
 5. When "Three saves synced in this emulator?" is answered "yes": The three newest are shown, the newest first.
 6. When "Three saves synced in this emulator?" is answered "fewer than three": The bubble holds as many cards as there are. The screen is then "Emulator open, no game: fewer than three saves".
-7. When "Three saves synced in this emulator?" is answered "none": The bubble says "No saves yet". The screen is then "Emulator open, no game: no saves yet".
-8. When "Three saves synced in this emulator?" is answered "a game is missing on the server": It is not among the cards.
-9. When "A save needs the player?" is answered "yes": Its card stands apart on top, and the two newest synced saves follow. The screen is then "Emulator open, no game: a save needs you".
-10. When "A save needs the player?" is answered "no": The list stays as it is.
-11. When "Emulator itself needs the player?" is answered "locked by Android": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: locked by Android".
-12. When "Emulator itself needs the player?" is answered "no new saves": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: no new saves".
-13. When "Emulator itself needs the player?" is answered "saves found in more than one folder": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: saves in more than one folder".
-14. When "Emulator itself needs the player?" is answered "folder cannot be reached": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: the folder cannot be reached".
-15. When "Emulator itself needs the player?" is answered "no": The list is shown.
-16. When "Game started and known?" is answered "yes": His bubble is about that game, whichever way it was started, before it has made a save. The screen is then "A game: synced".
-17. When "Game started and known?" is answered "started, and he cannot tell which": The bubble says so. The screen is then "A game: he cannot tell which".
-18. When "Game started and known?" is answered "started from a folder taken out": The bubble names the game and says that it is not in the games folders. The screen is then "A game: from a folder taken out".
-19. When "Game started and known?" is answered "no": He speaks of the emulator only.
-20. When "Server reached?" is answered "yes": A save that is synced is the newest card and stands first.
-21. When "Server reached?" is answered "no, or sync failed": The list stays as it is. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card.
-22. When "Way to a game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
-23. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
-24. When "Emulator left?" is answered "no": He stays.
+7. When "Three saves synced in this emulator?" is answered "none, and that is known": The bubble says "No saves yet". The screen is then "Emulator open, no game: no saves yet".
+8. When "Three saves synced in this emulator?" is answered "that is not known": The line in its place is "Not synced" with the reason, such as "Server not reached", "Paused", "Sync off" or "Save once in the game".
+9. When "Three saves synced in this emulator?" is answered "a game is missing on the server": It is not among the cards.
+10. When "A save needs the player?" is answered "yes": Its card stands apart on top, and the two newest synced saves follow. The screen is then "Emulator open, no game: a save needs you".
+11. When "A save needs the player?" is answered "no": The list stays as it is.
+12. When "Emulator itself needs the player?" is answered "locked by Android": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: locked by Android".
+13. When "Emulator itself needs the player?" is answered "no new saves": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: no new saves".
+14. When "Emulator itself needs the player?" is answered "saves found in more than one folder": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: saves in more than one folder".
+15. When "Emulator itself needs the player?" is answered "folder cannot be reached": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: the folder cannot be reached".
+16. When "Emulator itself needs the player?" is answered "no": The list is shown.
+17. When "Game started and known?" is answered "yes": His bubble is about that game, whichever way it was started, before it has made a save. The screen is then "A game: synced".
+18. When "Game started and known?" is answered "started, and he cannot tell which": The bubble says so. The screen is then "A game: he cannot tell which".
+19. When "Game started and known?" is answered "started from a folder taken out": The bubble names the game and says that it is not in the games folders. The screen is then "A game: from a folder taken out".
+20. When "Game started and known?" is answered "no": He speaks of the emulator only.
+21. When "Server reached?" is answered "yes": A save that is synced is the newest card and stands first.
+22. When "Server reached?" is answered "no, or sync failed": The list stays as it is. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card.
+23. When "Way to a game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
+24. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
+25. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-013.** Emulator open, no game: Sync was pressed.
 
@@ -9930,12 +9935,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 11. When "How does the save stand otherwise?" is answered "being checked": The line is "Checking". The screen is then "A game: checking".
 12. When "How does the save stand otherwise?" is answered "waiting for the server, or server not reached": The line is "Not synced · Server not reached". Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card. The screen is then "A game: not synced, server not reached".
 13. When "How does the save stand otherwise?" is answered "the sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
-14. When "How does the save stand otherwise?" is answered "the game has no save yet": The bubble shows the game's cover and name and the line "No save yet". The screen is then "A game: no save yet".
-15. When "Way to the game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
-16. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
-17. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
-18. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
-19. When "Emulator left?" is answered "no": He stays.
+14. When "How does the save stand otherwise?" is answered "the server has a save, and it is not known yet where the emulator saves": The line is "Not synced · Save once in the game".
+15. When "How does the save stand otherwise?" is answered "the game has no save yet": The bubble shows the game's cover and name and the line "No save yet". The screen is then "A game: no save yet".
+16. When "Way to the game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
+17. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+18. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
+19. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
+20. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-020.** A game: a save found.
 
@@ -10139,7 +10145,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "What does the look find?" is answered "a save that looks wrong": His badge is red, and the bubble asks for a pick, naming what looks wrong. The screen is then "A game: a save held back".
 9. When "What does the look find?" is answered "the server is not reached": The line is "Not synced · Server not reached". The screen is then "A game: not synced, server not reached".
 10. When "What does the look find?" is answered "the sync fails": The line is "Not synced · Sync failed". The screen is then "A game: not synced, sync failed".
-11. When "What does the look find?" is answered "no save of this game": The line is "No save yet". The screen is then "A game: no save yet".
+11. When "What does the look find?" is answered "no save of this game, here or on the server": The line is "No save yet". The screen is then "A game: no save yet".
 12. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The look goes on.
 13. When "Emulator left?" is answered "no": He stays.
 

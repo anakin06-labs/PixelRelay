@@ -890,6 +890,11 @@ restore that failed is not mistaken for one that worked.
   of a save scrolls the list and does nothing more.
 - **PR-SAFE-5.6** A restored save goes to the server as fast as any other (PR-SYNC-2.1), and the
   game says "Synced" as soon as the server has it.
+- **PR-SAFE-5.7** When the game was still open behind the app during a restore and then saves
+  its old progress over the restored save, the user is asked as for any two different saves
+  (PR-SAFE-2). This is told by what the new save has in common with each of the two. A game
+  that rewrites its whole save each time cannot be told apart: its save is taken for progress,
+  and the restored one stays in the history.
 
 #### PR-SAFE-6 One emulator's trouble stops no other
 **Requirement.** A fault in one emulator or in one save leaves every other emulator
@@ -1194,6 +1199,9 @@ pressed.
   Until then, where a game is known to run, he says "Checking". That he cannot tell which
   game is played he says only once it has been on the screen for about ten seconds and
   nothing has named it.
+- **PR-DISKO-1.14** That there is no save, of a game or of an emulator, he says only where it is
+  known. Where the server is out of reach, sync is paused or off, or it is not known yet where
+  the emulator saves, he says "Not synced" with that reason.
 
 #### PR-DISKO-2 Nothing else is put over other apps
 **Requirement.** Outside an emulator, the app shows only notifications and puts

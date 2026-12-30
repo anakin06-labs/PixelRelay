@@ -346,6 +346,17 @@ class SetupScreenTest {
     }
 
     @Test
+    fun `with Wi-Fi off the server step says to turn it on, and searches once it is`() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication(); val wifi = app.getSystemService(android.net.wifi.WifiManager::class.java); val network = org.robolectric.Shadows.shadowOf(app.getSystemService(android.net.ConnectivityManager::class.java))
+        serverStep(java.util.concurrent.atomic.AtomicReference(null)) {
+            @Suppress("DEPRECATION") wifi.isWifiEnabled = false; network.setActiveNetworkInfo(null); stage.step(3_000); stage.settle(); stage.picture("wifi-off")
+            assertTrue(heading("Turn Wi-Fi on") && !heading("Searching the network"), stage.describe())
+            stage.tap(stage.begins("I NEED A SERVER")!!); assertTrue(heading("Turn Wi-Fi on") && !heading("Waiting for server"), stage.describe())
+            @Suppress("DEPRECATION") wifi.isWifiEnabled = true; stage.step(3_000); stage.settle(); assertTrue(heading("Waiting for server") && !heading("Turn Wi-Fi on"), stage.describe())
+        }
+    }
+
+    @Test
     fun `closing the keyboard keeps the address that was typed and its field, with the highlight on Connect, and an empty field leads back to the two cards`() {
         serverStep(java.util.concurrent.atomic.AtomicReference(null)) {
             fun cards() = stage.begins("I HAVE A SERVER") != null

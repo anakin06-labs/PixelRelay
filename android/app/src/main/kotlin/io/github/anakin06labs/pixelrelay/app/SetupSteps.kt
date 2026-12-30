@@ -138,6 +138,7 @@ object ServerStep {
     const val CODE_EXPIRED = "Code expired"
     const val AGAIN = "Try again"
     const val CONNECTED = "Connected"
+    const val WIFI_OFF = "Turn Wi-Fi on"
 
     /** The pages of the step. */
     enum class Page { FIRST, TYPING, CODE, CONNECTED, HELPER }
@@ -169,7 +170,8 @@ object ServerStep {
     }
 
     /** The strip under the two cards: the search, which goes on for as long as nothing is found, and then how many there are. */
-    fun strip(searching: Boolean, found: Int): Strip = when {
+    fun strip(searching: Boolean, found: Int, /** The handheld is on no network. */ offline: Boolean = false): Strip = when {
+        offline && found == 0 -> Strip(WIFI_OFF)
         searching || found == 0 -> Strip("Searching the network", bar = true)
         found == 1 -> Strip("Found 1 server")
         else -> Strip("Found $found servers")
@@ -216,7 +218,7 @@ object HelperPage {
     fun server(found: List<FoundServer>): Server = if (found.any { !it.fresh }) Server.THERE else if (found.isNotEmpty()) Server.NO_ACCOUNT else Server.NONE
 
     /** How it stands, under the steps. */
-    fun strip(server: Server): Strip = when (server) {
+    fun strip(server: Server, offline: Boolean = false): Strip = if (offline && server == Server.NONE) Strip(ServerStep.WIFI_OFF) else when (server) {
         Server.THERE -> Strip("Server found", sign = Sign.SYNCED)
         Server.NO_ACCOUNT -> Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC")
         Server.NONE -> Strip("Waiting for server", bar = true)
@@ -593,7 +595,7 @@ object UnlockRows {
         return listOf(
             row(1, "Enable Developer options", "Tap \"Build number\" 7 times", "Open", developer),
             row(2, "Allow notifications", "To type the pairing code", "Allow", notifications),
-            row(3, "Enable Wireless debugging", if (wifi) "Needs Wi-Fi" else "Turn Wi-Fi on", "Open".takeIf { wifi }, wireless),
+            row(3, "Enable Wireless debugging", if (wifi) "Needs Wi-Fi" else ServerStep.WIFI_OFF, "Open".takeIf { wifi }, wireless),
             row(4, PairingService.PAIR_STEP, PairingService.PAIR_LINE, "Open".takeIf { developer && notifications && wireless }, false),
         )
     }

@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
+/** Whether the handheld is on no network: its Wi-Fi is off, and nothing else, as a cable, is there in its place. */
+fun offline(context: Context): Boolean = !wifiOn(context) && runCatching { context.applicationContext.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork == null }.getOrDefault(false)
+
 /** Whether the handheld's Wi-Fi is on: Wireless debugging cannot be switched on without it. */
 fun wifiOn(context: Context): Boolean = runCatching { context.applicationContext.getSystemService(WifiManager::class.java).isWifiEnabled }.getOrDefault(true)
 

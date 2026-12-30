@@ -54,7 +54,7 @@ saves stand, so the player starts from what is true.
   server, and for the game library.
 - **PR-SETUP-1.2** A player who has a server connects to it over the network. The app searches
   for it for as long as the page is open and none is found, so a server that is switched on
-  meanwhile appears by itself.
+  meanwhile appears by itself. With no network it says that Wi-Fi has to be turned on.
 - **PR-SETUP-1.3** A player who needs one sets it up with PixelRelay Helper on a Windows PC
   (PR-SETUP-4).
 - **PR-SETUP-1.4** The game library page finds the games on the handheld by itself, states

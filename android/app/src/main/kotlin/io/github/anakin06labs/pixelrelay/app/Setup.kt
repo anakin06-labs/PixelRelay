@@ -838,6 +838,9 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     // Only while the page is in front: nothing is searched for behind a game or the browser.
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(looks, lifecycle) { if (looks) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { if (link.found.isEmpty()) link.search(); link.watch() } }
+    // On no network at all nothing can be found: that is said, and not that it is being searched.
+    var offline by remember { mutableStateOf(offline(context)) }
+    LaunchedEffect(looks) { while (looks) { offline = offline(context); delay(1_000) } }
     LaunchedEffect(current?.deviceCode) { if (current != null && link.awaitApproval(current, inSetup = step != null)) { session.helper = false; changed() } }
     // B goes back one page: from the field or the helper's page to the first page of the step, from the code to the page that asked for it, and from the first page to Access.
     val within = page == ServerStep.Page.TYPING || page == ServerStep.Page.CODE || page == ServerStep.Page.HELPER
@@ -907,7 +910,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 // Words only: the app does not see what is done on the PC, and none is ticked.
                 for ((at, one) in HelperPage.STEPS.withIndex()) HelperStepCard(at + 1, one)
                 // A server that could not be connected is not called found: why stands in its place.
-                if (link.message == null) HelperPage.strip(seen).let { HelperStrip(if (link.busy) it.copy(bar = true, sign = null) else it) }
+                if (link.message == null) HelperPage.strip(seen, offline).let { HelperStrip(if (link.busy) it.copy(bar = true, sign = null) else it) }
                 Trouble(link.message)
             }
             ServerStep.Page.FIRST -> {
@@ -921,7 +924,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                     WayCard(ServerStep.HAVE, ServerStep.HAVE_LINE, ServerStep.HAVE_BUTTON, Modifier.weight(1f), if (target == null) Unit else null) { link.message = null; link.typing = true }
                     WayCard(ServerStep.NEED, ServerStep.NEED_LINE, ServerStep.NEED_BUTTON, Modifier.weight(1f), null) { link.message = null; session.helper = true }
                 }
-                SetupStrip(ServerStep.strip(link.searching, servers.size))
+                SetupStrip(ServerStep.strip(link.searching, servers.size, offline))
                 Trouble(link.message)
             }
         }

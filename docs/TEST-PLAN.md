@@ -988,7 +988,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2025 | manual | PR-SETUP-4.18 | A press is answered at once, also while Docker answers late, and no page jumps |
 | TC-SETUP-2026 | manual | PR-SETUP-4.19, PR-SETUP-4.20, PR-SETUP-4.21, PR-SETUP-4.22 | A server on another device is connected once, and said when it does not answer |
 | TC-SETUP-2029 | manual | PR-SETUP-4.19, PR-SETUP-4.20 | Somebody whose RomM is on this PC presses "Connect server" and has it, with nothing typed |
-| TC-SETUP-2070 | manual | PR-SETUP-4.11, PR-SETUP-4.19 | Somebody with an older RomM is told before a game is copied, on every way |
+| TC-SETUP-2084 | manual | PR-SETUP-4.11, PR-SETUP-4.19 | Somebody with an older RomM is told before a game is copied, on every way |
 
 **TC-SETUP-066.** Set up server runs on the PC alone, and nothing passes between it and the app while it runs.
 
@@ -1191,7 +1191,7 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** Does it work: "RomM found on this PC" comes at once, or after a page that says that it is looked for. "This PC" has the folder the server is really in and leads to "Server ready" with its address, or to "Server stopped", which was not started by the looking. Nothing was typed. "Back" from the two fields and "Other server" lead to the two cards. Without RomM on the PC the two fields come, and no card names this PC. Would a player complain: no. The person takes "This PC" without a doubt, and is never asked for an address the helper could find itself.
 
-**TC-SETUP-2070.** Somebody with an older RomM is told before a game is copied, on every way.
+**TC-SETUP-2084.** Somebody with an older RomM is told before a game is copied, on every way.
 
 **Priority.** A. **Minutes.** 5.
 

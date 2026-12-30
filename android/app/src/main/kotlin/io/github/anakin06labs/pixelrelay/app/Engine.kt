@@ -911,7 +911,10 @@ class Engine private constructor(private val context: Context) {
         // Gone to and fro between the app and Android's settings: looked at a moment ago.
         val unseen = unseenEmulators().filter { now - (lookedAtFor[Emulators.familyOf(it)] ?: 0L) > OPENED_AGAIN }.toSet().ifEmpty { return }
         unwatchedSince = now; writesNow.value++
-        kotlin.concurrent.thread(name = "opened", isDaemon = true) { runCatching { sync("the app was opened", unseen) }.onFailure { Diag.error("the look as the app was opened", it) } }
+        kotlin.concurrent.thread(name = "opened", isDaemon = true) { runCatching { sync("the app was opened", unseen) }.onFailure { Diag.error("the look as the app was opened", it) }
+            // Whatever came of it: what it found, or why it could not look, is said now, and nothing is checked any more.
+            if (unwatchedSince == now) { unwatchedSince = 0; writesNow.value++ }
+        }
     }
 
     /** The save as it is here is not on the server: written since it was last read, or waiting to go up. One whose game is not known says nothing. */

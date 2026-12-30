@@ -1154,8 +1154,9 @@ pressed.
   answer. From the moment it is left he speaks of nothing but what he spoke of, and of that
   save.
 - **PR-DISKO-1.13** He names the game within seconds of its start, wherever its saves lie.
-  Until then he says "Checking". That he cannot tell which game is played he says only once
-  it has been on the screen for some seconds and nothing has named it.
+  Until then, where a game is known to run, he says "Checking". That he cannot tell which
+  game is played he says only once it has been on the screen for about ten seconds and
+  nothing has named it.
 
 #### PR-DISKO-2 Nothing else is put over other apps
 **Requirement.** Outside an emulator, the app shows only notifications and puts

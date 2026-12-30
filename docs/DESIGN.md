@@ -1395,14 +1395,15 @@ nothing came to the front since (`OnScreen.stayed`).
 
 While no game is known, the screen the emulator shows tells whether one runs
 (`Engine.onGameScreen`): most emulators have a screen of their own for the game. Then he says
-"Checking", and "Unknown game" only once that screen has stood for some seconds and nothing
-has named the game (PR-DISKO-1.13). A game started while the
+"Checking", and "Unknown game" only once that screen has stood for about ten seconds, one time
+for all emulators, and nothing has named the game (PR-DISKO-1.13). A game started while the
 emulator still draws or looks through its list is told by that screen
 (`GameInPlay.underScreen`): it is the one file opened with the screen that stays in use under
 it. A file that was let go of names nobody, nor do two. Where nothing names the game, its folder
 is looked for again, less and less often. ARMSX2, PPSSPP and RetroArch have one screen for their
 menu and for a game. With them a game is taken to run when another app opened the emulator with
-one; a game picked in the emulator itself that nothing has named is not told from the menu.
+one; a game picked in the emulator itself that nothing has named is not told from the menu,
+and until its file is opened, a second or two, the menu's words stand.
 RetroArch writes down how long a game was played as it closes it: with no game started since, it
 is at its menu, and the closed game is not named any more. Where it is set to keep no such
 notes, that cannot be told. Other games' saves are listed only over a menu (`Engine.atItsMenu`).

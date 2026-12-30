@@ -9212,7 +9212,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Taps Disko. A game is running: His bubble opens and is about that game. The screen is then "A game: synced".
 3. Taps Disko while a save of the game is moving: His bubble opens with the line "Uploading" or "Downloading", and the moving bar in the place of Sync. The screen is then "A game: a save is moving".
 4. Taps Disko. The game is missing on the server: His bubble opens with the game's name, its console and the line that it is not on the server. The screen is then "A game: missing on the server".
-5. Taps Disko. A game has run for some seconds, and nothing has named it: His bubble opens with "Unknown game" and the line that he cannot tell which game it is. The screen is then "A game: he cannot tell which".
+5. Taps Disko. A game has run for about ten seconds, and nothing has named it: His bubble opens with "Unknown game" and the line that he cannot tell which game it is. The screen is then "A game: he cannot tell which".
 6. Moves Disko to another place: He is moved by dragging, along the left or the right side of the screen. He stays where he is put, also the next time. Syncing goes on.
 7. Drags Disko against the edge of the screen: He becomes the see-through strip there until the emulator is left. Syncing goes on. The screen is then "At the edge: nothing needs you".
 8. When "Game played missing on the server?" is answered "yes": His badge is the gray mark. He stays gray and does not open by himself. The screen is then "Disko at rest: the game is missing on the server".

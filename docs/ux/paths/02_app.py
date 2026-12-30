@@ -16,7 +16,7 @@ SET = ('The app\'s pages', [
    ('a save held back', 'The same card with the same two tiles. Its first line is the reason, such as "Smaller save"', 'g3'),
    ('a newer save', 'The game, "Newer save found" and "Closes RetroArch to load it", with Restart', 'p1'),
    ('a newer save, without Unlock', 'The line is "Close RetroArch to load it", and there is nothing to press', 'p2'),
-   ('everything is paused', '"PixelRelay" and "Paused", with Resume. No emulator says "Sync off" for it', 'p3'),
+   ('everything is paused', '"PixelRelay" and "Paused", with Resume. Every emulator\'s card says "Paused", and none says "Sync off" for it', 'h18'),
    ('locked after a restart', 'The emulator, "Not synced" and "Turn Wi-Fi on once". Nothing to press', 'p4'),
    ('the SD card is out', 'The emulator, "Not synced" and "SD card not found". Nothing to press', 'p5'),
    ('no server', '"Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself', None),
@@ -1115,4 +1115,9 @@ SET = ('The app\'s pages', [
   ('?', 'Was Wi-Fi on once?', [('yes', 'The saves are reached again. The card goes by itself', 'h1'), ('not yet', 'The card stays. There is nothing to press', None)])]),
  ('p5', 'Any page: the SD card is out', 'bottom-card', '1l', [
   ('?', 'Is the SD card back?', [('yes', 'The saves are reached again. The card goes by itself', 'h1'), ('not yet', 'The card stays. There is nothing to press', None)])]),
+ ('h18', 'Home: everything is paused', 'home', '18', [
+  ('Resume', 0, 'Presses X, Resume', 'The pause ends, and what waits is synced. Every card has its usual mark again, and the bottom card goes', 'h1'),
+  ('ARMSX2', 0, 'Presses A on an emulator\'s card', 'The emulator opens. The same bottom card is up there', 'p3'),
+  ('?', 'Is an emulator switched off itself?', [('yes', 'Its card goes on saying "Sync off", also after Resume', None), ('no', 'Its card says "Paused"', None)]),
+  ('?', 'Was a restore or an update pressed?', [('yes', 'Its card comes first: the game still open, or the update with its bar or its failure', None), ('no', 'The card "Paused" stays', None)])]),
 ])

@@ -30,6 +30,7 @@ SET = ('Setup', [
   ('Open here', 0, 'Presses Open here', 'RomM\'s own page opens in the browser of this handheld, with the code filled in. The player signs in and approves', None),
   (None, 0, 'Scans the QR code with a phone on the same Wi-Fi', 'RomM\'s page opens on the phone, with the code filled in. The player signs in and approves there', None),
   ('?', 'Code approved?', [('yes', 'The row says Connected and Next lights up', 's3.2c'), ('refused, or run out', 'The card says "Code refused" or "Code expired" and its button is "Try again"', 's3.13'), ('not yet', 'The strip goes on saying "Waiting for approval"', None)]),
+  ('?', 'Does the server answer?', [('yes', 'The page goes on waiting for the approval', None), ('no', '"Connection to the server lost." stands under the card', 's3.18')]),
   ('Back', 0, 'Presses Back', 'The page it was opened from: this one, or "I need a server"', 's3.1')]),
  ('s3.2c', 'Server: connected', 'setup', '3.2c', [
   ('Next', 0, 'Presses Next', 'Set up game library opens', 's4.1')]),
@@ -68,6 +69,10 @@ SET = ('Setup', [
   ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
   ('Set up', 0, 'Presses Set up', 'The two steps that are done on the PC', 's3.5'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
+ ('s3.18', 'Server: the connection is lost while the code waits', 'setup', '3.18', [
+  ('Open here', 0, 'Presses Open here', 'RomM\'s page opens in the browser, once the server answers', None),
+  ('?', 'Does the server answer again?', [('yes', 'The line goes, and the page waits for the approval', 's3.2b'), ('not yet', 'The code stays, and the app goes on asking by itself', None)]),
+  ('Back', 0, 'Presses Back', 'The page it was opened from: the first one, or "I need a server"', 's3.1')]),
  ('s3.13', 'Server: the code is refused', 'setup', '3.13', [
   ('Try again', 0, 'Presses Try again', 'The app asks the server for a new code and shows it, with Open here and a new QR code', 's3.2b'),
   ('Back', 0, 'Presses Back', 'The first page of the step', 's3.1')]),
@@ -645,6 +650,7 @@ HANDS = {
  's3.1': (H, 'that saves and games are kept on a server, and what it is called: RomM'),
  's3.2a': (H, 'that this server is on the own network'),
  's3.2b': (H, 'which server it is. That the player signs in to RomM and approves, here or on a phone, stands on the page'),
+ 's3.18': (H, 'the code, and that the server does not answer just now'),
  's3.2c': (H, 'that the handheld is connected to the server'),
  's3.5': (H + ', then the PC', 'that a server is needed. Where PixelRelay Helper is got and what to choose in it stand here'),
  's3.16': (H + ', back from the PC', 'that the server runs, and that its account is still to be made on the PC'),

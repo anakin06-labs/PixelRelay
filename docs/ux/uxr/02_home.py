@@ -72,7 +72,8 @@ CHAPTERS = [
  ('An emulator whose sync is switched off', [
   ('UX-HOME-41', 'An emulator whose sync is switched off carries a gray pause mark with "Sync off" on its card, where it stands. The other cards keep their marks.', 'PR-FIND-6.1', ''),
   ('UX-HOME-42', 'No bottom card comes up on Home for an emulator whose sync is switched off. It is turned on again on its own page (UX-EMU-81) or in its settings.', 'PR-FIND-6', ''),
- ], [('home', '10', 'One emulator switched off: the gray pause mark')]),
+  ('UX-HOME-63', 'While everything is paused every emulator\'s card carries the gray pause mark with "Paused", and the bottom card has "Resume" (UX-ALL-80). An emulator whose own sync is switched off goes on saying "Sync off". After "Resume" every card has its usual mark again.', 'PR-SYNC-1.4', ''),
+ ], [('home', '10', 'One emulator switched off: the gray pause mark'), ('home', '18', 'Everything is paused: every card says so, with Resume in the bottom card')]),
  ('An emulator that is not installed', [
   ('UX-HOME-43', 'When an emulator is uninstalled, its card stays in its place in both views. The icon and the plate are gray, and in the place of the mark stand a gray mark, an install arrow struck through, and "Not installed". It has no tick.', 'PR-MATCH-5.3', ''),
   ('UX-HOME-44', 'In the middle of the carousel the card adds how many games were played in it and "saves on your server", as in "2 games · saves on your server", in the place of the last save. Where its sync was off it says "saves on this device". While a last save is still going up it says "Last saves not on server yet", and where the app cannot be sure, "Some saves may not be on server".', 'PR-MATCH-5.4, PR-MATCH-5.11', ''),

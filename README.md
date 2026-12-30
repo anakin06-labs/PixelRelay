@@ -253,7 +253,7 @@ steps:
    open PixelRelay.
 3. **Server.** The app looks for your server on your network; you can also
    type its address. It shows a code. **Open here** opens RomM's page in the
-   browser, or scan the QR code with your phone on the same Wi-Fi; sign in there and approve the code. With no server yet, **I need a server** says
+   browser, or scan the QR code with your phone on the same Wi-Fi, with its VPN off; sign in there and approve the code. With no server yet, **I need a server** says
    what to do with [PixelRelay Helper](#set-up-the-server) on your PC, and finds the new server by itself.
 4. **Set up game library.** The app reads the games on the handheld, compares
    them with the server, and shows your consoles. Tick

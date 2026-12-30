@@ -3833,6 +3833,70 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a save written while everything is being looked at goes once it was left alone, and not after everything was begun again`() {
+        val (gba, _, ds) = three()
+        engine.syncAsked(); Thread.sleep(300); until("the whole look") { !engine.snapshot.value.running && !engine.statesGoing }
+        for ((emulator, rom, file) in listOf(Triple(Engine.RETROARCH, 5L, gba), Triple("melonds", 8L, ds))) {
+            // Recorded on a handheld: the emulator writes as another part of the app looks at everything, and is left a moment later. The server's list takes long.
+            var wrote = 0L; var went = 0L; var lists = 0
+            server.trouble = { asked ->
+                // The list is asked for console by console: it is slow each time it is begun anew, and the write comes with the last console of the first time.
+                if (asked.startsWith("GET /api/platforms")) { lists++; if (lists > 1) Thread.sleep(4_000) }
+                if (wrote == 0L && asked.startsWith("GET /api/roms?platform_ids=3&")) { play(file); file.setLastModified(System.currentTimeMillis()); wrote = System.currentTimeMillis(); engine.wrote(emulator); engine.ask(emulator) }
+                if (went == 0L && asked.startsWith("POST /api/saves?rom_id=$rom&")) went = System.currentTimeMillis()
+                null
+            }
+            engine.sync(); server.trouble = { null }
+            assertTrue(went > 0, "$emulator: it did not go"); assertTrue(went - wrote in 1_000..3_500, "$emulator: it went after ${went - wrote} ms")
+            until("the look is over") { !engine.snapshot.value.running && !engine.statesGoing }; Thread.sleep(300)
+        }
+    }
+
+    @Test
+    fun `a look at everything makes way before it asks for the games or reads the saves`() {
+        val (gba, _, _) = three()
+        engine.syncAsked(); Thread.sleep(300); until("the whole look") { !engine.snapshot.value.running && !engine.statesGoing }
+        play(gba); val from = server.asked.size
+        // Another part of the app begins to look at everything as a save has just been asked for.
+        engine.ask(Engine.RETROARCH); engine.sync()
+        val before = server.asked.drop(from).takeWhile { !it.startsWith("POST /api/saves?rom_id=5&") }
+        assertTrue(before.size < server.asked.size - from, "the save did not go"); assertTrue(before.none { it.startsWith("GET /api/roms") }, "the games were asked for first: $before")
+        assertTrue(server.asked.drop(from).any { it.startsWith("GET /api/roms") }, "everything was not looked at after it")
+    }
+
+    @Test
+    fun `what a look has seen to while others waited for it is not gone through once more for each of them`() {
+        three(); engine.syncAsked(); Thread.sleep(300); until("the whole look") { !engine.snapshot.value.running && !engine.statesGoing }
+        fun lists(work: () -> Unit): Int { val from = server.asked.size; work(); return server.asked.drop(from).count { it.startsWith("GET /api/saves") } }
+        val one = lists { engine.ask(Engine.RETROARCH); engine.syncAsked() }; assertTrue(one > 0); Thread.sleep(300); until("its states") { !engine.statesGoing }
+        server.trouble = { asked -> if (asked.startsWith("GET /api/saves")) Thread.sleep(600); null }
+        // The first is under way when two more are asked for: one look sees to both.
+        val three = lists { (1..3).map { kotlin.concurrent.thread { engine.ask(Engine.RETROARCH); engine.syncAsked() }.also { Thread.sleep(100) } }.forEach { it.join() } }
+        server.trouble = { null }; assertEquals(2 * one, three)
+    }
+
+    @Test
+    fun `an emulator that saves again and again keeps nothing else waiting for ever, and no save of it is read half`() {
+        val (gba, _, ds) = three()
+        engine.syncAsked(); Thread.sleep(300); until("the whole look") { !engine.snapshot.value.running && !engine.statesGoing }
+        val was = Engine.putOffMillis; Engine.putOffMillis = 3_000; val over = java.util.concurrent.atomic.AtomicBoolean(false); val whole = gba.length().toInt()
+        // The game writes its save in two halves, over and over, and the app is told of each write.
+        val game = kotlin.concurrent.thread {
+            var turn = 1
+            while (!over.get()) { turn++; val data = ByteArray(whole) { (it * turn % 250 + 1).toByte() }; for (half in listOf(data.copyOf(whole / 2), data)) { gba.writeBytes(half); engine.wrote(Engine.RETROARCH); engine.ask(Engine.RETROARCH); Thread.sleep(400) } }
+        }
+        try {
+            for (asked in listOf(false, true)) {
+                play(ds); val began = System.currentTimeMillis(); val gone = server.asked.size
+                // As another part of the app looks at everything, and as the service does, again and again.
+                if (asked) { engine.ask(null); until("the other emulator's save goes", 25) { engine.syncAsked(); Thread.sleep(100); server.asked.drop(gone).any { it.startsWith("POST /api/saves?rom_id=8&") } } } else engine.sync()
+                assertTrue(server.asked.drop(gone).any { it.startsWith("POST /api/saves?rom_id=8&") }, "by the service $asked: the other emulator's save waits still"); assertTrue(System.currentTimeMillis() - began < 25_000, "by the service $asked: it took ${System.currentTimeMillis() - began} ms")
+            }
+            assertTrue(server.saves.filter { it.romId == 5L }.all { it.data.size == whole }, "half a save went up")
+        } finally { over.set(true); game.join(); Engine.putOffMillis = was }
+    }
+
+    @Test
     fun `a save written while everything is being looked at is seen to before the rest, and the rest still is`() {
         val (gba, other, ds) = three()
         engine.syncAsked(); Thread.sleep(300); until("the whole look") { !engine.snapshot.value.running && !engine.statesGoing }

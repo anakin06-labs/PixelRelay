@@ -961,6 +961,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2025 | manual | PR-SETUP-4.18 | A press is answered at once, also while Docker answers late, and no page jumps |
 | TC-SETUP-2026 | manual | PR-SETUP-4.19, PR-SETUP-4.20, PR-SETUP-4.21, PR-SETUP-4.22 | A server on another device is connected once, and said when it does not answer |
 | TC-SETUP-2029 | manual | PR-SETUP-4.19, PR-SETUP-4.20 | Somebody whose RomM is on this PC presses "Connect server" and has it, with nothing typed |
+| TC-SETUP-2070 | manual | PR-SETUP-4.11, PR-SETUP-4.19 | Somebody with an older RomM is told before a game is copied, on every way |
 
 **TC-SETUP-066.** Set up server runs on the PC alone, and nothing passes between it and the app while it runs.
 
@@ -1133,7 +1134,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Read the address on the last page, press "Copy", and paste it in a browser. Read the folder under it and press "Open folder".
+1. Read the address on the last page, press "Copy", and paste it in a browser. Press "Options", read the folder there, and press "Open folder".
 2. Give the PC another address, open the helper again and choose "Set up server". Press "Options", turn "Handheld access" off and on, and go back.
 
 **Expected result.** The address opens the server, and the button said "Copied". Under "Server location" stands the folder the server is in, and Windows opens that one. Afterward the page has the new address, and it opens the server as well. The page says that the PC has to stay on and signed in for saves to sync.
@@ -1202,6 +1203,21 @@ for the build at hand. Results are not kept in this document.
 5. Do step 1 on a PC that has no RomM.
 
 **Expected result.** Does it work: "RomM found on this PC" comes at once, or after a page that says that it is looked for. "This PC" has the folder the server is really in and leads to "Server ready" with its address, or to "Server stopped", which was not started by the looking. Nothing was typed. "Back" from the two fields and "Other server" lead to the two cards. Without RomM on the PC the two fields come, and no card names this PC. Would a player complain: no. The person takes "This PC" without a doubt, and is never asked for an address the helper could find itself.
+
+**TC-SETUP-2070.** Somebody with an older RomM is told before a game is copied, on every way.
+
+**Priority.** A. **Minutes.** 5.
+
+**Precondition.** A test server on this PC with a RomM older than 5.5, and an account in it. Somebody has had it for a while and wants to copy games.
+
+**Steps.**
+
+1. Open the helper and press "Transfer games". Read the page and say what is to be done.
+2. Press "RomM guide" and "Open folder".
+3. Go "Back". Press "Set up server", and then "Connect server" and "This PC".
+4. Press "Try again". Update RomM, and press "Try again" once more.
+
+**Expected result.** Does it work: every way leads to "RomM 5.5 or newer required" with the version that is there, never to "Server ready", and no game could be chosen before. The guide and the server's folder open. "Try again" stays on the page until RomM is updated, and then "Server ready" comes. Would a player complain: no. The person knows that RomM is what has to be updated, and has lost no time with copying.
 
 ### PR-SETUP-5 Another server gets everything
 
@@ -5571,6 +5587,8 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2027 | manual | PR-PROJECT-2.25 | What is missing where adds up on both sides |
 | TC-PROJECT-2028 | manual | PR-PROJECT-2.16, PR-PROJECT-2.21 | Somebody new connects a handheld, by each way, with nobody to ask |
 | TC-PROJECT-2029 | manual | PR-PROJECT-2.8, PR-PROJECT-2.21 | Games in a folder, on a NAS and on a USB drive are each found by the card for them |
+| TC-PROJECT-2030 | manual | PR-PROJECT-2.20 | Over Wi-Fi a game that was not copied is named with its reason |
+| TC-PROJECT-2031 | manual | PR-PROJECT-2.25 | Over Wi-Fi the games that need a cable are counted as missing, once |
 
 **TC-PROJECT-019.** Before it copies, the helper says how many games it will copy, and passes over those the server has.
 
@@ -5632,7 +5650,7 @@ for the build at hand. Results are not kept in this document.
 2. Compare both libraries and the handheld with the record.
 3. Play a moved game, save, and leave the emulator.
 
-**Expected result.** Each game is in its console's folder of that layout. The folder with the other name was used, and there is no second one for that console. The new folder has RomM's name, "neo-geo-pocket". No file that was there changed, on either side. At the end the helper says "Next: Set up game library on your handheld", and asks for nothing in RomM. With that page open on the handheld the server lists the new games, and the save is on the server.
+**Expected result.** Each game is in its console's folder of that layout. The folder with the other name was used, and there is no second one for that console. The new folder has RomM's name, "neo-geo-pocket". No file that was there changed, on either side. At the end the helper says "Next: Set up game library in the PixelRelay app", and asks for nothing in RomM. With that page open on the handheld the server lists the new games, and the save is on the server.
 
 **TC-PROJECT-1302.** The helper says where there is not enough storage.
 
@@ -5758,7 +5776,7 @@ for the build at hand. Results are not kept in this document.
 2. Read the window when it is done, and press "Show".
 3. Close the other program. Press "Back" and "Add more", and copy the folder again.
 
-**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with "Read error". "Next: Set up game library on your handheld" stands beside "Close", and nothing is said of a scan. No file of it is on the server under its name. The second run copies that one game.
+**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with "Read error". "Next: Set up game library in the PixelRelay app" stands beside "Close", and nothing is said of a scan. No file of it is on the server under its name. The second run copies that one game.
 
 **TC-PROJECT-2013.** While it looks the helper says so, and when nothing is left to copy it says that too.
 
@@ -5847,6 +5865,35 @@ for the build at hand. Results are not kept in this document.
 4. Press "USB drive", do what the page says, and choose the folder on the drive. Go "Back" until the three cards are there, and read them.
 
 **Expected result.** Does it work: "This PC" and "NAS or network" open Windows' own window at once, the second at the network, and a closed window changes nothing. The drive gets its row by itself, with its name and "Browse", and afterward its card says "1 connected". The games of each source are counted. The handheld is on none of these pages, and nothing was copied. Would a player complain: no. The person takes the right card each time, and knows what to do on it without asking.
+
+**TC-PROJECT-2030.** Over Wi-Fi a game that was not copied is named with its reason.
+
+**Priority.** A. **Minutes.** 4.
+
+**Precondition.** A handheld with PixelRelay and three games the server lacks. The server has another file with the name of one of them, in the same console's folder.
+
+**Steps.**
+
+1. Choose "Transfer games", "Sync with handheld" and "Wi-Fi", select the handheld, and press "Upload".
+2. Read the page when it is over, and press "Show".
+3. Go "Back", leave "Use helper" on the handheld and open it again, and read the foot of the helper's page.
+4. Take the other file away from the server, and press "Upload" again.
+
+**Expected result.** Does it work: the bar says "2 of 3 copied", never "Stopped", and the foot "1 file not included". "Show" has the game with "Name used by another game", also after the handheld called again. The other file on the server is as it was. After the second upload the game is there, and nothing is said of it any more. Would a player complain: no. The person knows which game is missing and why, without trying again for nothing.
+
+**TC-PROJECT-2031.** Over Wi-Fi the games that need a cable are counted as missing, once.
+
+**Priority.** A. **Minutes.** 4.
+
+**Precondition.** A handheld with PixelRelay. The server lacks two of its games of one file and three of several files, as a disc with its tracks.
+
+**Steps.**
+
+1. Choose "Transfer games", "Sync with handheld" and "Wi-Fi", select the handheld, and read the row "Missing on server" and the foot. Press "Show".
+2. Go "Back" and press "Upload". Read the row again.
+3. Connect the handheld by cable, choose "USB cable", and press "Upload".
+
+**Expected result.** Does it work: the row says two games with their size and "3 more: Use cable", and the foot "Several files" with no number. "Show" has the three by name. After the upload the row says "3 games · Use cable", with no green tick and no "Upload". By cable the three go as well, and the row has its tick. Would a player complain: no. The person never believes that every game is on the server while three are missing, and knows what to do for them.
 
 ### PR-PROJECT-3 What is promised was tested
 
@@ -6737,6 +6784,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-143 | manual | helper 84 | PixelRelay Helper: what is missing where, over Wi-Fi |
 | TC-FLOW-SETUP-144 | manual | helper 85 | PixelRelay Helper: Allow, permission required |
 | TC-FLOW-SETUP-145 | manual | helper 86 | PixelRelay Helper: some games were not copied |
+| TC-FLOW-SETUP-146 | manual | helper 87 | PixelRelay Helper: games of several files |
+| TC-FLOW-SETUP-147 | manual | helper 88 | PixelRelay Helper: games that were not copied |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -8342,8 +8391,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Try again, or presses Enter: The server is looked at once more.
 2. When "Is its RomM 5.5 or newer now?" is answered "yes": "Server ready". The screen is then "PixelRelay Helper: a server that was ready before".
 3. When "Is its RomM 5.5 or newer now?" is answered "not yet": The page stays as it is.
-4. Clicks Open folder: The server's folder opens in Windows, for the update.
-5. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+4. Clicks RomM guide: RomM's own guide opens in the browser.
+5. Clicks Open folder: The server's folder opens in Windows, for the update.
+6. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
 **TC-FLOW-SETUP-141.** PixelRelay Helper: a server that was ready before.
 
@@ -8378,7 +8428,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks Upload, or presses Enter: The games that can go over Wi-Fi go to the server. The screen is then "PixelRelay Helper: upload".
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
-3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
+3. Clicks Show at Several files: The games that need the cable, by name. The screen is then "PixelRelay Helper: games of several files".
 4. When "Can any game go over Wi-Fi?" is answered "yes": The row has both numbers, and Upload.
 5. When "Can any game go over Wi-Fi?" is answered "no": The row says "3 games · Use cable" and has no button.
 6. When "Is the handheld still there?" is answered "yes": The buttons are lit.
@@ -8404,9 +8454,26 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Close, or presses Enter: The window closes.
-2. Clicks Upload: The games the server still lacks go to it. The screen is then "PixelRelay Helper: upload".
-3. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
-4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: Wi-Fi, the handheld is there".
+2. Clicks Show: The games that were not copied, each with its reason. The screen is then "PixelRelay Helper: games that were not copied".
+3. Clicks Upload: The games the server still lacks go to it. The screen is then "PixelRelay Helper: upload".
+4. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
+5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: Wi-Fi, the handheld is there".
+
+**TC-FLOW-SETUP-146.** PixelRelay Helper: games of several files.
+
+**Precondition.** The screen of drawing helper 87 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Back, or presses Esc: The three rows. The screen is then "PixelRelay Helper: what is missing where, over Wi-Fi".
+
+**TC-FLOW-SETUP-147.** PixelRelay Helper: games that were not copied.
+
+**Precondition.** The screen of drawing helper 88 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Back, or presses Esc: The three rows. The screen is then "PixelRelay Helper: some games were not copied".
 
 ### The app's pages
 

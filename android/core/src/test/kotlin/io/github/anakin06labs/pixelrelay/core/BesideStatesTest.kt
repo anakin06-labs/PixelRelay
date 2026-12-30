@@ -15,6 +15,9 @@ class BesideStatesTest {
     private val gbOne = RemoteRom(4, "gb", "Tetris"); private val gbaOne = RemoteRom(5, "gba", "Tetris")
     private var now = System.currentTimeMillis()
 
+    /** Each game was played with one core, unless a test says more: that is what tells the core of a state in no core's folder. */
+    private val CORE = mapOf("gba" to "mGBA", "gb" to "Gambatte", "snes" to "Snes9x", "genesis" to "Genesis Plus GX")
+
     private inner class Server : StateServer {
         val held = linkedMapOf<Pair<Long, String>, Pair<RemoteState, ByteArray>>()
         private var next = 1L
@@ -41,6 +44,7 @@ class BesideStatesTest {
             val choice = RetroArchChoice(played, if (byCore != null) { game -> tree.nameOf(File(game.path))?.substringBeforeLast('/', "") } else null)
             return StateSyncRunner(ledger, listOf(gba, snes, genesis, gbOne, gbaOne), server, kept, GamesByName(games.map { it.first }, KnownTies(games.toList()), choose = { found, save -> choice(found, save) }), quietMillis = 0, clock = { now },
                 places = byCore?.let { StatePlaces(beside, SaveSorting(it, byContent, besideGames = true), played) },
+                cores = StateCores(played.ifEmpty { games.map { (game, _) -> File(game.path).let { Played(it.nameWithoutExtension, it.parentFile.name, CORE.getValue(game.system), it.name, null, it.path) } } }),
             ).run(if (byCore == null) PlainStateFolder(states) else beside).map { it.outcome }
         }
     }
@@ -57,9 +61,9 @@ class BesideStatesTest {
             b.put("mGBA/Game.state1", 2); b.sync(); a.sync(); assertEquals(2, a.at("gba/${sub}mGBA/Game.state1"))
             b.put("mGBA/Game.state.auto", 3); b.sync(); a.sync(); assertEquals(3, a.at("gba/${sub}mGBA/Game.state.auto"))
             assertEquals(setOf(StateOutcome.IN_SYNC), (a.sync() + b.sync()).toSet())
-            // Not sorted by core with the games: its console's folder is nothing to the other device.
+            // Not sorted by core with the games: its console's folder is nothing to the other device, and its core goes along beside it.
             server = Server(); a = Device(server, false, byContent).apply { game(gba) }; b = Device(server, null).apply { game(gba) }
-            a.put("gba/${sub}Game.state", 4); a.sync(); assertEquals(listOf<Pair<String?, Int>>(null to 4), server.of(gba))
+            a.put("gba/${sub}Game.state", 4); a.sync(); assertEquals(listOf<Pair<String?, Int>>("/mGBA" to 4), server.of(gba))
             b.sync(); assertEquals(4, b.at("Game.state"))
             b.put("Game.state", 5); b.sync(); a.sync(); assertEquals(5, a.at("gba/${sub}Game.state"))
             b.put("mGBA/Game.state2", 6); b.sync(); a.sync(); assertEquals(6, a.at("gba/${sub}Game.state2")); assertFalse(File(a.roots[0], "gba/${sub}mGBA").exists())

@@ -1744,6 +1744,21 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a state in no core's folder is sent with the core RetroArch's list has for its game, and another core's of that slot stays beside it`() {
+        val states = folder("states"); val state = save(states, "Game.state", 4); save(saves, "mGBA/Game.srm", 3)
+        retroArchSays(saves, states); Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch")) }
+        val game = rom("gba/Game.gba"); addGames(roms.path)
+        val list = File(folder("ra-list"), "content_history.lpl"); RetroArchRecord.listForTest = list
+        fun played(core: String) = list.writeText("{\"items\":[{\"path\":\"${game.invariantSeparatorsPath}\",\"core_name\":\"Nintendo - Game Boy Advance ($core)\"}]}")
+        fun cores() = server.states.values.map { Regex("\"core\":\"([^\"]*)\"").find(it)?.groupValues?.get(1)?.substringAfter('/') }.toSet()
+        played("mGBA"); repeat(2) { engine.sync() }
+        until("its state goes up with its core") { engine.syncStatesSoon(); Thread.sleep(100); cores() == setOf<String?>("mGBA") }
+        // Another core is played now, and its state is in the same file.
+        played("gpSP"); state.writeBytes(ByteArray(700) { 9 }); state.setLastModified(System.currentTimeMillis() - 120_000); list.setLastModified(System.currentTimeMillis() - 200_000)
+        until("the other core's goes beside it") { engine.syncStatesSoon(); Thread.sleep(100); cores() == setOf<String?>("mGBA", "gpSP") }
+    }
+
+    @Test
     fun `save states whose folder RetroArch's settings no longer name are held until the player chooses it, and the saves go on`() {
         val states = folder("states"); val state = save(states, "mGBA/Game.state", 4); val game = save(saves, "mGBA/Game.srm", 3)
         retroArchSays(saves, states); Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch")) }
@@ -4890,11 +4905,13 @@ class EngineRulesTest {
     fun `RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked`() {
         val (card, other) = twoGamesFolders(); statesSaid(true, folder("states"))
         val here = save(card, "gba/Here.state", 3); save(other, "gba/Second.state1", 4); save(card, "gba/Here.ml1", 9)
+        // Both games were played with one core, as RetroArch's own list says: only a state of that core takes the place of one here.
+        RetroArchRecord.listForTest = File(folder("ra-list"), "content_history.lpl").apply { writeText(listOf(File(other, "gba/Second.gba"), File(card, "gba/Here.gba")).joinToString(",", "{\"items\":[", "]}") { "{\"path\":\"${it.invariantSeparatorsPath}\",\"core_name\":\"Nintendo - Game Boy Advance (mGBA)\"}" }) }
         engine.sync(); until("both states go up") { server.states.size == 2 }; until("the look is over") { !engine.busy }; Thread.sleep(500)
         assertTrue(server.states.values.none { "\"core\":\"gba\"" in it }, "the console's folder went as a core's")
         assertFalse(engine.statesLost(Engine.RETROARCH)); assertEquals(emptyList(), engine.cardFacts(RuntimeEnvironment.getApplication()).choose.map { it.id })
         // A newer one from another device comes beside its game, and one of a slot that is empty here does too.
-        server.holdState(23, "Second.state1", ByteArray(900) { 6 }); server.holdState(21, "Here.state.auto", ByteArray(900) { 7 }, core = "mGBA")
+        server.holdState(23, "Second.state1", ByteArray(900) { 6 }, core = "/mGBA"); server.holdState(21, "Here.state.auto", ByteArray(900) { 7 }, core = "mGBA")
         engine.syncStatesSoon(); until("they come down") { filled(File(other, "gba/Second.state1")) == 6 && filled(File(card, "gba/Here.state.auto")) == 7 }
         // A state written there is known for one at once, and both games' folders are watched.
         assertTrue(engine.statesWatched().map { it.path }.containsAll(listOf(File(card, "gba").path, File(other, "gba").path)))

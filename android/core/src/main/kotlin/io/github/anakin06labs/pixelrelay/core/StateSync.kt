@@ -213,7 +213,16 @@ private data class StateRecord(
     var earlier: List<String> = emptyList(),
     /** The states are kept in another folder since: that the file is not in that one says nothing of its having been deleted. */
     var elsewhere: Boolean = false,
+    /** RetroArch's: the core that made it. Null when that is not known. */
+    var core: String? = null,
+    /** Whether it was made here. Null for one of before that was kept. */
+    var ours: Boolean? = null,
+    /** The name it has on the server. */
+    var name: String? = null,
 )
+
+/** Whose a state is: the core that made it, whether that was here, and its name on the server. */
+internal data class StateLine(val core: String?, val ours: Boolean?, val name: String?)
 
 @Serializable
 private data class StateBook(val states: MutableMap<String, StateRecord> = mutableMapOf())
@@ -224,12 +233,12 @@ class StateLedger(private val file: File) {
     private var book: StateBook = runCatching { json.decodeFromString(StateBook.serializer(), file.readText()) }.getOrDefault(StateBook())
 
     internal fun record(key: String): Pair<String?, String?>? = book.states[key]?.let { it.localMd5 to it.serverMd5 }
-    internal fun settle(key: String, md5: String, server: String, file: StateStamp, path: String, game: String?, there: String) {
+    internal fun settle(key: String, md5: String, server: String, file: StateStamp, path: String, game: String?, there: String, line: StateLine? = null) {
         // Another game's state was in this place. It was written over, not deleted by anyone: with its game it comes back.
         book.states.entries.removeAll { (other, it) -> other != key && it.path == path }
         val was = book.states[key]
         val earlier = ((was?.earlier ?: emptyList()) + listOfNotNull(was?.localMd5, was?.serverMd5)).distinct().filter { it != md5 && it != server }.takeLast(EARLIER_KEPT)
-        book.states[key] = StateRecord(md5, server, size = file.sizeBytes, modified = file.modifiedMillis, game = game ?: was?.game, path = path, there = there, earlier = earlier); save()
+        book.states[key] = StateRecord(md5, server, size = file.sizeBytes, modified = file.modifiedMillis, game = game ?: was?.game, path = path, there = there, earlier = earlier, core = line?.core, ours = line?.ours, name = line?.name); save()
     }
     /**
      * Whether a file that differs from what was last in step is an older state of the slot and not one made since (PR-STATE-1):
@@ -239,6 +248,13 @@ class StateLedger(private val file: File) {
         book.states[key]?.let { md5 in it.earlier || (it.modified > 0 && file.modifiedMillis < it.modified) } == true
     /** The slot this very file was last seen in, untouched since, with the game it was made in. */
     internal fun madeIn(slot: String, path: String, file: StateStamp): List<Pair<String, String?>> = book.states.filter { (key, it) -> key.endsWith("|$slot") && it.path == path && it.size == file.sizeBytes && it.modified == file.modifiedMillis }.map { it.key to it.value.game }
+    internal fun line(key: String): StateLine? = book.states[key]?.let { StateLine(it.core, it.ours, it.name) }
+    /** Whether the file of a slot is the very one that was last in step. */
+    internal fun untouched(key: String, path: String, file: StateStamp): Boolean = book.states[key]?.let { it.path == path && it.size == file.sizeBytes && it.modified == file.modifiedMillis } == true
+    /** Notes once which core made the state in step: a second core tried later makes it no unknown one. */
+    internal fun madeBy(key: String, core: String) { val record = book.states[key] ?: return; if (record.core == null) { record.core = core; save() } }
+    /** Notes the name a state in step has on the server, where a record of before does not say it. */
+    internal fun goesBy(key: String, name: String) { val record = book.states[key] ?: return; if (record.name == null) { record.name = name; save() } }
     /** Lets go of what is recorded under numbers of the server that stand for another file now. */
     internal fun letGo(still: (String, String?) -> Boolean) { if (book.states.entries.removeAll { (key, it) -> !still(key, it.there) }) save() }
     internal fun of(key: String, game: String) { val record = book.states[key] ?: return; if (record.game != game) { record.game = game; save() } }
@@ -314,6 +330,8 @@ class StateSyncRunner(
     private val only: Long? = null,
     /** For states kept with the games: where each one's place is. Null for states in a folder of their own. */
     private val places: StatePlaces? = null,
+    /** RetroArch's: which core made each state. Null for an emulator without cores. */
+    private val cores: StateCores? = null,
 ) {
     private val romsById = roms.associateBy { it.id }
 
@@ -365,14 +383,17 @@ class StateSyncRunner(
             if (newest.getValue(key) !== found) { statuses += status(StateOutcome.LOCAL_ONLY, "An older state of this slot. Left as it is.", false).copy(older = true); continue }
             if (pausedNow()) { statuses += status(StateOutcome.WAITING, "Paused.", remote.any { it.romId == rom.id && parse(it.fileName)?.second == state.slot }); continue }
             // Only the core that made a state can open it: each core's is a state of its own, on the server too (PR-STATE-1).
-            val (own, others) = remote.filter { it.romId == rom.id && parse(it.fileName)?.second == state.slot }.partition { it.folder == null || state.folder == null || it.folder.equals(state.folder, ignoreCase = true) }
+            val core = if (cores == null) state.folder else coreOf(cores, key, state, (owners.getValue(found) as? Owner.Of)?.game?.path ?: madeFor[found])
+            val (own, others) = remote.filter { it.romId == rom.id && parse(it.fileName)?.second == state.slot }.partition { if (cores == null) it.folder == null || core == null || it.folder.equals(core, ignoreCase = true) else sameCores(cores, folder, key, state, core, it) }
+            // Nothing says which core made it, and the server has one that may be another's: the two stand side by side.
+            if (cores != null && core == null && own.isEmpty() && others.isNotEmpty()) { statuses += status(StateOutcome.LOCAL_ONLY, "On this device.", false); continue }
             val theirs = own.maxWithOrNull(newer)
             // The server has one state of a name. Where that is another core's, this one goes beside it with its core in the name.
             val plain = sentAs(state.relativePath)
             val name = if (others.none { it.fileName.equals(plain, ignoreCase = true) }) plain
-                else parse(plain)!!.first.let { stem -> "$stem (${state.folder})" + plain.drop(stem.length) }
+                else parse(plain)!!.first.let { stem -> "$stem ($core)" + plain.drop(stem.length) }
             statuses += try {
-                one(folder, rom, state, key, theirs, name, signatures[rom.id], ::status).let { said ->
+                one(folder, rom, state, key, theirs, name, core, signatures[rom.id], ::status).let { said ->
                     // One that arrived was made when it was sent at the latest: the file's time here may be that of its arriving (PR-SCREEN-2).
                     if (said.outcome == StateOutcome.IN_SYNC && theirs != null && theirs.updatedAtMillis in 1 until said.atMillis) said.copy(atMillis = theirs.updatedAtMillis) else said
                 }
@@ -398,9 +419,10 @@ class StateSyncRunner(
             // the states folder when it sat there. Nothing is worked out about which folder the emulator
             // here will read. A folder already here under other capitals is that folder.
             // A folder name that could point anywhere but below the states folder is never used.
-            if (theirs.folder != null && !safeFolderName(theirs.folder)) { statuses += status(StateOutcome.WAITING, "It cannot be put in place: the folder it came from has a name that cannot be used here."); continue }
-            val sent = theirs.folder
-            val into: String? = if (places != null) places.folder(rom, here, sent) ?: run {
+            val sent = if (cores == null) theirs.folder else cores.folderOf(theirs)
+            val core = cores?.of(theirs)
+            if (listOfNotNull(sent, core).any { !safeFolderName(it) }) { statuses += status(StateOutcome.WAITING, "It cannot be put in place: the folder it came from has a name that cannot be used here."); continue }
+            val into: String? = cores?.takeIf { places == null }?.place(here.path, core, paths) ?: if (places != null) places.folder(rom, here, core ?: sent) ?: run {
                 statuses += status(StateOutcome.WAITING, "It will arrive after this game is opened once here, which shows where its states go."); continue
             } else sent?.let { name -> paths.firstOrNull { '/' in it && it.substringBefore('/').equals(name, ignoreCase = true) }?.substringBefore('/') ?: name }
             val name = named(here.stem, slot, theirs.fileName) ?: continue
@@ -416,7 +438,7 @@ class StateSyncRunner(
                     // Made here in the meantime: it is looked at first.
                     if (folder.stamp(relative) != null) status(StateOutcome.WAITING, WRITTEN_SINCE)
                     else {
-                    ledger.settle(key, RommClient.md5(data), theirs.mark, putInPlace(folder, relative, data, theirs), relative, here.signature, rom.content)
+                    ledger.settle(key, RommClient.md5(data), theirs.mark, putInPlace(folder, relative, data, theirs), relative, here.signature, rom.content, cores?.let { StateLine(core, false, theirs.fileName) })
                     moved("${rom.nameNoExtension}: state $slot downloaded", rom.id)
                     status(StateOutcome.RECEIVED, "Downloaded.", relative)
                     }
@@ -431,20 +453,44 @@ class StateSyncRunner(
         return statuses.filter { it.romId !in gone }
     }
 
-    private fun one(folder: StateFolder, rom: RemoteRom, state: LocalState, key: String, theirs: RemoteState?, name: String, game: String?, status: (StateOutcome, String, Boolean) -> StateStatus): StateStatus {
+    /** The core that made a state here. One that arrived without its core is not taken for one of the core its game is played with here. */
+    private fun coreOf(cores: StateCores, key: String, state: LocalState, game: String?): String? {
+        val noted = ledger.line(key)?.takeIf { ledger.untouched(key, state.relativePath, StateStamp(state.sizeBytes, state.modifiedMillis)) }
+        cores.ofFolder(state.folder, places != null)?.let { if (noted != null) ledger.madeBy(key, it); return it }
+        if (noted?.core != null || noted?.ours == false) return noted.core
+        return game?.let { cores.madeWith(it, state.gameStem, state.modifiedMillis) }?.also { if (noted != null) ledger.madeBy(key, it) }
+    }
+
+    /** Whether a state on the server is of the core that made this one: where that is not known of both, only when it is this very one, or the one it came as. */
+    private fun sameCores(cores: StateCores, folder: StateFolder, key: String, state: LocalState, core: String?, theirs: RemoteState): Boolean {
+        val line = ledger.line(key)
+        val inStep = line != null && ledger.record(key)?.second == theirs.mark
+        if (inStep && line?.name == null) ledger.goesBy(key, theirs.fileName)
+        val other = line?.core?.takeIf { inStep } ?: cores.of(theirs)
+        if (core != null && other != null) return core.equals(other, ignoreCase = true)
+        val file = StateStamp(state.sizeBytes, state.modifiedMillis)
+        val untouched = ledger.untouched(key, state.relativePath, file)
+        return inStep && (untouched || core == null && other == null && line?.ours == true) ||
+            // Under one name the server has the states of one core alone: a newer one there goes on from this.
+            untouched && line?.name.equals(theirs.fileName, ignoreCase = true) ||
+            theirs.sizeBytes == state.sizeBytes && theirs.mark == (ledger.known(key, file) ?: RommClient.md5(folder.read(state.relativePath)))
+    }
+
+    private fun one(folder: StateFolder, rom: RemoteRom, state: LocalState, key: String, theirs: RemoteState?, name: String, core: String?, game: String?, status: (StateOutcome, String, Boolean) -> StateStatus): StateStatus {
         val file = StateStamp(state.sizeBytes, state.modifiedMillis)
         if (file.sizeBytes > maxBytes) return status(StateOutcome.WAITING, "Too large to upload.", theirs != null).copy(waits = StateWait.TOO_LARGE)
         // One that stands as it was last left has not been touched, however new it is: it may have arrived a moment ago.
         if (clock() - file.modifiedMillis in 0 until quietMillis && ledger.known(key, file) == null) return status(StateOutcome.WAITING, "Still being written.", theirs != null).copy(waits = StateWait.WRITING)
         val base = ledger.record(key)
+        val was = ledger.line(key)
         // A large file, and most passes find it as it was: it is read only when it has been touched, or has to be sent.
         val data by lazy { folder.read(state.relativePath) }
         val mine = ledger.known(key, file) ?: RommClient.md5(data).also { ledger.seen(key, it, file) }
         fun still() = (games.here(rom) as? Where.Here)?.let { games.still(it.game.path) } != false
         fun send(): StateStatus {
             if (!still()) return status(StateOutcome.WAITING, CHANGED_GAME, theirs != null)
-            val stored = server.upload(rom, name, data, state.folder)
-            ledger.settle(key, mine, stored.mark, file, state.relativePath, game, rom.content)
+            val stored = server.upload(rom, name, data, if (cores == null) state.folder else cores.sent(state.folder, core))
+            ledger.settle(key, mine, stored.mark, file, state.relativePath, game, rom.content, cores?.let { StateLine(core, true, name) })
             moved("${rom.nameNoExtension}: state ${state.slot} uploaded", rom.id)
             return status(StateOutcome.SENT, "Uploaded.", stored.id > 0)
         }
@@ -456,13 +502,13 @@ class StateSyncRunner(
             SyncRunner.writeSafely(File(keepDir, key.replace(':', '-').replace('|', '-') + ".previous"), data)
             // Another was made in the slot while this one was fetched: it is looked at first.
             if (folder.stamp(state.relativePath) != file) return status(StateOutcome.WAITING, WRITTEN_SINCE, true)
-            ledger.settle(key, RommClient.md5(fetched), their.mark, putInPlace(folder, state.relativePath, fetched, their), state.relativePath, game, rom.content)
+            ledger.settle(key, RommClient.md5(fetched), their.mark, putInPlace(folder, state.relativePath, fetched, their), state.relativePath, game, rom.content, cores?.let { StateLine(it.of(their) ?: core, false, their.fileName) })
             moved("${rom.nameNoExtension}: state ${state.slot} downloaded", rom.id)
             return status(StateOutcome.RECEIVED, "Downloaded.", true)
         }
         if (theirs == null) return if (base?.first == mine && base.second != null) status(StateOutcome.LOCAL_ONLY, "Removed from the server; kept here.", false) else send()
         val theirMd5 = theirs.mark
-        if (theirMd5 == mine) { if (base?.first != mine || base.second != mine) ledger.settle(key, mine, mine, file, state.relativePath, game, rom.content) else ledger.placed(key, state.relativePath, file); return status(StateOutcome.IN_SYNC, "Up to date.", true) }
+        if (theirMd5 == mine) { if (base?.first != mine || base.second != mine) ledger.settle(key, mine, mine, file, state.relativePath, game, rom.content, cores?.let { StateLine(core ?: it.of(theirs), was?.ours, theirs.fileName) }) else ledger.placed(key, state.relativePath, file); return status(StateOutcome.IN_SYNC, "Up to date.", true) }
         val localSame = base?.first == mine
         val serverSame = base?.second != null && base.second == theirMd5
         return when {

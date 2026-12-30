@@ -63,6 +63,16 @@ object RetroArchRecord {
         return logs.flatMap { it.listFiles().orEmpty().asList() }.flatMap { one -> if (one.isDirectory) one.listFiles().orEmpty().asList() else listOf(one) }.filter { it.name.endsWith(".lrtl") }.maxOfOrNull { it.lastModified() }
     }
 
+    /** The cores RetroArch has a play log of for a game's name, each in a folder of its own, and when each was last closed with it. */
+    fun logged(stem: String): Map<String, Long> {
+        val logs = listForTest?.let { listOf(File(it.parentFile, "logs")) } ?: Storage.roots().map { File("${it.path}/RetroArch/playlists/logs") }
+        return logs.flatMap { it.listFiles().orEmpty().asList() }.mapNotNull { core -> File(core, "$stem.lrtl").takeIf { it.isFile }?.let { core.name to it.lastModified() } }.toMap()
+    }
+
+    /** How many games that list holds before the oldest are dropped. RetroArch's own number where its settings cannot be read. */
+    fun listHolds(context: Context): Int =
+        runCatching { settings(context, 0) }.getOrNull()?.let { Regex("(?m)^\\s*content_history_size\\s*=\\s*\"?(\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: 200
+
     /** Whether RetroArch keeps that list at all: with it switched off, what stands at its top is of long ago. */
     fun keepsList(context: Context): Boolean = runCatching { settings(context, 0) }.getOrNull()?.let { Regex("(?m)^\\s*history_list_enable\\s*=\\s*\"?false").containsMatchIn(it) } != true
 

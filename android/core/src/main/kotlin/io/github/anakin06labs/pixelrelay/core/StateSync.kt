@@ -373,7 +373,7 @@ class StateSyncRunner(
             fun status(outcome: StateOutcome, detail: String, onServer: Boolean) =
                 StateStatus(rom?.id, rom?.nameNoExtension ?: state.gameStem, rom?.platform, state.slot, state.relativePath, outcome, detail, state.sizeBytes, state.modifiedMillis, onServer, game = madeFor[found])
             // A state whose game is not here is left where it is, and nothing is said of it (PR-MATCH-4).
-            if (rom == null && owners.getValue(found) == Owner.Nobody) continue
+            if (rom == null && owners.getValue(found).unseen) continue
             // A state of a game that is here and that the server lacks is not looked after, and nothing is said of it (PR-GAME-3).
             if (rom == null && owners.getValue(found) is Owner.Local) continue
             if (rom == null) { statuses += if (owners.getValue(found) is Owner.Unsure) status(StateOutcome.WAITING, "Its game is still to be compared with the server's.", false) else status(StateOutcome.LOCAL_ONLY, if (owners.getValue(found) is Owner.Several) "Several games here have its name." else "Its game is not on the server.", false); continue }

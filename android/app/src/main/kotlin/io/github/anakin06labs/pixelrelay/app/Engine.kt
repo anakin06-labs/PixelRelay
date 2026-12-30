@@ -877,6 +877,8 @@ class Engine private constructor(private val context: Context) {
         // Written, and nothing it is known for: its first save.
         ?: Verdict(Stand.MOVING, Because.WRITTEN).takeIf { writePending(emulatorId) } ?: Verdict(Stand.NOT_SYNCED, Because.UNPLACED).takeIf { unplaced(emulatorId) }
 
+    /** The save as it is here is not on the server: written since it was last read, or waiting to go up. One whose game is not known says nothing. */
+    fun onlyHere(status: GameStatus): Boolean = written(status, ownedBy(status)) || status.state == GameState.WRITING || status.state == GameState.FAILED || status.state == GameState.WAITING_FOR_SERVER && !status.uncompared
     /** Whether this save was written since it was last read. Where nothing says which of an emulator's saves it was, none of them is called synced. */
     private fun written(status: GameStatus, owner: String): Boolean {
         if (!writePending(owner)) return false
@@ -1824,8 +1826,8 @@ class Engine private constructor(private val context: Context) {
             howAskedFor = openedAt
             val how = (howForTest?.let { it(open.packageName) } ?: if (howForTest != null || !ProtectedAccess.paired(context)) null
                 else runCatching { ProtectedAccess.withDevice(context) { adb -> Opened.how(adb.shell("dumpsys activity recents").output, open.packageName) } }.getOrNull())
-            openedByAnother = id.takeIf { how?.byAnother == true }
-            Diag.detail("$id opened " + when { how == null -> "in a way that is not known"; how.byAnother -> "by another app" + if (how.file != null) ", with a file" else ""; else -> "at its menu" })
+            openedByAnother = id.takeIf { how?.byAnother == true && !openedHereBy(open) }
+            Diag.detail("$id opened " + when { how == null -> "in a way that is not known"; how.byAnother && openedByAnother == null -> "by this app"; how.byAnother -> "by another app" + if (how.file != null) ", with a file" else ""; else -> "at its menu" })
             how?.file?.let { file -> itRuns(id, file, openedAt)?.let { frontGame = id to it } }
         }
         if (id == RETROARCH) askRetroArch()
@@ -1912,6 +1914,13 @@ class Engine private constructor(private val context: Context) {
     /** The emulator that another app opened with a game, for as long as it is that opening. */
     @Volatile private var openedByAnother: String? = null
     @Volatile private var howAskedFor = 0L
+    /** The run of each emulator this app opened itself, at its menu: come back to, it is still that opening (PR-DISKO-1.7). */
+    private val ownRuns = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private fun openedHereBy(one: InstalledEmulator): Boolean {
+        val run = runOf(one.packageName); val us = Opened.wasUs(one.packageName)
+        if (us) { if (run != null) ownRuns[one.emulator.id] = run; return true }
+        return ownRuns[one.emulator.id]?.let { was -> (run == was).also { if (!it) ownRuns.remove(one.emulator.id) } } == true
+    }
     /** Since when a game runs that nothing names, how often its folder was looked for, and when that is done next. Zero while there is none. */
     @Volatile private var unknownSince = 0L
     @Volatile private var unknownTries = 0
@@ -2086,6 +2095,9 @@ class Engine private constructor(private val context: Context) {
     /** When that save was written, by its file: it was noticed some seconds later. */
     @Volatile var noticedWrite = 0L
         private set
+    /** What [peek] noticed last was a file written anew with the content the last look found in it. */
+    @Volatile var noticedSame = false
+        private set
     @Volatile private var lookedFrom = 0L
     @Volatile private var unseen = false
 
@@ -2128,6 +2140,9 @@ class Engine private constructor(private val context: Context) {
         val new = now.filter { (path, at) -> before[path] != at && (at + 1_000 > seen || alwaysPeek || locked(path)) && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }
         if (new.isEmpty()) return false
         Diag.detail("written, asked about: ${new.keys.first().substringAfterLast('/')}" + if (new.size > 1) " and ${new.size - 1} more" else "")
+        // Written anew with nothing changed in it is no save found (PR-DISKO-1.9). It is looked at all the same: it may have been read halfway.
+        noticedSame = new.keys.all { asLastSeen(id, it) }
+        if (noticedSame) return true
         for (path in new.keys) written(id, path.substringAfterLast('/'))
         noticedAt = System.currentTimeMillis()
         // A time in the file is a whole second: the middle of it is meant. One ahead of the clock says nothing, nor one from before the last look: it was put there since.
@@ -2333,7 +2348,9 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** Whether the app can close an emulator and open it again by itself: it does that through the unlock. */
-    fun canRestart(): Boolean = ProtectedAccess.paired(context)
+    fun canRestart(): Boolean = stopForTest != null || ProtectedAccess.paired(context)
+    /** Tests only: closes an emulator in place of the unlock. */
+    @Volatile internal var stopForTest: ((String) -> Unit)? = null
 
     /**
      * Closes an emulator, lets a look put its newer saves in place, and opens it again: what "Restart" does when
@@ -2342,7 +2359,7 @@ class Engine private constructor(private val context: Context) {
      */
     fun restartToLoad(found: InstalledEmulator, once: () -> Unit = {}): Boolean {
         val id = found.emulator.id
-        val closed = runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell("am force-stop ${found.packageName}"); true } }.getOrNull() == true
+        val closed = runCatching { stopForTest?.let { it(found.packageName); true } ?: ProtectedAccess.withDevice(context) { adb -> adb.shell("am force-stop ${found.packageName}"); true } }.getOrNull() == true
         if (!closed) return false
         Foreground.closed(found.packageName)
         // Android says some seconds later that the emulator has left the screen.
@@ -2352,7 +2369,7 @@ class Engine private constructor(private val context: Context) {
         // What was picked is carried out now that nothing has the save open.
         runCatching(once).onFailure { Diag.error("the save that was picked", it) }
         val left = !loadFor(id)
-        runCatching { context.packageManager.getLaunchIntentForPackage(found.packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity) }
+        Opened.open(context, found.packageName)
         return !left
     }
 
@@ -3444,6 +3461,23 @@ class Engine private constructor(private val context: Context) {
 
     /** When each emulator was last seen to write a save or a save state, and not just something in its folder (PR-DISKO-1.9). */
     private val foundIn = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Whether a save's file holds what it held at the last look (PR-DISKO-1.9): Gopher64 writes a game's save anew each time the game
+     * is started. False wherever that cannot be told, as for a memory card or a save state. Reads the file: not on the screen's thread.
+     */
+    fun asLastSeen(id: String, path: String): Boolean = runCatching {
+        val file = File(path).invariantSeparatorsPath
+        fun below(folder: String?) = folder?.let { File(it).invariantSeparatorsPath + "/" }?.takeIf { file.startsWith(it) }?.let(file::removePrefix)
+        for (source in SaveSources.under(id)) for (home in homesOf(id)) {
+            val tree = source.treeIn(this, home) ?: continue
+            // A path as it is asked for begins with the folder; one that Android tells of, with where the saves are in it.
+            for (inside in listOfNotNull(below(tree.path), below(home)).flatMap { listOfNotNull(it, source.named(listOf(it))(it)) }.distinct()) if (source.keyOf(inside) != null) return Line(null, tree, stagingDir(source), source, this) { false }.asPacked(inside)
+        }
+        val plain = below(savesRoot?.path?.takeIf { id == RETROARCH && !locked(it) }) ?: return false
+        val last = ledger.records().values.firstOrNull { !it.isCard && it.sourcePath.equals(plain, ignoreCase = true) }?.versions?.maxByOrNull { it.seenAtMillis } ?: return false
+        last.hash == io.github.anakin06labs.pixelrelay.core.BackupLedger.sha256(File(path).readBytes())
+    }.getOrDefault(false)
 
     /** An emulator wrote a file in its folders now: whether it is a save or a save state, which is noted. */
     fun found(emulatorId: String, file: File, at: Long = System.currentTimeMillis()): Boolean =

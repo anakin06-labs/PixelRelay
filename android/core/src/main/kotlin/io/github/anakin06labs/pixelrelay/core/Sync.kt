@@ -291,7 +291,9 @@ class SyncRunner(
                         takeUp(rom, followed, savesRoot) ?: bringAlong(rom, followed, present(rom, followed, remote, paused || pausedNow(), game?.signature), savesRoot, paused || pausedNow(), copies.getValue(rom.id))
                     }
                     // Its game is not here: what was played before it went is seen to, and nothing is said of it (PR-MATCH-4).
-                    if (where(rom) != Where.NotHere) statuses += status.copy(game = (where(rom) as? Where.Here)?.game?.path)
+                    // The same where it is not seen and one folder cannot be read: only that it is in step is said, and nothing is asked (PR-MATCH-4.5).
+                    val unseen = where(rom) == Where.Unknown && followed != null && (owners.getValue(followed) as? Whose.Game)?.game == null
+                    if (where(rom) != Where.NotHere && !(unseen && status.state !in setOf(GameState.IN_SYNC, GameState.SENT))) statuses += status.copy(game = (where(rom) as? Where.Here)?.game?.path)
                     // The same game is here once more under another name, and has been played there: that save is kept and said (PR-SYNC-5).
                     if (followed != null) for (other in copies.getValue(rom.id)) if (!other.stem.equals(followed.stem, ignoreCase = true)) {
                         val game = (owners.getValue(other) as? Whose.Game)?.game ?: continue
@@ -830,9 +832,12 @@ class SyncRunner(
             val file = File(game.path).takeIf { it.isFile } ?: return null
             return if (save.file.lastModified() < file.lastModified()) Whose.Nobody("It is not known which game this save was made in. It will be uploaded once this game has saved again.", game, unsure = true) else null
         }
-        // No game of this name is seen, and not all can be read. Where its game is seen here under another name, that is known all the same.
-        fun renamed(): Boolean = (was?.let { romOf(it.key) } ?: before.maxByOrNull { it.second.syncedAtMillis ?: 0 }?.first)?.let { where(it) as? Where.Here } != null
-        fun judge(owner: Owner): Whose = if (owner is Owner.Unsure && owner.game == null && !owner.arriving && renamed()) judge(Owner.Nobody) else when (owner) {
+        // Its game is not seen here under another name either.
+        fun renamed(rom: RemoteRom) = where(rom) is Where.Here
+        fun asSent(rom: RemoteRom) = data?.let { ledger.record(keyOf(rom))?.uploadedHash == BackupLedger.sha256(it) } == true
+        // Its game is not seen, and a folder cannot be read now: that the game is gone is not concluded. As the server has it, the save is in step with the game
+        // it was made in. Changed since, it waits until the games can be read (PR-MATCH-4.4). One that was no game's is left where it is, and nothing is said of it (PR-MATCH-4.5).
+        fun judge(owner: Owner): Whose = if (owner is Owner.Unsure && owner.unseen) judge(Owner.Nobody).let { if (it is Whose.Game && !asSent(it.rom) && !renamed(it.rom)) Whose.Later(it.rom, null) else it } else when (owner) {
             is Owner.Of -> other(owner.game) ?: Whose.Game(owner.rom, owner.game)
             is Owner.Local -> other(owner.game) ?: Whose.Nobody("This game is not on the server.", owner.game, missing = true)
             // Not compared yet, but known not to be the game this file was the save of: it is kept as this one's own.

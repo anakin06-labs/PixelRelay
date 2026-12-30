@@ -206,7 +206,7 @@ class SyncService : Service() {
                         val id = Emulators.installed(this@SyncService).firstOrNull { it.packageName == open }?.emulator?.id ?: return@launch
                         if (!engine.peeks(id)) return@launch
                         if (engine.madeItsFolders(id)) request(0)
-                        else if (engine.peek(id)) { engine.wrote(id, engine.noticedWrite); sleep.wrote(); OpenDisko.refresh(this@SyncService, engine); request(engine.afterWriteMillis(emulatorId = id, written = engine.noticedWrite), setOf(id)) }
+                        else if (engine.peek(id)) { if (!engine.noticedSame) engine.wrote(id, engine.noticedWrite); sleep.wrote(); OpenDisko.refresh(this@SyncService, engine); request(engine.afterWriteMillis(emulatorId = id, written = engine.noticedWrite), setOf(id)) }
                     } catch (error: Exception) { Diag.error("an open emulator's saves", error) } finally { peeking.set(false) }
                 }
             }
@@ -404,6 +404,8 @@ class SyncService : Service() {
                 if (path != null && io.github.anakin06labs.pixelrelay.core.OwnWrites.named(path)) return@hear
                 // melonDS opens each game's save for writing as the game starts, and writes nothing: a file as old as before is no save made now.
                 if (path != null && event and FileObserver.CLOSE_WRITE != 0 && File(folder, path).let { it.isFile && System.currentTimeMillis() - it.lastModified() !in -60_000..15_000 }) return@hear
+                // Written anew with nothing changed in it is no save found (PR-DISKO-1.9). A look follows all the same.
+                if (path != null && event and (FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) != 0 && engine.asLastSeen(id, File(folder, path).path)) { Diag.detail("written by $id without a change: $path"); request(engine.afterWriteMillis(emulatorId = id), setOf(id)); return@hear }
                 // Disko says that a save was found the moment it is written, and the look comes after.
                 if (path != null && event and (FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) != 0 && engine.found(id, File(folder, path))) OpenDisko.found(this@SyncService, engine, id)
                 Diag.detail("written by $id: $path ($event)"); engine.wrote(id); sleep.wrote(); request(engine.afterWriteMillis(emulatorId = id), setOf(id))

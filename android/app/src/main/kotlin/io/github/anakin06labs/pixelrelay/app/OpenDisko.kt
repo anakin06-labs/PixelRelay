@@ -78,7 +78,7 @@ object OpenDisko {
     internal val shows: Light? get() = arrowIs ?: light?.let { if (syncing && it.say != Light.Say.FOUND) Light(Light.Kind.WAITING, it.title, "Checking", Light.Say.CHECKING, game = it.game) else it }
     internal val isOpen: Boolean get() = open
     /** For checks: his look at rest, and the bubble a tap opens. */
-    internal val look: Look? get() = factsNow()?.let { DiskoBubbles.look(it, arrowIs?.let { arrow -> arrow.kind == Light.Kind.UP }, done) }
+    internal val look: Look? get() = factsNow()?.let { DiskoBubbles.look(it, goesUp(), done) }
     internal val bubble: DiskoBubbles.Bubble? get() = factsNow()?.let { DiskoBubbles.bubble(it, choiceOf) }
 
     private const val ARROW_MILLIS = 1_500L
@@ -315,9 +315,14 @@ object OpenDisko {
         kotlin.concurrent.thread(name = "pixelrelay-notes") { runCatching { Notes.decisions(app, e, e.toDecide(), shownOver) } }
     }
 
+    /** Which way a save moves at this moment, or null. */
+    private fun goesUp(): Boolean? = if (restarting) false else arrowIs?.let { it.kind == Light.Kind.UP }
+
     /** What he shows now: with a save moving, or a look asked for with Sync, he is at work, and the bar stands in the place of Sync. */
     private fun factsNow(): DiskoBubbles.Facts? {
         val known = facts ?: return null
+        // The player has pressed: what it was about is being carried out, and calls for them no more. The arrow stands until it is over.
+        if (restarting) return known.copy(game = known.game?.copy(stand = DiskoBubbles.Stand.DOWN), needs = emptyList(), moving = true)
         val arrow = arrowIs ?: return if (!syncing) known
             else known.copy(game = known.game?.let { if (it.needs || it.stand == DiskoBubbles.Stand.FOUND) it else it.copy(stand = DiskoBubbles.Stand.CHECKING) }, found = true)
         val stand = if (arrow.kind == Light.Kind.UP) DiskoBubbles.Stand.UP else DiskoBubbles.Stand.DOWN
@@ -352,7 +357,7 @@ object OpenDisko {
         // Never under a finger: taking a view out while it is touched has Android cancel the touch in the middle of this. Drawn when it is let go.
         if (touched) return
         if (!Feedback.canShowPill(app)) return
-        val look = DiskoBubbles.look(known, arrowIs?.let { it.kind == Light.Kind.UP }, done)
+        val look = DiskoBubbles.look(known, goesUp(), done)
         drawnWith = pictured
         val frame = window ?: FrameLayout(app)
         val row = line ?: LinearLayout(app).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

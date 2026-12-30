@@ -10,17 +10,20 @@ on:
   pull_request:
 
 jobs:
-  # Android as the app's tests stand on it is large, and its server turns away many who ask at once: it is fetched here, once, and kept.
-  android-for-tests:
+  # What the build is made of comes from servers that turn away many who ask at once. It is fetched here, once, by doing a little of everything,
+  # and kept until a build file changes.
+  fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - id: kept
         uses: actions/cache@v4
         with:
-          path: android/app/build/android-for-tests
-          key: android-for-tests-${{ hashFiles('android/app/build.gradle.kts') }}
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/**') }}
       - if: steps.kept.outputs.cache-hit != 'true'
         uses: actions/setup-java@v4
         with:
@@ -30,22 +33,28 @@ jobs:
         if: steps.kept.outputs.cache-hit != 'true'
         working-directory: android
         run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8' 'org.gradle.workers.max=1' 'kotlin.compiler.execution.strategy=in-process' >> ~/.gradle/gradle.properties
           chmod +x gradlew
-          for wait in 30 60 120 240 0; do ./gradlew :app:androidForTests && exit 0; sleep $wait; done; exit 1
+          for wait in 30 60 120 240 0; do
+            ./gradlew :app:assembleDebug :app:lintDebug :core:test --tests '*AddressTest' :app:testDebugUnitTest --tests '*DiscoveryTest' && exit 0
+            sleep $wait
+          done
+          exit 1
 
   run:
-    needs: android-for-tests
+    needs: fetch
     strategy:
       fail-fast: false
       matrix:
         include:
           - { name: core, run: ':core:test' }
           # The groups of the app's tests are in android/app/build.gradle.kts. A class that is in none of them is in "others".
-          - { name: app-engine, run: ':app:testDebugUnitTest -x :app:androidForTests -PtestGroup=engine' }
-          - { name: app-settings, run: ':app:testDebugUnitTest -x :app:androidForTests -PtestGroup=settings' }
-          - { name: app-lists, run: ':app:testDebugUnitTest -x :app:androidForTests -PtestGroup=lists' }
-          - { name: app-pages, run: ':app:testDebugUnitTest -x :app:androidForTests -PtestGroup=pages' }
-          - { name: app-others, run: ':app:testDebugUnitTest -x :app:androidForTests -PtestGroup=others' }
+          - { name: app-engine, run: ':app:testDebugUnitTest -PtestGroup=engine' }
+          - { name: app-settings, run: ':app:testDebugUnitTest -PtestGroup=settings' }
+          - { name: app-lists, run: ':app:testDebugUnitTest -PtestGroup=lists' }
+          - { name: app-pages, run: ':app:testDebugUnitTest -PtestGroup=pages' }
+          - { name: app-others, run: ':app:testDebugUnitTest -PtestGroup=others' }
           - { name: lint-and-build, run: ':app:lintDebug :app:assembleDebug' }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -56,16 +65,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
       - name: One thing after another, in as few processes as there can be
         run: |
           mkdir -p ~/.gradle
           printf '%s\n' 'org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8' 'org.gradle.workers.max=1' 'kotlin.compiler.execution.strategy=in-process' >> ~/.gradle/gradle.properties
-      - if: startsWith(matrix.name, 'app-')
-        uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v4
         with:
-          path: android/app/build/android-for-tests
-          key: android-for-tests-${{ hashFiles('android/app/build.gradle.kts') }}
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/**') }}
           fail-on-cache-miss: true
       # Compiled by a process of its own, whose memory is free again before the tests of the app begin: these need much themselves.
       - name: Compile the app and its tests

@@ -75,6 +75,10 @@ android {
             // The tests make many folders. They go to one place of their own, emptied before and after, and not to the computer's temporary files.
             val temp = layout.buildDirectory.dir("tmp/${it.name}/files").get().asFile
             it.systemProperty("java.io.tmpdir", temp.path)
+            // Android as the tests stand on it is fetched once, by Gradle, and kept with everything else it fetches. Each test asking for it by itself is turned away by the server.
+            it.dependsOn("androidForTests")
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("android-for-tests").get().asFile.path)
             it.doFirst { temp.deleteRecursively(); temp.mkdirs() }
             it.doLast { temp.deleteRecursively() }
         }
@@ -89,7 +93,15 @@ android {
 // The Windows helper that sets up a server is not carried inside the app: it is downloaded on the PC from the project's page,
 // so that a change to it needs no new app and an older app hands out no older helper (PR-SETUP-4).
 
+val androidForTests: Configuration by configurations.creating { isTransitive = false }
+tasks.register<Sync>("androidForTests") {
+    from(androidForTests)
+    into(layout.buildDirectory.dir("android-for-tests"))
+}
+
 dependencies {
+    // The Android of the tests' @Config(sdk = [34]), as Robolectric 4.14.1 names it.
+    androidForTests("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     implementation(project(":core"))
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")

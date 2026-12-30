@@ -330,7 +330,7 @@ class SetupRulesTest {
     // ---- PR-SETUP-2, the Unlock page ----
 
     @Test
-    fun `the Unlock page has four numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked`() {
+    fun `the Unlock page has four numbered rows that tick as Android reports them, and Done stands in the place of Back when all are ticked`() {
         assertEquals("UNLOCK", UnlockRows.HEADING); assertEquals("Done once, for every emulator", UnlockRows.LINE)
         val rows = UnlockRows.rows(unlocked = false, developer = false, wireless = false, wifi = true, notifications = false)
         assertEquals(listOf(1, 2, 3, 4), rows.map { it.number })
@@ -351,9 +351,9 @@ class SetupRulesTest {
         val done = UnlockRows.rows(unlocked = true, developer = true, wireless = false, wifi = false, notifications = true)
         assertTrue(done.all { it.ticked && it.button == null && it.line.isEmpty() }); assertTrue(UnlockRows.done(done)); assertNull(UnlockRows.highlight(done))
         assertEquals("Unlocked.", UnlockRows.disko(done).second); assertEquals(Main("Done", true), UnlockRows.MAIN)
-        // The page: no step counter, Back, and "Done" only when every row is ticked, with the highlight on it. It goes back to where Unlock was opened from.
+        // The page: no step counter, Back, and once every row is ticked "Done" alone, with the highlight on it. It goes back to where Unlock was opened from.
         val page = part("Unlock.kt", "fun UnlockPage(")
-        assertTrue("UnlockRows.HEADING, UnlockRows.LINE, null, back, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back)" in page)
+        assertTrue("UnlockRows.HEADING, UnlockRows.LINE, null, back.takeIf { !done }, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back)" in page)
         // The press of the fourth row starts the wait for the code and opens Android's page; the code is typed in the notification, not on this page.
         assertTrue("4 -> { PairingService.start(context); wireless() }" in page)
         for (never in listOf("NativeTextBox(", "PixelField(", "userCode", "\"Cancel\"", "ProtectedAccess.forget(")) assertFalse(never in page, "$never on the Unlock page")

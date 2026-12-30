@@ -263,7 +263,8 @@ class SetupScreenTest {
     fun `the Unlock page stays on the screen once Unlock is done, and Done lights up`() {
         stage.setUp(unlocked = false); stage.open("pairing"); stage.settle(1_500); waits("UNLOCK", "Done")
         stage.unlockNow(); stage.step(3_000)
-        stays("UNLOCK", "Done")
+        stays("UNLOCK", "Done"); assertTrue(button("B Back") == null, "Back and Done lead to one place"); assertEquals("Done", stage.highlighted()?.name)
+        stage.press(Key.B); assertFalse(heading("UNLOCK"), "B does not leave the page: " + stage.describe())
     }
 
     // ---- PR-SCREEN-7.2: a letter stands only on what its button presses from anywhere ----

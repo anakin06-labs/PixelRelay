@@ -78,19 +78,24 @@ SET = ('Setup', [
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
   ('Next', 0, 'Presses Next', 'The page goes on. Those games are left out until the console is chosen', 's4.3')]),
  ('s4.3', 'Set up game library: comparing', 'setup', '4.3', [
-  ('?', 'Comparing done?', [('yes', 'The consoles on the server stand as tiles, and under them the consoles missing on the server', 's4.5'), ('yes, and the server has no games', 'The place of the tiles says "No games on your server yet", and the highlight is on Use helper', 's4.11'), ('yes, and every game is in both places', 'Every tile has its green tick, "Missing on server" says "None", Use helper is dim, and the highlight is on Next', 's4.18'), ('server not reached', 'The strip says "Server not reached" and carries Retry. Next goes on without the comparison', 's4.4')])]),
+  ('?', 'Comparing done?', [('yes', 'The consoles on the server stand as tiles under the first of two tabs', 's4.5'), ('yes, and the server has no games', 'The place of the tiles says "No games on your server yet", and the highlight is on Use helper', 's4.11'), ('yes, and every game is in both places', 'Every tile has its green tick, the other tab is "Only on device · 0", and the highlight is on Next', 's4.18'), ('server not reached', 'The strip says "Server not reached" and carries Retry. Next goes on without the comparison', 's4.4')])]),
  ('s4.4', 'Set up game library: server not reached', 'setup', '4.4', [
   ('Retry', 0, 'Presses Retry', 'The page compares again', 's4.3'),
   ('Next', 0, 'Presses Next', 'Appearance. Nothing is compared and nothing is downloaded', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c'),
   ('?', 'Does the server answer again?', [('yes', 'The page compares by itself', 's4.3'), ('not yet', 'The strip goes on saying "Server not reached"', None)])]),
  ('s4.5', 'Set up game library: the consoles', 'setup', '4.5', [
-  ('Game Boy Advance', 0, 'Presses A on a console under On your server', 'Its tile is ticked. The bar grows by it, and the main button is Download', 's4.6'),
-  ('Sega Saturn', 0, 'Presses A on a console that says "No emulator"', 'Nothing happens. It cannot be ticked', None),
+  ('Game Boy Advance', 0, 'Presses A on a console', 'Its tile is ticked. The bar grows by it, and the main button is Download', 's4.6'),
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
-  ('Game Boy Advance', 1, 'Presses A on a console under Missing on server', 'That console\'s games that the server lacks, by name. Nothing is ticked there', 's4.12'),
+  ('Only on device · 3', 0, 'Presses RB, or taps the tab', 'The other tab opens, with the highlight on its first tile', 's4.28'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('?', 'Highlight on Use helper?', [('yes', 'Disko says "My helper copies games from your PC." Nothing else on the page changes', 's4.13'), ('no', 'Disko says "Pick what you want here."', None)]),
+  ('Next', 0, 'Presses Next', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
+  ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
+ ('s4.28', 'Set up game library: only on device', 'setup', '4.28', [
+  ('On server · 9', 0, 'Presses LB, or taps the tab', 'The first tab is open again. What was ticked is ticked still', 's4.5'),
+  ('Game Boy Advance', 0, 'Presses A on a console', 'Its games that the server lacks, by name. Nothing is ticked there', 's4.12'),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Next', 0, 'Presses Next', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.6', 'Set up game library: consoles ticked', 'setup', '4.6', [
@@ -122,14 +127,14 @@ SET = ('Setup', [
   ('Next', 0, 'Presses Next', 'Appearance. No folder is made and nothing is downloaded', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.11', 'Set up game library: a server with no games', 'setup', '4.11', [
-  ('?', 'Has this handheld games to bring?', [('no', 'The group "Missing on server" is not shown', None), ('yes', 'The group stands as always', None)]),
+  ('?', 'Has this handheld games to bring?', [('no', 'The page has no tabs', None), ('yes', 'The two tabs stand as always, and the first says that the server has none', None)]),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Games on the PC are chosen there', 's4.14'),
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
   ('Next', 0, 'Presses Next', 'Appearance. Nothing is copied', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.12', 'Set up game library: the games of a console missing on the server', 'setup', '4.12', [
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
-  ('Back', 0, 'Presses Back', 'Back at the page', 's4.5')]),
+  ('Back', 0, 'Presses Back', 'Back at the page, with the same tab open', 's4.28')]),
  ('s4.13', 'Set up game library: the highlight on Use helper', 'setup', '4.13', [
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network, and the helper is not needed for them', 's4.8'),
@@ -175,9 +180,9 @@ SET = ('Setup', [
   ('Next', 0, 'Presses Next', 'Appearance', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.19', 'Set up game library, opened from Settings', 'setup', '4.19', [
-  ('Nintendo DS', 0, 'Presses A on a console under On your server', 'Its tile is ticked, and Download stands where Next is in setup', 's4.6'),
+  ('Nintendo DS', 0, 'Presses A on a console', 'Its tile is ticked, and Download stands where Next is in setup', 's4.6'),
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads and compares again', None),
-  ('PlayStation', 1, 'Presses A on the console under Missing on server', 'That console\'s games that the server lacks, by name. Nothing is ticked there', 's4.12'),
+  ('Only on device · 1', 0, 'Presses RB, or taps the tab', 'The other tab opens, with the highlight on its first tile', 's4.28'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Back', 0, 'Presses Back', 'Settings, at "Games"', None)]),
  ('s5', 'Appearance', 'setup', '5', [

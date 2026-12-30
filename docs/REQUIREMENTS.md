@@ -120,15 +120,18 @@ unless the player asked for it.
 - **PR-SETUP-3.1** Setup is separate from the app's everyday use: what a player needs in
   order to start, setup does itself.
 - **PR-SETUP-3.2** The game library step finds the games on the handheld, compares them with
-  the server and states two groups, by console: the games the server has and this handheld
-  lacks, and the games on this handheld that are missing on the server.
+  the server and states, by console and one at a time: the games the server has and this
+  handheld lacks, and the games only this handheld has. The consoles and the numbers are those
+  a count of the files gives, whatever a console's folder is called. A file that is no game is
+  not counted.
 - **PR-SETUP-3.3** Games on both need nothing.
 - **PR-SETUP-3.4** The games the server alone has come to the handheld in two ways:
   downloaded in the app, over the network, or copied by PixelRelay Helper on the PC, over
   Wi-Fi or by cable. The games the server lacks go to the server with the helper.
 - **PR-SETUP-3.5** Games are chosen by whole consoles, and nothing is chosen to start with.
 - **PR-SETUP-3.6** What is chosen is shown with its count and its size, against the room
-  where the games go, and nothing is downloaded that does not fit.
+  where the games go, and nothing is downloaded that does not fit. That room is said as the
+  place downloads go to, and is never to be taken for the server's.
 - **PR-SETUP-3.7** No time is promised.
 - **PR-SETUP-3.8** With the helper the player chooses on the PC which way the games go and,
   to a handheld, which consoles (PR-PROJECT-2). The ticks in the app count for the download
@@ -149,7 +152,9 @@ unless the player asked for it.
   games are downloaded later, on an emulator's page (PR-GAME-5).
 - **PR-SETUP-3.18** Downloads started in this step go on while the player goes on with
   setup, and the downloads of one console can be stopped on their own.
-- **PR-SETUP-3.19** A console that no emulator on this handheld plays cannot be chosen.
+- **PR-SETUP-3.19** Games are brought over by console, whether an emulator on this handheld
+  plays it or not, in the app and with the helper. Such a console is shown and chosen like any
+  other. Saves are synced for the synced emulators alone (PR-FIND-4.2).
 - **PR-SETUP-3.20** On a handheld with no games folder the step offers to make one: a folder
   named ROMs on the SD card, or on internal storage when there is no card.
 - **PR-SETUP-3.21** Over Wi-Fi the app finds the helper by itself where the helper is open on

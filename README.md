@@ -188,6 +188,9 @@ the games come from a PC: with **Transfer games** in PixelRelay Helper, or by yo
    a NAS or another PC, use the cable.
 2. Press **Upload** for the games your server lacks, or **Download** for those your handheld lacks.
 
+Games go both ways for every console PixelRelay Helper knows, also where no emulator for it is
+synced. Saves are synced for the [supported emulators](#supported-emulators) alone.
+
 Nothing on your server or your handheld is replaced or deleted, and no save is touched. RomM shows
 new games after a scan: **Open RomM** leads to it.
 

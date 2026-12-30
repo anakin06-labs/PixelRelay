@@ -161,8 +161,9 @@ read and written through the unlock, for every emulator alike, RetroArch include
 ## PR-SETUP-3 Games are brought over by console, in setup
 
 **The step.** "Set up game library" reads the games on the handheld, compares them with
-the server, and shows two groups by console: what the server has and the handheld lacks,
-and what is missing on the server. A folder whose console cannot be told
+the server, and shows two tabs by console: what the server has and the handheld lacks,
+and what only this handheld has. One is open at a time, so neither is taken for the other.
+The page goes by console and knows nothing of emulators: one console can have several, or none. A folder whose console cannot be told
 (`RomFolders.unknown`) is asked about first, with a list of consoles, and can be left as
 it is.
 

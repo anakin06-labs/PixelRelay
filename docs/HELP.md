@@ -484,12 +484,12 @@ server, press **Change** beside the address, then **Use another**.
 ### Set up game library
 
 This page is a step of setup, and opens later from **Settings**,
-**Games**. It has two groups, by console:
+**Games**. It has two tabs, by console:
 
-- **On your server:** the games this handheld lacks. Tick the consoles you want.
+- **On server:** the games this handheld lacks. Tick the consoles you want.
   Their size is shown against the room there is, and what does not fit cannot be
   downloaded.
-- **Missing on server:** the games only this handheld has. Their saves do not sync
+- **Only on device:** the games only this handheld has. Their saves do not sync
   until the server has them.
 
 **Download** brings the ticked consoles over your network. Go on with setup

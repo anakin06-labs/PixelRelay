@@ -104,7 +104,11 @@ still open and moves to the next open row as one ticks itself.
 **Server.** The page is one of five (`ServerStep.Page`): the first page with the servers
 found on the network, typing an address, the code to approve, connected, or the page of
 "I need a server". A code that was refused or ran out is said on its row, and a new one is
-asked for only by its button. The code's button opens RomM's own page in the browser.
+asked for only by its button. The code stands on a card of its own (`ApprovalCard`) with
+the two ways to approve it: a QR code for a phone, drawn by the app itself, and "Open
+here", which opens RomM's own page in the browser. Both use the one address the server
+gave with the code. An address that means the handheld itself is refused before a code is
+asked for, so the QR code never holds one.
 
 **A page never moves on by itself.** When what the player waited for has happened, a
 line changes and the main button lights up (`Main.lit`); the player presses it.

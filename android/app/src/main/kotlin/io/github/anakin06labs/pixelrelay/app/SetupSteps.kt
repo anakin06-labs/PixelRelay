@@ -133,7 +133,7 @@ object ServerStep {
     const val NOT_FOUND = "Server not found"
     const val SERVER = "Server"
     const val APPROVE = "Approve this code"
-    const val OPEN = "Open"
+    const val OPEN = "Open here"
     const val CODE_REFUSED = "Code refused"
     const val CODE_EXPIRED = "Code expired"
     const val AGAIN = "Try again"

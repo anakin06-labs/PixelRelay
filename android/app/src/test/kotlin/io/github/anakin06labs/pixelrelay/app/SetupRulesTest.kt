@@ -107,16 +107,16 @@ class SetupRulesTest {
 
     @Test
     fun `the code is approved in the browser, and a code that was refused or ran out has its own row with Try again`() {
-        assertEquals("Approve this code", ServerStep.APPROVE); assertEquals("Open", ServerStep.OPEN); assertEquals("Server", ServerStep.SERVER)
+        assertEquals("Approve this code", ServerStep.APPROVE); assertEquals("Open here", ServerStep.OPEN); assertEquals("Server", ServerStep.SERVER)
         assertEquals("Code refused", ServerStep.ended(refused = true)); assertEquals("Code expired", ServerStep.ended(refused = false)); assertEquals("Try again", ServerStep.AGAIN)
         assertEquals("Approve this code.", ServerStep.disko(ServerStep.Page.CODE).second)
         assertEquals("Refused. Try again?", ServerStep.disko(ServerStep.Page.CODE, lapsed = "Code refused").second); assertEquals("Too late. Try again?", ServerStep.disko(ServerStep.Page.CODE, lapsed = "Code expired").second)
         // The code's page stays while the code has lapsed, and B leads back to the first page of the step.
         assertEquals(ServerStep.Page.CODE, ServerStep.page(paired = false, code = false, lapsed = true, typing = false, helper = false))
         val page = part("Setup.kt", "private fun ServerPage(")
-        // "Open" opens the server's own page in the browser. The app asks for no user name and no password, and shows no page of the server.
+        // "Open here" opens the server's own page in the browser. The app asks for no user name and no password, and shows no page of the server.
         assertTrue("Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))" in page)
-        for (never in listOf("password", "Password", "WebView", "QrCode(")) assertFalse(never in page, "$never is on the code's page")
+        for (never in listOf("password", "Password", "WebView")) assertFalse(never in page, "$never is on the code's page")
         // The row of a lapsed code carries the red mark and shows no code.
         val lapsed = page.lines().single { "button = ServerStep.AGAIN" in it }
         assertTrue("sign = Sign.NEEDS" in lapsed && "code =" !in lapsed)
@@ -311,7 +311,7 @@ class SetupRulesTest {
         assertTrue("focus = toBack" in foot.lines().single { "FootButton(\"Back\"" in it } && Regex("toBack = ").findAll(foot).count() == 1 && "if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in foot, "Back takes the highlight as a page opens")
         assertTrue("focus = mainFocus" in foot)
         // They are the app's own buttons. Back carries the letter B while it can be pressed, and no other button of setup carries a letter.
-        assertTrue("key = PadKey.B.takeIf { back && enabled }" in part("Setup.kt", "private fun FootButton(")); assertEquals(1, Regex("back = true").findAll(foot).count()); assertFalse("KeyCap(" in source("Setup.kt"))
+        assertTrue("key = PadKey.B.takeIf { back && enabled }" in part("Setup.kt", "internal fun FootButton(")); assertEquals(1, Regex("back = true").findAll(foot).count()); assertFalse("KeyCap(" in source("Setup.kt"))
         // The last page: on "Sync" as it opens, on "Unlock" when emulators are locked, on "Done" otherwise.
         val saves = part("Setup.kt", "private fun SavesPage(")
         assertTrue("if (main.lit && !onUnlock) main.text + phase else null" in saves && "focus = if (onUnlock) phase else null" in saves)

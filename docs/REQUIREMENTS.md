@@ -83,6 +83,10 @@ saves stand, so the player starts from what is true.
   forward between steps repeats no work, and opening setup again from Settings shows at once
   what is already known (the server, the permissions, the games folder, the emulators and
   their saves) and looks again only at what has changed since.
+- **PR-SETUP-1.18** The handheld is approved in RomM, with a phone or on the handheld: the
+  page shows the code, a QR code that a phone scans, and a button that opens the browser.
+  Both lead to the same address, the server's as other devices reach it. No password is
+  typed into the app.
 
 **Exceptions.**
 - **PR-SETUP-1.16** Unlock can be passed over.

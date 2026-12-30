@@ -95,6 +95,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2051 | app | PR-SETUP-1 | on Welcome the three pictures stand equally far apart, each label under the middle of its own, on the wide screen |
 | TC-SETUP-1713 | app | PR-SETUP-1.2 | the code to approve is shown whole on the nearly square screen |
 | TC-SETUP-1714 | app | PR-SETUP-1.2 | the code to approve is shown whole on the wide screen |
+| TC-SETUP-2080 | app | PR-SETUP-1.18 | the page of the code is whole on both screens, in both themes, in setup and from Settings, also with larger text and without the server |
+| TC-SETUP-2081 | app | PR-SETUP-1.18 | the QR code read back from the page is the address Open here opens, on both screens and in both themes, large and with a white margin |
+| TC-SETUP-2082 | app | PR-SETUP-1.18 | a code that was refused or ran out has its own row with Try again, and no QR code |
 | TC-SETUP-2052 | app | PR-SETUP-1.2 | the first server page goes on searching for as long as it is open, says so, and shows a server that is switched on later |
 | TC-SETUP-2053 | app | PR-SETUP-1.2 | closing the keyboard keeps the address that was typed and its field, with the highlight on Connect, and an empty field leads back to the two cards |
 | TC-SETUP-1716 | app | PR-SETUP-1.4 | in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step |
@@ -131,6 +134,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-023 | manual | PR-SETUP-1.15 | Going back and forward repeats no work, and setup opened from Settings shows at once what is known |
 | TC-SETUP-024 | manual | PR-SETUP-1.16 | Unlock can be passed over |
 | TC-SETUP-025 | manual | PR-SETUP-1.17 | Unlock is offered where an emulator needs it, and the emulators that wait for it are named |
+| TC-SETUP-2083 | manual | PR-SETUP-1.18 | A phone scans the QR code from the handheld's screen, and the handheld is approved with no password typed on it |
 
 **TC-SETUP-013.** A person has looked at every screen of this exact build, in both themes and on both screen shapes, and found them right.
 
@@ -320,6 +324,19 @@ for the build at hand. Results are not kept in this document.
 4. Look at Home.
 
 **Expected result.** On Your saves the strip says how many emulators are locked and carries Unlock, and exactly the locked emulators' cards carry the red lock. On Home the same emulators are named as waiting, with Unlock once for all of them. No Unlock is offered when no emulator is locked.
+
+**TC-SETUP-2083.** A phone scans the QR code from the handheld's screen, and the handheld is approved with no password typed on it.
+
+**Precondition.** Setup is at Server, with no server connected. A phone is on the same Wi-Fi with its VPN off, and signed in to RomM in its browser.
+
+**Steps.**
+
+1. Connect the server, so that the code is shown.
+2. Scan the QR code with the phone's camera, at arm's length, and open the address it reads.
+3. Compare the code on the phone with the one on the handheld, and approve it.
+4. Repeat steps 1 and 2 in the other theme.
+
+**Expected result.** The phone reads the QR code at once in both themes and opens RomM's page for this very code. Once it is approved, the handheld says "Connected" and Next lights up.
 
 ### PR-SETUP-2 Unlock opens every locked emulator at once
 

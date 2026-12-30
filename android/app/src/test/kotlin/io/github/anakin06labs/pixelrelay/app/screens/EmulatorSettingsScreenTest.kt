@@ -161,6 +161,23 @@ class EmulatorSettingsScreenTest {
     }
 
     @Test
+    fun `B leads onto the folder just come out of also in a long list, where that folder moves far as the counts come in`() {
+        stage.twoFolders(); val many = (1..18).map { "folder %02d".format(it) }
+        // By name at first; once counted those with saves stand on top. One goes from the end to the top, one from the top to the end, one is in the middle.
+        for (name in many) File(stage.sdCard, "Long/$name/inside/${if (name in setOf("folder 09", "folder 10", "folder 18")) "Fourth.sav" else "one.txt"}").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(400) { 7 }) }
+        stage.open("browse|melonds"); downTo("SD card"); stage.press(Key.A); downTo("Long"); stage.press(Key.A); stage.settle(1_000)
+        fun goes(key: Key) { stage.send(key, between = { stage.live(50) }); stage.live(1_500) }
+        fun to(name: String) { for (key in listOf(Key.DOWN, Key.UP)) { var most = 22; while (!on().startsWith(name) && most-- > 0) stage.press(key) }; assertTrue(on().startsWith(name), "$name is not reached: ${on()}") }
+        val wrong = mutableListOf<String>()
+        try { for (name in listOf("folder 18", "folder 01", "folder 12")) for (slow in listOf(0L, 180L, 300L, 500L)) {
+            FolderBrowser.slowForTest = 0; to(name); goes(Key.A); if (!on().startsWith("inside")) wrong += "into $name: ${on()}"
+            FolderBrowser.slowForTest = slow; goes(Key.B); if (!on().startsWith(name)) { wrong += "out of $name, counted in $slow ms: ${on()}"; stage.press(Key.DOWN) }
+            stage.lost()?.let { if (it != "nothing is highlighted") wrong += "out of $name, counted in $slow ms: $it" }
+        } } finally { FolderBrowser.slowForTest = 0 }
+        none(wrong)
+    }
+
+    @Test
     fun `a folder left with B changes nothing`() {
         stage.twoFolders(); stage.open("link|ppsspp"); stage.settle(2_000)
         val given = stage.engine.given("ppsspp")

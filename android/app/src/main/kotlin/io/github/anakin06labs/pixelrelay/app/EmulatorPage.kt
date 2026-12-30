@@ -385,8 +385,8 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     var stood by remember { mutableStateOf(false) }
     var led by remember(arrival) { mutableStateOf(false) }
     // The highlight is always on something: the first game as the page opens and as a tab is gone to. Come back to, it stands where it stood.
+    androidx.compose.runtime.SideEffect { place?.first = first?.let { "game:$it" } }
     LaunchedEffect(tab, list, searchOpen, first != null, arrival) {
-        place?.first = first?.let { "game:$it" }
         if (first == null) return@LaunchedEffect
         val to = arrival?.game?.takeIf { game -> shown.any { it.key == game } }
         if (to != null && !led) { led = true; stood = true; place?.owed = null; place?.first = "game:$to"; place?.ask = "game:$to"; return@LaunchedEffect }

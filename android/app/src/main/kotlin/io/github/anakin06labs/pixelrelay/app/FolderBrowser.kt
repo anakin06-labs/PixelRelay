@@ -339,6 +339,8 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     // "Change" on a games folder begins in that folder, with its card in view; every other way begins on the places.
     var at by remember { mutableStateOf(target.change?.takeIf { target.what == FolderBrowser.What.GAMES && File(it).isDirectory }) }
     var seen by remember { mutableStateOf<Seen?>(null) }
+    // Which folder that is of. One that is read before the page is drawn again takes the place of the one before without a gap.
+    var seenOf by remember { mutableStateOf<String?>(null) }
     // Nothing of the folder is known yet, and it has taken longer than a moment.
     var waiting by remember { mutableStateOf(false) }
     // Where the page last put the highlight and the list: the player has moved once they are elsewhere.
@@ -410,7 +412,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
             while (true) {
                 val known = rows.get()
                 waiting = known == null
-                if (known != null && seen?.folders != known) { if (seen == null) say(null, opened = true, counting = true); seen = Seen(known, null) }
+                if (known != null && seen?.folders != known) { if (seen == null) say(null, opened = true, counting = true); seen = Seen(known, null); seenOf = now }
                 delay(150)
             }
         }
@@ -430,20 +432,20 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         shut = false
         val shown = seen?.folders
         val moved = shown != null && put != null && put != (place?.last?.value to list.firstVisibleItemIndex)
-        seen = Seen(if (shown == null) read.folders else FolderBrowser.settled(shown, read.folders, moved), read.held)
+        seen = Seen(if (shown == null) read.folders else FolderBrowser.settled(shown, read.folders, moved), read.held); seenOf = now
         if (shown != null && !moved) ordered++
         say(read.held, opened = true, counting = false)
     }
     // The highlight is always on something: the first place or folder, or the one just come out of. A folder that holds no
     // folders has nothing for it, but "Remove" where that is on the card; B goes up and X is "Select" as everywhere.
-    LaunchedEffect(stood, seen != null, ordered, places) {
+    LaunchedEffect(stood, seen != null, seenOf, ordered, places) {
         if (stood == null) {
             val first = allPlaces.firstOrNull() ?: return@LaunchedEffect
             place?.first = "place:" + first.root
             // Places that came in later leave the highlight where the player has it.
             val held = allPlaces.firstOrNull { left == null && "place:" + it.root == place?.last?.value }
             place?.ask = "place:" + (held ?: allPlaces.firstOrNull { it.root == left } ?: first).root
-        } else if (seen != null) {
+        } else if (seen != null && seenOf == stood) {
             val to = folders.indexOfFirst { "$stood/${it.name}" == left }.takeIf { it >= 0 } ?: 0
             val first = folders.getOrNull(to)
             place?.first = folders.firstOrNull()?.let { "folder:" + it.name }

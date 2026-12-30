@@ -3,7 +3,6 @@ package io.github.anakin06labs.pixelrelay.app.screens
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import io.github.anakin06labs.pixelrelay.app.*
 import org.junit.After
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -144,7 +143,6 @@ class EmulatorSettingsScreenTest {
     }
 
     @Test
-    @Ignore("In a small folder nothing may be highlighted until a direction is pressed")
     fun `in a folder that is gone into the highlight stands on its first folder, and B goes up onto the folder just come out of`() {
         stage.twoFolders(); stage.open("emu|melonds"); stage.press(Key.START); stage.settle(2_000); downTo("Saves. "); stage.press(Key.A); downTo("SD card")
         fun goes(key: Key) { stage.send(key, between = { stage.live(50) }); stage.live(1_000) }

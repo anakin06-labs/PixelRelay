@@ -10,7 +10,6 @@ import io.github.anakin06labs.pixelrelay.app.MoveState
 import io.github.anakin06labs.pixelrelay.app.Storage
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -118,7 +117,6 @@ class GameLibraryScreenTest {
     }
 
     @Test
-    @Ignore("In a small folder nothing may be highlighted until a direction is pressed")
     fun `B in a games folder that Change opened goes up onto that folder`() {
         val (alpha, beta, _) = folders(); stage.engine.library.addFolder(alpha); stage.engine.library.addFolder(beta); stage.engine.library.refreshNow()
         stage.open("settings"); downTo("Games"); stage.press(Key.A); val to = stage.things().single { it.pressable && it.name.startsWith("Beta") }.name

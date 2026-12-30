@@ -31,7 +31,7 @@ static class ServerTests
         Case("What a server is called", delegate
         {
             GamesFolder folder = GamesFolder.Known(@"\\DISKSTATION\romm\library\roms", false); Server nas = new Server("http://192.0.2.40:8080", folder, Whose.Of(folder.Root, null)), number = new Server("http://192.0.2.40:8080", folder, new Whose()), here = new Server("http://localhost:8080", GamesFolder.Known(@"C:\RomM\library\roms", false), new Whose { ThisPc = true });
-            Check("by its device", nas.Called == "RomM on DISKSTATION" && nas.Short == "DISKSTATION"); Check("where the path has no name", number.Called == "RomM on network" && number.Short == "RomM"); Check("on this PC", here.Called == "RomM on this PC" && here.Short == "RomM"); Check("its library", nas.Library == @"\\DISKSTATION\romm\library"); Check("RomM's page for the scan", nas.Scan == "http://192.0.2.40:8080/scan" && new Server(null, folder, new Whose()).Scan == null);
+            Check("by its device", nas.Called == "RomM on DISKSTATION" && nas.Short == "DISKSTATION"); Check("where the path has no name", number.Called == "RomM on network" && number.Short == "RomM"); Check("on this PC", here.Called == "RomM on this PC" && here.Short == "RomM"); Check("its library", nas.Library == @"\\DISKSTATION\romm\library");
         });
 
         Case("The settings file beside a library says the address of a server on this PC alone", delegate

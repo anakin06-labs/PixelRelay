@@ -1,0 +1,25 @@
+name: An emulator is missing, or a new version of one behaves differently
+description: Ask for an emulator, or tell about a version that changed how it saves
+labels: [new, emulator]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Emulator and version
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes:
+      label: Where it is published
+      placeholder: "The project's page, or its notes for that version"
+    validations: { required: true }
+  - type: textarea
+    id: saves
+    attributes:
+      label: Where does it keep its saves, as far as you know?
+      placeholder: "The folder, and the name of a save file"
+  - type: textarea
+    id: want
+    attributes:
+      label: What do you want to do with it?
+    validations: { required: true }

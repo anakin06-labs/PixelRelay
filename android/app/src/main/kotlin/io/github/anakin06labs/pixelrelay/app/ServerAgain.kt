@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 /**
  * The server page as the app opens it by itself. A server that is known and no longer takes this device is not connected: the page
@@ -44,13 +45,19 @@ private fun ServerAgainPage(engine: Engine, back: () -> Unit, connected: () -> U
         ServerStep.disko(if (code != null || ended != null) ServerStep.Page.CODE else ServerStep.Page.FIRST, lapsed = ended), Prop.SERVER_ON, ServerStep.ALONE, ServerStep.LINE, null,
         leave, null, null, onMain = {},
     ) {
-        SetupRow(PxIcon.Server, ServerStep.SERVER, ServerStep.address(known), bar = link.busy && ended == null)
-        if (code != null) SetupRow(PxIcon.Key, ServerStep.APPROVE, "", code = code.userCode, button = ServerStep.OPEN, focus = code.deviceCode, under = LocalTight.current) {
+        if (code != null) {
+            SetupRow(null, ServerStep.SERVER, ServerStep.address(known), nameWidth = 50.dp)
             // The server's own page opens in the browser, never inside the app (PR-SETUP-3.13).
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(code.approvalUrl))) }
+            ApprovalCard(code) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(code.approvalUrl))) } }
+            SetupStrip(ApprovalWords.WAITING)
+            // That the server is not heard for the moment.
+            Trouble(link.message)
+        } else {
+            SetupRow(PxIcon.Server, ServerStep.SERVER, ServerStep.address(known), bar = link.busy && ended == null)
+            if (ended != null) {
+                SetupRow(PxIcon.Key, ended, "", sign = Sign.NEEDS, bar = link.busy, button = ServerStep.AGAIN, focus = ended, onClick = if (link.busy) null else ({ link.connect(known) }))
+                Trouble(link.message)
+            } else link.message?.let { SetupStrip(Strip(it, sign = Sign.NEEDS, button = ServerStep.AGAIN), focus = it) { link.connect(known) } } // Why there is no code, and the one button that asks again.
         }
-        else if (ended != null) SetupRow(PxIcon.Key, ended, "", sign = Sign.NEEDS, bar = link.busy, button = ServerStep.AGAIN, focus = ended, onClick = if (link.busy) null else ({ link.connect(known) }))
-        // Why there is no code, and the one button that asks again; while a code is up, that the server is not heard for the moment.
-        link.message?.let { SetupStrip(if (code != null || ended != null) Strip(it, sign = Sign.NEEDS) else Strip(it, sign = Sign.NEEDS, button = ServerStep.AGAIN), focus = it.takeIf { _ -> code == null && ended == null }) { link.connect(known) } }
     }
 }

@@ -234,7 +234,7 @@ internal fun Engine.needOf(id: String): EmulatorSettings.Reason? {
  */
 internal fun Engine.outWaits(id: String, states: Boolean = false): EmulatorSettings.Need? {
     val folder = (if (states) statesFolderOf(id) else retroArchWants.takeIf { id == Engine.RETROARCH } ?: given(id)) ?: return null
-    return if (SettingsParts.removable(folder) && Storage.roots().none { folder == it.path || folder.startsWith(it.path + "/") }) EmulatorSettings.Need.CARD_OUT
+    return if (TilePlace.icon(folder) == PxIcon.Card && Storage.roots().none { folder == it.path || folder.startsWith(it.path + "/") }) EmulatorSettings.Need.CARD_OUT
     else if (locked(folder) && ProtectedAccess.shut) (if (shutByRestart()) EmulatorSettings.Need.RESTARTED else EmulatorSettings.Need.SHUT) else null
 }
 

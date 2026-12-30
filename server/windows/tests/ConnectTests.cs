@@ -105,6 +105,17 @@ static class ConnectTests
             answers = false; sleeps.Set(); Check("the address does not answer, the folder does", Title("Server not reached") && Text("under") == "RomM on DISKSTATION" && Text("row Server address") == "Server address. " + Address + " \u00B7 Not reached" && Text("row Games folder").EndsWith(" \u00B7 Reached Done.")); Press("Try again"); Title("Server not reached"); answers = true; Press("Try again"); Check("once it does, it goes on, with nothing typed", Title("Server ready"));
         });
 
+        Case("An older RomM is told before a game is chosen, on every way to the games", delegate
+        {
+            const string TooOld = "RomM 5.5 or newer required"; Action found = delegate { desk.Server = new Server("http://" + Address, GamesFolder.Of(roms), new Whose { ThisPc = true }); }; Func<string, bool> told = way => Title(TooOld) && Text("under") == "RomM 5.4.1 found" && window.Part("Add to server") == null && window.Here != Page.Games;
+            version = "5.4.1"; found(); Press("Transfer games"); Check("a server that was found by its folder", told("")); Press("RomM guide"); Check("RomM's guide is one press away", opened == "https://docs.romm.app/latest/install/"); Press("Open folder"); Check("and so is the server's folder", opened == Path.GetDirectoryName(Path.GetDirectoryName(roms)));
+            Press("Try again"); Check("still the old one", told("")); version = "5.5.2"; Press("Try again"); Check("updated, it goes on to the games", Soon(() => window.Here == Page.Games && Can("Add to server"))); int had = asked.Count; Press("Back"); Press("Transfer games"); Check("and is not asked again", window.Here == Page.Games && asked.Count == had);
+            Shut(); Window0(); Press("Transfer games"); version = "5.4.1"; found(); Check("one that is found meanwhile", Soon(() => Can("Add to server"))); Press("Add to server"); Check("is asked as well", told("")); version = "5.5.2"; Press("Try again"); Check("and then the way that was pressed goes on", Soon(() => window.Here == Page.Source));
+            Shut(); Window0(); version = "5.4.1"; found(); Press("Transfer games"); told(""); Press("Back"); Check("Back leads out", window.Here == Page.Start);
+            Shut(); Window0(); answers = false; found(); Press("Transfer games"); Check("one that is stopped takes games all the same, as before", Soon(() => window.Here == Page.Games)); answers = true;
+            Shut(); memory.Server = new Server("http://" + Address, GamesFolder.Of(roms), new Whose { Name = "DISKSTATION" }); Window0(); Press("Transfer games"); Check("a connected one", told("")); Press("Back"); Press("Connect server"); Check("also by Connect server", told("")); version = "5.5.2"; Press("Try again"); Check("updated, it is ready", Title("Server ready"));
+        });
+
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed"); return failed;
     }
     static System.Security.Principal.SecurityIdentifier WindowsMe { get { return System.Security.Principal.WindowsIdentity.GetCurrent().User; } }

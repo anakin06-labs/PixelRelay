@@ -55,11 +55,11 @@ internal fun RowName(text: String, modifier: Modifier = Modifier, color: Color =
 
 /** How the button of a row looks. The highlight is on the row, and pressing the row presses it. */
 @Composable
-internal fun RowButton(word: String, modifier: Modifier = Modifier, red: Boolean = false) {
+internal fun RowButton(word: String, modifier: Modifier = Modifier, red: Boolean = false, /** It is what comes next on its page: it has the accent. */ next: Boolean = false) {
     Box(
-        modifier.pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = Look.Button).defaultMinSize(minWidth = 78.dp, minHeight = 30.dp).padding(horizontal = 10.dp, vertical = 5.dp),
+        modifier.pixelPanel(if (next) Px.Accent else Px.Card, border = if (next) Color.Transparent else Px.Border, shadow = false, corner = Look.Button).defaultMinSize(minWidth = 78.dp, minHeight = 30.dp).padding(horizontal = 10.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(word, color = if (red) Px.Need else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, maxLines = 1, softWrap = false) }
+    ) { Text(word, color = if (next) Px.OnAccent else if (red) Px.Need else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, maxLines = 1, softWrap = false) }
 }
 
 /** The switch of a row, as it stands: the knob is on the side it is switched to. */

@@ -3,6 +3,7 @@ package io.github.anakin06labs.pixelrelay.app
 import io.github.anakin06labs.pixelrelay.core.Systems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -137,7 +138,7 @@ class HelperTalkTest {
         engine.store.setupDone = false
         here("gba/Mine (USA) [!].gba", bytes(3)); here("nds/Über Spiel.nds", bytes(5))
         there(11, "snes", "Third", "Third.sfc", bytes(7)); there(12, "snes", "Fourth", "Fourth.sfc", bytes(9)); there(13, "psx", "Disc", "Disc.chd", bytes(11))
-        engine.library.addFolder(games.path); engine.library.refreshNow()
+        engine.library.useFolder(games.path); engine.library.refreshNow()
     }
 
     @After
@@ -159,8 +160,6 @@ class HelperTalkTest {
         assertEquals(MoveState.Stage.DONE, mover.state.value.stage); assertEquals(2 to 2, mover.state.value.let { it.arrived to it.total }); assertTrue(helper.fetched.isEmpty())
         until("the helper has the handheld again") { helper.hellos == 2 }; helper.take = setOf("snes"); helper.started = true
         until("the other way is over") { helper.fetched.size == 2 && mover.state.value.stage == MoveState.Stage.DONE }; assertEquals(2 to 2, mover.state.value.let { it.arrived to it.total }); assertEquals(2, helper.received.size)
-        // A folder that lies in another linked one is not listed beside it.
-        engine.library.addFolder(File(games, "gba").path); assertEquals(2, engine.library.romsRoots.size); assertEquals(listOf(games.path), engine.library.shownRoots.map { it.path })
         assertTrue(File(games, "snes/Third.sfc").readBytes().contentEquals(bytes(7)) && File(games, "snes/Fourth.sfc").readBytes().contentEquals(bytes(9)))
         assertEquals(setOf("gba/Mine (USA) [!].gba", "nds/Über Spiel.nds"), helper.received.keys.toSet()); assertTrue(helper.received.getValue("nds/Über Spiel.nds").contentEquals(bytes(5)))
         // The console that was not ticked stays on the server, and nothing was asked for before Start.
@@ -239,7 +238,7 @@ class HelperTalkTest {
         there(21, "gba", "Mine (USA) [!]", "Mine (USA) [!].gba", bytes(3)); here("psx/Quest.cue", "FILE \"Quest.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n".toByteArray()); here("psx/Quest.bin", bytes(13)); engine.library.refreshNow()
         val had = helper.hellos; mover.open(mover.prepare()!!); until("the helper has the new lists") { helper.hellos > had }
         assertEquals(1, helper.hello!!.getInt("both"), "a game that is here and on the server"); assertEquals(setOf("In Pieces", "Quest.cue"), helper.left()); assertFalse(helper.hello!!.getJSONArray("up").toString().contains("Quest"), "a disc of two files is offered"); mover.leave()
-        for (root in engine.library.romsRoots.map { it.path }) engine.library.removeFolder(root); engine.library.refreshNow()
+        engine.library.useFolder(null); engine.library.refreshNow()
         assertEquals(0, assertNotNull(mover.prepare()).content.download.size)
     }
 
@@ -259,12 +258,35 @@ class HelperTalkTest {
     }
 
     @Test
-    fun `games copied from the PC to the server are seen at the server itself, which is asked to look through its library, and the helper then has the new lists`() {
+    fun `games copied from the PC to the server are said by their own number once no more are coming, never those that were there before, and the helper then has the new lists`() {
         val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 100)
-        mover.open(mover.prepare()!!); until("it is connected") { mover.state.value.stage == MoveState.Stage.CONNECTED }; until("the server was asked to look") { server.asked.any { it == "POST /api/tasks/scan" } }
-        Thread.sleep(300); assertNull(mover.state.value.onServer, "games are said to be new that were there before"); val before = server.games.size
-        server.copiedOnPc("gba", "From the PC.gba"); until("the new game is seen") { mover.state.value.onServer == before + 1 }
-        until("the helper has the new list") { helper.hello!!.getJSONArray("down").toString().contains("From the PC.gba") }; mover.leave(); val asked = server.asked.size; Thread.sleep(400); assertEquals(asked, server.asked.size, "the server is asked on without the page")
+        mover.open(mover.prepare()!!); until("it is connected") { mover.state.value.stage == MoveState.Stage.CONNECTED }; until("the server has looked") { server.asked.any { it == "POST /api/tasks/scan" } }
+        Thread.sleep(600); assertNull(mover.state.value.newGames, "games are said to be new that were there before")
+        // While games are being copied every look finds more, and nothing is said. Once one look has found no more, they are, by their own number.
+        val said = java.util.concurrent.CopyOnWriteArrayList<Int>(); val watch = CoroutineScope(Dispatchers.IO).launch { mover.state.collect { it.newGames?.let(said::add) } }
+        for (n in 1..60) { server.copiedOnPc("gba", "From the PC $n.gba"); Thread.sleep(25); assertNull(mover.state.value.newGames, "said in the middle of the copy, after $n") }
+        until("the new games are said") { mover.state.value.newGames != null }; assertEquals(listOf(60), said.toList()); watch.cancel()
+        // Read, and back at the steps: the next ones are counted from here.
+        mover.again(); assertNull(mover.state.value.newGames); assertEquals(MoveState.Stage.CONNECTED, mover.state.value.stage); server.copiedOnPc("gba", "One more.gba"); until("the next one is said") { mover.state.value.newGames == 1 }
+        until("the helper has the new list") { helper.hello!!.getJSONArray("down").toString().contains("From the PC 60.gba") }; mover.leave(); Thread.sleep(500); val asked = server.asked.size; Thread.sleep(400); assertEquals(asked, server.asked.size, "the server is asked on without the page")
+    }
+
+    @Test
+    fun `games copied just before the page was opened, and not listed by the server yet, are new`() {
+        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 60)
+        server.copiedOnPc("snes", "Unlisted.sfc"); mover.open(mover.prepare()!!); until("it is said") { mover.state.value.newGames == 1 }
+        // Behind another app the server is not asked.
+        fun scans() = server.asked.count { it == "POST /api/tasks/scan" }
+        mover.front(false); Thread.sleep(300); val then = scans(); Thread.sleep(400); assertEquals(then, scans(), "asked behind another app"); mover.front(true); until("it goes on") { scans() > then }; mover.leave()
+    }
+
+    @Test
+    fun `while the server looks through its library already it is not counted and is asked again, and one that takes no order is counted all the same`() {
+        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 60)
+        fun answer(code: Int) { server.trouble = { if (it == "POST /api/tasks/scan") io.github.anakin06labs.pixelrelay.core.HttpResponse(code, ByteArray(0)) else null } }
+        answer(409); mover.open(mover.prepare()!!); Thread.sleep(300); there(31, "gba", "Half Way", "Half Way.gba", bytes(31)); Thread.sleep(500)
+        assertNull(mover.state.value.newGames, "counted in the middle of a look"); assertTrue(server.asked.count { it == "POST /api/tasks/scan" } > 2, "it is not asked again")
+        answer(403); there(32, "gba", "The Other", "The Other.gba", bytes(32)); until("the new games are said") { mover.state.value.newGames != null }; mover.leave()
     }
 
     @Test
@@ -275,6 +297,8 @@ class HelperTalkTest {
         helper.stopAfter = Int.MAX_VALUE; helper.started = true; until("the rest is over") { mover.state.value.stage == MoveState.Stage.DONE }; assertEquals(3, mover.state.value.arrived); assertEquals(1, mover.state.value.here["snes"])
         // After a run that went to its end as well: the next way finds it.
         until("it is back once more") { helper.hellos == 3 }; assertEquals(MoveState.Stage.DONE, mover.state.value.stage)
+        // Read: the page is at its steps again, and the helper still sees this handheld.
+        mover.again(); assertEquals(MoveState.Stage.CONNECTED, mover.state.value.stage)
         // The page is left: nobody looks any more.
         mover.leave(); assertEquals(MoveState.Stage.NONE, mover.state.value.stage); Thread.sleep(400); assertEquals(3, helper.hellos)
     }
@@ -294,7 +318,7 @@ class HelperTalkTest {
     private fun page(ticked: Set<String>, free: Long?): LibraryTiles.Page {
         val state = engine.library.flow.value
         val going = LibraryTiles.going(state.games.associateBy { it.key }, state.transfers, engine.library.comingDown().keys)
-        return LibraryTiles.Page(LibraryTiles.tiles(state.games, going, MoveState()), LibraryTiles.missing(state.games), true, ticked, free, going.values.sumOf { it.left }, 2, MoveState())
+        return LibraryTiles.Page(LibraryTiles.tiles(state.games, going, MoveState()), LibraryTiles.missing(state.games), true, ticked, free, going.values.sumOf { it.left }, MoveState())
     }
 
     @Test
@@ -325,12 +349,14 @@ class HelperTalkTest {
 
     @Test
     fun `consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays is a console like any other`() {
-        fun lit(page: LibraryTiles.Page) = LibraryStep.main(LibraryStep.Phase.TILES, page.ticked.isNotEmpty(), page.fits, inSetup = true)
+        fun lit(page: LibraryTiles.Page) = LibraryStep.foot(LibraryStep.Phase.TILES, page, side = 0, begun = false, helper = true, inSetup = true).main
         assertEquals(Main("Download", true), lit(page(setOf("snes"), 100_000))); assertEquals(Main("Download", false), lit(page(setOf("snes"), 99_999)))
         // Fifty thousand bytes more are already on their way.
         val coming = page(setOf("snes"), 100_000).copy(left = 50_000); assertEquals(Main("Download", false), lit(coming)); 
         val none = page(setOf("psx"), null)
         none.tiles.single { it.system == "psx" }.let { assertTrue(it.pressable); assertTrue(Regex("1 game · .+").matches(it.line), it.line) }; assertEquals(setOf("psx"), none.ticked); assertEquals(Main("Download", true), lit(none))
-        assertNull(LibraryStep.main(LibraryStep.Phase.TILES, ticked = false, fits = true, inSetup = false))
+        assertEquals(listOf("Not enough storage", "SD card · 97 KB free", "97 KB free"), listOf(page(setOf("snes"), 99_999).room("SD card"), page(emptySet(), 99_999).room("SD card"), page(emptySet(), 99_999).roomShort("SD card")))
+        // What is ticked against the room: one unit where both have the same.
+        assertEquals(listOf("SD card · 97 of 117 KB", "97 of 117 KB", "97 KB of 4.0 GB"), listOf(page(setOf("snes"), 120_000).room("SD card"), page(setOf("snes"), 120_000).roomShort("SD card"), page(setOf("snes"), 4L shl 30).roomShort("SD card")))
     }
 }

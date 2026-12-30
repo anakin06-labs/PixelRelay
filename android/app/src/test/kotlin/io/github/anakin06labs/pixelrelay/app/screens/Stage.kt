@@ -307,6 +307,10 @@ class Stage(private val rule: ComposeTestRule) {
         return runCatching { root.javaClass.getDeclaredMethod("ensureTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(root, touch) == true }.onFailure { println("touch mode could not be changed: $it") }.getOrDefault(false)
     }
 
+    /** Another app is in front, as a game is; and the app is come back to. */
+    fun away() { controller!!.pause().stop(); step(100) }
+    fun back() { controller!!.restart().start().resume(); settle() }
+
     /** Says which page the player has gone to since the app was opened: pictures are named for it. */
     fun nowOn(page: String) { this.page = page }
 

@@ -481,9 +481,9 @@ class HomeScreenTest {
         // Every name the code reads from what it is started with, so that a new one is tried by itself.
         val sources = java.io.File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
         val read = Regex("get(String|Int|Boolean|Long|Float)Extra\\(\"([A-Za-z]+)\"").findAll(sources).map { it.groupValues[2] to it.groupValues[1] }.toSet()
-        assertTrue(read.map { it.first }.containsAll(listOf("open", "helperFrom", "setupPage", "screen")), read.toString())
+        assertTrue(read.map { it.first }.containsAll(listOf("open", "updateFrom", "setupPage", "screen")), read.toString())
         fun Intent.all() { for ((name, kind) in read) if (name != "open") when (kind) {
-            "String" -> putExtra(name, if (name == "screen") "settings" else if (name == "helperFrom") "http://127.0.0.1:1/x.cmd" else "build_number")
+            "String" -> putExtra(name, if (name == "screen") "settings" else if (name == "updateFrom") "http://127.0.0.1:1/x.json" else "build_number")
             "Int" -> putExtra(name, 2); "Boolean" -> putExtra(name, true); "Long" -> putExtra(name, 2L); else -> putExtra(name, 2f)
         } }
         stage.setUp(); val app = org.robolectric.RuntimeEnvironment.getApplication(); val flags = app.applicationInfo.flags
@@ -501,7 +501,7 @@ class HomeScreenTest {
             stage.open("home") { putExtra("open", "emu|retroarch") }; stage.settle(1_000); assertTrue(stage.has("Played"), stage.describe())
             // In a development build the same switches do what they are for.
             app.applicationInfo.flags = flags or android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
-            stage.open("settings") { putExtra("helperFrom", "http://127.0.0.1:1/x.cmd") }; stage.settle(); assertTrue(inSettings(), stage.describe()); assertEquals("http://127.0.0.1:1/x.cmd", stage.engine.store.text("helper:trial"))
+            stage.open("settings") { putExtra("updateFrom", "http://127.0.0.1:1/x.json") }; stage.settle(); assertTrue(inSettings(), stage.describe()); assertEquals("http://127.0.0.1:1/x.json", stage.engine.store.text(io.github.anakin06labs.pixelrelay.app.Updates.TRIAL))
         } finally { app.applicationInfo.flags = flags; io.github.anakin06labs.pixelrelay.app.ProtectedAccess.pretendLocked = false; io.github.anakin06labs.pixelrelay.app.ProtectedAccess.unlockedAt = 0 }
     }
 

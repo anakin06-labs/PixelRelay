@@ -7,7 +7,7 @@ is wrong.
   belongs to; it is not added beside it.
 - What does not hold everywhere is said beside the requirement, or in the table
   of emulators, or under the accepted limits. Nowhere else.
-- [TEST-PLAN.md](TEST-PLAN.md) is the Master Test Plan: the test cases that prove each requirement.
+- [TEST-PLAN.md](TEST-PLAN.md) is the test register: the test cases that prove each requirement.
   [DESIGN.md](DESIGN.md) says how each one is built.
 
 ## 1. The goal
@@ -52,11 +52,14 @@ saves stand, so the player starts from what is true.
 **Details.**
 - **PR-SETUP-1.1** Setup asks, in this order, for access (Android's permissions), for the
   server, and for the game library.
-- **PR-SETUP-1.2** A player who has a server connects to it over the network.
-- **PR-SETUP-1.3** A player who needs one gets PixelRelay Helper from the app, and copies it to
-  the PC with the handheld plugged in (PR-SETUP-4).
-- **PR-SETUP-1.4** The game library page finds the games on the handheld by itself, states
-  the folder it found with its count, and asks only when it found none.
+- **PR-SETUP-1.2** A player who has a server connects to it over the network. The app searches
+  for it for as long as the page is open and none is found, so a server that is switched on
+  meanwhile appears by itself. With no network it says that Wi-Fi has to be turned on.
+- **PR-SETUP-1.3** A player who needs one sets it up with PixelRelay Helper on a Windows PC
+  (PR-SETUP-4).
+- **PR-SETUP-1.4** Setup asks which folder the games are in, before the game library page.
+  It lists the folders it found with their full paths, and one that was found alone is
+  picked already. The game library page then finds the games in that folder by itself.
 - **PR-SETUP-1.5** A page never moves on by itself: when what the player waited for has
   happened, a button lights up and the player presses it.
 - **PR-SETUP-1.6** It asks nothing about emulators and picks no folder for saves.
@@ -70,8 +73,10 @@ saves stand, so the player starts from what is true.
   be chosen or left as they are.
 - **PR-SETUP-1.11** Its last step says what is ready: for each emulator found on the device,
   that its saves were found, that it starts at its first save, or that it needs Unlock. It
-  counts the saves that were synced and those that were passed over, and says that all is set
-  only when none was. Games missing on the server are not counted.
+  counts the saves that were synced, those that were passed over, and the games on this
+  handheld that the server lacks, and offers the helper for those games. It says that all is
+  set only when no save was passed over and no game is missing on the server. Where emulators
+  are locked, Unlock comes first. Once the server has more of the games, Sync is offered again.
 - **PR-SETUP-1.12** It shows nothing the user cannot settle there: a save that needs a
   decision is asked about on the home page, right after.
 - **PR-SETUP-1.13** The last step starts nothing by itself: it shows the emulators found,
@@ -81,6 +86,10 @@ saves stand, so the player starts from what is true.
   forward between steps repeats no work, and opening setup again from Settings shows at once
   what is already known (the server, the permissions, the games folder, the emulators and
   their saves) and looks again only at what has changed since.
+- **PR-SETUP-1.18** The handheld is approved in RomM, with a phone or on the handheld: the
+  page shows the code, a QR code that a phone scans, and a button that opens the browser.
+  Both lead to the same address, the server's as other devices reach it. No password is
+  typed into the app.
 
 **Exceptions.**
 - **PR-SETUP-1.16** Unlock can be passed over.
@@ -105,6 +114,10 @@ something that cannot work.
   need Unlock again, at every place that says so. The app takes that from the device alone,
   when it turns the app down twice, and never from Wi-Fi that is off. Unlocked again, what was
   saved meanwhile goes up by itself.
+- **PR-SETUP-2.5** Unlock is offered as well when the device is on Wi-Fi and no connection to it
+  has opened in several tries over some minutes, whatever the reason. A single failure, a
+  restart, waking and missing Wi-Fi never lead there. The app goes on trying, and the offer
+  goes by itself as soon as a connection opens.
 
 #### PR-SETUP-3 Games are brought over by console, in setup
 **Requirement.** The game library step of setup compares the games on the handheld
@@ -130,16 +143,16 @@ unless the player asked for it.
   Wi-Fi or by cable. The games the server lacks go to the server with the helper.
 - **PR-SETUP-3.5** Games are chosen by whole consoles, and nothing is chosen to start with.
 - **PR-SETUP-3.6** What is chosen is shown with its count and its size, against the room
-  where the games go, and nothing is downloaded that does not fit. That room is said
-  apart from the server's consoles, as one button that also chooses another folder, on the SD
-  card or on the device.
+  where the games go, and nothing is downloaded that does not fit. That room stands in the
+  row of the two tabs, as plain text: nothing happens when it is pressed, and the controller
+  does not stop on it. With consoles ticked it says what those take of it.
 - **PR-SETUP-3.7** No time is promised.
 - **PR-SETUP-3.8** With the helper the player chooses on the PC which way the games go and,
   to a handheld, which consoles (PR-PROJECT-2). The ticks in the app count for the download
   alone. A cable can be used and is not needed, and neither is a developer setting.
 - **PR-SETUP-3.9** The handheld counts the games as they arrive whole. What goes by cable,
   or from the PC to the server, the app does not see, and it says nothing of it but how many
-  games the server has.
+  new games the server has.
 - **PR-SETUP-3.10** The step can be passed with nothing downloaded and nothing moved.
 - **PR-SETUP-3.11** Setup uses no SD card reader.
 - **PR-SETUP-3.12** The same page opens from Settings afterward, by itself, to get more
@@ -149,28 +162,34 @@ unless the player asked for it.
   starts nothing by itself: the player presses Sync.
 - **PR-SETUP-3.15** Where saves are locked, Unlock is offered there, once for all emulators.
 - **PR-SETUP-3.16** The home page that follows shows nothing that this step did not.
-- **PR-SETUP-3.17** The step says that it is optional and that it can be done later. Single
-  games are downloaded later, on an emulator's page (PR-GAME-5).
+- **PR-SETUP-3.17** The step can be passed: "Skip" stands beside the one thing to do next, for
+  as long as nothing is on its way and not every game is in place. Once games are on their way
+  "Next" is what comes next, with "Use helper" beside it. The same page opens from Settings
+  later. Single games are downloaded on an emulator's page (PR-GAME-5).
 - **PR-SETUP-3.18** Downloads started in this step go on while the player goes on with
   setup, and the downloads of one console can be stopped on their own.
 - **PR-SETUP-3.19** Games are brought over by console, whether an emulator on this handheld
   plays it or not, in the app and with the helper. Such a console is shown and chosen like any
   other. Saves are synced for the synced emulators alone (PR-FIND-4.2).
-- **PR-SETUP-3.20** On a handheld with no games folder the step offers to make one: a folder
-  named ROMs on the SD card, or on internal storage when there is no card.
+- **PR-SETUP-3.20** When no games folder was found and none was picked, the game library
+  page offers to make one: a folder named ROMs on the SD card, or on internal storage when
+  there is no card. It is the games folder from then on.
 - **PR-SETUP-3.21** Over Wi-Fi the app finds the helper by itself where the helper is open on
   the PC the server runs on: the app knows that PC's address from the server. Nothing is
-  typed, and it does not matter which of the two is opened first. The page says when the
-  helper sees this handheld, under which name the helper lists it, and when the helper works
-  with another handheld. It says one thing at a time: on which of the two devices the player
-  goes on and the way there, or how the copying stands. With a server on another device the cable is the way
-  (PR-PROJECT-2.9).
+  typed, and it does not matter which of the two is opened first. The page names what is done
+  on the PC in three steps, from where the helper is got to the choice of where the games are.
+  It says when the helper sees this handheld, under which name the helper lists it, and when
+  the helper works with another handheld, and then how the copying stands. With a server on
+  another device the cable is the way (PR-PROJECT-2.9).
 - **PR-SETUP-3.22** Setup never waits for the helper. The player can leave the helper's page
   at any time and go on with setup, also while games are copied, and the page shows how the
-  copying stands when it is opened again.
+  copying stands when it is opened again. "Continue" stands there only once games have come,
+  and leads to them, while Back leads to the three steps, for more.
 - **PR-SETUP-3.25** The helper's page is the same for every way, also for a player whose
-  games are in folders on the PC. While it is open the app asks the server to look through
-  its library, and says when the server has more games than before.
+  games are in folders on the PC. While it is open the app asks the server again and again to
+  look through its library, and says how many new games have come: only once their number has
+  stood still, never in the middle of a copy, and not counting games that the server listed
+  before the page was opened.
 - **PR-SETUP-3.23** When the copying stops early, both sides keep the games that arrived
   whole, no game is left half written under its own name, and the next run copies what is
   left. A run that went to its end with some games not copied is told apart from one that
@@ -185,6 +204,10 @@ unless the player asked for it.
   themselves once it answers. What the last step says of the server and what its cards say
   never differ, also when it is opened again later. Once the first sync has gone through, a
   server that is away keeps nobody in setup.
+- **PR-SETUP-3.29** While the game library page shows its consoles, the app asks the server to
+  look through its folders, as the page opens and again and again. Games copied there on the
+  PC come onto the page by themselves, and what is ticked stays ticked. The last step does the
+  same while games are missing. Behind another app nothing is asked.
 
 **Exceptions.**
 - **PR-SETUP-3.24** Over Wi-Fi a game that is several files on the handheld is not taken to the
@@ -210,17 +233,12 @@ player who has one connects the helper to it. What is there already is left as i
   opens the helper again and chooses "Set up server", and it goes on at the step it was at.
   The same holds after it was closed or stopped at any step. A restart of the PC between
   setting up the server and transferring games loses nothing.
-- **PR-SETUP-4.4** When it is needed, the app fetches the newest PixelRelay Helper, puts it
-  in the folder PixelRelay of the handheld's internal storage and says so; the player
-  connects the handheld in "File transfer" mode, copies that one file to the PC and opens
-  it. The player does not go to a website for it.
-- **PR-SETUP-4.5** With no internet on the handheld, and no whole file from an earlier
-  fetch, the app says so and offers to try again.
-- **PR-SETUP-4.6** The app carries no copy of its own and uses the newest file it can get.
-  With no internet that is the one it fetched earlier, if it is whole.
+- **PR-SETUP-4.4** The app says where PixelRelay Helper is got and what to choose in it. It is
+  got on the PC: nothing is fetched to the handheld, and no cable is used.
 - **PR-SETUP-4.7** The app does not follow the helper's work: it waits for the server to
   appear on the network, says when its account is still missing and when it is ready, and
-  the player goes on from there.
+  "Continue" then goes on to the code of that server. Where the network has several, the
+  player chooses among them.
 - **PR-SETUP-4.8** What Windows and Docker themselves ask is answered on the PC. The helper
   says that Windows will ask for permission before it does, and says so when it waits for an
   answer.
@@ -242,7 +260,10 @@ player who has one connects the helper to it. What is there already is left as i
   Docker, RomM, the address. Of a server that is found only while the setup goes on, the
   player chooses whether it is used or another is set up beside it. Nothing in a server that
   is there is changed, and no other program's files, containers or data are touched or
-  deleted.
+  deleted. A server whose RomM is too old for the app is not called ready, wherever the helper
+  found it, and no game is transferred to it: the page says which version is needed and which
+  is there, opens the server's folder and RomM's own guide, and looks again when asked. A
+  server that does not answer cannot be asked, and takes games all the same.
 - **PR-SETUP-4.12** Only what Windows allows an administrator alone runs with those rights:
   turning on Windows' features, installing or updating Windows' own Linux layer, the restart
   into the PC's BIOS, the rule in the firewall and the kind of the network. All else, Docker
@@ -252,12 +273,17 @@ player who has one connects the helper to it. What is there already is left as i
   the step where it stopped. The player's games are never touched.
 - **PR-SETUP-4.14** With handhelds allowed, devices on the home network reach the server;
   without, only this PC does. A network that Windows treats as public is changed only after
-  the player has allowed it.
-- **PR-SETUP-4.15** At the end it shows the address of the server and the folder it is in,
-  which one press opens, also for a server that was there before, and says what has to stay on
-  for saves to sync. It shows the current ones each time "Set up server" is chosen. When
-  handhelds cannot reach the server it says so, with the reason. Whether it starts with
-  Windows and whether handhelds may connect can be changed there, and while it is stopped.
+  the player has allowed it. While Windows keeps handhelds out, "Handheld access blocked" is
+  the heading and "Allow" the one way on. After the press the page says that it waits for
+  Windows, and the player can take it back.
+- **PR-SETUP-4.15** At the end of a new server it says first of all where the player goes on:
+  in PixelRelay on the handheld. Games can be transferred from there as well, and that is not
+  the main button. Of a server that was ready before, "Transfer games" is. Both show the
+  address of the server and say what has to stay on for saves to sync, and the options show the
+  folder it is in, which one press opens. All of it is the current one each time "Set up
+  server" is chosen. When handhelds cannot reach the server it says so, with the reason.
+  Whether it starts with Windows and whether handhelds may connect can be changed there, and
+  while it is stopped.
 - **PR-SETUP-4.16** It can be stopped at any step. It asks first, and says what stays and
   what goes on to its end by itself.
 - **PR-SETUP-4.17** No installation that has begun is ever broken off, neither by "Stop" nor
@@ -319,8 +345,8 @@ emulator that uses it, so saves are found wherever they are kept and under any n
 - **PR-FIND-1.2** Nobody ticks anything or picks a folder.
 - **PR-FIND-1.3** The app looks in the emulator's own storage and where the games are, and
   tells its saves by that emulator's own way of keeping them. It looks when a server is
-  connected, when an emulator is installed, when Unlock is done, when the games folders
-  change, and after an emulator that is still waiting was used.
+  connected, when an emulator is installed, when Unlock is done, when the games folder
+  changes, and after an emulator that is still waiting was used.
 - **PR-FIND-1.4** An emulator that was looked at too early is looked at again.
 - **PR-FIND-1.5** Until its saves folder is known it is shown as waiting, and nothing is
   asked.
@@ -539,7 +565,7 @@ which game a file is.
 - **PR-MATCH-1.7** When a file is replaced, here or on the server, it is another game from
   then on, whatever its name or its number there.
 - **PR-MATCH-1.9** A game whose file was renamed is the same game, with one save and one
-  history, whatever happens in between: also while a games folder cannot be read. What is
+  history, whatever happens in between: also while the games folder cannot be read. What is
   known of it stays known, such as the core it was last played with.
 - **PR-MATCH-1.8** A name may be used to put a game on a page, or to look at the likely one
   first. It never decides.
@@ -1028,11 +1054,11 @@ has them, with nothing to set.
   does not guess: they are held, RetroArch is "Not synced" with "Choose", and its saves go on.
   The folder the player chooses stands until the settings name one.
 - **PR-STATE-2.4** Where RetroArch's settings say that it keeps save states beside the
-  games, they are synced there, in every games folder, sorted as RetroArch sorts them, and
+  games, they are synced there, in the games folder, sorted as RetroArch sorts them, and
   nothing is asked. A state goes between a device that keeps them so and one that has a
   folder for them, both ways.
-- **PR-STATE-2.5** While a games folder is out of reach, no state beside the games is sent,
-  fetched, written over or taken for deleted.
+- **PR-STATE-2.5** While the games folder is out of reach, no state beside the games is
+  sent, fetched, written over or taken for deleted.
 - **PR-STATE-2.6** A state that arrives in RetroArch goes where this RetroArch reads it, by
   its own settings for sorting, however the other device sorts. Where that cannot be
   told, it goes into the folder it had there.
@@ -1042,28 +1068,38 @@ has them, with nothing to set.
 
 ### Games
 
-#### PR-GAME-1 Games are the files in the games folders
-**Requirement.** The app finds the games folders itself and counts as games only the
-files that an emulator of that system can open.
+#### PR-GAME-1 Games are the files in the games folder
+**Requirement.** There is one games folder, and the player picks it. The app counts as games
+only the files in it that an emulator of that system can open.
 
-**Description.** The games are listed without the user sorting or naming anything for
-the app. A downloaded game goes where that system's games already are.
+**Description.** The player says once where the games are. They are listed without sorting or
+naming anything for the app. A downloaded game goes where that system's games already are.
 
 **Details.**
-- **PR-GAME-1.1** The app finds the games folders itself, also those the user did not name:
-  one that any app on the device was given, one that lies in the storage, and the one a game
-  was started from. One can be added by hand. Each is added once, and the app says so; one
-  the user removes stays removed.
+- **PR-GAME-1.1** There is one games folder, and the player picks it: one of those the app
+  found on the SD card and in the internal storage, each shown with its full path, or any
+  other. The app never adds or changes it by itself, also not when a game from another
+  folder is played.
 - **PR-GAME-1.2** Only files that an emulator of that system can open are games.
 - **PR-GAME-1.3** The folder says which system a game is for; in a folder that does not, the
   file's ending does, when only one system has it.
-- **PR-GAME-1.4** A downloaded game goes to the folder that already holds that system's
-  games, however its name is written; one is made only when there is none.
+- **PR-GAME-1.4** A downloaded game goes into the games folder, whichever page or program it
+  was asked for on, and there into the folder that already holds that system's games,
+  however its name is written. One is made only when there is none.
 - **PR-GAME-1.5** No front end is asked for or treated differently.
-- **PR-GAME-1.6** Nothing in a games folder the app found is moved or changed.
-- **PR-GAME-1.7** The same file in two folders is one game in the lists.
+- **PR-GAME-1.6** Nothing in the games folder is moved or changed.
+- **PR-GAME-1.7** The same file in two places of the games folder is one game in the lists.
 - **PR-GAME-1.8** A console's games stand with an emulator that is synced. One that is not
   (PR-FIND-4.2) owns no games and takes none away from another.
+- **PR-GAME-1.9** A folder picked too high or too deep is put right: the games folder inside it
+  is taken, or the folder above that of a single console. When there are several inside it, the
+  player picks among them.
+- **PR-GAME-1.10** While the storage of the games folder is out, the pick stays. Nothing else is
+  taken in its place, and a download waits.
+- **PR-GAME-1.11** When another games folder is picked while games come down, those on their way
+  begin anew in the new folder, and no part of them is left in the old one.
+- **PR-GAME-1.12** What was copied into the games folder by any other way, also a folder of a
+  console that was not there before, is found when the app is opened.
 
 #### PR-GAME-2 A game of several files is one game
 **Requirement.** A game of several files is listed, sent, fetched and removed as one
@@ -1184,7 +1220,7 @@ pressed.
   the whole emulator otherwise. It can be pressed at any moment, also while a game runs, and
   the press is answered at once.
 - **PR-DISKO-1.4** When the game being played cannot be synced, because it is missing on the
-  server, is not supported (PR-FIND-8), is in a folder the user took out, or is not
+  server, is not supported (PR-FIND-8), lies outside the games folder, or is not
   recognized, he says so: a mark on him
   shows it without a tap, and pressed he says which it is. He does not open by himself for
   it. Once the game can be synced he speaks of its save as usual.
@@ -1433,7 +1469,9 @@ does the same thing on every page, and what the controller is on is always marke
 - **PR-SCREEN-7.2** A button does the same thing on every page, and Y does what the page has
   for finding something in its list: Search where games are listed, Filter on Activity.
   Everything in the bar has a button of its own, shows its letter on itself and can be
-  tapped; there is no strip of hints.
+  tapped; there is no strip of hints. A letter stands on a control only where its button
+  presses it from anywhere on the page, in setup as everywhere. What the highlight is on is
+  pressed with A, and no letter says so.
 - **PR-SCREEN-7.3** A page that is come back to is as it was left.
 
 **Exceptions.**
@@ -1520,8 +1558,8 @@ move, once the server has them whole.
 - **PR-PROJECT-2.9** A handheld is reached by cable, with or without PixelRelay on it. Where
   the server runs on this PC, it is also reached over Wi-Fi while "Use helper" is open in the
   app: the app says which games the handheld has and lacks and how much room it has, and puts
-  each game that comes into its console's folder itself, so no folder is asked for. With a
-  server on another device games go by cable, and the page says so. The search over Wi-Fi
+  each game that comes into its console's folder in the games folder itself, so no folder is
+  asked for. With a server on another device games go by cable, and the page says so. The search over Wi-Fi
   begins as the player chooses Wi-Fi, and not before. When the handheld goes away, the helper
   says so and where to press in the app.
 - **PR-PROJECT-2.10** No game is copied or moved before the player has pressed the button that
@@ -1532,11 +1570,12 @@ move, once the server has them whole.
   there is used under any of the console's names. Where there is none, a new one is made when
   the console's first game is copied: with RomM's name for the console on the server, and on a
   handheld with the name the app gives such a folder. A save is never touched.
-- **PR-PROJECT-2.12** RomM shows games that were brought to the server after a scan. After an
-  upload over Wi-Fi the app asks the server for it, and the helper says nothing of it. In every
-  other case the helper says that it is needed, and opens RomM's page for it. That stays said
-  until RomM was opened. While "Use helper" is open in it, the app asks for a scan as well. The
-  saves of those games then start to sync (PR-GAME-3.4).
+- **PR-PROJECT-2.12** RomM shows games that were brought to the server after a scan. The app
+  asks the server for it when "Set up game library" is opened, and the helper asks the player
+  for none. After a copy from the PC and after one by cable, also one that was stopped halfway,
+  the helper names that page of the app as the next step, and its main button is "Close".
+  Over Wi-Fi the app is open there already. The saves of those games then start to sync
+  (PR-GAME-3.4).
 - **PR-PROJECT-2.13** Before it copies, it checks the room where the games go. Where there is
   not enough it says so, with the free room and the size of the games, and copies nothing. It
   is said of what the player has picked, or of the one way that does not fit.
@@ -1561,7 +1600,10 @@ move, once the server has them whole.
   one that was used last, and before that the connected one. A folder that is not there,
   or that is no RomM library, is said, and nothing is copied.
 - **PR-PROJECT-2.20** A game that cannot be copied does not end the run. The others are copied,
-  and at the end it says how many were, and of each that was not the one reason.
+  and at the end it says how many were, and of each that was not the one reason. With a
+  handheld the page goes back to what is missing where, and what was not copied is counted
+  there again, over Wi-Fi as well. The reasons are kept until the next run, also while the
+  handheld calls again. Only a run that was broken off is called stopped.
 - **PR-PROJECT-2.21** What the helper finds by itself, such as a drive or a handheld, fills a
   list. It opens no page, makes no choice and starts nothing. It says "Searching" only while
   something is searched for that is not there yet.
@@ -1581,8 +1623,11 @@ move, once the server has them whole.
 - **PR-PROJECT-2.25** A handheld and the server are compared before anything goes: how many
   games are missing on the server, how many are missing on the handheld, and how many are on
   both. A game counts once, by its contents, whichever way it goes. What cannot go is counted
-  as well, with its reason, and no number says more than was looked at. After each way the
-  numbers stand there anew.
+  as well, with its reason, and no number says more than was looked at. A game of several
+  files that the server lacks is counted as missing there over Wi-Fi too, beside those that can
+  go, with "Use cable", and nowhere a second time. Nothing is called complete while a game is
+  missing. After each way the numbers stand there
+  anew.
 
 #### PR-PROJECT-3 What is promised was tested
 **Requirement.** The README and the app promise only what was seen to work, by

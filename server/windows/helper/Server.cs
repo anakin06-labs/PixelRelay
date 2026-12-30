@@ -52,8 +52,6 @@ namespace PixelRelayHelper
         public string Called { get { return Here ? "RomM on this PC" : "RomM on " + (Name ?? "network"); } }
         /// <summary>Its name in the bar.</summary>
         public string Short { get { return Here ? "RomM" : Name ?? "RomM"; } }
-        /// <summary>RomM's own page for the scan. Whoever is not signed in is asked to first, and comes there after that.</summary>
-        public string Scan { get { return Address == null ? null : Address.TrimEnd('/') + "/scan"; } }
     }
 
     /// <summary>

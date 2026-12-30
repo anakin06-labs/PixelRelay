@@ -13,7 +13,7 @@ CHAPTERS = [
  ], [('notifications', '1', 'The last save that moved: uploaded'), ('notifications', '2', 'The last save that moved: downloaded'), ('notifications', '3', 'A save that needs a decision'), ('notifications', '4', 'An emulator that now syncs')]),
  ('What a press does', [
   ('UX-NOTE-07', 'The notification for the last save that moved has the button "Pause". Pause stops everything, games too, until it is ended.', 'PR-SYNC-1.4', ''),
-  ('UX-NOTE-08', 'While everything is paused that notification has the title "PixelRelay" and the text "Paused", and the button reads "Resume". "Resume" ends the pause.', 'PR-SYNC-1.4', ''),
+  ('UX-NOTE-08', 'While everything is paused that notification has the title "PixelRelay" and the text "Paused", and the button reads "Resume". "Resume" ends the pause. The bottom card has it too, on every page (UX-ALL-80).', 'PR-SYNC-1.4', ''),
   ('UX-NOTE-09', 'A press on a notification opens the page that settles it (UX-ALL-33): the game\'s page for a save, the emulator\'s page for an emulator, and the Access step of setup when file access is off.', '', ''),
   ('UX-NOTE-18', 'The notifications for a save that needs a decision, for an emulator that now syncs and for file access have no button. The press on the notification itself is the one thing to do.', '', ''),
  ], [('notifications', '5', 'Sync paused, with Resume')]),

@@ -48,7 +48,7 @@ class PcHelperTest {
     @Test fun `PixelRelay Helper - Stop asks first and says what stays`() = proved("Stop asks first, and says what stays",
         "After Cancel a Yes in Windows' question changes nothing", "After Stop a Yes in Windows' question changes nothing", "After the program closed a Yes in Windows' question changes nothing",
         "Stop while the administrator part is at work: what it has begun it ends, and it does no more")
-    @Test fun `PixelRelay Helper - What is found fills a field or a list and opens nothing`() = proved("Where the games come from: places that are always there, and drives and handhelds that appear by themselves", "Which handheld: the list fills by itself, and the player picks")
+    @Test fun `PixelRelay Helper - What is found fills a field or a list and opens nothing`() = proved("Where the games come from: three places, each with what it wants, and a drive that appears by itself", "Which handheld: one way is chosen, only that one is on the page, and the player picks")
 
     /** The cases that no test above names: the talk over Wi-Fi, the cable, what is asked of Windows and Docker, and the rest. */
     @Test fun `every other case of PixelRelay Helper holds as well`() {

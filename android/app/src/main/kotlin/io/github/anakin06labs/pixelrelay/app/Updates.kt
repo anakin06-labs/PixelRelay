@@ -233,9 +233,15 @@ object Updates {
             kept = { store.text("update:found") }, keep = { store.setText("update:found", it) },
             askedAt = { store.text("update:asked")?.toLongOrNull() ?: 0 }, asked = { store.setText("update:asked", it.toString()) },
             playing = { quietForTest || engine.emulatorOpen }, idle = { !engine.saveMoves },
-            trial = { HelperFetcher.trial(store.text(TRIAL), developmentBuild(app)) },
+            trial = { trial(store.text(TRIAL), developmentBuild(app)) },
         ).also { one = it }
     }
+
+    /**
+     * For trying an update before it is published: an address given to a debug build, and only one on this handheld itself (a port passed
+     * on over the cable). Any other build, and any other address, gets the project's page.
+     */
+    fun trial(given: String?, debuggable: Boolean): String? = given?.takeIf { debuggable && Regex("http://127\\.0\\.0\\.1:\\d{2,5}/[A-Za-z0-9._-]+").matches(it) }
 
     private fun today(version: String) = version + "|" + java.time.LocalDate.now()
     /** Whether the card is due: once a day for a version, until it is installed (PR-PROJECT-4.2). */

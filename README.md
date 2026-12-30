@@ -215,8 +215,8 @@ the games come from a PC: with **Transfer games** in PixelRelay Helper, or by yo
 Games go both ways for every console PixelRelay Helper knows, also where no emulator for it is
 synced. Saves are synced for the [supported emulators](#supported-emulators) alone.
 
-Nothing on your server or your handheld is replaced or deleted, and no save is touched. RomM shows
-new games after a scan: **Open RomM** leads to it.
+Nothing on your server or your handheld is replaced or deleted, and no save is touched. RomM lists
+new games after a scan. The app asks for one while **Set up game library** is open; without the app, start it in RomM.
 
 **On a handheld,** download games in the app: whole consoles in **Set up game library**, or single
 games under an emulator's tab **On server**. No game is ever downloaded by itself.

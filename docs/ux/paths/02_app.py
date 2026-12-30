@@ -338,7 +338,7 @@ SET = ('The app\'s pages', [
    ('no', 'The list of games and the saves scroll apart. Each scrolls only while the highlight is in it. The game\'s details stay', None)])]),
  ('g1', 'A game: its page', 'game', '1', [
   ('ARMSX2', 0, 'Presses B, Back', 'The emulator as it was left', 'e1'),
-  ('?', 'Was it opened from elsewhere?', [('no, from its emulator', 'Back carries the emulator\'s icon and name', None), ('yes, from Home, Activity or a notification', 'Back has no name, and leads there', None)]),
+  ('?', 'Was it opened from elsewhere?', [('no, from its emulator', 'Back carries the emulator\'s icon and name', None), ('yes, from Home, Activity or a notification', 'Back has no name, and the emulator\'s icon and name stand at the right', 'g13')]),
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up, over the page', 'e5'),
   ('Also in NetherSX2', 0, 'Presses A on Also in', 'The same game\'s page in the other emulator. B leads back. With two or more others it is the next one, whose own line leads on', 'g1'),
   ('Restore', 0, 'Presses A on a save that shows Restore', 'That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored". The highlight stays on it, and a second A does nothing', None),
@@ -583,6 +583,9 @@ SET = ('The app\'s pages', [
   ('?', 'Is app storage still being asked for?', [
    ('yes', 'The other places are there at once and can be opened. What is found joins the list, and the highlight stays where it is', None),
    ('no', 'Every place is listed', None)]),
+  ('?', 'Was it opened from the emulator\'s settings?', [
+   ('yes', 'Back carries the emulator\'s icon and name', None),
+   ('no, from a bottom card or Disko', 'Back has no name, and the emulator\'s icon and name stand at the right, before "Saves folder"', None)]),
   ('?', 'Which folder is being chosen?', [
    ('a saves folder', 'The right piece says "Saves folder". A folder says how many saves the app finds in it', 'b2'),
    ('a save states folder', 'The right piece says "Save states folder". A folder says how many save states the app finds in it', 'b6'),
@@ -592,7 +595,7 @@ SET = ('The app\'s pages', [
   ('TEXTURES', 0, 'Presses A on a dimmed folder', 'The folder opens. The card says "No saves here"', 'b5a'),
   ('This device', 0, 'Taps a step of the way walked', 'That folder is shown. The highlight never stands on a step', None),
   ('Select', 0, 'Presses X, Select', 'The folder stood in is chosen. The app looks for saves in it and below it. The page the browser was opened from is shown again. In the emulator\'s settings the folder row is found: it shows the chosen folder, and how many saves when there are some', 'es4'),
-  ('PPSSPP', 0, 'Presses B, Back', 'Up one folder', None),
+  (None, 0, 'Presses B, Back', 'Up one folder', None),
   ('?', 'Are the folders counted?', [
    ('yes', 'Those that hold saves stand first, and each row has its count', None),
    ('not yet', 'The names are there, A to Z, and the counts are filled in as they come. The card is this folder, with "Counting"', 'b9')]),
@@ -615,7 +618,7 @@ SET = ('The app\'s pages', [
   ('ULUS10336DATA00', 0, 'Presses A on a folder', 'The folder opens. A folder that holds no folders has no rows. The way walked and the card with Select are there, and the highlight stands on nothing. With Remove on the card it stands there', None),
   ('PSP', 0, 'Taps a step of the way walked', 'That folder is shown. The highlight never stands on a step', 'b2'),
   ('This device', 0, 'Taps the first step', 'That folder is shown', None),
-  ('PPSSPP', 0, 'Presses B, Back', 'Up one folder', 'b2'),
+  (None, 0, 'Presses B, Back', 'Up one folder', 'b2'),
   ('?', 'Is the way longer than its line?', [
    ('yes', 'It wraps onto a second line', None),
    ('no', 'The way stands on one line, the step stood in marked', None)])]),
@@ -636,7 +639,7 @@ SET = ('The app\'s pages', [
   ('SAVEDATA', 0, 'Presses A on a dimmed folder', 'The folder opens. The app finds no save states in it, and the card says "No save states here"', 'b8'),
   ('This device', 0, 'Taps a step of the way walked', 'That folder is shown. The highlight never stands on a step', None),
   ('Select', 0, 'Presses X, Select', 'The folder stood in is chosen. The app looks for save states in it and below it. The emulator\'s settings are shown again, with the "Save states" row found', 'es4'),
-  ('PPSSPP', 0, 'Presses B, Back', 'Up one folder. From the first folder that is the places to start from', 'b1'),
+  (None, 0, 'Presses B, Back', 'Up one folder. From the first folder that is the places to start from', 'b1'),
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search and no View', None),
   ('?', 'Where are the save states?', [
    ('in folders below', 'The card shows the count and "in the folders below", with the folder mark', None),
@@ -865,7 +868,7 @@ SET = ('The app\'s pages', [
   ('Open', 0, 'Presses A on Mascot', 'A page named "Mascot" opens. It shows Disko in each of his seven looks, each with its name', 'st12'),
   ('Open', 1, 'Presses A on Setup', 'Setup opens again, as from "More". No data is erased', None),
   ('Crash', 0, 'Presses A on Test crash', 'The app closes at once, as a crash does. It does not ask first. The saves, the games and the settings stay', None),
-  ('Settings', 0, 'Presses B, Back', 'About, with the highlight on "Developer tools"', 'st6'),
+  ('About', 0, 'Presses B, Back', 'About, with the highlight on "Developer tools"', 'st6'),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back first', None),
   ('?', 'Is a number at its end?', [
    ('yes', 'Minus is dimmed at the lowest number, and plus at the highest. The press does nothing', None),
@@ -921,7 +924,7 @@ SET = ('The app\'s pages', [
  ('b9', 'The folder browser: being counted', 'browser', '9', [
   ('SYSTEM', 0, 'Presses A on a folder that is not counted yet', 'The folder opens, and the card is that folder\'s at once', None),
   ('Select', 0, 'Presses X, Select', 'The folder stood in is chosen. The count is not waited for', 'es4'),
-  ('PPSSPP', 0, 'Presses B, Back', 'Up one folder. The card is that folder\'s at once', None),
+  (None, 0, 'Presses B, Back', 'Up one folder. The card is that folder\'s at once', None),
   ('?', 'Are all folders counted?', [
    ('yes, nothing was moved', 'Those that hold saves come first, and the highlight stands on the first', 'b2'),
    ('yes, the player has moved', 'Every folder stays where it is, with its count', None),
@@ -1032,6 +1035,11 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses Select, View, top right', 'The same games as a list', 'e19'),
   ('?', 'Does the emulator\'s card on Home change?', [
    ('no', 'Its mark is that of the other games. No bottom card and no notification speaks of this one', 'h1')])]),
+ ('g13', 'A game: its page, opened from Home', 'game', '13', [
+  (None, 0, 'Presses B, Back', 'The page it was opened from, as it was left', None),
+  ('ARMSX2', 0, 'Taps the emulator at the right', 'Nothing. It says whose saves these are', None),
+  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, over the page', 'e5'),
+  ('?', 'What else can be done here?', [('all that the page has', 'It is the one page of this game in this emulator', 'g1')])]),
  ('g12', 'A game: not supported', 'game', '12', [
   ('RetroArch', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e20'),
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up, as for any game', 'e5'),

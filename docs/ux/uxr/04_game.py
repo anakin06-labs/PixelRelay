@@ -3,7 +3,7 @@ CHAPTERS = [
 ('uxr-game', 'A game\'s page', [('a game\'s page', 'game'), ('an emulator\'s page', 'emulator'), ('frame, controller', 'controller'), ('the bottom card', 'bottom-card')], [
  ('What is on it', [
   ('UX-GAME-01', 'The page opens from a game\'s card in an emulator\'s grid. It has the same form as the right side of the list view, with the room to itself.', 'PR-SCREEN-5', ''),
-  ('UX-GAME-02', 'The page is one emulator\'s. The bar holds Disko and Back. Opened from that emulator, Back carries the emulator\'s icon and name, since it leads there. Opened from anywhere else it has no name (UX-ALL-79). The game\'s name is not in the bar.', 'PR-SCREEN-5.3', ''),
+  ('UX-GAME-02', 'The page is one emulator\'s. The bar holds Disko and Back. Opened from that emulator, Back carries the emulator\'s icon and name, since it leads there. Opened from anywhere else Back has no name (UX-ALL-79), and the emulator\'s icon and name stand at the right end of the bar, where nothing is pressed. The game\'s name is not in the bar.', 'PR-SCREEN-5.3, PR-SCREEN-5.8', ''),
   ('UX-GAME-03', 'One layout for every game, top down: the game with its details on top, its saves and save states under it.', 'PR-SCREEN-5', ''),
   ('UX-GAME-04', 'The top part shows the cover and, beside it, the game\'s name, its mark with its words and the time of the save in use, the same as on its row, such as "Synced · 25 Dec, 10:40 PM", the console with the size, such as "PlayStation 2 · 1.9 GB", and then "Game", "Saves" and "States".', 'PR-SCREEN-5', ''),
   ('UX-GAME-05', '"Game", "Saves" and "States" say where the file, the saves and the save states are. Each has its word, one icon for the storage, the SD card or the device\'s own, and then every folder on the way, with a quiet chevron between two. No folder is left out or shortened: a long way goes on below.', 'PR-SCREEN-3.7', ''),
@@ -18,8 +18,8 @@ CHAPTERS = [
   ('UX-GAME-11', 'A row\'s third line is the file\'s real name and what made it, such as "Mcd001.ps2 · ARMSX2". For RetroArch what made it is the core. This page is the only place where the name of a save\'s file stands.', 'PR-SCREEN-5', ''),
   ('UX-GAME-12', 'The page finds what changed on the device and on the server as it opens.', 'PR-SCREEN-2.4', ''),
   ('UX-GAME-13', 'On the nearly square screen the page has the same parts in the same places.', 'PR-SCREEN-6.1', ''),
-  ('UX-GAME-14', 'The bar of this page has no tabs, no Search, no View and no gear. It holds Disko and Back only.', 'PR-SCREEN-5', ''),
- ], [('game', '1', 'A game\'s page'), ('game', '10', 'The same on the nearly square screen'), ('game', '4', 'A game in several discs')]),
+  ('UX-GAME-14', 'The bar of this page has no tabs, no Search, no View and no gear. It holds Disko and Back, and at the right the emulator\'s icon and name where Back does not carry them (UX-GAME-02).', 'PR-SCREEN-5, PR-SCREEN-5.8', ''),
+ ], [('game', '1', 'A game\'s page'), ('game', '13', 'The same page, opened from Home'), ('game', '10', 'The same on the nearly square screen'), ('game', '4', 'A game in several discs')]),
  ('Scrolling', [
   ('UX-GAME-15', 'Only the list of saves scrolls, up and down. The top part stays where it is.', 'PR-SCREEN-5.1', ''),
   ('UX-GAME-16', 'While the bottom card is up, the list has room at its foot for it (UX-ALL-09).', '', ''),

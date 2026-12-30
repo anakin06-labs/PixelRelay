@@ -1391,6 +1391,8 @@ there is to show comes up in one card at the foot of the page and moves nothing.
 - **PR-SCREEN-5.7** Nothing on a page moves under the hand. Home stands with its first cards
   as it stays, "Last played" among them, and the highlight stays on the thing it is on when
   something arrives above it.
+- **PR-SCREEN-5.8** Back carries the name of a page only where it leads to that page. Else it
+  is the arrow alone, and whose game or folder a page is about stands at the right of the bar.
 
 #### PR-SCREEN-6 One look
 **Requirement.** Every page has the same look, the same card for a game and an

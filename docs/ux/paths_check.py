@@ -15,7 +15,6 @@ CHOICES = {
     ('hw41', ('This PC', 'NAS or network')): 'two places to look for a folder',
     ('hw66', ('Select', 'Browse')): 'the folder that was found, or another one',
     ('hw67', ('Select', 'Browse')): 'a new folder, or one that is there',
-    ('b3', ('PSP', 'PPSSPP')): 'two folders to go up to',
     ('g2', ('Save · Today, 11:10 AM', 'Save · Today, 11:02 AM')): 'two saves',
     ('g3', ('Save · Today, 11:10 AM', 'Save · 25 Dec')): 'two saves',
     ('st8', ('Cancel', 'Keep fewer')): 'the answer to a warning: no change, or fewer saves kept',

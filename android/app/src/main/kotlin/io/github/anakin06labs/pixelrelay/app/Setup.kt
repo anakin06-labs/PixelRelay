@@ -227,10 +227,10 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     /** "Sync" was pressed here: when the server has answered to everything since, the step has its result. */
     var pressed by mutableStateOf(false)
     val games get() = engine.library.flow
-    /** The games here that the server lacked at the last sync, or as a step first saw them, by their files. */
+    /** The games here that the server lacked since the last sync, by their files: at it, or as a step saw them after. */
     private var lacked by mutableStateOf<Set<String>?>(null)
     /** Notes them, once they were compared with the server. */
-    fun note(anew: Boolean = false) { games.value.let { now -> if ((anew || lacked == null) && now.comparedWith != null) lacked = now.games.filter { it.here && !it.onServer }.mapNotNull { it.local?.path }.toSet() } }
+    fun note(anew: Boolean = false) { games.value.let { now -> if (now.comparedWith != null) lacked = (if (anew) emptySet() else lacked.orEmpty()) + now.games.filter { it.here && !it.onServer }.mapNotNull { it.local?.path }.toSet() } }
     /** Whether the server has one of them now: its saves can go, and "Sync" is offered again (PR-SETUP-1.11). */
     fun more(now: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>): Boolean = lacked?.let { was -> now.any { it.onServer && it.local?.path in was } } == true
     /** The emulator in hand, which one it is, and of how many. Two versions of one emulator are one to a look. */
@@ -1120,8 +1120,9 @@ private fun LookPage(engine: Engine, back: () -> Unit, next: () -> Unit) {
 private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, unlock: () -> Unit, finish: () -> Unit) {
     if (session.helping) return MoveHelperPage(session, SetupSteps.SAVES)
     // Back from there the games are read and compared, and the page shows what has come of it.
-    LaunchedEffect(Unit) { if (session.cameBack) session.compare() else session.note() }
+    LaunchedEffect(Unit) { if (session.cameBack) session.compare() }
     val games = session.games.collectAsState().value.games
+    LaunchedEffect(games) { session.note() }
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(3_000); tick++ } }
     val snapshot by engine.snapshot.collectAsState()
@@ -1145,6 +1146,8 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
         }
     }
     val (saves, needs, passed, missing, lacking) = remember(snapshot, tiles, games) { engine.savesCounted() }
+    // Games copied on the PC meanwhile are noticed here too, and "Sync" is offered again.
+    LooksWhile(phase == SavesStep.Phase.ENDED && missing > 0, session)
     val cards = SavesStep.cards(home, phase, session.inHand?.id, session.done, lacking)
     val locked = home.count { it.sign == Sign.LOCKED }
     // While the first sync runs, B does nothing and Back is dim.

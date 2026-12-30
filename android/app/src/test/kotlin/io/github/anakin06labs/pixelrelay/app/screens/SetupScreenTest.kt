@@ -248,6 +248,9 @@ class SetupScreenTest {
             stage.press(Key.A); stage.until("the helper's page is there") { stage.settle(200); heading("PIXELRELAY HELPER") }; stage.server.games += FakeServer.Game(400, "gba", Stage.MISSING)
             stage.press(Key.B); stage.until("Sync is offered again") { stage.settle(200); button("Sync") != null }; assertEquals("Sync", stage.highlighted()?.name, stage.describe()); sync(); stage.picture("missing-over")
             assertTrue(heading("All set. Saves sync by themselves now."), stage.describe()); assertEquals("Done", stage.highlighted()?.name)
+            // Without the helper's page as well: a game that is only here is copied on the PC while the step is open.
+            java.io.File(stage.games, "gba/Second Find.gba").writeBytes(ByteArray(64) { 71 }); stage.engine.library.refreshNow(); stage.until("it is said to be missing") { stage.settle(200); stage.things().any { "1 game missing on server" in it.words } }
+            stage.server.copiedOnPc("gba", "Second Find.gba"); stage.until("Sync is offered again") { stage.step(5_000); stage.settle(200); button("Sync") != null }
         } finally { LibraryStep.mover = null }
     }
 

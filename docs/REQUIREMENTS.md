@@ -195,7 +195,8 @@ unless the player asked for it.
   server that is away keeps nobody in setup.
 - **PR-SETUP-3.29** While the game library page shows its consoles, the app asks the server to
   look through its folders, as the page opens and again and again. Games copied there on the
-  PC come onto the page by themselves, and what is ticked stays ticked.
+  PC come onto the page by themselves, and what is ticked stays ticked. The last step does the
+  same while games are missing. Behind another app nothing is asked.
 
 **Exceptions.**
 - **PR-SETUP-3.24** Over Wi-Fi a game that is several files on the handheld is not taken to the

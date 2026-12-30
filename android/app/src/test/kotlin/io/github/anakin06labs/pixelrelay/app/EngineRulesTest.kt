@@ -567,6 +567,26 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `Disko says that there is no save only where that is known`() {
+        // The server has a save of the game just started, and where the emulator saves is not known yet.
+        server.hold(8, "pixelrelay-melonds", "Fourth.prsave", io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf("roms/Fourth.sav" to ByteArray(400) { 5 })))
+        melonDsHere(apart = true); engine.sync(); val app = app("melonds", "melonDS"); Foreground.frontForTest = { app.packageName }; engine.atOpen(app); started("Fourth")
+        fun says() = DiskoBubbles.bubble(engine.diskoFacts(app, engine.light(app))).let { bubble -> bubble.note ?: bubble.cards.single().lines.joinToString { it.text } }
+        assertEquals("Not synced · Save once in the game", says())
+    }
+
+    @Test
+    fun `at an emulator's menu Disko does not say that there are no saves while the server is away or sync is off`() {
+        save(saves, "mGBA/Game.srm", 3); roms("Game"); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync(); until("it is sent") { server.uploads == 1 && !engine.snapshot.value.running }
+        val app = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null); Foreground.frontForTest = { retroArchApp }; engine.atOpen(app)
+        fun note() = DiskoBubbles.bubble(engine.diskoFacts(app, engine.light(app))).let { it.note to it.cards.size }
+        assertEquals("Not synced · Save once in the game" to 0, note())
+        server.down = true; engine.sync(); assertEquals("Not synced · Server not reached" to 0, note()); server.down = false; engine.sync()
+        engine.store.pausedAll = true; engine.sync(); assertEquals("Not synced · Paused" to 0, note()); engine.store.pausedAll = false
+        engine.store.setFlag("skip:" + Engine.RETROARCH, true); engine.sync(); assertEquals("Not synced · Sync off" to 0, note()); engine.store.setFlag("skip:" + Engine.RETROARCH, false)
+    }
+
+    @Test
     fun `a save written anew without a change is no save found, and one with a change is`() {
         val file = save(games, "nds/Fourth.sav", 9); melonDsHere(); engine.sync(); until("the first save is sent") { sentFourth() && !engine.snapshot.value.running }
         val app = app("melonds", "melonDS"); Foreground.frontForTest = { app.packageName }; engine.atOpen(app); started("Fourth"); engine.alwaysPeek = true; assertFalse(engine.peek("melonds")); val sent = server.uploads

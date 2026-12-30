@@ -413,6 +413,28 @@ class HomeScreenTest {
         none(wrong)
     }
 
+    @Test
+    fun `after a folder was chosen by hand Home and the game say to save once in the game, until one save there settles it`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.setUp(); stage.engine.store.setFlag("home:carousel", false); stage.engine.store.setFlag("live:retroarch", false); stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }
+            fun words() = stage.words().map { it.text }
+            stage.open("home", size); stage.settle(1_500); stage.picture("save-once"); wrong += LayoutChecks.laidOut(stage).map { "$size, Home: $it" }
+            if (stage.begins("RetroArch: ")?.name != "RetroArch: Save once in the game") wrong += "$size: Home says '${stage.begins("RetroArch: ")?.name}'"
+            stage.press(Key.SELECT); if ("Save once in the game" !in words()) wrong += "$size: the carousel does not say it: ${words()}"; stage.press(Key.SELECT)
+            for (list in listOf(true, false)) {
+                stage.engine.store.setFlag("emu:list", list); stage.open("emu|retroarch", size); if (!list) stage.press(Key.A); stage.settle(1_500); stage.picture("save-once-" + if (list) "list" else "page")
+                if ("Not synced · Save once in the game" !in words()) wrong += "$size, ${if (list) "in the list" else "on its page"} the game says ${words().filter { "sync" in it.lowercase() }}"
+                wrong += LayoutChecks.laidOut(stage).map { "$size, list $list: $it" }
+            }
+            // The save that settles it: at the end, as the next scene begins with none.
+            if (size == Size.entries.last()) { stage.play("Game", 5, 61); stage.open("home", size); stage.settle(1_500)
+            if (stage.begins("RetroArch: ")?.name != "RetroArch: Synced") wrong += "$size: after a save in the game Home says '${stage.begins("RetroArch: ")?.name}'" }
+            stage.close()
+        }
+        none(wrong)
+    }
+
     /** What is wrong with Back, which leads to a page called [name], or to one it has no name for; and with who the bar says the page is about. */
     private fun back(where: String, name: String?, whose: String): List<String> {
         stage.settle(800); val said = stage.begins("Back")?.words ?: return listOf("$where there is no Back:\n" + stage.describe())

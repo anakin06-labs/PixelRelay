@@ -771,8 +771,8 @@ forth while nothing has happened.
 - **PR-SYNC-5.6** A transfer that failed is tried again before it is said. Until then the save
   is on its way.
 - **PR-SYNC-5.7** While an emulator was not seen to write in the folder its saves are in, those
-  saves are "Not synced" at every place, in gray, and nothing is asked. The next save in the
-  game settles it. The same holds while a folder is there that was picked for one game and it
+  saves are not synced at every place, in gray, and nothing is asked but what settles it, one
+  save in the game: Home says so on the emulator, and the game on its page. The same holds while a folder is there that was picked for one game and it
   is not known which: for every game of that emulator that was not saved in the emulator's own
   folder since. One save in the game it was picked for settles it for all of them.
 

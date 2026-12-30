@@ -129,6 +129,8 @@ object HomePage {
     fun said(tile: Engine.Tile, sign: Sign): String = when (tile.say) {
         // Everything is paused, and this emulator's sync was not switched off.
         Engine.TileSay.PAUSED -> BottomCards.PAUSED
+        // It has saves, and was not seen to save where they are: one save in the game settles it (PR-SYNC-5.7).
+        Engine.TileSay.LAST_SAVE -> DiskoBubbles.SAVE_ONCE
         // It has saves, and waits for its storage.
         Engine.TileSay.WAITS -> BottomCards.NOT_SYNCED
         else -> sign.word

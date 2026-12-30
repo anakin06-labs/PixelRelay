@@ -2780,6 +2780,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2025 | app | PR-SYNC-5.7 | saves in a folder its emulator was never seen to write in are said to be not synced in the same way on Home, on the game and at Disko, until one save in the game |
 | TC-SYNC-2029 | app | PR-SYNC-5.7 | while it is not known for which game a folder was picked only the games saved since are called synced, and one save in that game settles it for all |
 | TC-SYNC-2039 | app | PR-SYNC-5.1 | an emulator nobody tells the app of is looked at as the app is opened, and is not called synced before |
+| TC-SYNC-3102 | app | PR-SYNC-5.7 | after a folder was chosen by hand Home and the game say to save once in the game, until one save there settles it |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 

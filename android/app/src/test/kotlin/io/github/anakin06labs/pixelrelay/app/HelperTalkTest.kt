@@ -294,7 +294,7 @@ class HelperTalkTest {
     private fun page(ticked: Set<String>, free: Long?): LibraryTiles.Page {
         val state = engine.library.flow.value
         val going = LibraryTiles.going(state.games.associateBy { it.key }, state.transfers, engine.library.comingDown().keys)
-        return LibraryTiles.Page(LibraryTiles.tiles(state.games, going, MoveState()), LibraryTiles.missing(state.games), true, ticked, free, going.values.sumOf { it.left }, 2, MoveState())
+        return LibraryTiles.Page(LibraryTiles.tiles(state.games, going, MoveState()), LibraryTiles.missing(state.games), true, ticked, free, going.values.sumOf { it.left }, MoveState())
     }
 
     @Test
@@ -325,12 +325,12 @@ class HelperTalkTest {
 
     @Test
     fun `consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays is a console like any other`() {
-        fun lit(page: LibraryTiles.Page) = LibraryStep.main(LibraryStep.Phase.TILES, page.ticked.isNotEmpty(), page.fits, inSetup = true)
+        fun lit(page: LibraryTiles.Page) = LibraryStep.foot(LibraryStep.Phase.TILES, page, side = 0, begun = false, helper = true, inSetup = true).main
         assertEquals(Main("Download", true), lit(page(setOf("snes"), 100_000))); assertEquals(Main("Download", false), lit(page(setOf("snes"), 99_999)))
         // Fifty thousand bytes more are already on their way.
         val coming = page(setOf("snes"), 100_000).copy(left = 50_000); assertEquals(Main("Download", false), lit(coming)); 
         val none = page(setOf("psx"), null)
         none.tiles.single { it.system == "psx" }.let { assertTrue(it.pressable); assertTrue(Regex("1 game · .+").matches(it.line), it.line) }; assertEquals(setOf("psx"), none.ticked); assertEquals(Main("Download", true), lit(none))
-        assertNull(LibraryStep.main(LibraryStep.Phase.TILES, ticked = false, fits = true, inSetup = false))
+        assertEquals(listOf("Not enough storage", "SD card · 97 KB free", "97 KB free"), listOf(page(setOf("snes"), 99_999).room("SD card"), page(emptySet(), 99_999).room("SD card"), page(emptySet(), 99_999).roomShort("SD card")))
     }
 }

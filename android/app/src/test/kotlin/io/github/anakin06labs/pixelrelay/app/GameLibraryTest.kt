@@ -118,8 +118,8 @@ class GameLibraryTest {
         assertEquals(LibraryStep.Phase.UNKNOWN, LibraryStep.phase(asked = false, read = 2214, compared = true, tried = true, unknown = true))
         assertEquals(LibraryStep.Phase.TILES, LibraryStep.phase(asked = false, read = 2214, compared = true, tried = true, unknown = false))
         assertEquals(LibraryStep.Phase.READING, LibraryStep.phase(asked = true, read = null, compared = true, tried = false, unknown = true))
-        assertEquals(Main("Next", true), LibraryStep.main(LibraryStep.Phase.UNKNOWN, ticked = false, fits = true, inSetup = true))
-        assertEquals(LibraryStep.At.UNKNOWN, LibraryStep.highlight(LibraryStep.Phase.UNKNOWN, null, true))
+        assertEquals(Main("Next", true), LibraryStep.foot(LibraryStep.Phase.UNKNOWN, null, side = 0, begun = false, helper = true, inSetup = true).main)
+        assertEquals(LibraryStep.At.UNKNOWN, LibraryStep.highlight(LibraryStep.Phase.UNKNOWN, null))
         assertEquals("Which console are these for?", LibraryStep.disko(LibraryStep.Phase.UNKNOWN).second)
         // The strip, the games folder's row with its count, and the folder's own row.
         assertEquals(Strip("2,214 games found · 1 folder needs its console"), LibraryStep.found(2214, 1)); assertEquals(Strip("40 games found · 2 folders need their console"), LibraryStep.found(40, 2))

@@ -457,7 +457,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1705 | app | PR-SETUP-3.18 | downloads begun in setup arrive and sync no save, and unticking a console stops its games and no others |
 | TC-SETUP-1706 | app | PR-SETUP-3.18 | games on their way when the app was closed in setup go on when setup is opened again |
 | TC-SETUP-1707 | app | PR-SETUP-3.6 | consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays is a console like any other |
-| TC-SETUP-2033 | app | PR-SETUP-3.6 | the storage beside the heading is pressed by finger and by controller, and another folder takes the place of the first |
+| TC-SETUP-2033 | app | PR-SETUP-3.6 | the storage beside the tabs is pressed by finger and by controller, and another folder takes the place of the first |
 | TC-SETUP-1708 | app | PR-SETUP-3.4 | on the page itself a console is ticked and downloaded, and the page says what is missing on the server |
 | TC-SETUP-1709 | app | PR-SETUP-3.20 | with no games folder Create makes one on the card and the consoles can be ticked |
 | TC-SETUP-1727 | app | PR-SETUP-3.27 | with its page still open the handheld is back after a run, with what is left, and what the run came to is said until the next one begins |
@@ -468,7 +468,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1732 | app | PR-SETUP-3.8 | the bar goes by what has come and the count by whole games, and only the consoles of this run are shown as coming |
 | TC-SETUP-1733 | app | PR-SETUP-3.25 | games copied from the PC to the server are seen at the server itself, which is asked to look through its library, and the helper then has the new lists |
 | TC-SETUP-1734 | app | PR-SETUP-3.8 | the helper's page shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost |
-| TC-SETUP-1736 | app | PR-SETUP-3.4 | Use helper can be pressed whatever is ticked, missing or there, and with an empty server it has the highlight and Disko says what it is for |
+| TC-SETUP-1736 | app | PR-SETUP-3.4 | Use helper is there until a console is ticked, on the second tab always, and with an empty server it has the highlight and Disko says what it is for |
+| TC-SETUP-2055 | app | PR-SETUP-3.17 | in setup the foot has Skip and one orange button, Use helper or Download, and once games are on their way Next alone |
+| TC-SETUP-2056 | app | PR-SETUP-3.17 | Set up game library is skipped or done, one button at most is what comes next, and Next stands there only once nothing is left to skip |
 | TC-SETUP-2022 | app | PR-SETUP-3.28 | Set up game library says that the server is not reached for as long as that is so, never that it is reading, and goes on by itself once it answers |
 | TC-SETUP-2023 | app | PR-SETUP-3.28 | in the last step the strip, Disko and the cards say the same of the server, no card is without a word, and it ends by itself once a look got through |
 | TC-SETUP-2024 | app | PR-SETUP-3.28 | the last step opened again while the server is away says so in its line, by Disko and on the cards alike, and can still be left with Done |

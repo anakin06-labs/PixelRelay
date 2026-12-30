@@ -18,8 +18,8 @@ data class Strip(val text: String, val count: String = "", val bar: Boolean = fa
 /** One numbered step on a page of the helper: what to do, and the one thing that has to be known for it. */
 data class HelperStep(val title: String, val line: String = "", /** An address, at the end of the line. */ val address: String = "")
 
-/** The main button at the foot of a setup page: what it is named for, and whether it can be pressed. */
-data class Main(val text: String, val lit: Boolean)
+/** A button at the foot of a setup page: what it is named for, whether it can be pressed, and whether it is what comes next, which has the accent. */
+data class Main(val text: String, val lit: Boolean, val next: Boolean = true)
 
 /** The six steps of setup, in their order, and what the counter says (PR-SETUP-1). */
 object SetupSteps {
@@ -67,7 +67,7 @@ object SetupSteps {
     fun again(opened: Boolean, done: Boolean, files: Boolean): Boolean = opened && done && files
 
     /** The words on the main buttons of setup: none is more than two words. */
-    val BUTTONS = listOf("Start", "Next", "Connect", "Continue", "Done", "Download", "Retry", "Sync", "Syncing")
+    val BUTTONS = listOf("Start", "Next", "Skip", "Connect", "Continue", "Done", "Download", "Use helper", "Retry", "Sync", "Syncing")
 }
 
 /** Welcome (PR-SETUP-1): one state, one button. */
@@ -286,16 +286,12 @@ object HelperPage {
 /** Set up game library (PR-SETUP-3): the games on this handheld against the server, by console. */
 object LibraryStep {
     const val HEADING = "SET UP GAME LIBRARY"
-    const val LINE = "Optional. You can also do this later."
-    /** Under the heading when the page is opened from Settings. */
-    const val LINE_ALONE = "Your games, by console"
     /** The two tabs: what the server has for each console, and what only this handheld has. */
     const val ON_SERVER = "On server"
     const val ONLY_HERE = "Only on device"
     const val MISSING_SAYS = "These aren't on your server."
     const val NOT_SYNCED = "Saves not synced"
     const val NONE = "None"
-    const val NO_FOLDER = "No games folder"
     const val EMPTY_SERVER = "No games on your server yet"
     const val CREATE = "Create folder"
     const val CHOOSE = "Choose"
@@ -303,8 +299,10 @@ object LibraryStep {
     const val RETRY = "Retry"
     const val DOWNLOAD = "Download"
     const val HELPER = "Use helper"
+    const val SKIP = "Skip"
+    const val NEXT = "Next"
     const val PREPARING = "Preparing game list"
-    const val HELPER_SAYS = "My helper copies games from your PC."
+    const val HELPER_SAYS = "Missing games? My helper copies them."
     const val EMPTY_SAYS = "Games on your PC? My helper copies them."
 
     /** What moves games with the helper: given when the app starts. */
@@ -374,35 +372,40 @@ object LibraryStep {
     /** The storage a games folder is on, without the folder. */
     fun storage(path: String): String = if (path.startsWith("/storage/") && !path.startsWith("/storage/emulated/")) "SD card" else "Internal storage"
 
+    /** The two buttons across from Back: what comes next, and the plain one beside it. */
+    data class Foot(val main: Main? = null, val second: Main? = null)
+
     /**
-     * The main button. With consoles ticked it is "Download", dim while they do not fit. Else in setup it is "Next", dim
-     * while the page reads and compares. Opened from Settings the page has no "Next".
+     * The step is skipped, or done with the helper or with "Download" (PR-SETUP-3.17). What comes next has the accent: "Download"
+     * with consoles ticked on the first tab, dim while they do not fit, else "Use helper". Once games are on their way or were downloaded
+     * from here ([begun]), or every one is in place, there is nothing to skip and "Next" stands alone. Opened from Settings the page has
+     * neither: Back leaves it.
      */
-    fun main(phase: Phase, ticked: Boolean, fits: Boolean, inSetup: Boolean): Main? = when {
-        phase == Phase.TILES && ticked -> Main(DOWNLOAD, fits)
-        !inSetup -> null
-        else -> Main("Next", phase != Phase.READING && phase != Phase.COMPARING)
-    }
-
-    /** What the highlight starts on, and goes to when the page changes under it. */
-    enum class At { CREATE, TILE, HELPER, RETRY, MAIN, BACK, UNKNOWN }
-
-    fun highlight(phase: Phase, page: LibraryTiles.Page?, inSetup: Boolean): At = when (phase) {
-        Phase.NOT_REACHED -> if (inSetup) At.MAIN else At.RETRY
-        Phase.READING, Phase.COMPARING -> At.BACK
-        Phase.UNKNOWN -> At.UNKNOWN
-        Phase.TILES -> when {
-            page == null -> At.BACK
-            !page.folder -> At.CREATE
-            page.goingDown -> if (inSetup) At.MAIN else At.TILE
-            page.open.isNotEmpty() -> At.TILE
-            page.up > 0 || page.nothing -> At.HELPER
-            inSetup -> At.MAIN
-            else -> At.BACK
+    fun foot(phase: Phase, page: LibraryTiles.Page?, side: Int, begun: Boolean, helper: Boolean, inSetup: Boolean): Foot {
+        // While it reads and compares there is nothing to do or to skip yet. A folder whose console is not known is left as it is with "Next", and the tiles follow.
+        if (phase != Phase.TILES || page == null) return Foot(Main(NEXT, phase != Phase.READING && phase != Phase.COMPARING).takeIf { inSetup })
+        val settled = begun || page.goingDown || page.move.moving || page.allHere
+        val on = Main(if (settled) NEXT else SKIP, true, next = false).takeIf { inSetup }
+        return when {
+            side == 0 && page.ticked.isNotEmpty() -> Foot(Main(DOWNLOAD, page.fits), on)
+            settled && inSetup -> Foot(Main(NEXT, true))
+            // Without a games folder "Create folder" comes first.
+            else -> Foot(Main(HELPER, helper, next = page.folder), on)
         }
     }
 
-    fun disko(phase: Phase, page: LibraryTiles.Page? = null, inSetup: Boolean = true, arrived: Int? = null): Pair<Mood, String> = when (phase) {
+    /** What the highlight starts on, and goes to when the page changes under it. */
+    enum class At { CREATE, RETRY, MAIN, BACK, UNKNOWN }
+
+    fun highlight(phase: Phase, page: LibraryTiles.Page?, side: Int = 0, inSetup: Boolean = true): At = when (phase) {
+        Phase.NOT_REACHED -> if (inSetup) At.MAIN else At.RETRY
+        Phase.READING, Phase.COMPARING -> At.BACK
+        Phase.UNKNOWN -> At.UNKNOWN
+        Phase.TILES -> if (page == null) At.BACK else if (!page.folder && side == 0) At.CREATE else At.MAIN
+    }
+
+    /** [onTile]: the highlight is on one of the consoles. */
+    fun disko(phase: Phase, page: LibraryTiles.Page? = null, side: Int = 0, arrived: Int? = null, onTile: Boolean = false, inSetup: Boolean = true): Pair<Mood, String> = when (phase) {
         Phase.READING -> Mood.WORKING to "Reading your games."
         Phase.COMPARING -> Mood.WORKING to "Comparing with your server."
         Phase.NOT_REACHED -> Mood.ALERT to "I can't reach your server."
@@ -410,14 +413,15 @@ object LibraryStep {
         Phase.TILES -> when {
             page == null -> Mood.WORKING to "Reading your games."
             !page.folder -> Mood.ALERT to "Where should games go?"
-            page.ticked.isNotEmpty() -> if (page.fits) Mood.HAPPY to "Good picks." else Mood.ALERT to "That won't fit."
+            side == 1 && page.missing.isNotEmpty() -> Mood.HAPPY to MISSING_SAYS
+            page.ticked.isNotEmpty() -> if (!page.fits) Mood.ALERT to "That won't fit." else Mood.HAPPY to if (page.ticked.size == 1) "Good pick." else "Good picks."
             arrived != null -> Mood.DONE to games(arrived) + " in. Nice."
-            page.goingDown -> Mood.CARRY to "On their way. Carry on."
-            page.open.isNotEmpty() -> Mood.HAPPY to if (inSetup) "Pick what you want here." else "Your server has more games."
-            page.missing.isNotEmpty() -> Mood.HAPPY to "Your server needs these."
+            page.goingDown -> Mood.CARRY to "They come while we go on."
             page.allHere -> Mood.DONE to "All in place."
-            page.nothing -> Mood.HAPPY to EMPTY_SAYS
-            else -> Mood.HAPPY to "Here's where your games stand."
+            page.tiles.isEmpty() -> Mood.HAPPY to EMPTY_SAYS
+            page.open.isEmpty() -> Mood.HAPPY to "Your server needs these."
+            !inSetup -> Mood.HAPPY to "Your server has more games."
+            else -> Mood.HAPPY to if (onTile) "Pick what you want here." else HELPER_SAYS
         }
     }
 }
@@ -474,7 +478,7 @@ object LibraryTiles {
     fun missing(games: List<LibraryGame>): List<MoveChoice.Line> = MoveChoice.lines(games.filter { it.here && !it.onServer })
 
     /** Everything the page shows, worked out at once. [free]: the room now, null when it is not known; [left]: what is still to come of what is on its way. */
-    data class Page(val tiles: List<Tile>, val missing: List<MoveChoice.Line>, val folder: Boolean, val picked: Set<String>, val free: Long?, val left: Long, /** Games the helper would take to the server. */ val up: Int, val move: MoveState) {
+    data class Page(val tiles: List<Tile>, val missing: List<MoveChoice.Line>, val folder: Boolean, val picked: Set<String>, val free: Long?, val left: Long, val move: MoveState) {
         val open: List<Tile> get() = tiles.filter { it.kind == Kind.OPEN }
         /** A console that came whole, or is on its way, is ticked no longer. */
         val ticked: Set<String> = if (!folder) emptySet() else open.map { it.system }.toSet().intersect(picked)
@@ -487,14 +491,10 @@ object LibraryTiles {
         /** Neither the server nor this handheld has a game. */
         val nothing: Boolean get() = tiles.isEmpty() && missing.isEmpty()
 
-        /** The place of the room: what is free, or with consoles ticked what they take of it. */
-        fun room(storage: String): String = when {
-            !folder -> LibraryStep.NO_FOLDER
-            !fits -> "Not enough storage"
-            free == null -> storage
-            ticked.isEmpty() -> storage + " · " + MoveChoice.size(free) + " free"
-            else -> storage + " · " + MoveChoice.size(bytes) + " of " + MoveChoice.size(free)
-        }
+        /** Where downloads go and the room there, or that it is too little for what is ticked. */
+        fun room(storage: String): String = if (!fits) "Not enough storage" else if (free == null) storage else storage + " · " + roomShort(storage)
+        /** The same where there is no room for the words: what is free. */
+        fun roomShort(storage: String): String = if (free == null) storage else MoveChoice.size(free) + " free"
     }
 
     /** As many games as a list shows by name; the last line says how many more there are. */

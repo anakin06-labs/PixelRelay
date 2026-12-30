@@ -297,7 +297,7 @@ class SetupRulesTest {
     fun `on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words`() {
         // The words of every main button there is.
         val mains = listOf(WelcomeStep.MAIN, AccessStep.main(listOf(true, true, true, true, true)), ServerStep.main(ServerStep.Page.FIRST), ServerStep.main(ServerStep.Page.TYPING, "x"), HelperPage.main(HelperPage.Server.THERE),
-            LibraryStep.main(LibraryStep.Phase.TILES, false, true, true)!!, LibraryStep.main(LibraryStep.Phase.TILES, true, true, true)!!, LookStep.MAIN, UnlockRows.MAIN) +
+            Main(LibraryStep.SKIP, true), Main(LibraryStep.HELPER, true), Main(LibraryStep.DOWNLOAD, true), LookStep.MAIN, UnlockRows.MAIN) +
             SavesStep.Phase.entries.map { SavesStep.main(it, 3) }
         assertEquals(SetupSteps.BUTTONS.toSet() - "Retry", mains.map { it.text }.toSet())
         val word = Regex("[A-Z][a-z]+( [a-z]+)?")

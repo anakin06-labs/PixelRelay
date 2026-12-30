@@ -154,8 +154,10 @@ class SetupLinesTest {
         // A step of Unlock that is done has its tick and no button, in every state of the five.
         for (unlocked in either) for (developer in either) for (wireless in either) for (wifi in either) for (notifications in either)
             for (row in UnlockRows.rows(unlocked, developer, wireless, wifi, notifications)) if (row.ticked) { assertNull(row.button, "row ${row.number}"); assertEquals("", row.line) }
-        // Opened from Settings with nothing chosen, the game library page has no main button at all.
-        for (phase in libraryPhases) assertNull(LibraryStep.main(phase, ticked = false, fits = true, inSetup = false))
+        // Opened from Settings there is nothing to skip and nowhere to go on to: the game library page has neither, in no state.
+        for (phase in libraryPhases) for (side in 0..1) for (begun in either) for (page in pages) LibraryStep.foot(phase, page, side, begun, helper = true, inSetup = false).let { foot ->
+            assertNull(foot.second, "$phase"); assertTrue(foot.main?.text in setOf(null, "Use helper", "Download"), "$phase: ${foot.main}")
+        }
         // The strip of a page has a button only where pressing it does something: retry a server not reached, Unlock.
         assertEquals("Retry", LibraryStep.strip(LibraryStep.Phase.NOT_REACHED, 0, null)!!.button)
         for (phase in libraryPhases - LibraryStep.Phase.NOT_REACHED) assertNull(LibraryStep.strip(phase, 12, 12)?.button)
@@ -172,6 +174,32 @@ class SetupLinesTest {
         for (server in HelperPage.Server.entries) assertEquals(server != HelperPage.Server.THERE, HelperPage.strip(HelperFetch.State.Fetched, server)!!.bar)
         // And the main button is not lit while the work it waits for goes on.
         assertFalse(SavesStep.main(SavesStep.Phase.SYNCING, 4).lit); assertFalse(SavesStep.backLit(SavesStep.Phase.SYNCING))
-        for (phase in listOf(LibraryStep.Phase.READING, LibraryStep.Phase.COMPARING)) assertFalse(LibraryStep.main(phase, ticked = false, fits = true, inSetup = true)!!.lit)
+    }
+
+    /** A page of consoles in every way it can stand: to download, all in place, missing on the server, empty, with one ticked, too large, or on their way. */
+    private val pages: List<LibraryTiles.Page> = run {
+        fun page(games: List<LibraryGame>, picked: Set<String> = emptySet(), free: Long? = null, going: Map<String, LibraryTiles.Going> = emptyMap(), folder: Boolean = true) = LibraryTiles.Page(LibraryTiles.tiles(games, going, MoveState()), LibraryTiles.missing(games), folder, picked, free, 0, MoveState())
+        val some = listOf(both("gba", "One"), there("gba", "Two"), there("psx", "Three"), here("nds", "Four"))
+        listOf(page(some), page(some, setOf("gba")), page(some, setOf("gba"), free = 10), page(some, going = mapOf("gba" to LibraryTiles.Going(1, 0, false, 9))), page(some, setOf("psx"), going = mapOf("gba" to LibraryTiles.Going(1, 0, false, 9))),
+            page(listOf(both("gba", "One"))), page(listOf(both("gba", "One"), here("nds", "Four"))), page(emptyList()), page(some, folder = false))
+    }
+
+    @Test
+    fun `Set up game library is skipped or done, one button at most is what comes next, and Next stands there only once nothing is left to skip`() {
+        fun foot(page: LibraryTiles.Page, side: Int = 0, begun: Boolean = false) = LibraryStep.foot(LibraryStep.Phase.TILES, page, side, begun, helper = true, inSetup = true).let { listOfNotNull(it.second?.text, it.main?.let { main -> if (main.lit) main.text else "(${main.text})" }) }
+        val (open, ticked, large, going, more) = pages; val (whole, partly, empty) = pages.drop(5)
+        assertEquals(listOf("Skip", "Use helper"), foot(open)); assertEquals(listOf("Skip", "Download"), foot(ticked)); assertEquals(listOf("Skip", "(Download)"), foot(large)); assertEquals(listOf("Skip", "Use helper"), foot(empty)); assertEquals(listOf("Skip", "Use helper"), foot(partly))
+        assertEquals(listOf("Next"), foot(going)); assertEquals(listOf("Next"), foot(whole)); assertEquals(listOf("Next"), foot(open, begun = true)); assertEquals(listOf("Next", "Download"), foot(more))
+        // The other tab has the helper, whatever is ticked on the first.
+        for (page in listOf(open, ticked, large)) assertEquals(listOf("Skip", "Use helper"), foot(page, side = 1))
+        // One at the most has the accent. Nothing holds the player there but the reading and the comparing, while "Next" is dim.
+        for (phase in libraryPhases) for (page in pages) for (side in 0..1) for (begun in either) LibraryStep.foot(phase, page, side, begun, helper = true, inSetup = true).let { foot ->
+            assertFalse(foot.second?.next == true); assertEquals(phase != LibraryStep.Phase.READING && phase != LibraryStep.Phase.COMPARING, listOfNotNull(foot.main, foot.second).any { it.lit && it.text in setOf("Skip", "Next") }, "$phase")
+        }
+        // As it opens the highlight is on what comes next, and on "Create folder" where there is no games folder.
+        assertEquals(LibraryStep.At.MAIN, LibraryStep.highlight(LibraryStep.Phase.TILES, open)); assertEquals(LibraryStep.At.CREATE, LibraryStep.highlight(LibraryStep.Phase.TILES, pages.last()))
+        assertFalse(LibraryStep.foot(LibraryStep.Phase.TILES, pages.last(), 0, false, helper = true, inSetup = true).main!!.next)
+        assertEquals("Missing games? My helper copies them.", LibraryStep.disko(LibraryStep.Phase.TILES, open).second); assertEquals("Pick what you want here.", LibraryStep.disko(LibraryStep.Phase.TILES, open, onTile = true).second); assertEquals("Your server has more games.", LibraryStep.disko(LibraryStep.Phase.TILES, open, inSetup = false).second)
+        assertEquals("Games on your PC? My helper copies them.", LibraryStep.disko(LibraryStep.Phase.TILES, empty).second); assertEquals("Your server needs these.", LibraryStep.disko(LibraryStep.Phase.TILES, partly).second); assertEquals("Good pick.", LibraryStep.disko(LibraryStep.Phase.TILES, ticked).second); assertEquals("They come while we go on.", LibraryStep.disko(LibraryStep.Phase.TILES, going).second); assertEquals("These aren't on your server.", LibraryStep.disko(LibraryStep.Phase.TILES, ticked, side = 1).second)
     }
 }

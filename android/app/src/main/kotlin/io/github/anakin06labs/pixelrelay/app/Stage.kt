@@ -330,8 +330,6 @@ fun StagePage(
     setup: Boolean = false,
     /** Kept in view under the part that scrolls: what a list comes to, at its foot. */
     under: (@Composable () -> Unit)? = null,
-    /** At the right of the heading: something about the whole page that can be pressed. */
-    aside: (@Composable () -> Unit)? = null,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -355,7 +353,6 @@ fun StagePage(
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                     icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(22.5.dp)) }
                     Text(title, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    if (aside != null) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { aside() }
                 }
                 if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
                 pinned?.invoke()

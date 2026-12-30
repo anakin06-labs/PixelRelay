@@ -132,9 +132,9 @@ unless the player asked for it.
   Wi-Fi or by cable. The games the server lacks go to the server with the helper.
 - **PR-SETUP-3.5** Games are chosen by whole consoles, and nothing is chosen to start with.
 - **PR-SETUP-3.6** What is chosen is shown with its count and its size, against the room
-  where the games go, and nothing is downloaded that does not fit. That room is said
-  apart from the server's consoles, as one button that also chooses another folder, on the SD
-  card or on the device.
+  where the games go, and nothing is downloaded that does not fit. That room stands in the
+  row of the two tabs, as quiet words that also choose another folder, on the SD card or on
+  the device.
 - **PR-SETUP-3.7** No time is promised.
 - **PR-SETUP-3.8** With the helper the player chooses on the PC which way the games go and,
   to a handheld, which consoles (PR-PROJECT-2). The ticks in the app count for the download
@@ -151,8 +151,9 @@ unless the player asked for it.
   starts nothing by itself: the player presses Sync.
 - **PR-SETUP-3.15** Where saves are locked, Unlock is offered there, once for all emulators.
 - **PR-SETUP-3.16** The home page that follows shows nothing that this step did not.
-- **PR-SETUP-3.17** The step says that it is optional and that it can be done later. Single
-  games are downloaded later, on an emulator's page (PR-GAME-5).
+- **PR-SETUP-3.17** The step can be passed: "Skip" stands beside the one thing to do next, for
+  as long as nothing is on its way and not every game is in place. The same page opens from
+  Settings later. Single games are downloaded on an emulator's page (PR-GAME-5).
 - **PR-SETUP-3.18** Downloads started in this step go on while the player goes on with
   setup, and the downloads of one console can be stopped on their own.
 - **PR-SETUP-3.19** Games are brought over by console, whether an emulator on this handheld

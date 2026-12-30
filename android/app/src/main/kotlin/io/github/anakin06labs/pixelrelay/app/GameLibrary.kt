@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -101,20 +102,19 @@ private fun Modifier.outlined(): Modifier = drawBehind {
     drawRoundRect(Px.Dim.copy(alpha = 0.7f), Offset(b / 2, b / 2), Size(size.width - b, size.height - b), CornerRadius(r), style = Stroke(b, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
 }
 
-/** The tiles of one group, three in a row. */
+/** The tiles of one group: three in a row, and two on a nearly square screen, so that a console's name has one line. */
 @Composable
 internal fun <T> TileRows(all: List<T>, tile: @Composable (Int, T, Modifier) -> Unit) {
-    for ((row, line) in all.chunked(ACROSS).withIndex()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Look.RowGap)) {
-        for ((at, one) in line.withIndex()) tile(row * ACROSS + at, one, Modifier.weight(1f))
-        repeat(ACROSS - line.size) { Spacer(Modifier.weight(1f)) }
+    val across = if (LocalTight.current) 2 else 3
+    for ((row, line) in all.chunked(across).withIndex()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Look.RowGap)) {
+        for ((at, one) in line.withIndex()) tile(row * across + at, one, Modifier.weight(1f))
+        repeat(across - line.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
-private const val ACROSS = 3
-
 /** One console the server has games for (PR-SETUP-3.5): a press ticks it, another unticks it, and one that is downloading is stopped. */
 @Composable
-internal fun ConsoleTile(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, modifier: Modifier, focus: Any?, onClick: () -> Unit) {
+internal fun ConsoleTile(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, modifier: Modifier, focus: Any?, onFocus: (Boolean) -> Unit, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val kind = tile.kind
@@ -124,7 +124,7 @@ internal fun ConsoleTile(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean,
     val live = tile.pressable && !dim
     val green = SignTone.FINE.colors().first
     Box(
-        modifier.takesHighlight(focus).semantics { if (live) selected = on }.highlight(focused, Look.RowCorner).alpha(if (dim) 0.55f else 1f)
+        modifier.takesHighlight(focus).onFocusChanged { onFocus(it.isFocused) }.semantics { if (live) selected = on }.highlight(focused, Look.RowCorner).alpha(if (dim) 0.55f else 1f)
             .pixelPanel(if (here) androidx.compose.ui.graphics.lerp(Px.Card, green, if (Px.dark) 0.24f else 0.14f) else if (on) androidx.compose.ui.graphics.lerp(Px.Card, Px.Accent, if (Px.dark) 0.18f else 0.11f) else Px.Card, border = if (on) Px.Accent else if (here) green.copy(alpha = 0.7f) else Px.Rim, shadow = false, borderWidth = 1.5.dp, corner = Look.RowCorner)
             // One that arrives whole while the highlight is on it keeps the highlight, and does nothing when pressed.
             .clickable(interactionSource = source, indication = null, enabled = live || focused, role = Role.Checkbox) { if (live) onClick() }
@@ -149,12 +149,12 @@ private fun ConsoleWords(name: String, line: String, modifier: Modifier, tick: (
 
 /** One console with games the server lacks (UX-SLIB-86): outlined, with nothing to tick. A press lists its games. */
 @Composable
-internal fun MissingConsole(line: MoveChoice.Line, modifier: Modifier, focus: Any? = null, onClick: () -> Unit) {
+internal fun MissingConsole(line: MoveChoice.Line, modifier: Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     ConsoleWords(
         line.name, LibraryStep.games(line.games),
-        modifier.takesHighlight(focus).highlight(focused, Look.RowCorner).outlined().clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).height(TILE),
+        modifier.highlight(focused, Look.RowCorner).outlined().clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).height(TILE),
     )
 }
 
@@ -181,21 +181,22 @@ internal fun MissingMark(none: Boolean) {
 }
 
 /**
- * Where downloads go and the room there (PR-SETUP-3.6), as one small button beside the heading: a press chooses another folder. Without a
- * games folder it makes one, and that is what comes next. Where the words have too little room, the storage is told by its icon alone.
+ * Where downloads go and the room there (PR-SETUP-3.6), in the row of the tabs: quiet words with an icon, and a press chooses another folder.
+ * Without a games folder it is a button that makes one, and that is what comes next. Where [said] has too little room, it says what is [short].
  */
 @Composable
-internal fun StorageButton(said: String, icon: PxIcon, over: Boolean, next: Boolean, focus: Any?, onClick: () -> Unit) {
+internal fun StorageButton(said: String, short: String, icon: PxIcon, over: Boolean, next: Boolean, focus: Any?, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val ink = if (next) Px.OnAccent else if (over) Px.Need else Px.Ink
+    val ink = if (next) Px.OnAccent else if (over) Px.Need else Px.Dim
     Row(
-        Modifier.takesHighlight(focus).highlight(focused, PillCorner, onAccent = next).pixelPanel(if (next) Px.Accent else Px.Card, border = if (next) Color.Transparent else if (over) Px.Need else Px.Border, shadow = false, corner = PillCorner)
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).height(26.dp).padding(horizontal = 9.dp),
+        Modifier.takesHighlight(focus).highlight(focused, PillCorner, onAccent = next).then(if (next) Modifier.pixelPanel(Px.Accent, border = Color.Transparent, shadow = false, corner = PillCorner) else Modifier)
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).heightIn(min = 26.dp).padding(horizontal = if (next) 9.dp else 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(icon, 13.dp, ink)
-        FitWords(said, said.substringAfter(" · "), Look.Small, Modifier.weight(1f, fill = false), ink)
+        // That there is too little is said in full, on two lines where one is too short.
+        if (over) Text(said, color = ink, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 2, modifier = Modifier.weight(1f, fill = false)) else FitWords(said, short, Look.Small, Modifier.weight(1f, fill = false), ink)
         if (!next) PixelIcon(PxIcon.Right, 9.dp, Px.Dim)
     }
 }
@@ -208,8 +209,8 @@ internal fun MissingPage(engine: Engine, session: SetupSession, step: Int?, syst
     val leave = { session.missing = null }
     BackHandler { leave() }
     SetupPage(
-        Mood.HAPPY to "These aren't on your server.", Prop.BOOKS, LibraryStep.HEADING, if (step != null) LibraryStep.LINE else LibraryStep.LINE_ALONE, step,
-        leave, null, null, onMain = {}, helper = Main(LibraryStep.HELPER, helper), helperFocus = if (helper) Unit else null, onHelper = useHelper,
+        Mood.HAPPY to LibraryStep.MISSING_SAYS, Prop.BOOKS, LibraryStep.HEADING, "", step,
+        leave, Main(LibraryStep.HELPER, helper), Unit, onMain = useHelper,
     ) {
         GroupLabel(io.github.anakin06labs.pixelrelay.core.Systems.fullName(system)) { MissingMark(false) }
         Column(Modifier.fillMaxWidth().pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -230,7 +231,7 @@ internal fun ConsolePage(engine: Engine, session: SetupSession, step: Int?, fold
     val consoles = remember { LibraryStep.consoles() }
     val leave = { session.console = null }
     BackHandler { leave() }
-    SetupPage(Mood.ALERT to LibraryStep.WHICH_CONSOLE, Prop.BOOKS, LibraryStep.HEADING, LibraryStep.LINE, step, leave, null, null, onMain = {}) {
+    SetupPage(Mood.ALERT to LibraryStep.WHICH_CONSOLE, Prop.BOOKS, LibraryStep.HEADING, "", step, leave, null, null, onMain = {}) {
         SetupStrip(Strip(LibraryStep.unknownName(folder), count = LibraryStep.games(games)))
         for ((at, console) in consoles.withIndex()) SetupRow(PxIcon.Pad, console.second, "", nameWidth = 248.5.dp, focus = if (at == 0) Unit else null) {
             // The folder's games are that console's: they are read and compared again, with the rest.
@@ -294,7 +295,7 @@ internal fun MoveHelperPage(session: SetupSession, step: Int?) {
     val said = MovePage.said(now, mover.name)
     SetupPage(
         MovePage.disko(now), Prop.SERVER_ON, MovePage.HEADING, if (said.onPc) MovePage.ON_PC else MovePage.LINE, step, leave,
-        MovePage.MAIN.takeIf { now.ended }, Unit, onMain = leave, helper = MovePage.MAIN.takeIf { !now.ended }, onHelper = leave,
+        MovePage.MAIN.takeIf { now.ended }, Unit, onMain = leave, second = MovePage.MAIN.takeIf { !now.ended }, onSecond = leave,
     ) { HelperNow(said, MovePage.fraction(now)) }
 }
 

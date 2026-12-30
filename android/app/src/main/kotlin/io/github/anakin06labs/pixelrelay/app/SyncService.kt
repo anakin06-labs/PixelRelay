@@ -349,10 +349,11 @@ class SyncService : Service() {
         for ((file, game) in told) keys.putIfAbsent(file, game)
         val endings = keys.keys.map { it.substringAfterLast('.').lowercase() }.toSet() - "sav"
         val all = keys.keys.mapNotNull { File(it).parentFile }.distinct(); val folders = all.take(MOST_FOLDERS)
-        val moved = FileObserver.MOVED_FROM or FileObserver.MOVED_TO or FileObserver.DELETE
+        // One that is copied in is whole once it is closed after the writing.
+        val moved = FileObserver.MOVED_FROM or FileObserver.MOVED_TO or FileObserver.DELETE or FileObserver.CLOSE_WRITE
         watch.ask("games", folders.map { folder ->
             FolderWatch.Want(folder, FileObserver.OPEN or FileObserver.CLOSE_NOWRITE or moved) hear@{ event, path ->
-                // A game was renamed, moved or deleted by hand: the games are read again, so that its save is where it will be looked for (PR-MATCH-1).
+                // A game was copied in, renamed, moved or deleted by hand: the games are read again, so that its save is where it will be looked for (PR-MATCH-1).
                 if (event and moved != 0) { if (path != null && path.substringAfterLast('.').lowercase() in endings) gamesChanged(); return@hear }
                 val file = File(folder, path ?: return@hear).path
                 engine.gameFile(keys[file] ?: return@hear, file, opened = event and FileObserver.OPEN != 0)
@@ -362,7 +363,7 @@ class SyncService : Service() {
         Diag.detail("watching ${folders.size} games folders" + if (all.size > folders.size) ", and ${all.size - folders.size} more are not watched: a game started from there is told by its save" else "")
     }
 
-    private val readGames = Runnable { scope.launch(Dispatchers.IO) { Diag.detail("a game file was renamed, moved or deleted"); runCatching { engine.library.upToDate() }.onFailure { Diag.error("the games read again", it) } } }
+    private val readGames = Runnable { scope.launch(Dispatchers.IO) { Diag.detail("a game file was copied, renamed, moved or deleted"); runCatching { engine.library.upToDate() }.onFailure { Diag.error("the games read again", it) } } }
     /** Once for many: a few seconds after the last of them. */
     private fun gamesChanged() { watching.removeCallbacks(readGames); watching.postDelayed(readGames, GAMES_CHANGED_MILLIS) }
 

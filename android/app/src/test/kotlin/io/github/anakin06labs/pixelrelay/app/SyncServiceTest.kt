@@ -137,6 +137,18 @@ class SyncServiceTest {
     }
 
     @Test
+    fun `a game that is copied into a games folder is noticed once it is whole`() {
+        settled(); quiet(); val game = File(shelf, "gba/Other.gba"); val whole = game.readBytes(); assertTrue(game.delete()); engine.library.refreshNow()
+        fun here() = engine.library.flow.value.games.any { it.title == "Other" && it.here }
+        assertTrue(!here()); quiet()
+        // As a file manager or a shell copies it: made, written, and closed at the end.
+        fun passes(millis: Long) { val end = System.currentTimeMillis() + millis; while (System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(80)); Thread.sleep(20) } }
+        game.writeBytes(whole.copyOf(20)); AndroidWatch.happens(game, android.os.FileObserver.CREATE); passes(1_500); assertTrue(!here(), "half a game was taken for one")
+        game.writeBytes(whole); AndroidWatch.happens(game, android.os.FileObserver.CLOSE_WRITE)
+        until("the game is here") { passes(100); here() }
+    }
+
+    @Test
     fun `a game whose save lies beside it is seen to start, also after the watch on the saves was set anew`() {
         val (save, game) = besideTheGames(); val since = System.currentTimeMillis()
         // Recorded on a handheld: another folder came into use, and from then on nothing was heard of the games in the folder of both.

@@ -150,10 +150,7 @@ on a computer at home. If you have none, PixelRelay Helper, a small
 program for a Windows PC, sets one up there. It is opened, used and closed.
 
 1. **Get [`PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe) onto the PC.**
-   Download it there. Or, in the app, choose **Set up** under **I need a
-   server**: the app downloads the newest one into the folder `PixelRelay` of
-   the handheld's internal storage. Connect the handheld to the PC with **File
-   transfer**, open it in File Explorer, and copy the file to the PC.
+   Download it there, with the PC's browser.
 2. **Open it and choose Set up server.** It is not signed, so Windows may show
    **Windows protected your PC**: choose **More info**, then **Run anyway**. Where Windows'
    Smart App Control is on, it may not open at all.
@@ -256,8 +253,8 @@ steps:
    open PixelRelay.
 3. **Server.** The app looks for your server on your network; you can also
    type its address. It shows a code, and **Open** opens RomM's page in the
-   browser, where you sign in and approve the code. With no server yet, **I need a server** fetches
-   [PixelRelay Helper](#set-up-the-server) and waits until the new server is found.
+   browser, where you sign in and approve the code. With no server yet, **I need a server** says
+   what to do with [PixelRelay Helper](#set-up-the-server) on your PC, and finds the new server by itself.
 4. **Set up game library.** The app reads the games on the handheld, compares
    them with the server, and shows your consoles. Tick
    the ones you want here. The step is optional, and can be done later.
@@ -620,12 +617,12 @@ One mark says how an emulator's saves stand:
 | --- | --- |
 | A green check | Every save of this emulator is synced |
 | Arrows, in the accent color | Saves are being checked, or a save is moving |
-| A gray hourglass | The emulator waits for its first save |
+| A gray hourglass | The emulator waits: for its first save, for Wi-Fi once after a restart, or for its SD card |
 | A gray pause sign | Sync is off for this emulator |
 | A gray card, "Not installed" | The emulator was uninstalled. Its saves stay on your server; the minus hides the card |
 | A gray cloud, struck through | The server is not reached, or a sync did not go through: the app tries again by itself. Or a game has several saves here, and which one is in use is not known yet |
 | A red lock | Its saves are locked by Android: [Unlock](#protected-saves) |
-| A red arrow down | A newer save was found. Close the emulator, or press **Restart**, and it goes in |
+| A red arrow down | A newer save was found. Close the emulator, or press **Restart**, which closes it for you, and it goes in |
 | A red exclamation | Something needs you: open the emulator |
 
 ### While you play
@@ -677,8 +674,6 @@ without him.
   home. When you have it set up a server, it also fetches Docker and RomM, and asks this
   project's page which version of RomM to use. No game is copied or moved before you press
   the button for it.
-- When you ask for a server in the app, it fetches PixelRelay Helper from this project's
-  GitHub page.
 - Once a day the app downloads the list of emulators it knows from this project's
   GitHub page. Nothing about you or your games is sent with that.
 - Once a day at most, when you look at the app, and each time you open **About**, it asks the

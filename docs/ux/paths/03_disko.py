@@ -216,7 +216,7 @@ SET = ('Disko, over an emulator', [
   ('?', 'Which choice is it?', [
    ('two different saves', 'His line and the two saves as tiles. Sync is not there', None),
    ('a newer save', 'His line and the save with Restart', 'dg3'),
-   ('a save held back', 'The same tiles, with the line that names what looks wrong and his line "Pick one to keep." The first tile is the save on this device, the second the save last synced', 'dn11')])]),
+   ('a save held back', 'The same tiles, with the line that names what looks wrong and his line "Pick the one to play. Both are kept." The first tile is the save on this device, the second the save last synced', 'dn11')])]),
  ('d7a', 'The emulator needs you: locked by Android', 'disko-rest', '17', [
   ('Unlock', 0, 'Taps Unlock', 'PixelRelay opens on the Unlock page', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The red badge stays', 'd5b'),
@@ -298,6 +298,9 @@ SET = ('Disko, over an emulator', [
   ('Save · Today, 11:02 AM', 0, 'Taps the tile, beside Restart', 'Nothing. Only Restart is pressed, not the tile', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The newer save is not put in place while the emulator is on the screen. The red badge stays. Sync is not in this bubble', 'd5b'),
   (None, 0, 'Taps Back in the header, when the bubble was opened from the emulator\'s list', 'The list is shown again', 'd1b'),
+  ('?', 'Is Unlock done?', [
+   ('yes', 'His line says that Restart closes the emulator to load the save', None),
+   ('no', 'His line is "Found a newer save. Close RetroArch to load it." There is no Restart', None)]),
   ('?', 'Game writes a save before Restart?', [
    ('yes', 'The two are two different saves, and the player picks. Nothing is overwritten', 'dg4'),
    ('no', 'The bubble stays as it is, red', None)]),
@@ -308,6 +311,9 @@ SET = ('Disko, over an emulator', [
   ('Save · Today, 11:10 AM', 0, 'Taps the tile of this device\'s save', 'That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game\'s history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick', 'd5c'),
   ('Save · Today, 11:02 AM', 0, 'Taps the tile of the other device\'s save', 'That save is picked and kept. Both saves stay in the game\'s history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. Sync is not in this bubble, and a tile has no button', 'd5b'),
+  ('?', 'Will the emulator be closed?', [
+   ('yes, for the other device\'s save', 'His line ends with "This closes RetroArch."', None),
+   ('no', 'That sentence is not there', None)]),
   ('?', 'Answered on the app\'s pages?', [
    ('yes, in the bottom card', 'It is answered here too. The red badge goes when the check after the answer finds nothing left to ask', 'dg1'),
    ('no', 'The choice waits, red', None)]),
@@ -318,7 +324,7 @@ SET = ('Disko, over an emulator', [
    ('yes', 'It does not wait for Disko. It is a notification and stands in the bottom card of the app\'s pages. At Disko it is met when this emulator is opened', None),
    ('no', 'The player meets it at Disko, on opening the game', None)]),
   ('?', 'Is the save held back?', [
-   ('yes', 'In the place of "Two different saves" stands the line that names what looks wrong, as in "Older save". His line is "Pick one to keep." The first tile is the save on this device, the second the save last synced', 'dn6'),
+   ('yes', 'In the place of "Two different saves" stands the line that names what looks wrong, as in "Older save". His line is "Pick the one to play. Both are kept." The first tile is the save on this device, the second the save last synced', 'dn6'),
    ('no', 'The bubble is as drawn', None)])]),
  ('dn1', 'Emulator open, no game: fewer than three saves', 'disko-rest', '19', [
   ('Sync', 0, 'Taps Sync', 'Everything of this emulator is synced. The moving bar stands in the place of Sync until it is done. His badge shows the turning mark, the arrow when a save moves, and then the tick', None),
@@ -368,7 +374,7 @@ SET = ('Disko, over an emulator', [
    ('no', 'He stays', None)])]),
  ('dn3', 'Emulator open, no game: two games need you', 'disko-rest', '21', [
   ('Two different saves', 0, 'Taps the first card on top', 'That game\'s choice opens in the same bubble: his line and the two saves as tiles', 'd4b'),
-  ('Blank save', 0, 'Taps the second card on top', 'That game\'s choice opens in the same bubble: the same tiles, with his line "Pick one to keep." The first tile is the save on this device, the second the save last synced', 'dn11'),
+  ('Blank save', 0, 'Taps the second card on top', 'That game\'s choice opens in the same bubble: the same tiles, with his line "Pick the one to play. Both are kept." The first tile is the save on this device, the second the save last synced', 'dn11'),
   ('Sync', 0, 'Taps Sync', 'Everything of this emulator is synced. His badge stays red. The cards on top stay until they are answered', None),
   (None, 0, 'Taps the synced card', 'Nothing. Only a card that needs the player can be tapped', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The red badge stays', 'd5b'),
@@ -397,6 +403,10 @@ SET = ('Disko, over an emulator', [
   ('?', 'Folder chosen in PixelRelay?', [
    ('yes', 'The red badge goes when the check after the answer finds nothing left to ask. His bubble is the list of saves again', 'd1a'),
    ('no', 'The red badge stays. This bubble is the only one, also with a game running. No games are listed, because none of them is syncing', None)]),
+  ('?', 'Is the storage itself there?', [
+   ('yes', 'The bubble is as drawn, with Choose', None),
+   ('the SD card is out', 'He stays gray and says "Not synced · SD card not found". There is no Choose', None),
+   ('locked after a restart', 'He stays gray and says "Not synced · Turn Wi-Fi on once". There is no Choose', None)]),
   ('?', 'Folder reached again by itself?', [
    ('yes', 'The red badge goes when the next check finds the folder. His bubble is the list of saves again', 'd1a'),
    ('no', 'The bubble stays', None)]),

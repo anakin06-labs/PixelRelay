@@ -14,7 +14,11 @@ SET = ('The app\'s pages', [
    ('nothing to say', 'No card. The card never comes up to say that all is synced', None),
    ('two different saves', 'The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save', 'g2'),
    ('a save held back', 'The same card with the same two tiles. Its first line is the reason, such as "Smaller save"', 'g3'),
-   ('a newer save', 'The game, "Newer save found" and "Restart to load it", with Restart', None),
+   ('a newer save', 'The game, "Newer save found" and "Closes RetroArch to load it", with Restart', 'p1'),
+   ('a newer save, without Unlock', 'The line is "Close RetroArch to load it", and there is nothing to press', 'p2'),
+   ('everything is paused', '"PixelRelay" and "Paused", with Resume. No emulator says "Sync off" for it', 'p3'),
+   ('locked after a restart', 'The emulator, "Not synced" and "Turn Wi-Fi on once". Nothing to press', 'p4'),
+   ('the SD card is out', 'The emulator, "Not synced" and "SD card not found". Nothing to press', 'p5'),
    ('no server', '"Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself', None),
    ('emulators locked', 'The emulators, "Not synced", with one Unlock for all of them', 'h2'),
    ('save folder to choose', 'The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator\'s save folder', 'b1'),
@@ -27,7 +31,7 @@ SET = ('The app\'s pages', [
    ('a newer version', '"PixelRelay" with its version, "Update ready" and the size, with Update', 'h16'),
    ('several at once', 'One card at a time, in the order of this list', None)]),
   ('?', 'Any emulator found?', [
-   ('yes', 'One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet". One that has saves, but was not yet seen to write where they are, has the gray "Not synced"', None),
+   ('yes', 'One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet". One that has saves, but was not yet seen to write where they are, or whose folder was chosen by hand, says "Save once in the game"', 'h17'),
    ('no', 'No cards. The bottom card says "No emulators found" and has nothing to press', 'h6')]),
   ('?', 'Any game played yet?', [
    ('yes', 'Last played shows the game, its mark and when it was last played', None),
@@ -265,7 +269,9 @@ SET = ('The app\'s pages', [
   ('?', 'Why is the emulator not ready?', [
    ('locked by Android', 'The emulator, "Saves locked by Android" and the red lock, then "Not synced" and "Unlock to sync its saves", with Unlock', None),
    ('found in 2 folders', 'The emulator, "Saves found in 2 folders" and the red mark, then "Not synced" and "Choose its save folder", with Choose', None),
-   ('folder not reached', 'The emulator, "Saves cannot be reached" and the red mark, then "Not synced" and "Choose its save folder", with Choose', None),
+   ('folder not reached', 'Its storage is there. The emulator, "Saves cannot be reached" and the red mark, then "Not synced" and "Choose its save folder", with Choose', None),
+   ('after a restart, no Wi-Fi yet', 'The gray hourglass and "Turn Wi-Fi on once", without Choose', 'p4'),
+   ('the SD card is out', 'The gray hourglass and "SD card not found", without Choose', 'p5'),
    ('no new saves', 'The emulator, "No new saves here" and the red mark, then "Not synced" and "Choose its save folder", with Choose. It comes after five openings, at least twelve hours apart', None)]),
   ('?', 'Is Choose pressed?', [
    ('yes', 'The folder browser opens at once, for this emulator\'s save folder', 'b1'),
@@ -554,6 +560,7 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search and no View, and the settings are open', None),
   ('?', 'Which button is on the card?', [
    ('a folder cannot be reached', 'The card shows "RetroArch", "Saves cannot be reached" and the red mark, then "Not synced" and "Choose its save folder", with Choose', None),
+   ('the SD card is out', 'The card shows "RetroArch", "Saves cannot be reached" and the gray hourglass, then "Not synced" and "SD card not found". Nothing to press', 'p5'),
    ('locked by Android', 'The card shows "RetroArch", "Saves locked by Android" and the red lock, then "Not synced" and "Unlock to sync its saves", with Unlock', None)]),
   ('?', 'Is the row settled?', [
    ('yes', 'The row shows the folder and "Set in RetroArch". The mark and the bottom card are gone', 'es2'),
@@ -1093,4 +1100,19 @@ SET = ('The app\'s pages', [
   ('?', 'Is it installed?', [
    ('yes', 'The row shows the new version alone', 'st6'),
    ('no', 'The row keeps Update', None)])]),
+ ('h17', 'Home: a folder was chosen, no save seen there yet', 'home', '17', [
+  ('PPSSPP', 0, 'Presses A on that emulator', 'The emulator opens. Its games say "Not synced · Save once in the game"', 'e2'),
+  ('?', 'Is a save made in a game?', [('yes', 'The card has the tick', 'h1'), ('not yet', 'It goes on saying "Save once in the game". Nothing else is asked', None)])]),
+ ('p1', 'Any page: a newer save, with Restart', 'bottom-card', '1d', [
+  ('Restart', 0, 'Presses X, Restart', 'RetroArch closes, the save is put in place, and it opens again', 'h1'),
+  ('?', 'Is the emulator closed by the player?', [('yes', 'The newer save is put in place then, and the card goes', 'h1'), ('no', 'The card stays', None)])]),
+ ('p2', 'Any page: a newer save, without Unlock', 'bottom-card', '1i', [
+  ('?', 'Is the emulator closed by the player?', [('yes', 'The newer save is put in place, and the card goes', 'h1'), ('not yet', 'The card stays. There is nothing to press', None)])]),
+ ('p3', 'Any page: everything is paused', 'bottom-card', '1j', [
+  ('Resume', 0, 'Presses X, Resume', 'The pause ends, and what waits is synced. The card goes', 'h1'),
+  ('?', 'Is Resume pressed in the notification?', [('yes', 'The card goes here too', 'h1'), ('no', 'The card stays, on every page', None)])]),
+ ('p4', 'Any page: locked after a restart', 'bottom-card', '1k', [
+  ('?', 'Was Wi-Fi on once?', [('yes', 'The saves are reached again. The card goes by itself', 'h1'), ('not yet', 'The card stays. There is nothing to press', None)])]),
+ ('p5', 'Any page: the SD card is out', 'bottom-card', '1l', [
+  ('?', 'Is the SD card back?', [('yes', 'The saves are reached again. The card goes by itself', 'h1'), ('not yet', 'The card stays. There is nothing to press', None)])]),
 ])

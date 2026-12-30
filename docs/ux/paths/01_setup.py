@@ -19,12 +19,12 @@ SET = ('Setup', [
  ('s3.1', 'Server: searching', 'setup', '3.1', [
   ('?', 'Server found on the network?', [('yes', 'It is shown on top, with Connect', 's3.2a'), ('several', 'Each has a row of its own with its own Connect, the newest first', 's3.11'), ('one with no account yet', 'Its row says "Make your account on the PC" and has no button', 's3.12'), ('not yet', 'The page goes on searching for as long as it is open. A server that is switched on now is found. The highlight is on "I HAVE A SERVER"', None)]),
   ('Type', 0, 'Presses Type', 'One field for the address stands in place of the two cards, the on-screen keyboard opens, and the main button is Connect', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The app fetches PixelRelay Helper', 's3.3'),
+  ('Set up', 0, 'Presses Set up', 'The two steps that are done on the PC', 's3.5'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.2a', 'Server: found', 'setup', '3.2a', [
   ('Connect', 0, 'Presses Connect', 'The app asks the server for a code and shows it', 's3.2b'),
   ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The app fetches PixelRelay Helper', 's3.3'),
+  ('Set up', 0, 'Presses Set up', 'The two steps that are done on the PC', 's3.5'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.2b', 'Server: approve this code', 'setup', '3.2b', [
   ('Open', 0, 'Presses Open', 'The server\'s own page opens in the browser. The player approves the code there', None),
@@ -32,13 +32,7 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'The page it was opened from: this one, or "I need a server"', 's3.1')]),
  ('s3.2c', 'Server: connected', 'setup', '3.2c', [
   ('Next', 0, 'Presses Next', 'Set up game library opens', 's4.1')]),
- ('s3.3', 'I need a server: PixelRelay Helper is fetched', 'setup', '3.3', [
-  ('?', 'Helper fetched?', [('yes', 'The card says where it is, and the four steps appear', 's3.5'), ('no internet, and one fetched earlier is there', 'The card says where it is, and the four steps appear', 's3.5'), ('no internet', 'The card says so, with Retry', 's3.4'), ('another reason', 'The card says it in the same place, with Retry', 's3.4')]),
-  ('Back', 0, 'Presses Back', 'The first server page', 's3.1')]),
- ('s3.4', 'I need a server: no internet', 'setup', '3.4', [
-  ('Retry', 0, 'Presses Retry', 'The app tries to fetch the helper again', 's3.3'),
-  ('Back', 0, 'Presses Back', 'The first server page', 's3.1')]),
- ('s3.5', 'I need a server: the four steps', 'setup', '3.5', [
+ ('s3.5', 'I need a server: the two steps', 'setup', '3.5', [
   ('?', 'New server on the network?', [('yes', 'The strip says "Server found" and Continue lights up', 's3.6'), ('yes, with no account yet', 'The strip says "Account required"', 's3.16'), ('not yet', 'The page stays as it is. Continue stays dim', None)]),
   ('Back', 0, 'Presses Back', 'The first server page', 's3.1')]),
  ('s3.16', 'I need a server: a server with no account yet', 'setup', '3.16', [
@@ -66,12 +60,12 @@ SET = ('Setup', [
   ('Connect', 0, 'Presses Connect, on the first row', 'The app asks that server for a code and shows it', 's3.2b'),
   ('Connect', 1, 'Presses Connect, on the second row', 'The app asks that server for a code and shows it', 's3.2b'),
   ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The app fetches PixelRelay Helper', 's3.3'),
+  ('Set up', 0, 'Presses Set up', 'The two steps that are done on the PC', 's3.5'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.12', 'Server: a new server with no account yet', 'setup', '3.12', [
   ('?', 'Account made on the PC?', [('yes', 'The row has Connect and the highlight moves to it', 's3.2a'), ('not yet', 'The row says "Make your account on the PC" and has no button', None)]),
   ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The page with PixelRelay Helper', 's3.3'),
+  ('Set up', 0, 'Presses Set up', 'The two steps that are done on the PC', 's3.5'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.13', 'Server: the code is refused', 'setup', '3.13', [
   ('Try again', 0, 'Presses Try again', 'The app asks the server for a new code and shows it, with Open as before', 's3.2b'),
@@ -242,7 +236,7 @@ SET = ('Setup', [
   ('?', 'What is pressed in the warning?', [('Cancel, or B', 'The warning closes. The server stays connected', None), ('Sign out', 'The app forgets the server. Saves, games and earlier saves stay. The page shows the two ways to a server', 's3.15')])]),
  ('s3.15', 'The server page from Settings: not connected', 'setup', '3.15', [
   ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The app fetches PixelRelay Helper', 's3.3'),
+  ('Set up', 0, 'Presses Set up', 'The two steps that are done on the PC', 's3.5'),
   ('Back', 0, 'Presses Back', 'The part of Settings the page was opened from, which says "Not connected"', None),
   ('?', 'Server found on the network?', [('yes', 'A row for it comes up with Connect, as in setup', None), ('no', 'The strip says so. The two ways stay', None)]),
   ('?', 'Code approved?', [('yes', 'The page shows the "Connected" row, with "Use another"', 's3.14'), ('refused, or run out', 'The row says so, with "Try again"', None)])]),
@@ -646,9 +640,7 @@ HANDS = {
  's3.2a': (H, 'that this server is on the own network'),
  's3.2b': (H, 'which server it is. That the code is approved in RomM is seen after "Open"'),
  's3.2c': (H, 'that the handheld is connected to the server'),
- 's3.3': (H, 'that a server is needed, and that it is set up on a Windows PC'),
- 's3.4': (H, 'that PixelRelay Helper is needed, and could not be fetched'),
- 's3.5': (H + ', then the PC', 'where PixelRelay Helper is, and the four steps that bring it to the PC'),
+ 's3.5': (H + ', then the PC', 'that a server is needed. Where PixelRelay Helper is got and what to choose in it stand here'),
  's3.16': (H + ', back from the PC', 'that the server runs, and that its account is still to be made on the PC'),
  's3.6': (H + ', back from the PC', 'that the new server is there and has an account'),
  's3.8': (H, 'the address of the own server'),

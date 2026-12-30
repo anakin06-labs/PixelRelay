@@ -105,7 +105,7 @@ Go through these in order:
 A save on this handheld is not on your server. Where the mark is a gray cloud, struck through,
 the app tries again by itself, and you need to do nothing. Where it is red, open the emulator or
 press the card at the foot of the page: it has one button, such as **Unlock**, **Choose** or
-**Connect**.
+**Connect**. A gray hourglass waits for something of the handheld: Wi-Fi once after a restart, or the SD card.
 
 ### A game says "Not supported"
 
@@ -243,6 +243,7 @@ well.
 ### What happens when no save is found?
 
 An emulator whose saves are not found yet waits. Play and save once in it, and it is picked up then.
+It is the same after you chose its folder: the app says **Save once in the game** until it has seen a save there.
 
 Saves found in two folders are not guessed at: the emulator's settings in the app say so, and **Choose**
 opens the folder browser. When an emulator was opened five times, at least twelve hours apart, and no
@@ -353,7 +354,7 @@ there, and syncing goes on.
 ### Why does the app keep running?
 
 It has to notice when you save. **Pause** in its notification stops syncing until you press
-**Resume**.
+**Resume**, there or on the card at the foot of every page.
 
 ### How do I update the app?
 
@@ -442,11 +443,14 @@ Some of what it says:
 
 | The card says | Its button |
 | --- | --- |
-| Two different saves, or a save that looks wrong | The two saves: pick the one to keep |
-| Newer save found | **Restart** |
+| Two different saves, or a save that looks wrong | The two saves: pick the one to play. Both are kept |
+| Newer save found | **Restart**, which closes the emulator to load it. Without [Unlock](../README.md#protected-saves) there is no button: close the emulator yourself |
+| Paused | **Resume** |
 | Not synced: no server connected | **Connect** |
 | Not synced: saves locked by Android | **Unlock** |
 | Not synced: the save folder is to be chosen | **Choose** |
+| Not synced: turn Wi-Fi on once, after a restart of the handheld | None |
+| Not synced: SD card not found | None |
 | Games chosen under On server | **Download** |
 | Downloading | **Cancel** |
 | Not downloaded | **Retry** |
@@ -528,8 +532,10 @@ pops up over your game.
 - **In the emulator's menu**: up to three cards for the emulator. What needs you is on top;
   under it are the saves synced last. Its **Sync** button is for the whole
   emulator.
-- **A newer save** is shown with **Restart**.
-- **Two different saves** are shown as two tiles: tap the one to keep.
+- **A newer save** is shown with **Restart**, which closes the emulator to load it. Without Unlock he
+  asks you to close it.
+- **Two different saves** are shown as two tiles: tap the one to play. Both are kept. When the
+  emulator has to be closed for it, he says so.
 - **An emulator that needs you** has one button, **Unlock** or **Choose**.
 
 A tap anywhere else closes the bubble. It is the same whether you start a game

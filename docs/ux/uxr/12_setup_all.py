@@ -54,7 +54,6 @@ CHAPTERS = [
   ('UX-SUP-38', 'Disko says one line at a time. The line belongs to the state of the page, and on Access to the row that is highlighted (UX-SACC-12).', 'PR-DISKO-3', ''),
   ('UX-SUP-39', 'Whatever Disko says is also said on the right, by a row, a card or the strip. The page can be read without him.', 'PR-DISKO-3.2', ''),
   ('UX-SUP-40', 'Disko speaks informally. Every other word on the page is formal (UX-ALL-46).', 'PR-SCREEN-4.1', ''),
-  ('UX-SUP-41', 'When the cable is no longer needed the page says so: when the new server is found (UX-SSRV-40).', 'PR-SETUP-4', ''),
   ('UX-SUP-42', 'Disko\'s scene shows one object beside him. It is the step\'s own picture and does not change within a step: a battery on Access, a server on Server, a row of books on Set up game library, a palette on Appearance, a floppy disk on Your saves, a padlock on the Unlock page.', '', ''),
   ('UX-SUP-43', 'Pressing Disko does nothing in setup. The highlight never stands on him.', 'PR-DISKO-3', ''),
  ]),

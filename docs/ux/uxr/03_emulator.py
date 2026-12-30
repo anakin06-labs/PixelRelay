@@ -68,7 +68,7 @@ CHAPTERS = [
  ('The bottom card on this page', [
   ('UX-EMU-49', 'No card comes up for a game that is synced. The game\'s card already shows its name, its console, the storage, its mark and when it was last saved.', 'PR-SCREEN-2', ''),
   ('UX-EMU-50', 'The emulator is locked by Android. The card shows the emulator, "Saves locked by Android" and the red lock, then "Not synced" and "Unlock to sync its saves". To press: "Unlock", which opens the Unlock page.', 'PR-SETUP-2.2', ''),
-  ('UX-EMU-51', 'The emulator\'s save folder needs choosing: found in 2 folders, cannot be reached, or no new saves after five openings at least twelve hours apart. The card shows the emulator with the red mark and "Not synced". To press: "Choose".', 'PR-FIND-7', ''),
+  ('UX-EMU-51', 'The emulator\'s save folder needs choosing: found in 2 folders, cannot be reached although its storage is there, or no new saves after five openings at least twelve hours apart. The card shows the emulator with the red mark and "Not synced". To press: "Choose".', 'PR-FIND-7', ''),
   ('UX-EMU-52', 'Games are ticked under "On server". The card shows the count, such as "3 games chosen", the size and the room left, such as "24 MB · 203.2 GB free", then "Ready to download" and where they go, such as "To ROMs". To press: "Download".', 'PR-GAME-5.1', ''),
   ('UX-EMU-53', 'A download is running. The card shows the game that is downloading, how far the queue is, such as "Downloading 2 of 3", and the bar. To press: "Cancel".', 'PR-GAME-4', ''),
   ('UX-EMU-54', '"Cancel" is the card\'s one button and the only Cancel on the page. It cancels the game that is downloading, and the next one waiting begins by itself. A download that failed comes up as the card of UX-GAME-39.', 'PR-GAME-4.2', ''),

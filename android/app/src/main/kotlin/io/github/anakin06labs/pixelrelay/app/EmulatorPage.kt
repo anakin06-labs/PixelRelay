@@ -242,11 +242,11 @@ object EmulatorPage {
      * The one line in the place of the games when there are none. Null while the games have not been read: the page then
      * says that it is reading. Under "On server" an empty list says that the server is not reached, when it is not.
      */
-    fun empty(tab: Tab, searching: Boolean, typed: Boolean, read: Boolean, standing: LookEnd): String? = when {
+    fun empty(tab: Tab, searching: Boolean, typed: Boolean, read: Boolean, standing: LookEnd, /** The server took this device again, and is being asked. */ checking: Boolean = false): String? = when {
         searching && !typed -> SEARCH_HINT
         !read -> null
         searching -> NO_RESULTS
-        tab == Tab.SERVER && standing != LookEnd.FINE -> standing.words
+        tab == Tab.SERVER && standing != LookEnd.FINE -> if (checking) Engine.CHECKING else standing.words
         else -> if (tab == Tab.PLAYED) "No games played" else "No games found"
     }
 
@@ -458,7 +458,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides listOf(id, tab, searchOpen, list, order, arrival)) {
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
-        val line = EmulatorPage.empty(tab, searchOpen, typed, model != null && library.known, facts.standing)
+        val line = EmulatorPage.empty(tab, searchOpen, typed, model != null && library.known, facts.standing, engine.readmitted)
         if (shown.isEmpty()) { if (line != null) Words(line, Look.Body, Modifier.align(Alignment.Center), Px.Dim) else Reading("Reading your games", Modifier.align(Alignment.Center)) }
         else BoxWithConstraints(Modifier.fillMaxSize().padding(start = 2.dp, end = LettersRoom)) {
             val high = maxHeight
@@ -976,7 +976,7 @@ private fun DeviceDetails(engine: Engine, view: GameView, restoring: Restoring, 
         SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.about, view.ways, Sign.UNSUPPORTED.takeIf { view.unsupported }) {
             GameButtons(engine, view, small = true, open = open)
         }
-        if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view) }
+        if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view, view.standing == LookEnd.REFUSED && !engine.refused) }
         else SavesList(engine, scope, restoring, view, rows, foot, small = true, Modifier.weight(1f))
     }
 }

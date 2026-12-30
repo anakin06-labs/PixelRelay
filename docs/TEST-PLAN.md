@@ -1236,6 +1236,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-3103 | app | PR-SETUP-5.5 | the same of a save on a memory card - made while the server refuses this device, it is not called synced before it went up |
 | TC-SETUP-3104 | app | PR-SETUP-5.5 | setup opened again while the server refuses this device does not call it connected, and does not go on with it |
 | TC-SETUP-3105 | app | PR-SETUP-5.5 | the server page asks for a code only after Connect was pressed, and leaves it when the server takes this device again |
+| TC-SETUP-3106 | app | PR-SETUP-5.5 | between the approval and the end of the first look a page says Checking, and not that the server refuses this device |
 
 #### TS-SETUP-5.2 By hand
 

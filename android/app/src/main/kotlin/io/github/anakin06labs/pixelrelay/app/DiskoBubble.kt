@@ -436,6 +436,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         skipped(id) -> "Sync off"
         store.pausedAll -> "Paused"
         held != null -> held.then
+        readmitted -> ""
         snapshot.standing != LookEnd.FINE -> snapshot.standing.words
         here.any { it.state == GameState.IN_SYNC || it.state == GameState.SENT || it.state == GameState.RECEIVED } -> DiskoBubbles.SAVE_ONCE
         here.isNotEmpty() -> ""

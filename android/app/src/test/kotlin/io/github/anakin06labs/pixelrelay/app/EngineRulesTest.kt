@@ -7372,6 +7372,17 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `between the approval and the end of the first look a page says Checking, and not that the server refuses this device`() {
+        val here = retroArchOpen(); Engine.installedForTest = { listOf(here) }; engine.sync(); Foreground.frontForTest = { retroArchApp }; engine.atOpen(here); started("Game")
+        server.trouble = { answer(401) }; engine.sync(); assertEquals("Connect to the server again", engine.light(here)!!.line)
+        engine.connect(engine.store.serverUrl!!, "new", engine.store.deviceId!!)
+        assertTrue(engine.readmitted); assertEquals("Checking" to Engine.Light.Say.CHECKING, engine.light(here)!!.let { it.line to it.say })
+        assertEquals("Checking", EmulatorPage.empty(EmulatorPage.Tab.SERVER, false, false, true, engine.standing, engine.readmitted)); assertEquals("Checking", GamePage.none(true, engine.standing, engine.readmitted))
+        assertTrue(DiskoBubbles.bubble(engine.diskoFacts(here, engine.light(here), ask = false)).toString().let { "no longer accepts" !in it && "Checking" in it })
+        server.trouble = { null }; engine.sync(); assertFalse(engine.readmitted); assertEquals(LookEnd.FINE, engine.standing)
+    }
+
+    @Test
     fun `the same of a save on a memory card - made while the server refuses this device, it is not called synced before it went up`() {
         server.games += FakeServer.Game(8, "ps2", "Racer"); val disc = ps2Disc("SLUS_200.01"); server.gameData["Racer"] = disc
         File(games, "ps2").mkdirs(); File(games, "ps2/Racer.iso").writeBytes(disc); val cards = File(games, "memcards").apply { mkdirs() }; val card = File(cards, "Mcd001.ps2")

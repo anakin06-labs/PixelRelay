@@ -793,6 +793,8 @@ class Engine private constructor(private val context: Context) {
      */
     val refused: Boolean get() = standing == LookEnd.REFUSED && !accepted
     @Volatile private var accepted = false
+    /** It was approved again, and the look that says how the saves stand is not over: what the server said before is not said any more. */
+    val readmitted: Boolean get() = standing == LookEnd.REFUSED && accepted
 
     /** The server was asked, or the app tried: [end] is what came of it. */
     private fun hears(end: LookEnd) {
@@ -837,8 +839,8 @@ class Engine private constructor(private val context: Context) {
     /** Everything that is shown is worked out anew. */
     internal fun again() { calm.tick(); if (calm.away && heard != LookEnd.FINE) shows(heard); state.update { it.copy(drawn = it.drawn + 1) }; planShown() }
 
-    private fun awayWords() = when (standing) { LookEnd.REFUSED -> "Connect to the server again"; LookEnd.FAILED, LookEnd.NO_FILES -> standing.words; else -> AWAY }
-    private fun awaySays() = if (standing == LookEnd.REFUSED) Light.Say.REFUSED else Light.Say.AWAY
+    private fun awayWords() = when (standing) { LookEnd.REFUSED -> if (readmitted) CHECKING else "Connect to the server again"; LookEnd.FAILED, LookEnd.NO_FILES -> standing.words; else -> AWAY }
+    private fun awaySays() = if (readmitted) Light.Say.CHECKING else if (standing == LookEnd.REFUSED) Light.Say.REFUSED else Light.Say.AWAY
 
     // ---- how a save stands: decided in one place (PR-SYNC-5.3) ----
 

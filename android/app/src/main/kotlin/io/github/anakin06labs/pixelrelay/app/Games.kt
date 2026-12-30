@@ -500,7 +500,7 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
         val foot = LocalFoot.current
         if (view != null && !leave) Column(Modifier.fillMaxSize().padding(top = ContentTop, start = 2.dp, end = 2.dp)) {
             GameTop(engine, view, open) { deleted = true }
-            if (rows.isNullOrEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view) }
+            if (rows.isNullOrEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view, view.standing == LookEnd.REFUSED && !engine.refused) }
             // While the bottom card is up, the list has room at its foot for it.
             else SavesList(engine, scope, restoring, view, rows.orEmpty(), foot, small = false, Modifier.weight(1f))
         }
@@ -590,8 +590,8 @@ internal fun LineWords(text: String, color: androidx.compose.ui.graphics.Color, 
 
 /** The place of a game's saves while none are listed: still reading, the server away, or none there. */
 @Composable
-internal fun NoSaves(view: GameView) {
-    val line = if (view.unsupported) GamePage.STAY else GamePage.none(view.rows != null && !view.asking, view.standing)
+internal fun NoSaves(view: GameView, /** The server took this device again after it refused it, and is being asked. */ checking: Boolean = false) {
+    val line = if (view.unsupported) GamePage.STAY else GamePage.none(view.rows != null && !view.asking, view.standing, checking)
     if (line == null) Reading("Reading the saves") else Words(line, Look.Body, color = Px.Dim)
 }
 

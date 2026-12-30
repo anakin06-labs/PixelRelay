@@ -333,7 +333,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     // The server step of setup, by itself: it shows the server that is connected, or connects one.
                     "server" -> SetupServerPage(engine, refresh, { up(); refresh++ }) { refresh++ }
                     // Set up game library, by itself (PR-SETUP-3.12).
-                    "library" -> SetupLibraryPage(engine, { go(FolderBrowser.gamesRoute(it)) }) { up() }
+                    "library" -> SetupLibraryPage(engine, { go(GamesFolderPage.ROUTE) }) { up() }
+                    // Games folder, by itself: from Settings, and from the card that says there is none.
+                    GamesFolderPage.ROUTE -> GamesFolderPage(engine, null, { up() }, null) { go(FolderBrowser.gamesRoute()) }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     // The app users get has no such pages, whoever asks for one (PR-PROJECT-1.4).
                     "developer", "mascots" -> if (!developmentBuild(androidx.compose.ui.platform.LocalContext.current)) androidx.compose.runtime.LaunchedEffect(Unit) { up() }

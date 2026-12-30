@@ -102,7 +102,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2061 | app | PR-SETUP-1.2 | nothing is searched for while another app is in front, and the search goes on when the page is come back to |
 | TC-SETUP-2063 | app | PR-SETUP-1.2 | with Wi-Fi off the server step says to turn it on, and searches once it is |
 | TC-SETUP-2053 | app | PR-SETUP-1.2 | closing the keyboard keeps the address that was typed and its field, with the highlight on Connect, and an empty field leads back to the two cards |
-| TC-SETUP-1716 | app | PR-SETUP-1.4 | in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step |
+| TC-SETUP-1716 | app | PR-SETUP-1.4 | of several folders the one the player picks is the games folder, and back from the next page it is ticked still |
+| TC-SETUP-2070 | app | PR-SETUP-1.4 | the only folder found is confirmed with Next |
+| TC-SETUP-2071 | app | PR-SETUP-1.4 | every state of the page is whole on both screens, also with a path on two lines |
 | TC-SETUP-1717 | app | PR-SETUP-1.5 | Access stays on the screen once everything is allowed, and Next lights up |
 | TC-SETUP-1718 | app | PR-SETUP-1.5 | the server step stays on the screen once the code is approved, and Next lights up |
 | TC-SETUP-1719 | app | PR-SETUP-1.5 | the page for a player without a server stays on the screen once the new server is found, and Continue lights up |
@@ -480,7 +482,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1705 | app | PR-SETUP-3.18 | downloads begun in setup arrive and sync no save, and unticking a console stops its games and no others |
 | TC-SETUP-1706 | app | PR-SETUP-3.18 | games on their way when the app was closed in setup go on when setup is opened again |
 | TC-SETUP-1707 | app | PR-SETUP-3.6 | consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays is a console like any other |
-| TC-SETUP-2033 | app | PR-SETUP-3.6 | the storage beside the tabs is pressed by finger and by controller, and another folder takes the place of the first |
 | TC-SETUP-1708 | app | PR-SETUP-3.4 | on the page itself a console is ticked and downloaded, and the page says what is missing on the server |
 | TC-SETUP-1709 | app | PR-SETUP-3.20 | with no games folder Create makes one on the card and the consoles can be ticked |
 | TC-SETUP-1727 | app | PR-SETUP-3.27 | with its page still open the handheld is back after a run, with what is left, and what the run came to is said until the next one begins |
@@ -1406,7 +1407,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-054 | app | PR-FIND-2.3 | a look after a use goes by what changed during it, not by what was there before |
 | TC-FIND-055 | app | PR-FIND-2.3 | after a use, a save written anywhere on the device is found |
 | TC-FIND-056 | app | PR-FIND-2.3 | every emulator's saves are looked for after a use, wherever it wrote them |
-| TC-FIND-057 | app | PR-FIND-2.4 | RetroArch's saves kept beside the games are synced there, in every games folder |
+| TC-FIND-057 | app | PR-FIND-2.4 | RetroArch's saves kept beside the games are synced there, in the games folder |
 | TC-FIND-058 | pc | PR-FIND-2 | kept with the games, saves are sorted from each game's own folder as RetroArch sorts them anywhere |
 | TC-FIND-059 | pc | PR-FIND-2 | a save goes between a device that keeps saves with the games and one that does not, both ways |
 | TC-FIND-060 | app | PR-FIND-2 | kept with the games and sorted by core, a save is in the core's folder there, and another emulator's folder there stays its own |
@@ -3621,7 +3622,7 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-035 | app | PR-STATE-2.1 | a states folder given by the user is the one used, and saves never wait for it |
 | TC-STATE-036 | app | PR-STATE-2.1 | a states folder taken away again leaves the states on both sides as they are |
 | TC-STATE-037 | pc | PR-STATE-2.1 | states go between devices that name the game otherwise |
-| TC-STATE-800 | app | PR-STATE-2 | Remove stands beside Select only in a save states folder or a games folder that is in use, and never for saves |
+| TC-STATE-800 | app | PR-STATE-2 | Remove stands beside Select only in a save states folder that is in use |
 | TC-STATE-1000 | pc | PR-STATE-2.1 | save states are read with their emulator and folder, and a game's are its own alone |
 | TC-STATE-1004 | pc | PR-STATE-2.1 | every other emulator's state is known by that emulator's own way of naming it, and what it keeps beside its states is not one |
 | TC-STATE-1006 | pc | PR-STATE-2.1 | states are found down to the depth saves are, a file that holds nothing is none, and a state may go by its folder |
@@ -3631,7 +3632,7 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-1303 | pc | PR-STATE-2.4 | in two games folders each state is with its own game, and two games of one name keep theirs apart |
 | TC-STATE-1304 | pc | PR-STATE-2.5 | while a games folder is out no state is sent, fetched, written over or taken for deleted |
 | TC-STATE-1305 | pc | PR-STATE-2.4 | beside the games only files named as RetroArch names a state are its states |
-| TC-STATE-1306 | app | PR-STATE-2.4 | RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked |
+| TC-STATE-1306 | app | PR-STATE-2.4 | RetroArch's save states kept beside the games are synced there, in the games folder, and nothing is asked |
 | TC-STATE-1307 | app | PR-STATE-2.4 | RetroArch switched to keep states beside the games and back is followed, and no state is taken for deleted or lost |
 | TC-STATE-1723 | app | PR-STATE-2 | Remove on the card of a save states folder is reached with the d-pad, and the app then looks there no more, with every file where it was |
 | TC-STATE-1726 | pc | PR-STATE-2.6 | a state that came without its core goes to the core whose folder has its game's states, though another game was tried with another core since |
@@ -3725,14 +3726,22 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-001 | pc | PR-GAME-1.3 | a game in a folder that is named after no system is found by an ending only one system has |
 | TC-GAME-1019 | pc | PR-GAME-1.3 | a folder that is never looked into for games is shown as holding none, as the app itself finds none there |
 | TC-GAME-002 | pc | PR-GAME-1.1 | the games folder is found by what it holds |
-| TC-GAME-003 | app | PR-GAME-1.1 | a games folder added while the app is still looking for one is kept |
-| TC-GAME-004 | app | PR-GAME-1.1 | a games folder added while the app is looking for one is never lost |
+| TC-GAME-003 | app | PR-GAME-1.1, PR-GAME-1.4 | the folder the player picks is the games folder - its games are shown, a download goes into it, and it is the same after a restart |
+| TC-GAME-004 | app | PR-GAME-1.10 | with the card of the games folder out a download waits, and goes into it once the card is back |
 | TC-GAME-006 | pc | PR-GAME-1 | a playlist of discs is one game, and a games folder is found on each storage |
 | TC-GAME-007 | pc | PR-GAME-1.4 | a game goes to the folder that holds its system's games, then to the common name, then to a new one |
 | TC-GAME-008 | pc | PR-GAME-1.3 | a system's folder is known however its name is written, and no name stands for two systems |
 | TC-GAME-009 | pc | PR-GAME-1.4 | a new system folder has the short name in widest use, and the app reads it back as that system |
 | TC-GAME-010 | pc | PR-GAME-1 | system folders are found while still empty, and only when there are no games |
 | TC-GAME-011 | app | PR-GAME-1.4 | with no games folder one is offered on each storage, the card first, and a download goes into it |
+| TC-GAME-2150 | pc | PR-GAME-1.1 | every folder with consoles in it is found, on each storage, also where they lie at its top |
+| TC-GAME-2151 | pc | PR-GAME-1.9 | a folder picked too high or too deep leads to the games folder that is meant |
+| TC-GAME-2157 | pc | PR-GAME-1.1, PR-GAME-1.2 | of a storage that is the games folder only the consoles' folders are read, asked about and searched for saves |
+| TC-GAME-2154 | app | PR-GAME-1.9 | with none found Browse picks one, and a folder above the games folder leads to the one inside |
+| TC-GAME-2155 | app | PR-GAME-1.9 | with several games folders in the picked one all are listed, and the player says which |
+| TC-GAME-2152 | app | PR-GAME-1.11 | another games folder picked while games come down takes them all, and nothing of them stays in the one before |
+| TC-GAME-2153 | app | PR-GAME-1.12 | a game copied into a new folder of the games folder is there once the app is opened |
+| TC-GAME-2156 | app | PR-GAME-1.1, PR-GAME-1.2 | with the consoles' folders at the top of the card their games are the player's games, on the page, in the helper's offer and in the question about consoles |
 | TC-GAME-012 | pc | PR-GAME-1.2 | every system says which files are its games, and any other file is none |
 | TC-GAME-013 | pc | PR-GAME-1 | a playlist and a disc sheet are read through to the first disc |
 | TC-GAME-014 | pc | PR-GAME-1 | a compressed disc says which game it is, as a plain one does |
@@ -3746,12 +3755,10 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-022 | pc | PR-GAME-1 | one system's own folder can be linked by itself |
 | TC-GAME-023 | pc | PR-GAME-1 | roms are listed page by page with the token |
 | TC-GAME-1018 | pc | PR-GAME-1.3 | a system's folder is known however its name is written, and a folder the app does not know is a system of its own |
-| TC-GAME-1100 | app | PR-GAME-1 | Games holds a row named by the games folder with its games, then Add folder and Set up game library, and no button removes |
-| TC-GAME-1101 | app | PR-GAME-1 | with several games folders Games holds a row for each, and its row among the seven counts the folders and all their games |
-| TC-GAME-1715 | app | PR-GAME-1.1 | Change on the second of two games folders puts another in its place and leaves the first |
-| TC-GAME-1102 | app | PR-GAME-1.1 | Change opens the folder browser in that folder and under its name, Choose opens it as Add folder, and Set up game library opens by itself and leads back to Games |
-| TC-GAME-1604 | app | PR-GAME-1.1 | a games folder the user gave an emulator is a games folder here too, once |
-| TC-GAME-1700 | app | PR-GAME-1 | a games folder nobody named is found and taken in once, its games are known, and the same file in two folders is one game |
+| TC-GAME-1100 | app | PR-GAME-1 | Games holds the games folder with its full path, then Set up game library |
+| TC-GAME-1102 | app | PR-GAME-1.1 | Change opens the page Games folder, Select there takes the folder at once, and it and Set up game library lead back to Games |
+| TC-GAME-1604 | app | PR-DISKO-1.7 | over an emulator that plays from a folder outside the games folder no game is named that is not known to be the one played |
+| TC-GAME-1700 | app | PR-GAME-1.7 | the same file in two places of the games folder is one game |
 | TC-GAME-2000 | app | PR-GAME-1.8 | a console's games stand with the emulator that works, and not with one that is only planned |
 
 #### TS-GAME-1.2 On a handheld
@@ -4321,7 +4328,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-2000 | app | PR-DISKO-1.7 | a game and the newer save that waits for it are known again though nothing can be asked in the first seconds after this app was stopped |
 | TC-DISKO-2001 | app | PR-DISKO-1.7 | without a way to ask for its run a game is known again only while nothing came to the front since |
 | TC-DISKO-2002 | app | PR-DISKO-1.7 | in RetroArch's own menu the game that was closed is not named any more, and a game that runs is |
-| TC-DISKO-2003 | app | PR-DISKO-1.7 | a game started while the emulator still looks through its list is named, and one that nothing names is looked for again |
+| TC-DISKO-2003 | app | PR-DISKO-1.7 | a game started while the emulator still looks through its list is named |
 | TC-DISKO-2004 | pc | PR-DISKO-1.7 | a game started while its list is still looked through is told by the screen it runs on, and never guessed |
 | TC-DISKO-2005 | pc | PR-DISKO-1.7 | an app stayed in front only while nothing came up after it |
 | TC-DISKO-2006 | app | PR-DISKO-1.7 | ended by Android in the middle of a game he is back with that game and what waits for it at once, whatever is read late, and though the first look never ends |
@@ -5310,7 +5317,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-2100 | app | PR-SCREEN-7.1 | in a folder that is gone into the highlight stands on its first folder, and B goes up onto the folder just come out of |
 | TC-SCREEN-2101 | app | PR-SCREEN-7.1 | B out of a folder leads onto that folder, also while the folders above are still being counted |
 | TC-SCREEN-2102 | app | PR-SCREEN-7.1 | B leads onto the folder just come out of also in a long list, where that folder moves far as the counts come in |
-| TC-SCREEN-2103 | app | PR-SCREEN-7.1 | B in a games folder that Change opened goes up onto that folder |
 | TC-SCREEN-2104 | app | PR-SCREEN-7.1 | after a Delete the highlight stands on a game of the page that is led to |
 
 #### TS-SCREEN-7.2 On a handheld

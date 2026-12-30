@@ -86,7 +86,7 @@ data class SaveFolders(
  * number before that, so linking a further folder changes nothing said of the first. Only RetroArch's own ending is a save
  * here: beside a game, a file of another ending is another emulator's.
  */
-class BesideTree(private val folders: List<File>) : SaveTree {
+class BesideTree(private val folders: List<File>, /** The consoles the player gave folders, by path. */ private val consoles: Map<String, String> = emptyMap()) : SaveTree {
     override val path: String get() = folders.firstOrNull()?.path.orEmpty()
 
     private fun prefix(at: Int) = if (at == 0) "" else "~${at + 1}/"
@@ -110,7 +110,10 @@ class BesideTree(private val folders: List<File>) : SaveTree {
         // A card that is out is not a folder without saves.
         check(folders.isNotEmpty() && folders.all { it.isDirectory }) { "a games folder is not there" }
         return folders.withIndex().flatMap { (at, folder) ->
-            folder.walkTopDown().maxDepth(DEPTH).onEnter { it == folder || !(it.name.startsWith(".") || RomFolders.notForGames(it.name)) }
+            // Of a storage only the folders of the consoles are gone through.
+            val own = if (RomFolders.isStorage(folder)) RomFolders.inside(folder, consoles).toSet() else null
+            folder.walkTopDown().maxDepth(DEPTH).onEnter { it == folder || !(it.name.startsWith(".") || RomFolders.notForGames(it.name)) && (own == null || it.parentFile != folder || it in own) }
+                .filter { own == null || it.parentFile != folder }
                 .filter { wanted(it.name) && it.isFile }
                 .map { prefix(at) + it.relativeTo(folder).invariantSeparatorsPath to it }.toList()
         }.toMap()
@@ -131,8 +134,8 @@ class BesideTree(private val folders: List<File>) : SaveTree {
  * RetroArch's save states in the games folders, named and walked as its saves there are ([BesideTree]). Only a file named as
  * RetroArch names a state is one: beside a game, any other is another emulator's.
  */
-class BesideStates(folders: List<File>) : StateFolder {
-    private val tree = BesideTree(folders)
+class BesideStates(folders: List<File>, consoles: Map<String, String> = emptyMap()) : StateFolder {
+    private val tree = BesideTree(folders, consoles)
     private val present = { folders.isNotEmpty() && folders.all { it.isDirectory } }
 
     override fun files(): Map<String, StateStamp> {

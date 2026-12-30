@@ -77,6 +77,8 @@ object DiskoBubbles {
         val found: Boolean = false,
         /** The emulator is not playing, as far as the app can tell. When it may be, and the game is not known, no other game is spoken of. */
         val menu: Boolean = true,
+        /** What is said in the place of "No saves yet" where it is not known that there are none. */
+        val unsure: String? = null,
     )
 
     /** What stands at the left of a card. A game that is missing on the server has no cover: its console's kind of game, in gray. */
@@ -271,7 +273,7 @@ object DiskoBubbles {
             header = emulator.name,
             cards = needs.map { card(it, clock, opens = true) } + synced.map { card(it, time) },
             rule = needs.isNotEmpty() && synced.isNotEmpty(),
-            note = NO_SAVES.takeIf { facts.menu && needs.isEmpty() && synced.isEmpty() },
+            note = (facts.unsure ?: NO_SAVES).takeIf { facts.menu && needs.isEmpty() && synced.isEmpty() },
             foot = Foot(null).takeIf { !facts.moving && !facts.found }, bar = facts.moving || facts.found,
         )
     }
@@ -310,7 +312,9 @@ object DiskoBubbles {
             state == GameState.CONFLICT || (state == GameState.WRITING && conflict) -> Stand.TWO to ""
             state == GameState.HELD || state == GameState.WRITING -> Stand.HELD to ""
             light.say == Engine.Light.Say.NEWER || light.press == Engine.Light.Press.LOAD -> Stand.NEWER to ""
-            else -> Stand.NO_SAVE to ""
+            // The server has a save of it, and where the emulator saves is not known before its first save (PR-FIND-1).
+            light.say == Engine.Light.Say.THERE_ALREADY -> Stand.NOT_SYNCED to SAVE_ONCE
+            else -> Stand.NOT_SYNCED to ""
         }
         Engine.Light.Kind.WAITING -> when {
             light.say == Engine.Light.Say.FOUND -> Stand.FOUND to ""
@@ -322,7 +326,7 @@ object DiskoBubbles {
             // Its save is the server's, and the emulator was not seen to write it: one save in the game settles it (PR-SYNC-5).
             light.say == Engine.Light.Say.LAST_SAVE && state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) -> Stand.NOT_SYNCED to SAVE_ONCE
             // A game that was not saved in yet, in an emulator that was not seen to save yet: that is all there is to say.
-            light.say == Engine.Light.Say.NO_SAVE -> Stand.NO_SAVE to ""
+            light.say == Engine.Light.Say.NO_SAVE -> if (state == null || state == GameState.EMPTY) Stand.NO_SAVE to "" else Stand.NOT_SYNCED to SAVE_ONCE
             light.press == Engine.Light.Press.RESUME -> Stand.NOT_SYNCED to "Paused"
             light.say == Engine.Light.Say.OFF -> Stand.NOT_SYNCED to "Sync off"
             else -> Stand.NOT_SYNCED to ""
@@ -417,7 +421,18 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     }
     // In a game never another game's save (PR-DISKO-1.7): the others are listed only while the emulator is not playing.
     val others = atItsMenu(id)
-    return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.order }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.silent != true, found = light?.say == Engine.Light.Say.FOUND)
+    // That there are no saves is said only where that is known: not while the server is away or sync is off, nor of saves that are here and not synced.
+    val here = mine.filter { it.state != GameState.EMPTY && (it.uncompared || romIdOf(it) != null) }
+    val why = when {
+        skipped(id) -> "Sync off"
+        store.pausedAll -> "Paused"
+        snapshot.standing != LookEnd.FINE -> snapshot.standing.words
+        here.any { it.state == GameState.IN_SYNC || it.state == GameState.SENT || it.state == GameState.RECEIVED } -> DiskoBubbles.SAVE_ONCE
+        here.isNotEmpty() -> ""
+        else -> null
+    }
+    val unsure = why?.let { BottomCards.NOT_SYNCED + if (it.isEmpty()) "" else " · $it" }
+    return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.order }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.silent != true, found = light?.say == Engine.Light.Say.FOUND, unsure = unsure)
 }
 
 /**

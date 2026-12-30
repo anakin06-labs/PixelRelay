@@ -21,8 +21,8 @@ android {
         minSdk = 33
         targetSdk = 36
         // The one place the app's version is written.
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     // The release build is signed with a key that is never in the repository. Its location and
@@ -75,6 +75,10 @@ android {
             // The tests make many folders. They go to one place of their own, emptied before and after, and not to the computer's temporary files.
             val temp = layout.buildDirectory.dir("tmp/${it.name}/files").get().asFile
             it.systemProperty("java.io.tmpdir", temp.path)
+            // Android as the tests stand on it is fetched once, by Gradle, and kept with everything else it fetches. Each test asking for it by itself is turned away by the server.
+            it.dependsOn("androidForTests")
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("android-for-tests").get().asFile.path)
             it.doFirst { temp.deleteRecursively(); temp.mkdirs() }
             it.doLast { temp.deleteRecursively() }
         }
@@ -88,6 +92,16 @@ android {
 
 // The Windows helper that sets up a server is not carried inside the app: it is downloaded on the PC from the project's page,
 // so that a change to it needs no new app and an older app hands out no older helper (PR-SETUP-4).
+
+// As Robolectric 4.14.1 names them: the Android of the tests' @Config(sdk = [34]), and the newest it knows, which it reads beside it. Each by itself,
+// as Gradle would keep only the newer of two versions.
+val androidForTests = listOf("14-robolectric-10818077-i7", "15-robolectric-12650502-i7").map {
+    configurations.detachedConfiguration(project.dependencies.create("org.robolectric:android-all-instrumented:$it")).apply { isTransitive = false }
+}
+tasks.register<Sync>("androidForTests") {
+    from(androidForTests)
+    into(layout.buildDirectory.dir("android-for-tests"))
+}
 
 dependencies {
     implementation(project(":core"))

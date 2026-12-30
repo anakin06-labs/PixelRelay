@@ -99,6 +99,23 @@ class AuditFixesTest {
     }
 
     @Test
+    fun `a game left open behind a restore that saves its old progress over it is a conflict, not progress`() {
+        for (started in listOf(false, true)) {
+            val roms = listOf(RemoteRom(1, "gba", "Game (USA)")); val earlier = v(1); val server = Server(); val file = put("Game (USA).srm", earlier); val ledger = BackupLedger(java.nio.file.Files.createTempDirectory("ledger").toFile(), clock = { now })
+            fun runner() = SyncRunner(ledger, roms, server, running = { "1" }, startedSince = { _, _ -> started })
+            assertEquals(GameState.SENT, runner().run(saves).single().state)
+            // Played a long way on in the same run, then the player goes back to the earlier save while the game is still open behind.
+            val far = v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() }; file.writeBytes(far); file.setLastModified(now - 120_000)
+            assertEquals(GameState.SENT, runner().run(saves).single().state)
+            runner().restoreVersion("rom:1", BackupLedger.sha256(earlier), saves); assertContentEquals(earlier, file.readBytes())
+            // The open game writes what it had in memory: where it was, plus a little. Started anew since, it goes on from the restored one.
+            file.writeBytes(played(if (started) earlier else far)); file.setLastModified(now - 120_000); val before = server.uploads
+            assertEquals(if (started) GameState.SENT else GameState.CONFLICT, runner().run(saves).single().state); assertEquals(before + (if (started) 1 else 0), server.uploads)
+            if (!started) assertContentEquals(earlier, server.current[1]!!.second)
+        }
+    }
+
+    @Test
     fun `after a fetch, a save is only a clash when its emulator ran all the while and the game was not started since`() {
         // The run as the save is put in place, the run that writes, whether the game was started in between, and whether it is a clash.
         val cases = listOf(listOf(null, "2", false, false), listOf("1", "2", false, false), listOf("1", "1", true, false), listOf("1", null, false, false), listOf("1", "1", false, true))

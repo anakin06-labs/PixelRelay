@@ -140,6 +140,8 @@ class DiskoBubblesTest {
         // Fewer than three saves: as many cards as there are. None: "No saves yet", with the same header and foot.
         assertEquals(1, bubble(Facts(retroArch, synced = saves.take(1))).cards.size)
         val none = bubble(Facts(retroArch))
+        // Where it is not known that there are none, that is said in its place.
+        assertEquals("Not synced · Server not reached", bubble(Facts(retroArch, unsure = "Not synced · Server not reached")).note); assertNull(bubble(Facts(retroArch, synced = saves.take(1), unsure = "Not synced")).note)
         assertTrue(none.cards.isEmpty()); assertEquals("No saves yet", none.note); assertEquals("RetroArch", none.header); assertEquals(all.foot, none.foot); assertNull(none.button)
     }
 

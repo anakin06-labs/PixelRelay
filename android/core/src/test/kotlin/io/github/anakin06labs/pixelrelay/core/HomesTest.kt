@@ -189,7 +189,7 @@ class HomesTest {
         assertTrue(asked > 100 && moved > 1_000, "the play has to reach both: asked $asked, moved $moved")
     }
 
-    // ---- PR-SYNC-2: what a watch on a folder is told of this app's own writing (F146) ----
+    // ---- PR-SYNC-2: what a watch on a folder is told of this app's own writing ----
 
     @Test
     fun `the old save being taken away as this app puts the new one in its place is not news of the emulator`() {
@@ -203,6 +203,6 @@ class HomesTest {
         // What the emulator writes over it, however soon, is news.
         save.writeBytes(ByteArray(300) { 8 }); kotlin.test.assertFalse(OwnWrites.named("Own writing.srm"), "a save written by the emulator was taken for this app's own")
         // And a file this app never wrote is always news, there or not.
-        kotlin.test.assertFalse(OwnWrites.named("Other.srm"))
+        kotlin.test.assertFalse(OwnWrites.named("Never written.srm"))
     }
 }

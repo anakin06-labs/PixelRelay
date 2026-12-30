@@ -30,7 +30,7 @@ class LibraryTest {
         storage.game("Emulation/roms/gba/Minish.gba")
         storage.game("Emulation/roms/snes/Zelda.sfc")
         storage.game("Download/gba/Other.gba")
-        for (system in listOf("gba", "snes", "psx", "ps2")) storage.game("ES-DE/downloaded_media/$system/covers/Minish.png")
+        for (system in listOf("gba", "snes", "psx", "ps2")) storage.game("FrontEnd/downloaded_media/$system/covers/Minish.png")
         storage.game("Android/gba/x.gba")
         assertEquals(File(storage, "Emulation/roms").path, RomFolders.detect(listOf(storage))?.path)
         assertNull(RomFolders.detect(listOf(temp())))

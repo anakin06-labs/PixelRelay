@@ -80,6 +80,8 @@ data class SaveRecord(
     var replacedHash: String? = null,
     /** That run of the emulator, and when the save was put in place: started again since, it opened the new save (PR-SYNC-2). */
     var replacedRun: String? = null,
+    /** The save the player put back over it, when it was that and not one that arrived. */
+    var replacedBy: String? = null,
     var replacedAtMillis: Long? = null,
     /** What the two had agreed on before the last fetch, for when what was fetched turns out not to be in its place. */
     var beforeFetch: Agreed? = null,

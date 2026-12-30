@@ -1,15 +1,17 @@
-# Runs on every push and pull request: every check that needs no device.
+# Runs on every pull request, and on main: every check that needs no device.
 # The ship report at the end lists each requirement in docs/REQUIREMENTS.md against its checks.
 name: Checks
 
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
 
 jobs:
   pc:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -21,7 +23,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue
       - name: The ship report itself
         run: python3 android/qa/report-test.py
       - name: Ship report

@@ -94,7 +94,7 @@ class LastSaveTest {
         assertFalse(LastSave.missing(openedAt = 0, savedAt = 40, givenAt = 10, open = false), "never opened")
     }
 
-    // ---- PR-DISKO-1, PR-SYNC-5: a device with two screens (F133) ----
+    // ---- PR-DISKO-1, PR-SYNC-5: a device with two screens ----
 
     @Test
     fun `an app that comes up on a second screen has not taken the place of an emulator still shown on the first`() {

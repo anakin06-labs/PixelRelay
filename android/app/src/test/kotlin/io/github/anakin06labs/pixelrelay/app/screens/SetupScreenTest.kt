@@ -356,6 +356,9 @@ class SetupScreenTest {
             // Opened with the controller, what comes next has the highlight.
             stage.press(Key.B); assertTrue(cards(), stage.describe()); var most = 8; while (most-- > 0 && stage.highlighted()?.name?.startsWith("I HAVE A SERVER") != true) stage.press(Key.UP)
             stage.press(Key.A); stage.settle(600); keyboard(true); keyboard(false); assertEquals("Connect", stage.highlighted()?.name, stage.describe())
+            // The address is reached from there, with the highlight on it, and a press types in it again.
+            stage.press(Key.UP); assertEquals("192.0.2.77:8080", stage.highlighted()?.words, stage.describe()); stage.picture("typed-field"); stage.press(Key.A); stage.settle(600); keyboard(true); stage.type("192.0.2.78:8080"); keyboard(false)
+            assertEquals("Connect", stage.highlighted()?.name, stage.describe()); assertTrue(heading("192.0.2.78:8080"), stage.describe())
         }
     }
 

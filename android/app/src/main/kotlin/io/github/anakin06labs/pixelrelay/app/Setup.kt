@@ -896,7 +896,8 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 LaunchedEffect(keyboard) { if (keyboard) { shown = true; typed = null } else if (shown) { if (link.address.isBlank()) link.typing = false else typed = Any() } }
                 val connect: () -> Unit = { if (link.address.isNotBlank() && !link.busy) link.connect(link.address) }
                 SetupRow(PxIcon.Server, ServerStep.FIELD, "", trail = {
-                    NativeTextBox(link.address, { link.address = it; link.message = null }, "", Modifier.width(248.5.dp), address = true, focusNow = true, onAction = connect)
+                    // With the keyboard closed it is a thing of the page like any other: the highlight reaches it, and a press opens the keyboard again.
+                    PixelField(link.address, { link.address = it; link.message = null }, "", Modifier.width(248.5.dp), address = true, open = true, onDone = connect)
                 })
                 // The server is being asked: said at once, with its address.
                 if (link.busy) SetupStrip(Strip(ServerStep.address(link.address), bar = true))

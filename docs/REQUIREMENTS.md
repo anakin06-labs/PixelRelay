@@ -260,14 +260,15 @@ player who has one connects the helper to it. What is there already is left as i
   known, and the player can go back. On every page a ring that stands for work turns for as long
   as the work goes on. Pages go over into each other without a jump, and none says more than is
   known.
-- **PR-SETUP-4.19** "Connect server" uses a RomM server that is there, on a NAS or another PC.
-  The player gives its address and its games folder, and each is checked before it is used:
+- **PR-SETUP-4.19** "Connect server" uses a RomM server that is there, on this PC, a NAS or
+  another PC. With none connected yet it first looks on this PC, and starts nothing for it.
+  One that is there is offered beside another, and taken with one press and nothing typed
+  (PR-SETUP-4.11). For any other the player gives its address and its games folder, and each is checked before it is used:
   that RomM answers, in a version the app can use and with an account, and that the folder is
   this server's library and can be written in. What does not fit is said with its one reason,
-  and nothing is connected. Nothing on that server is set up or changed. A server on this PC
-  can be connected in the same way.
+  and nothing is connected. Nothing on that server is set up or changed.
 - **PR-SETUP-4.20** The connected server is remembered, and another can be connected in its
-  place. The sign-in to a folder in the network is Windows' own: the helper never asks for it,
+  place, this PC's own among them. The sign-in to a folder in the network is Windows' own: the helper never asks for it,
   keeps it or writes it down.
 - **PR-SETUP-4.21** When the connected server does not answer, the helper says so, for the
   address and for the folder each, and offers to try again or to connect another. The window

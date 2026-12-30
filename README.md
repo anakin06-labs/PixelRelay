@@ -158,9 +158,9 @@ need it. For your handhelds to sync, the PC has to be on and you have to be sign
 ### If you have a RomM server already
 
 PixelRelay connects to it in the same way. It needs RomM 5.5 or newer. For your games, open
-PixelRelay Helper on a Windows PC and choose **Connect server**: give the
-address you use in the browser, and RomM's library folder, on a NAS or another PC. Nothing on that
-server is set up or changed.
+PixelRelay Helper on a Windows PC and choose **Connect server**. RomM on that PC is found by itself:
+press **This PC**. For RomM on a NAS or another PC give the address you use in the browser, and RomM's
+library folder. Nothing on that server is set up or changed.
 
 > [!NOTE]
 > PixelRelay was tried with RomM on a Windows PC. It was not tried with RomM on a NAS.

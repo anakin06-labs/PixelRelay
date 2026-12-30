@@ -1913,6 +1913,11 @@ is known to be this server's. A server that was connected is remembered with bot
 for a server never holds up the window: room, right and reach are asked beside it, and the last
 answer is shown. A sign-in to a folder in the network is Windows' own.
 
+**"Connect server" looks on this PC first** (`Connect.Search`), by the finder "Transfer games" uses
+(`GamesFolder.Find`): somebody who has a server does not think of setting one up. The answer is
+there at once as a rule, so the page that says that it is looked for comes only after a moment. The
+server on this PC is no connected one: its card leads to the pages of "Set up server".
+
 **The player says what is to be done, and that decides the rest.** "Add to server" asks only where
 the games are. "Sync with handheld" asks only which handheld, and then compares. No game goes from
 a PC to a handheld past the server: only what the server has gets its saves synced. What the helper

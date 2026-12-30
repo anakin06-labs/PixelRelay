@@ -92,7 +92,7 @@ namespace PixelRelayHelper
         /// <summary>For tests: the free room on this PC in place of Windows' answer.</summary>
         public Func<string, long> Free = Files.Free;
 
-        readonly object gate = new object();
+        readonly object gate = new object(); readonly Beside beside = new Beside();
         TcpListener listener;
         volatile bool closed;
         int atOnce;
@@ -147,6 +147,9 @@ namespace PixelRelayHelper
         /// <summary>Stop: whole games stay, the one on its way is dropped.</summary>
         public void Stop() { TcpClient one; lock (gate) { if (!started) return; stop = true; one = on; } Close(one); }
 
+        /// <summary>The room at the server's folder for whoever only shows it: a drive that does not answer holds up nobody. Before a game is written it is asked for itself.</summary>
+        long Room(GamesFolder at) { return beside.Ask("room of " + at.Root, () => Free(at.Root), long.MaxValue); }
+
         public Picture Look() { return Look(false); }
 
         public Picture Look(bool consoles)
@@ -164,7 +167,7 @@ namespace PixelRelayHelper
                 p.Again = stoppedOf != null && stoppedOf == name && stoppedToServer == toServer; if (p.Again) { p.AgainArrived = stopped.Arrived; p.AgainTotal = stopped.Total; if (consoles) p.Consoles = stopped.Consoles; }
                 if (!toServer && p.Total > 0 && (freeThere < 0 ? !roomThere : freeThere - SpareThere < p.Bytes)) p.NoRoom = name;
             }
-            if (at != null && p.ToServer && p.Total > 0 && Free(at.Root) - Spare < p.Bytes) p.NoRoom = "this PC";
+            if (at != null && p.ToServer && p.Total > 0 && Room(at) - Spare < p.Bytes) p.NoRoom = "this PC";
             p.CanStart = at != null && p.Total > 0 && p.NoRoom == null;
             return p;
         }
@@ -173,7 +176,7 @@ namespace PixelRelayHelper
         public View View(string handheld)
         {
             Picture p = Look(true); View v = new View { Way = p.ToServer ? Way.HandheldToServer : Way.ServerToHandheld, Handheld = new Device { Name = handheld }, Stage = Stage.Stopped }; bool its = p.Handheld == handheld;
-            GamesFolder at = Folder; if (at != null) v.Free = Free(at.Root); long there = p.Free < 0 || !its ? long.MaxValue : p.Free; if (p.ToServer) v.FreeFrom = there; else v.Free = there;
+            GamesFolder at = Folder; if (at != null) v.Free = Room(at); long there = p.Free < 0 || !its ? long.MaxValue : p.Free; if (p.ToServer) v.FreeFrom = there; else v.Free = there;
             // Until it comes, or comes back, there is nothing to say of its games.
             v.Gone = !its || !p.Connected; if (!its || p.Stand == Stand.Waiting) return v;
             v.Stage = p.Stand == Stand.Moving ? Stage.Copying : p.Stand == Stand.Done ? Stage.Done : p.Stand == Stand.Stopped || p.Again ? Stage.Stopped : Stage.Ready; if (v.Stage == Stage.Done) v.Gone = false;

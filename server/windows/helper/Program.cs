@@ -55,7 +55,7 @@ namespace PixelRelayHelper
             Desk desk = new Desk(new Cable());
             if (library != null) desk.Server = helper.Folder = GamesFolder.Of(library);
             Application.AddMessageFilter(new Clicks());
-            Window window = new Window(desk, helper, new PcSetup(new Machine(false)), library == null) { Blocked = () => new Machine(true).Firewall().KeepsOut(Application.ExecutablePath), Listens = () => helper.TryListen(here ? IPAddress.Loopback : IPAddress.Any, port) };
+            Window window = new Window(desk, helper, new PcSetup(new Machine(false)), library == null, new Memory(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PixelRelay", "server.json"))) { Blocked = () => new Machine(true).Firewall().KeepsOut(Application.ExecutablePath), Listens = () => helper.TryListen(here ? IPAddress.Loopback : IPAddress.Any, port) };
             // What nobody thought of has a page of its own in place of Windows' message. A thread that failed waits there, for after its end Windows would end the program.
             Application.ThreadException += delegate(object from, ThreadExceptionEventArgs e) { window.Fails(e.Exception); };
             AppDomain.CurrentDomain.UnhandledException += delegate(object from, UnhandledExceptionEventArgs e) { try { window.BeginInvoke((Action)delegate { window.Fails(e.ExceptionObject as Exception ?? new Exception("unknown")); }); } catch (InvalidOperationException) { return; } Thread.Sleep(Timeout.Infinite); };

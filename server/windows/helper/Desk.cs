@@ -57,7 +57,7 @@ namespace PixelRelayHelper
     public sealed class Desk : IDisposable
     {
         readonly object gate = new object(); readonly ICable cable; readonly Thread watcher;
-        GamesFolder server; long serverFree = long.MaxValue;
+        Server server; readonly Beside beside = new Beside();
         Way way; List<string> sources = new List<string>(); string folder; Device handheld;
         Stage stage = Stage.Idle; Sorting sorting; Shelf shelf; Plan plan; readonly HashSet<string> ticked = new HashSet<string>();
         long free = long.MaxValue, freeFrom = long.MaxValue; int onServer = -1; bool noRoom, gone, serverGone, closed; int files, turn; Copying copying; Thread work;
@@ -92,7 +92,7 @@ namespace PixelRelayHelper
                 if (watching > 0)
                 {
                     List<Device> now; try { now = cable.Look(); } catch (Exception error) { if (!(error is IOException || error is System.Runtime.InteropServices.COMException || error is UnauthorizedAccessException)) throw; now = new List<Device>(); }
-                    bool again = false, back; int mine; List<string> from; GamesFolder at;
+                    bool again = false, back; int mine; List<string> from; Server at;
                     lock (gate)
                     {
                         connected = now; Device same = handheld == null ? null : now.FirstOrDefault(d => d.Root == handheld.Root);
@@ -111,12 +111,9 @@ namespace PixelRelayHelper
 
         // ---- the server's folder ----
 
-        public GamesFolder Server
-        {
-            get { lock (gate) return server; }
-            set { long room = value == null ? long.MaxValue : Files.Free(value.Root); lock (gate) { server = value; serverFree = room; } }
-        }
-        public long ServerFree { get { lock (gate) return serverFree; } }
+        public Server Server { get { lock (gate) return server; } set { lock (gate) server = value; } }
+        /// <summary>The free room there, or long.MaxValue while it is not known. It is asked beside the window: a server that does not answer takes its time.</summary>
+        public long ServerFree { get { Server at = Server; return at == null ? long.MaxValue : beside.Ask("room of " + at.Root, () => Files.Free(at.Root), long.MaxValue); } }
 
         // ---- what is chosen ----
 
@@ -130,8 +127,8 @@ namespace PixelRelayHelper
 
         void Count()
         {
-            GamesFolder at; lock (gate) { at = server; onServer = -1; } if (at == null) return;
-            Thread one = new Thread(delegate() { int n = -1; try { n = FromServer.Count(at); } catch (IOException) { } catch (UnauthorizedAccessException) { } lock (gate) if (server == at) onServer = n; }) { IsBackground = true, Name = "counts" }; one.Start();
+            Server at; lock (gate) { at = server; onServer = -1; } if (at == null) return;
+            Thread one = new Thread(delegate() { int n = -1; try { n = FromServer.Count(at.Folder); } catch (IOException) { } catch (UnauthorizedAccessException) { } lock (gate) if (server == at) onServer = n; }) { IsBackground = true, Name = "counts" }; one.Start();
         }
 
         /// <summary>Looks through these folders as well. Returns why one was not taken, or null.</summary>
@@ -152,15 +149,15 @@ namespace PixelRelayHelper
         public void Look()
         {
             Stop(true);
-            int mine; List<string> roots; Sorting had; GamesFolder at; Way which; string on; Dictionary<string, bool> compared;
+            int mine; List<string> roots; Sorting had; Server at; Way which; string on; Dictionary<string, bool> compared;
             lock (gate) { mine = ++turn; stage = Stage.Looking; roots = sources; had = sorting; at = server; which = way; on = folder; files = had == null ? 0 : had.Files; noRoom = gone = false; compared = shelf == null ? null : shelf.Compared; }
             Run(delegate
             {
                 Action<int> step = delegate(int n) { if (turn != mine) throw new StoppedException(); files = n; }; Sorting now = had; Shelf to = null; Plan made = null; long room = long.MaxValue, there = long.MaxValue; bool lost = false;
                 try
                 {
-                    to = ToHandheld(which) ? Shelf.OfHandheld(on) : Shelf.OfServer(at); if (compared != null) to.Compared = compared; to.Go = delegate { if (turn != mine) throw new StoppedException(); };
-                    if (which == Way.ServerToHandheld) made = FromServer.Plan(at, to, step); else { now = now ?? Sorting.Look(roots, which == Way.PcToHandheld ? null : at.Root, step); made = now.Plan(to); }
+                    to = ToHandheld(which) ? Shelf.OfHandheld(on) : Shelf.OfServer(at.Folder); if (compared != null) to.Compared = compared; to.Go = delegate { if (turn != mine) throw new StoppedException(); };
+                    if (which == Way.ServerToHandheld) made = FromServer.Plan(at.Folder, to, step); else { now = now ?? Sorting.Look(roots, which == Way.PcToHandheld ? null : at.Root, step); made = now.Plan(to); }
                     room = to.Place.Free(to.Root); if (which == Way.HandheldToServer) there = Places.Of(roots[0]).Free(roots[0]);
                 }
                 catch (StoppedException) { return; }
@@ -183,7 +180,7 @@ namespace PixelRelayHelper
             Copying run; int mine;
             lock (gate)
             {
-                if (!Read().CanCopy) return false;
+                if (!Read(long.MaxValue).CanCopy) return false;
                 // Console by console, as they stand on the page.
                 List<string> order = Order(Chosen()); mine = ++turn;
                 copying = run = new Copying(Chosen().OrderBy(m => order.IndexOf(m.Console)).ToList(), shelf) { From = way == Way.ServerToHandheld ? new List<string> { server.Root } : sources.ToList() }; stage = Stage.Copying; noRoom = gone = false;
@@ -192,11 +189,11 @@ namespace PixelRelayHelper
             {
                 End end = run.Run(); long room = long.MaxValue; bool there = true;
                 try { room = shelf.Place.Free(shelf.Root); } catch (IOException) { there = false; }
-                GamesFolder at = way == Way.PcToHandheld ? null : Server; bool its = end == End.Gone && at != null && Copying.IsGone(at.Root);
+                Server at = way == Way.PcToHandheld ? null : Server; bool its = end == End.Gone && at != null && Copying.IsGone(at.Root);
                 lock (gate)
                 {
                     serverGone = its; if (copying == run) copying = null; if (turn != mine) return;
-                    if (there) free = room; if (!ToHandheld(way)) serverFree = free;
+                    if (there) free = room;
                     noRoom = end == End.NoRoom; gone = end == End.Gone; stage = end == End.Done ? Stage.Done : Stage.Stopped;
                 }
             });
@@ -214,9 +211,9 @@ namespace PixelRelayHelper
 
         static List<string> Order(IEnumerable<Move> go) { return go.GroupBy(m => m.Console).OrderByDescending(g => g.Count()).ThenBy(g => Consoles.Label(g.Key), StringComparer.OrdinalIgnoreCase).Select(g => g.Key).ToList(); }
 
-        public View View { get { lock (gate) return Read(); } }
+        public View View { get { long room = ServerFree; lock (gate) return Read(room); } }
 
-        View Read()
+        View Read(long serverFree)
         {
             View v = new View { Stage = stage, Way = way, Sources = way == Way.ServerToHandheld ? new List<string>() : sources.ToList(), Handheld = handheld, Files = files, Free = ToHandheld(way) || plan != null ? free : serverFree, NoRoom = noRoom, Gone = gone, ServerGone = gone && serverGone, FreeFrom = freeFrom, OnServer = onServer };
             if (plan == null || stage == Stage.Looking) return v;

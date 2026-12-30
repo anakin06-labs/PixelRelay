@@ -57,7 +57,7 @@ namespace PixelRelayHelper
         /// <summary>What is wrong with the way that was chosen, or null.</summary>
         public string Wrong;
         public List<Device> Cable = new List<Device>(); public string Air; public bool NoAir, NoCableOnly, Blocked;
-        public string Server; public string Opens; public long ServerFree = long.MaxValue;
+        public string Server, Named = "RomM"; public bool Far; public string Opens; public long ServerFree = long.MaxValue;
         public List<Ask> Asks = new List<Ask>(); public List<Stay> Stays = new List<Stay>();
     }
 
@@ -78,9 +78,9 @@ namespace PixelRelayHelper
         // Windows' own windows that this one opens. The tests answer in their place.
         internal Func<string, bool, string[]> Folders; internal Action<string> Says, Opens; internal bool Quiet = false; internal Func<bool> Listens, Blocked = () => false; DateTime blockedAt; volatile bool blocked;
 
-        public Window(Desk desk, Helper helper, ISetupPc pc, bool find) : this()
+        public Window(Desk desk, Helper helper, ISetupPc pc, bool find, Memory memory = null) : this()
         {
-            this.desk = desk; this.helper = helper; scene = Now;
+            this.memory = memory ?? new Memory(null); if (this.memory.IsUsed) { desk.Server = this.memory.Server; helper.Folder = null; } this.desk = desk; this.helper = helper; scene = Now;
             Folders = delegate(string title, bool several) { try { return PixelRelay.FolderWindow.Ask(Handle, title, several); } catch (COMException) { return new string[0]; } };
             Says = delegate(string what) { MessageBox.Show(this, what, Words.Title, MessageBoxButtons.OK, MessageBoxIcon.Information); };
             Opens = delegate(string what) { try { System.Diagnostics.Process.Start(what); } catch (System.ComponentModel.Win32Exception) { } };
@@ -89,7 +89,7 @@ namespace PixelRelayHelper
             timer.Tick += delegate { Refresh0(); }; timer.Start();
             // Everything that moves is moved from here, by the time that has really passed. After a longer wait it goes on from where it was seen last.
             moves.Tick += delegate { double passed = Math.Min(0.1, since.Elapsed.TotalSeconds); since.Restart(); if (WindowState != FormWindowState.Minimized) foreach (Drawn one in Every().ToList()) one.Pass(passed); }; since.Start(); moves.Start();
-            if (find) new System.Threading.Thread(delegate() { GamesFolder found = GamesFolder.Find(); if (desk.Server == null && found != null) Serve(found); }) { IsBackground = true }.Start();
+            if (find) new System.Threading.Thread(delegate() { Server found = GamesFolder.Find(); if (desk.Server == null && found != null) Serve(found); }) { IsBackground = true }.Start();
             Refresh0();
         }
 
@@ -106,7 +106,9 @@ namespace PixelRelayHelper
             Controls.Add(bar); Controls.Add(less); Controls.Add(close);
         }
 
-        void Serve(GamesFolder found) { desk.Server = found; helper.Folder = found; }
+        // The handhelds call the server's own device. Only where that is this PC do they find this program.
+        void Serve(Server found) { desk.Server = found; helper.Folder = found == null || !found.Here ? null : found.Folder; }
+        readonly Beside beside = new Beside(); readonly Memory memory;
 
         // ---- how it stands ----
 
@@ -130,9 +132,9 @@ namespace PixelRelayHelper
             // Windows' firewall may keep this program from being reached, since somebody once said no. It is looked at beside the window, and again while the list is open.
             if (page == Page.Which && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
             if (view.Stage != Stage.Copying) stopping = false;
-            Picture one = helper.Look(); GamesFolder server = desk.Server;
+            Picture one = helper.Look(); Server server = desk.Server;
             return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Setup ? setup.Show() : page == Page.Failed ? Broken() : null, View = view, From = from, To = to, Wrong = page == Page.Ends ? Wrong() : null, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked, NoCableOnly = from.Kind == Kind0.Pc && choosing == to,
-                Server = server == null ? null : server.Library, Opens = opens, ServerFree = desk.ServerFree, Asks = asks, Stays = stays };
+                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, Opens = opens, ServerFree = desk.ServerFree, Asks = asks, Stays = stays };
         }
         string opens; bool barShown;
 
@@ -380,9 +382,9 @@ namespace PixelRelayHelper
         void Find()
         {
             // A server that somebody else of this PC set up may not take anything from this person.
-            if (to.Kind == Kind0.Server && desk.Server != null && !desk.Server.MayWrite()) { to.Wrong = "No write access"; Refresh0(); return; }
-            Way way = from.Kind == Kind0.Pc ? to.Kind == Kind0.Server ? Way.PcToServer : Way.PcToHandheld : from.Kind == Kind0.Handheld ? Way.HandheldToServer : Way.ServerToHandheld; opens = to.Kind == Kind0.Server && !from.Air && desk.Server != null ? desk.Server.Address() : null;
-            if (Air) { desk.Begin(way, null); helper.Folder = desk.Server; helper.Take(from.Air); }
+            Server at = desk.Server; if (to.Kind == Kind0.Server && at != null && !beside.Ask("right at " + at.Root, at.Folder.MayWrite, true, true)) { to.Wrong = "No write access"; Refresh0(); return; }
+            Way way = from.Kind == Kind0.Pc ? to.Kind == Kind0.Server ? Way.PcToServer : Way.PcToHandheld : from.Kind == Kind0.Handheld ? Way.HandheldToServer : Way.ServerToHandheld; opens = to.Kind == Kind0.Server && !from.Air && at != null ? at.Scan : null;
+            if (Air) { desk.Begin(way, null); if (at != null && at.Here) helper.Folder = at.Folder; helper.Take(from.Air); }
             else desk.Begin(way, from.On ?? to.On, from.Kind == Kind0.Server ? null : from.Folders, Desk.ToHandheld(way) ? to.Folders[0] : null);
             Go(Page.Work);
         }
@@ -470,7 +472,7 @@ if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Games(s.View.Have
         void Say(Scene s)
         {
             if (s.Page == Page.Ends) { SayEnds(s); return; } if (s.Page != Page.Work && s.Page != Page.Check) return;
-            View v = s.View; Cell server = new Cell { Kind = "Server", Icon = "Server", Name = "RomM", Whole = s.Server }, pocket = new Cell { Kind = "Handheld", Icon = "Handheld", Name = v.Handheld == null ? "" : v.Handheld.Name }, pc = new Cell { Kind = "This PC", Icon = "Pc" }; pocket.Whole = pocket.Name;
+            View v = s.View; Cell server = new Cell { Kind = "Server", Icon = s.Far ? "Network" : "Server", Name = s.Named, Whole = s.Far ? s.Named + ", " + s.Server : s.Server }, pocket = new Cell { Kind = "Handheld", Icon = "Handheld", Name = v.Handheld == null ? "" : v.Handheld.Name }, pc = new Cell { Kind = "This PC", Icon = "Pc" }; pocket.Whole = pocket.Name;
             string one0 = v.Sources.Count == 0 ? "" : v.Sources[0]; bool long0 = Style.Wide(one0, 20, true) > 124; string leaf = Path.GetFileName(one0.TrimEnd('\\'));
             pc.Name = v.Sources.Count > 1 ? v.Sources.Count + " folders" : long0 && leaf.Length > 0 ? leaf : one0; pc.Under = v.Size > 0 ? Words.Size(v.Size) : ""; pc.Whole = string.Join("\n", v.Sources.ToArray());
             pocket.Under = v.ToHandheld ? Words.Free(v.Free) : Words.Free(v.FreeFrom); server.Under = v.ToHandheld ? v.OnServer < 0 ? "" : Words.Games(v.OnServer) : Words.Free(v.Stage == Stage.Looking ? s.ServerFree : v.Free);

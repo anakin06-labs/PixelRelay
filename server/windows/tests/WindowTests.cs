@@ -61,9 +61,13 @@ static class WindowTests
         System.Console.WriteLine(); System.Console.WriteLine(name);
         home = Path.Combine(work, (++cases).ToString()); pile = Path.Combine(home, "My games"); roms = Path.Combine(home, "RomM", "library", "roms"); Directory.CreateDirectory(pile); Directory.CreateDirectory(roms); choose = new[] { pile }; said = opened = null; pc = new MadeUpPc(); Drawn.Framed = false;
         cable = new StandInCable(); desk = new Desk(cable); helper = new Helper { SilenceBeforeHello = 1500 }; helper.Listen(IPAddress.Loopback, 0); desk.Server = helper.Folder = GamesFolder.Of(roms);
-        window = new PixelRelayHelper.Window(desk, helper, pc, false) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several) => choose, Says = what => said = what, Opens = what => opened = what, Listens = () => true }; window.Show();
+        Window0(null);
         try { body(); } catch (Exception error) { Check("ran to its end: " + error, false); }
         window.Close(); window.Dispose();
+    }
+    static void Window0(Memory memory)
+    {
+        window = new PixelRelayHelper.Window(desk, helper, pc, false, memory) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several) => choose, Says = what => said = what, Opens = what => opened = what, Listens = () => true }; window.Show();
     }
 
     [STAThread]
@@ -196,10 +200,24 @@ static class WindowTests
             Check("the player's files are as they were", Same(before, Sums(pile), null)); Press("Copy more"); Check("both folders are still chosen", Text("From folder") == "2 folders" && Text("To folder") == "Pocket Duo \u00B7 ROMs");
         });
 
+        Case("A server that does not answer holds up no page, and the bar says whose it is", delegate
+        {
+            // Everything that is asked of the server's folder hangs, as with a NAS that sleeps.
+            ManualResetEvent wakes = new ManualResetEvent(false); Func<string, long> had = helper.Free; helper.Free = delegate { wakes.WaitOne(); return 1L << 40; }; Files.Asks = delegate(string at) { if (at.StartsWith(roms)) wakes.WaitOne(); };
+            try
+            {
+                System.Diagnostics.Stopwatch time = System.Diagnostics.Stopwatch.StartNew(); desk.Server = new Server("http://192.0.2.40:8080", GamesFolder.Of(roms), new Whose { Name = "DISKSTATION" }); Press("Copy games"); Side("From", "PC", null); Side("To", "Server", null); for (int i = 0; i < 20; i++) window.Refresh0(); Check("the pages answer: " + time.ElapsedMilliseconds + " ms", time.ElapsedMilliseconds < 3000 && window.Here == Page.Ends);
+                using (Handheld one = new Handheld(helper.ListensAt)) { helper.Folder = GamesFolder.Of(roms); one.Hello("Nova", new[] { Handheld.Map("console", "gba", "name", "New.gba", "bytes", 10L) }, new object[0]); Side("From", "Handheld", "air"); Side("To", "Server", null); Soon(() => Can("Find games")); Press("Find games"); time.Restart(); for (int i = 0; i < 40; i++) window.Refresh0(); Check("also with a handheld on Wi-Fi: " + time.ElapsedMilliseconds + " ms", time.ElapsedMilliseconds < 3000 && window.Here == Page.Work); }
+            }
+            finally { wakes.Set(); helper.Free = had; Files.Asks = delegate { }; }
+            Press("Back"); Put(pile, "A.gba", Game(5000, 1)); Side("From", "PC", null); Soon(() => Can("Find games")); Press("Find games"); Check("awake it is there, by its name", Soon(() => window.Told.Contains("1 game") && window.Told.Contains("To Server, DISKSTATION") || window.Told.Contains("1 game") && window.Told.Contains("DISKSTATION"))); Press("Copy games"); Soon(() => window.Told.Contains("1 copied")); Check("and Open RomM leads to it, and not to this PC", Press("Open RomM") && opened == "http://192.0.2.40:8080/scan");
+            window.Close(); window.Dispose(); desk = new Desk(cable); helper = new Helper(); Memory memory = new Memory(null) { Server = new Server("http://192.0.2.40:8080", GamesFolder.Of(roms), new Whose { Name = "DISKSTATION" }), IsUsed = true }; Window0(memory); Press("Copy games"); Side("From", "PC", null); Side("To", "Server", null); Soon(() => Can("Find games")); Press("Find games"); Check("opened again, the connected server that was used last is the one", Soon(() => window.Told.Contains("0 games") && window.Told.Contains("DISKSTATION")) && helper.Folder == null);
+        });
+
         Case("Done: RomM shows the games after a scan, and is one press away (B58 B59 D23 D24)", delegate
         {
-            Put(Path.Combine(home, "RomM"), "docker-compose.yml", System.Text.Encoding.UTF8.GetBytes("services:\n  romm:\n    image: rommapp/romm:5.5.2\n    ports:\n      - \"8081:8080\"\n")); Put(pile, "A.gba", Game(5000, 1)); Way("PC", "Server"); Soon(() => Can("Copy games")); Press("Copy games"); Soon(() => window.Told.Contains("1 copied"));
-            Check("it is said", Text("scan") == "Next: Scan in RomM"); Check("and RomM opens", Press("Open RomM") && opened == "http://localhost:8081"); Check("nothing was asked of it", window.Here == Page.Work && Can("Copy more") && Can("Close"));
+            Put(Path.Combine(home, "RomM"), "docker-compose.yml", System.Text.Encoding.UTF8.GetBytes("services:\n  romm:\n    image: rommapp/romm:5.5.2\n    ports:\n      - \"8081:8080\"\n")); desk.Server = GamesFolder.Of(roms); Put(pile, "A.gba", Game(5000, 1)); Way("PC", "Server"); Soon(() => Can("Copy games")); Press("Copy games"); Soon(() => window.Told.Contains("1 copied"));
+            Check("it is said", Text("scan") == "Next: Scan in RomM"); Check("and RomM opens", Press("Open RomM") && opened == "http://localhost:8081/scan"); Check("nothing was asked of it", window.Here == Page.Work && Can("Copy more") && Can("Close"));
             Put(pile, "B.gba", Game(5000, 2)); Put(pile, "empty.gba", new byte[0]); Press("Copy more"); Press("Find games"); Soon(() => Can("Copy games")); Press("Copy games"); Soon(() => window.Told.Contains("1 copied")); Check("with files to check the scan is said in the bar", Text("scan") == null && window.Told.Contains(", Scan required. 1 copied") && Can("Open RomM") && Text("check") == "1 to check" && window.Part("Show").Right < window.Part("Open RomM").Left && window.Part("Open RomM").Right < window.Part("Copy more").Left);
         });
 

@@ -3,7 +3,6 @@ package io.github.anakin06labs.pixelrelay.app.screens
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import io.github.anakin06labs.pixelrelay.app.*
 import org.junit.After
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -128,7 +127,6 @@ class GameScreenTest {
     }
 
     @Test
-    @Ignore("After a Delete of the first game nothing is highlighted until a direction is pressed")
     fun `after a Delete the highlight stands on a game of the page that is led to`() {
         stage.library(); fromPlayed(); toDelete(); stage.press(Key.A); stage.press(Key.RIGHT); assertEquals("Delete", on(), "right of Cancel")
         stage.send(Key.A, between = { stage.live(50) }); stage.live(4_000); assertFalse(game().exists())

@@ -15,7 +15,7 @@ namespace PixelRelayHelper
         bool searching;
         /// <summary>The way to a handheld that was chosen. Until then the page has both, and nothing else.</summary>
         const string ByCable = "USB cable", OnWifi = "Wi-Fi"; string chosen;
-        /// <summary>What the last way came to, as in "23 uploaded", or null before one.</summary>
+        /// <summary>What the last way came to, as in "23 uploaded" or "22 of 23 copied", or null before one.</summary>
         string came;
         /// <summary>When the handheld was there last over Wi-Fi, and for how many seconds it may be away before that is said.</summary>
         DateTime seen; int rests = 8;
@@ -99,7 +99,7 @@ namespace PixelRelayHelper
         bool Over(View v)
         {
             if (page != Page.Work || hand == null || adding || v.Stage != Stage.Done) return false;
-            string word = v.ToHandheld ? " downloaded" : " uploaded"; came = (v.Arrived == v.Games ? Words.Number(v.Games) : Words.Number(v.Arrived) + " of " + Words.Number(v.Games)) + word; seen = DateTime.UtcNow; rests = !air ? 8 : v.ToHandheld ? 60 : 180; brought |= !air && v.Arrived > 0; page = Page.Compared; ended = null; return true;
+            string word = v.ToHandheld ? " downloaded" : " uploaded"; came = v.Arrived == v.Games ? Words.Number(v.Games) + word : Words.Copied(v.Arrived, v.Games); seen = DateTime.UtcNow; rests = !air ? 8 : v.ToHandheld ? 60 : 180; brought |= !air && v.Arrived > 0; page = Page.Compared; ended = null; return true;
         }
 
         /// <summary>How the two stand, or null while that is not known.</summary>

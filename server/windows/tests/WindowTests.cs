@@ -264,6 +264,19 @@ static class WindowTests
             }
         });
 
+        Case("Over Wi-Fi: a game fails, and the run goes to its end without being called stopped", delegate
+        {
+            Func<string, string, long, object> game = (console, name, bytes) => Handheld.Map("console", console, "name", name, "bytes", bytes); foreach (string name in new[] { "A", "B", "C" }) Put(roms, "gba/" + name + ".gba", Game(1000, 1)); object[] down = { game("gba", "A.gba", 1000), game("gba", "B.gba", 1000), game("gba", "C.gba", 1000) }, up = { game("snes", "S.sfc", 5), game("snes", "T.sfc", 5) };
+            using (Handheld one = new Handheld(helper.ListensAt))
+            {
+                one.Hello("Nova", up, down); Sync("air"); Press("Download"); Press("console gba"); Press("Download"); one.Go(); for (int i = 0; i < 3; i++) { one.Fetch(i, 0, 1000); one.Ask("say", "got", "key", one.Key, "game", i, "ok", i != 1); }
+                Check("the app hears that some are missing", (string)one.Ask("say", "end", "key", one.Key)["state"] == "stopped");
+                Check("the page is back with what is still missing: " + Soon(() => window.Here == Page.Compared) + " " + Pair0, window.Told.Contains("2 of 3 copied") && !window.Told.Contains("Stopped") && Pair0.Contains("/ 1 game \u00B7 "));
+            }
+            using (Handheld one = new Handheld(helper.ListensAt)) { one.Hello("Nova", up, new[] { down[1] }); Check("and that one can be tried again", Soon(() => Can("Download") && Can("Upload")) && window.Here == Page.Compared); Press("Upload"); one.Go(); one.Send(0, new byte[5]); one.Send(1, new byte[5], true); one.Ask("say", "end", "key", one.Key); }
+            using (Handheld one = new Handheld(helper.ListensAt)) { one.Hello("Nova", new[] { up[1] }, new[] { down[1] }); Check("the same the other way, also where the handheld is back before the page was looked at: " + Soon(() => window.Here == Page.Compared) + " " + Pair0, window.Told.Contains("1 of 2 copied") && Pair0.StartsWith("1 game")); }
+        });
+
         Case("Done: the page ends here, and says where it goes on", delegate
         {
             Put(Path.Combine(home, "RomM"), "docker-compose.yml", System.Text.Encoding.UTF8.GetBytes("services:\n  romm:\n    image: rommapp/romm:5.5.2\n    ports:\n      - \"8081:8080\"\n")); desk.Server = GamesFolder.Of(roms); Put(pile, "A.gba", Game(5000, 1)); Add(); Soon(() => CanCopy()); Copy(); Soon(() => window.Told.Contains("1 copied"));

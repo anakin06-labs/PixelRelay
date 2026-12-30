@@ -160,7 +160,8 @@ class SyncServiceTest {
         fun here() = engine.library.flow.value.games.any { it.title == "Other" && it.here }
         assertTrue(!here()); quiet()
         // As a file manager or a shell copies it: made, written, and closed at the end.
-        fun passes(millis: Long) { val end = System.currentTimeMillis() + millis; while (System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(80)); Thread.sleep(20) } }
+        // Android's clock goes as this computer's does: the app waits by the one and asks by the other how long ago the games were read.
+        fun passes(millis: Long) { var at = System.currentTimeMillis(); val end = at + millis; while (at < end) { Thread.sleep(20); val now = System.currentTimeMillis(); org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(now - at)); at = now } }
         game.writeBytes(whole.copyOf(20)); AndroidWatch.happens(game, android.os.FileObserver.CREATE); passes(1_500); assertTrue(!here(), "half a game was taken for one")
         game.writeBytes(whole); AndroidWatch.happens(game, android.os.FileObserver.CLOSE_WRITE)
         until("the game is here") { passes(100); here() }

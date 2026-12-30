@@ -28,8 +28,7 @@ namespace PixelRelayHelper
         /// <summary>Runs a tool without a window, hears what it says, and waits for its end. One that only answers a question and takes too long is ended, and only that one. With 0 for the time it is never ended: what installs something is let come to its end.</summary>
         public static Ran Run(string program, string arguments, int milliseconds)
         {
-            ProcessStartInfo info = new ProcessStartInfo(program, arguments) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, WorkingDirectory = System32, StandardOutputEncoding = new UTF8Encoding(false), StandardErrorEncoding = new UTF8Encoding(false) };
-            info.EnvironmentVariables["WSL_UTF8"] = "1"; StringBuilder said = new StringBuilder(); DataReceivedEventHandler hear = delegate(object from, DataReceivedEventArgs e) { if (e.Data != null) lock (said) if (said.Length < 1 << 20) said.Append(e.Data).Append('\n'); };
+            ProcessStartInfo info = Calls.Of(program, arguments); StringBuilder said = new StringBuilder(); DataReceivedEventHandler hear = delegate(object from, DataReceivedEventArgs e) { if (e.Data != null) lock (said) if (said.Length < 1 << 20) said.Append(e.Data).Append('\n'); };
             using (Process process = new Process { StartInfo = info })
             {
                 process.OutputDataReceived += hear; process.ErrorDataReceived += hear;
@@ -143,7 +142,9 @@ namespace PixelRelayHelper
         }
         public string Own { get { return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); } }
         public string Programs { get { return Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles); } }
-        public bool Open(string program) { bool there = false; foreach (Process one in Process.GetProcesses()) using (one) if (one.ProcessName.StartsWith(program, StringComparison.OrdinalIgnoreCase)) there = true; return there; }
+        public bool Shows(string program) { bool there = false; foreach (Process one in Process.GetProcesses()) using (one) try { if (one.ProcessName.StartsWith(program, StringComparison.OrdinalIgnoreCase) && one.MainWindowHandle != IntPtr.Zero) there = true; } catch (InvalidOperationException) { } return there; }
+        // winget may keep the name as it stands in the address.
+        public bool Open(string program) { bool there = false; foreach (Process one in Process.GetProcesses()) using (one) if (one.ProcessName.Replace("%20", " ").StartsWith(program, StringComparison.OrdinalIgnoreCase)) there = true; return there; }
 
         public ICollection<int> Taken()
         {
@@ -154,7 +155,7 @@ namespace PixelRelayHelper
 
         static HttpWebRequest Request(string address, int seconds)
         {
-            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; HttpWebRequest ask = (HttpWebRequest)WebRequest.Create(address); ask.Timeout = ask.ReadWriteTimeout = seconds * 1000; ask.UserAgent = "PixelRelay-Helper"; if (ask.RequestUri.IsLoopback) ask.Proxy = null; else if (ask.Proxy != null) ask.Proxy.Credentials = CredentialCache.DefaultCredentials; return ask;
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; HttpWebRequest ask = (HttpWebRequest)WebRequest.Create(address); ask.Timeout = ask.ReadWriteTimeout = seconds * 1000; ask.UserAgent = "PixelRelay-Helper"; if (Web.IsNear(ask.RequestUri)) ask.Proxy = null; else if (ask.Proxy != null) ask.Proxy.Credentials = CredentialCache.DefaultCredentials; return ask;
         }
         public string Page(string address, int seconds)
         {

@@ -70,11 +70,20 @@ namespace PixelRelayHelper
         public static long Size(string path) { return new FileInfo(Long(path)).Length; }
         public static void MakeFolder(string path) { Directory.CreateDirectory(Long(path)); }
 
+        /// <summary>For the tests: told before a folder is asked for its room or for the right to write, as one that does not answer would hold that up.</summary>
+        internal static Action<string> Asks = delegate { };
+        /// <summary>For the tests: what is said of the room of a folder, in the place of what Windows says.</summary>
+        internal static Func<string, long, long> Says = (folder, free) => free;
+        [DllImport("mpr.dll", CharSet = CharSet.Unicode)] static extern int WNetGetConnectionW(string drive, System.Text.StringBuilder leads, ref int length);
+        /// <summary>Where a drive's letter, as in "Z:", leads in the network, or null for a drive of this PC. The network is not asked.</summary>
+        public static string Mapped(string drive) { int length = 1024; System.Text.StringBuilder leads = new System.Text.StringBuilder(length); return WNetGetConnectionW(drive, leads, ref length) == 0 && leads.Length > 0 ? leads.ToString() : null; }
+
         public static long Free(string folder)
         {
+            Asks(folder);
             ulong free, total, all;
             if (!GetDiskFreeSpaceExW(folder.TrimEnd('\\') + "\\", out free, out total, out all)) return long.MaxValue;
-            return (long)Math.Min(free, (ulong)long.MaxValue);
+            return Says(folder, (long)Math.Min(free, (ulong)long.MaxValue));
         }
 
         /// <summary>Drops what this program itself began and did not finish, and nothing else.</summary>
@@ -100,6 +109,9 @@ namespace PixelRelayHelper
         public readonly bool Inside;
 
         GamesFolder(string root, bool inside) { Root = root; Inside = inside; }
+
+        /// <summary>One that is known from before. Whether it is there now is not looked at.</summary>
+        public static GamesFolder Known(string root, bool inside) { return new GamesFolder(root, inside); }
 
         /// <summary>The games folder that belongs to a folder: itself, in it, or in its library. Null when there is none.</summary>
         public static GamesFolder Of(string folder)
@@ -183,6 +195,7 @@ namespace PixelRelayHelper
         /// <summary>Whether this person may put something there. It is tried, with a folder that is gone again at once.</summary>
         public bool MayWrite()
         {
+            Files.Asks(Root);
             string mine = Path.Combine(Root, ".helper" + Guid.NewGuid().ToString("N").Substring(0, 8) + Names.Partial);
             // One that is gone is not built up anew: that it is gone is said later, by its own word.
             if (!Files.IsFolder(Root)) return true; try { Directory.CreateDirectory(Files.Long(mine)); Directory.Delete(Files.Long(mine)); return true; } catch (UnauthorizedAccessException) { return false; } catch (IOException) { return !Files.IsFolder(Root); }

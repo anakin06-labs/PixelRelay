@@ -1,6 +1,7 @@
 # Tests for PixelRelay Helper. Run:  powershell -NoProfile -ExecutionPolicy Bypass -File Run-Helper-Tests.ps1
 # Builds the program's parts with their tests in a temporary folder and runs them there: SortingTests.cs on made-up
-# libraries, HelperTests.cs over this PC's own loopback, WindowTests.cs on the window itself, and
+# libraries, HelperTests.cs over this PC's own loopback, MoveTests.cs on moving games, ServerTests.cs on
+# the server wherever it runs, ConnectTests.cs on connecting one that is there, WindowTests.cs on the window itself, and
 # SetupTests.cs on setting up the server, with a made-up PC in the place of this one. PcTests.cs is about what is asked of
 # Windows and Docker, and WholeTests.cs goes the whole way from the window's buttons to a made-up machine. The window is on no display while
 # it is tried, but for one of its lists that opens for a moment. Nothing outside that folder is read or written, and no handheld is touched.
@@ -22,6 +23,9 @@ function Test-Part([string]$name, $with, $options) {
 try {
     Test-Part 'SortingTests' @('SortingTests.cs', 'StandIn.cs') @((Join-Path $work 'sort'), $discs, $consoles)
     Test-Part 'HelperTests' @('HelperTests.cs') @(Join-Path $work 'pc')
+    Test-Part 'MoveTests' @('MoveTests.cs') @(Join-Path $work 'move')
+    Test-Part 'ServerTests' @('ServerTests.cs') @(Join-Path $work 'server')
+    Test-Part 'ConnectTests' @('ConnectTests.cs') @(Join-Path $work 'connect')
     Test-Part 'WindowTests' @('WindowTests.cs', 'HelperTests.cs', 'StandIn.cs') @(Join-Path $work 'window')
     Test-Part 'SetupTests' @('SetupTests.cs') @()
     Test-Part 'PcTests' @('PcTests.cs') @((Join-Path $work 'made'), $helper)

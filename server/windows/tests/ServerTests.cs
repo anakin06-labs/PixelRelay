@@ -21,7 +21,7 @@ static class ServerTests
         Case("Whose a folder is stands in its path, and nothing is made up where it does not", delegate
         {
             Func<string, string> mapped = drive => drive == "Z:" ? @"\\DISKSTATION\romm" : null;
-            foreach (string[] one in new[] { new[] { @"\\DISKSTATION\romm\library", "DISKSTATION" }, new[] { @"\\nas.local\romm", "nas" }, new[] { @"\\nas@SSL\DavWWWRoot\romm", "nas" }, new[] { @"\\?\UNC\NAS\romm", "NAS" }, new[] { @"Z:\library", "DISKSTATION" }, new[] { @"\\192.168.1.40\romm", null }, new[] { @"\\fe80--1.ipv6-literal.net\romm", null } })
+            foreach (string[] one in new[] { new[] { @"\\DISKSTATION\romm\library", "DISKSTATION" }, new[] { @"\\nas.local\romm", "nas" }, new[] { @"\\nas@SSL\DavWWWRoot\romm", "nas" }, new[] { @"\\?\UNC\NAS\romm", "NAS" }, new[] { @"Z:\library", "DISKSTATION" }, new[] { @"\\192.0.2.40\romm", null }, new[] { @"\\fe80--1.ipv6-literal.net\romm", null } })
             {
                 Whose its = Whose.Of(one[0], mapped); Check(one[0] + " is of " + (one[1] ?? "somebody in the network"), !its.ThisPc && its.Name == one[1]);
             }
@@ -30,8 +30,8 @@ static class ServerTests
 
         Case("What a server is called", delegate
         {
-            GamesFolder folder = GamesFolder.Known(@"\\DISKSTATION\romm\library\roms", false); Server nas = new Server("http://192.168.1.40:8080", folder, Whose.Of(folder.Root, null)), number = new Server("http://192.168.1.40:8080", folder, new Whose()), here = new Server("http://localhost:8080", GamesFolder.Known(@"C:\RomM\library\roms", false), new Whose { ThisPc = true });
-            Check("by its device", nas.Called == "RomM on DISKSTATION" && nas.Short == "DISKSTATION"); Check("where the path has no name", number.Called == "RomM on network" && number.Short == "RomM"); Check("on this PC", here.Called == "RomM on this PC" && here.Short == "RomM"); Check("its library", nas.Library == @"\\DISKSTATION\romm\library"); Check("RomM's page for the scan", nas.Scan == "http://192.168.1.40:8080/scan" && new Server(null, folder, new Whose()).Scan == null);
+            GamesFolder folder = GamesFolder.Known(@"\\DISKSTATION\romm\library\roms", false); Server nas = new Server("http://192.0.2.40:8080", folder, Whose.Of(folder.Root, null)), number = new Server("http://192.0.2.40:8080", folder, new Whose()), here = new Server("http://localhost:8080", GamesFolder.Known(@"C:\RomM\library\roms", false), new Whose { ThisPc = true });
+            Check("by its device", nas.Called == "RomM on DISKSTATION" && nas.Short == "DISKSTATION"); Check("where the path has no name", number.Called == "RomM on network" && number.Short == "RomM"); Check("on this PC", here.Called == "RomM on this PC" && here.Short == "RomM"); Check("its library", nas.Library == @"\\DISKSTATION\romm\library"); Check("RomM's page for the scan", nas.Scan == "http://192.0.2.40:8080/scan" && new Server(null, folder, new Whose()).Scan == null);
         });
 
         Case("The settings file beside a library says the address of a server on this PC alone", delegate
@@ -42,7 +42,7 @@ static class ServerTests
 
         Case("The connected server is remembered, and in a file of its own", delegate
         {
-            string file = Path.Combine(home, "PixelRelay", "server.json"); Memory first = new Memory(file); Check("nothing to begin with", first.Server == null && !first.IsUsed); Server nas = new Server("http://192.168.1.40:8080", GamesFolder.Known(@"\\DISKSTATION\romm\library", true), new Whose { Name = "DISKSTATION" }); first.Server = nas; Check("once connected, it is the one games go to", first.IsUsed); first.IsUsed = false; Check("until the one on this PC was used", !new Memory(file).IsUsed && new Memory(file).Server != null); first.IsUsed = true;
+            string file = Path.Combine(home, "PixelRelay", "server.json"); Memory first = new Memory(file); Check("nothing to begin with", first.Server == null && !first.IsUsed); Server nas = new Server("http://192.0.2.40:8080", GamesFolder.Known(@"\\DISKSTATION\romm\library", true), new Whose { Name = "DISKSTATION" }); first.Server = nas; Check("once connected, it is the one games go to", first.IsUsed); first.IsUsed = false; Check("until the one on this PC was used", !new Memory(file).IsUsed && new Memory(file).Server != null); first.IsUsed = true;
             Memory next = new Memory(file); Check("opened again it is the same, without a look at it", next.Server != null && next.Server.Address == nas.Address && next.Server.Root == nas.Root && next.Server.Folder.Inside && next.Server.Name == "DISKSTATION" && !next.Server.Here && next.IsUsed); Check("the setup's own file is not touched", Directory.GetFiles(Path.GetDirectoryName(file)).Select(Path.GetFileName).SequenceEqual(new[] { "server.json" }));
             Check("nothing but the address and the folder is in it", !File.ReadAllText(file).ToLowerInvariant().Contains("password") && !File.ReadAllText(file).ToLowerInvariant().Contains("user")); File.WriteAllText(file, "{\"Address\":"); Check("a file that was cut off is none", new Memory(file).Server == null); Check("without a file nothing is kept, and nothing fails", new Memory(null).Server == null); Memory none = new Memory(null); none.Server = nas; Check("but for as long as the program is open", none.Server == nas);
         });

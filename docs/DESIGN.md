@@ -1970,9 +1970,9 @@ The frame for the keyboard comes with the first press of Tab and goes with the n
 ## PR-PROJECT-3 What is promised was tested
 
 **The README and the app name the same kinds of game file.** Each kind of save the app
-looks after says which game files it is checked with (`SaveSources`, `gameFiles`). A
-test reads the README's table of emulators and fails when a row names other kinds than
-the app does.
+looks after says which game files it is checked with (`SaveSources`, `gameFiles`). The README
+has a block for each emulator, and the two are compared before a release
+(`docs/RELEASING.md`).
 
 **New versions of RomM are tried first.** `server/romm-version.txt` names the RomM
 version that was last tried; it is the version PixelRelay Helper installs. `server/try-romm.py`

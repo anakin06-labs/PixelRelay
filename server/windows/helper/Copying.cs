@@ -19,6 +19,9 @@ namespace PixelRelayHelper
         readonly List<Move> moves; volatile bool stop;
         volatile Move now; long part;
 
+        /// <summary>Whether a game's original goes once its copy was compared: see Moving.cs.</summary>
+        public bool Moves;
+
         /// <summary>Games for one side, or, where each says its own, for both.</summary>
         public Copying(List<Move> moves, Shelf to) { this.moves = moves; if (to != null) foreach (Move one in moves) one.On = to; }
 
@@ -84,7 +87,7 @@ namespace PixelRelayHelper
             if (!Fits(game.On, game.Size)) throw new RoomException();
             string folder = Path.GetDirectoryName(game.To), partial = game.To + Names.Partial, down = game.On.Root;
             if (!place.There(folder)) foreach (string name in folder.Substring(down.Length).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries)) { down = down.TrimEnd('\\') + "\\" + name; if (!place.There(down)) place.MakeFolder(down); }
-            place.DropPartial(partial);
+            place.DropPartial(partial); Moving.Held held = Moves ? new Moving.Held(game) : null;
             try
             {
                 if (!game.Folder) Whole(game.Pieces[0], place, partial, 0);
@@ -99,9 +102,10 @@ namespace PixelRelayHelper
                     }
                 }
                 Go();
-                place.Name(partial, game.To);
+                place.Name(partial, game.To); if (Moves) game.Kept = Moving.Away(game, held, From);
             }
             catch { try { place.DropPartial(partial); } catch (IOException) { } throw; }
+            finally { if (held != null) held.Dispose(); }
         }
 
         /// <summary>Copies one file and compares: what lies there now is read again, and has to be what was read.</summary>
@@ -109,11 +113,11 @@ namespace PixelRelayHelper
         {
             IPlace from = Places.Of(piece.From);
             byte[] read = place.Take(from, piece.From, at, delegate(long done) { Go(); System.Threading.Interlocked.Exchange(ref part, before + done); });
-            System.Threading.Interlocked.Exchange(ref part, before + piece.Size);
+            System.Threading.Interlocked.Exchange(ref part, before + piece.Size); if (Moves) Moving.Step("written");
             // It has to be as long as it was when the games were looked at, and the same to the last byte as what was read.
             if (place.Size(at) != piece.Size) throw new ReadException(null);
             if (read == null) try { read = Places.Sum(from, piece.From, Go); } catch (IOException error) { throw new ReadException(error); }
-            if (!read.SequenceEqual(Places.Sum(place, at, Go))) throw new IOException("not the same");
+            if (!read.SequenceEqual(Moves ? Moving.OnDrive(at, Go) : Places.Sum(place, at, Go))) throw new IOException("not the same"); if (Moves) { Moving.Step("compared"); Moving.Step("copied"); }
         }
     }
 }

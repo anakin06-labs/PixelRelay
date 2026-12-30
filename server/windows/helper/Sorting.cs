@@ -17,6 +17,8 @@ namespace PixelRelayHelper
     {
         public string Title, Console, To; public bool Folder; public List<Piece> Pieces = new List<Piece>();
         public bool Arrived; public string Failed;
+        /// <summary>It was moved, and why its original is still there all the same, or null.</summary>
+        public string Kept;
         /// <summary>The side it goes to.</summary>
         public Shelf On;
         public long Size { get { return Pieces.Sum(p => p.Size); } }

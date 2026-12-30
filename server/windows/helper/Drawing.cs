@@ -212,6 +212,7 @@ namespace PixelRelayHelper
             all["Server"] = new[] { Fill(Box(2.5f, 3.6f, 19, 7.4f, 2.2f)), Fill(Box(2.5f, 13, 19, 7.4f, 2.2f)), Cut(Dot(6.8f, 7.3f, 1.4f)), Cut(Dot(6.8f, 16.7f, 1.4f)) };
             all["Network"] = new[] { Line(1.9f, "M12 8v8M5 18.5V16h14v2.5"), Fill(Box(8.4f, 2.2f, 7.2f, 6.4f, 1.2f)), Fill(Box(1.6f, 17.4f, 6.8f, 5, 1.2f)), Fill(Box(15.6f, 17.4f, 6.8f, 5, 1.2f)), CutLine(1.2f, "M10.9 4.6v1.6M13.1 4.6v1.6") };
             all["Folder"] = new[] { Line(2, "M3.2 6h5.8l2 2.5h9.800V18.800H3.200z") };
+            all["Save"] = new[] { Line(1.9f, "M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7") };
             all["Right"] = new[] { Line(2.6f, "M4 12h15M13 6l6 6-6 6") };
             all["Left"] = new[] { Line(2.6f, "M20 12H5M11 6l-6 6 6 6") };
             all["Both"] = new[] { Line(2.3f, "M3 8.500h15M13.500 4l4.500 4.500-4.500 4.500M21 16H6M10.500 11.500L6 16l4.500 4.500") };

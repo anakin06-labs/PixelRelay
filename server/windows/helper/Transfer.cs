@@ -73,6 +73,20 @@ namespace PixelRelayHelper
         /// <summary>Back from what was found: to where it was chosen. What arrived stays.</summary>
         void BackToSource() { refused = null; desk.Begin(Way.PcToServer, null); Go(adding ? Page.Source : Page.Ends); }
 
+        // ---- moving ----
+
+        void MoveButton(float right, float least, EventHandler does) { ButtonTo("Move", false, false, right, Foot, does, least).NotByEnter = true; }
+
+        /// <summary>Asked once, with what is deleted and what stays. There is no main button here: Enter does nothing.</summary>
+        void MakeMove(Scene s)
+        {
+            List<string> all = s.View.Sources; string where = all.Count == 1 ? all[0] : all.Count + " folders"; string[][] rows = { new[] { SourceCell(all).Icon, where, "Games deleted after verified copy" }, new[] { "Save", "Saves and other files", "Remain in " + where } }; float y = 196;
+            foreach (string[] one in rows) { Put(new Site(one[0], one[1], one[2], false), Margin0, y, Inner, 56).Name = "site " + one[1]; y += 66; }
+            back = Button("Cancel", false, false, Margin0, Foot, delegate { Go(Page.Work); }); MoveButton(Margin0 + Inner, 124, delegate { Move0(); });
+        }
+
+        void Move0() { if (desk.Copy(true)) scan = true; Go(Page.Work); }
+
         // ---- the foot ----
 
         const float Notes = 446;
@@ -82,7 +96,9 @@ namespace PixelRelayHelper
         /// </summary>
         void MakeNotes(View v, string next)
         {
-            float x = Margin0; if (v.Have > 0 && v.Games > 0 && next == null) x = Said0("have", Words.Number(v.Have) + (v.ToHandheld ? " already on handheld" : " already on server"), x) + 16;
+            // After a move what the server had already is still in the old folder, and is said. Where all of it has no place, "Scan required" in the bar and the button say what comes next.
+            bool have = v.Have > 0 && v.Games > 0 && (next == null || v.Moves); if (have && next != null && v.Asked > 0 && v.Out > 0) next = null;
+            float x = Margin0; if (have) x = Said0("have", Words.Number(v.Have) + (v.ToHandheld ? " already on handheld" : " already on server"), x) + 16;
             if (v.Asked > 0) x = Shows0("folders", Folders0(v.Asked), false, x) + 16; if (v.Out > 0) Shows0("files", Out(v.Out), true, x);
             if (next != null) Put(new Line(15, false, 1), Margin0 + Inner - 260, Notes, 260, 28).Show(next, Style.Said, false).Name = "scan";
         }

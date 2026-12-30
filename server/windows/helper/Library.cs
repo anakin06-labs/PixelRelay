@@ -72,6 +72,8 @@ namespace PixelRelayHelper
 
         /// <summary>For the tests: told before a folder is asked for its room or for the right to write, as one that does not answer would hold that up.</summary>
         internal static Action<string> Asks = delegate { };
+        /// <summary>For the tests: what is said of the room of a folder, in the place of what Windows says.</summary>
+        internal static Func<string, long, long> Says = (folder, free) => free;
         [DllImport("mpr.dll", CharSet = CharSet.Unicode)] static extern int WNetGetConnectionW(string drive, System.Text.StringBuilder leads, ref int length);
         /// <summary>Where a drive's letter, as in "Z:", leads in the network, or null for a drive of this PC. The network is not asked.</summary>
         public static string Mapped(string drive) { int length = 1024; System.Text.StringBuilder leads = new System.Text.StringBuilder(length); return WNetGetConnectionW(drive, leads, ref length) == 0 && leads.Length > 0 ? leads.ToString() : null; }
@@ -81,7 +83,7 @@ namespace PixelRelayHelper
             Asks(folder);
             ulong free, total, all;
             if (!GetDiskFreeSpaceExW(folder.TrimEnd('\\') + "\\", out free, out total, out all)) return long.MaxValue;
-            return (long)Math.Min(free, (ulong)long.MaxValue);
+            return Says(folder, (long)Math.Min(free, (ulong)long.MaxValue));
         }
 
         /// <summary>Drops what this program itself began and did not finish, and nothing else.</summary>

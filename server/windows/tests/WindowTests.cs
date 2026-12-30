@@ -120,6 +120,20 @@ static class WindowTests
             Check("the one is among those not included", Text("files") == "1 file not included" && Press("Show files") && window.Told.Contains("1 file not included")); Check("with its reason", desk.Stays.Single().Name == "n7.gba" && desk.Stays.Single().Reason == "Read error" && Tree(roms).Count == 399);
         });
 
+        Case("Moving: asked once, never by Enter, and the old folder is left with what is no game", delegate
+        {
+            for (int n = 0; n < 3; n++) Put(pile, "gba/Game " + n + ".gba", Game(5000 + n, n)); Put(pile, "gba/Game 1.sav", new byte[] { 1 }); Put(pile, "There.gba", Game(5000, 70)); Put(roms, "gba/Other name.gba", Game(5000, 70)); Dictionary<string, string> before = Sums(pile); Way("PC", "Server"); Soon(() => Can("Copy")); Check("Copy is the main button, and Move stands beside it", Can("Move") && window.Part("Move").Right < window.Part("Copy").Left);
+            Press("Move"); Check("it asks, and says what is deleted and what stays", window.Here == Page.Move && window.Told.Contains("Move 3 games?") && Text("site " + pile) == pile + ", Games deleted after verified copy" && Text("site Saves and other files") == "Saves and other files, Remain in " + pile); window.Key(Keys.Enter); Check("Enter moves nothing", window.Here == Page.Move);
+            for (int i = 0; i < 9 && (window.ActiveControl == null || window.ActiveControl.Name != "Move"); i++) window.Key(Keys.Tab); window.Key(Keys.Enter); Check("also not on the button itself", window.ActiveControl.Name == "Move" && window.Here == Page.Move); Press("Cancel"); Check("Cancel leads back, and nothing was touched", window.Here == Page.Work && Same(before, Sums(pile), null) && Tree(roms).Count == 1); Drawn.Framed = false; window.ActiveControl = null;
+            Press("Move"); window.Key(Keys.Tab); window.Key(Keys.Tab); Type(Keys.Space); Check("Space presses it", Soon(() => window.Told.Contains("3 moved"))); Check("the end says what became of them", window.Told.Contains("Games moved") && window.Told.Contains("Scan required") && Text("scan") == "Next: Scan in RomM" && Can("Add more") && Text("have") == "1 already on server"); Check("what is no game is left, and the one the server had", Tree(pile).SequenceEqual(new[] { "There.gba", "gba/Game 1.sav" }) && Tree(roms).Count == 4);
+        });
+
+        Case("A move that is stopped goes on with Move", delegate
+        {
+            for (int n = 0; n < 60; n++) Put(pile, "Game " + n + ".gba", Game(3000000, n)); Way("PC", "Server"); Soon(() => Can("Move")); Press("Move"); Press("Move"); Soon(() => desk.View.Arrived >= 2); Press("Stop"); Soon(() => desk.View.Stage == Stage.Stopped); int had = Tree(roms).Count; Check("what was moved is there, the rest is in its place", had < 60 && Tree(pile).Count == 60 - had && window.Told.Contains("Stopped \u00B7 " + had + " of 60")); Check("there is Move, and no Copy", Can("Move") && window.Part("Copy") == null); window.Key(Keys.Enter); Check("not by Enter", desk.View.Stage == Stage.Stopped);
+            Press("Move"); Check("and it ends", Soon(() => window.Told.Contains("60 moved")) && Tree(pile).Count == 0 && Tree(roms).Count == 60);
+        });
+
         Case("Stopped, it goes on with what is left; closed, it leaves nothing half (B49 B50 C22)", delegate
         {
             for (int n = 0; n < 80; n++) Put(pile, "Game " + n + ".gba", Game(3000000, n)); Way("PC", "Server"); Soon(() => window.Told.Contains("80 games")); Copy(); Check("it copies", Soon(() => desk.View.Arrived >= 2) && window.Told.Contains(" of 80")); Check("Esc does nothing then", window.Key(Keys.Escape) && desk.View.Stage == Stage.Copying);

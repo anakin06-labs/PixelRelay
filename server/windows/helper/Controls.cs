@@ -100,6 +100,8 @@ namespace PixelRelayHelper
         readonly bool main, small;
         /// <summary>How large its text is.</summary>
         public float Letter = 16;
+        /// <summary>Enter never presses it, also where the keyboard is on it: what it does is not to happen by a key too many.</summary>
+        public bool NotByEnter;
         public Press(string text, bool main, bool small) { Text = text; AccessibleName = text; this.main = main; this.small = small; }
         /// <summary>How wide a button with this text is.</summary>
         public static float Wide(string text, bool small) { return (float)Math.Ceiling(Style.Wide(text, 16, true)) + (small ? 36 : 52); }
@@ -250,8 +252,8 @@ namespace PixelRelayHelper
         {
             bool none = connected == null; Style.Panel(g, 0, 0, W, H, 14, none ? Style.Page : Style.Card, none ? Style.Page : Style.Rim, 2);
             if (none) using (GraphicsPath path = Style.Round(Style.R(1, 1, W - 2, H - 2), 13 * Style.Scale)) using (Pen pen = new Pen(Style.Ahead, 2 * Style.Scale) { DashPattern = new[] { 2f, 1.6f } }) { g.SmoothingMode = SmoothingMode.AntiAlias; g.DrawPath(pen, path); }
-            Icons.Draw(g, icon, 16, (H - 28) / 2, 28, none ? Style.OffIcon : Style.Ink, none ? Style.Page : Style.Card); Style.Say(g, Style.Fit(name, 16, true, W - 58 - 150), 16, true, none ? Style.Label : Style.Ink, 58, 6, W, 20, -1);
-            string text = says + (connected == true ? " \u00B7 " : ""); Style.Say(g, text, 14, false, none ? Style.Label : Style.Soft, 58, 25, W, 18, -1);
+            Icons.Draw(g, icon, 16, (H - 28) / 2, 28, none ? Style.OffIcon : Style.Ink, none ? Style.Page : Style.Card); float top = (H - 50) / 2; Style.Say(g, connected == true || H == 50 ? Style.Fit(name, 16, true, W - 58 - 150) : Style.FitPath(name, 16, true, W - 58 - 20), 16, true, none ? Style.Label : Style.Ink, 58, top + 6, W, 20, -1);
+            string text = says + (connected == true ? " \u00B7 " : ""); Style.Say(g, H == 50 ? text : Style.Fit(text, 14, false, W - 78), 14, false, none ? Style.Label : Style.Soft, 58, top + 25, W, 18, -1);
             if (connected == true) { float x = 58 + Style.Wide(text, 14, false); Style.Panel(g, x + 1, 30, 8, 8, 4, Style.Live, Style.Live, 0); Style.Say(g, "Connected", 14, false, Style.Soft, x + 14, 25, W, 18, -1); }
         }
     }

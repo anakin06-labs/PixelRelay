@@ -203,7 +203,7 @@ namespace PixelRelayHelper
             else if (drive.Type == DriveType.Removable) s.Is = SpotIs.Removable; else if (!first && !m.MayWrite(folder)) s.Is = SpotIs.NoRight; else if (InOneDrive(folder)) s.Is = SpotIs.OneDrive; else if (drive.Format.StartsWith("FAT", StringComparison.OrdinalIgnoreCase)) s.Is = SpotIs.OnlySmallFiles;
             return s;
         }
-        static bool InOneDrive(string folder) { return new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }.Select(Environment.GetEnvironmentVariable).Any(one => !string.IsNullOrEmpty(one) && (folder + "\\").StartsWith(one.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)); }
+        internal static bool InOneDrive(string folder) { return new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }.Select(Environment.GetEnvironmentVariable).Any(one => !string.IsNullOrEmpty(one) && (folder + "\\").StartsWith(one.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)); }
 
         // ---- the parts of the work ----
 

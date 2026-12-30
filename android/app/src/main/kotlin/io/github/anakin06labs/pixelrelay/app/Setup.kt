@@ -150,11 +150,10 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
      */
     suspend fun lookAgain() {
         while (true) {
-            withContext(Dispatchers.IO) {
-                val now = CableLink.listed(engine, { isActive }) { delay(it) }
-                if (now != null && now != counted) { engine.library.refreshNow(); counted = now }
+            val looked = withContext(Dispatchers.IO) {
+                CableLink.listed(engine, { isActive }) { delay(it) }?.also { now -> if (now != counted) { engine.library.refreshNow(); counted = now } }
             }
-            delay(LibraryStep.LOOKS_AGAIN_MILLIS)
+            delay(if (looked == null) LibraryStep.LOOKS_SOON_MILLIS else LibraryStep.LOOKS_AGAIN_MILLIS)
         }
     }
 

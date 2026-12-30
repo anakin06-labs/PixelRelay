@@ -276,6 +276,15 @@ class HelperTalkTest {
     }
 
     @Test
+    fun `while the server looks through its library already it is not counted and is asked again, and one that takes no order is counted all the same`() {
+        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 60)
+        fun answer(code: Int) { server.trouble = { if (it == "POST /api/tasks/scan") io.github.anakin06labs.pixelrelay.core.HttpResponse(code, ByteArray(0)) else null } }
+        answer(409); mover.open(mover.prepare()!!); Thread.sleep(300); there(31, "gba", "Half Way", "Half Way.gba", bytes(31)); Thread.sleep(500)
+        assertNull(mover.state.value.newGames, "counted in the middle of a look"); assertTrue(server.asked.count { it == "POST /api/tasks/scan" } > 2, "it is not asked again")
+        answer(403); there(32, "gba", "The Other", "The Other.gba", bytes(32)); until("the new games are said") { mover.state.value.newGames != null }; mover.leave()
+    }
+
+    @Test
     fun `with its page still open the handheld is back after a run, with what is left, and what the run came to is said until the next one begins`() {
         val helper = helper().apply { started = true; stopAfter = 1 }; val mover = mover(helper); mover.open(mover.prepare()!!); until("it stopped") { mover.state.value.ended }
         until("the helper has the handheld again") { helper.hellos == 2 }; assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage); assertEquals(1, mover.state.value.arrived)

@@ -66,15 +66,22 @@ object CableLink {
         return client.startScan(if (ids.any { it == null }) emptyList() else ids.filterNotNull())
     }
 
+    /** How many games the server lists. Null when it does not answer. */
+    internal fun total(engine: Engine): Int? = runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()?.toInt()
+
     /**
      * Has the server look through all its folders, waits until that is over, and counts its games then: what was copied into its folders is
-     * listed only after such a look. Null when it does not answer, or as soon as [on] is no longer so.
+     * listed only after such a look. Null when it does not answer, when it is looking already, or as soon as [on] is no longer so: it is asked again then.
      */
     internal inline fun listed(engine: Engine, on: () -> Boolean, pause: (Long) -> Unit): Int? {
-        // One that turns the order down still says how many it has. A look that never ends is not waited for beyond half an hour.
-        runCatching { val asked = engine.client().startScan(emptyList()); var turns = 900; while (on() && turns-- > 0 && !runCatching { engine.client().taskEnded(asked) }.getOrDefault(false)) pause(2_000) }
-        return if (!on()) null else runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()?.toInt()
+        // One that does not let this handheld order a look still says how many it has. A look that never ends is not waited for beyond half an hour.
+        val asked = runCatching { engine.client().startScan(emptyList()) }.getOrElse { if ((it as? io.github.anakin06labs.pixelrelay.core.RommException)?.code == LOOKS_ALREADY) return null else null }
+        var turns = 900; while (asked != null && on() && turns-- > 0 && !runCatching { engine.client().taskEnded(asked) }.getOrDefault(false)) pause(2_000)
+        return if (!on()) null else total(engine)
     }
+
+    /** What the server answers while a look is under way: a second one is not begun. */
+    internal const val LOOKS_ALREADY = 409
 }
 
 /** A tick box in a tile: filled with its tick, or green for a console whose games are all here. */

@@ -275,6 +275,8 @@ object LibraryStep {
     const val ASKED_AGAIN_MILLIS = 5_000L
     /** How long after one look of the server through its folders the next is asked for, while the page is open. */
     const val LOOKS_AGAIN_MILLIS = 120_000L
+    /** And after one it did not begin, since it was looking already or did not answer. */
+    const val LOOKS_SOON_MILLIS = 15_000L
 
     fun phase(asked: Boolean, read: Int?, compared: Boolean, tried: Boolean, unknown: Boolean = false): Phase = when {
         asked -> if (read == null) Phase.READING else Phase.COMPARING

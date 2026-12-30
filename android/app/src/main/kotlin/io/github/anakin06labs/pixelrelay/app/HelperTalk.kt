@@ -142,8 +142,9 @@ class HelperMover(
         fun idle(millis: Long) { val until = System.currentTimeMillis() + millis; while (!mine.over && System.currentTimeMillis() < until) Thread.sleep(minOf(apart, 200)) }
         fun waits() = !mine.over && !now.value.moving
         while (!mine.over) {
-            if (waits()) synchronized(scans) { CableLink.listed(engine, ::waits, ::idle) }?.let { if (waits()) counted(mine, it) }
-            idle(every)
+            val n = if (waits()) synchronized(scans) { CableLink.listed(engine, ::waits, ::idle) } else null
+            if (n != null && waits()) counted(mine, n)
+            idle(if (n == null) minOf(every, LibraryStep.LOOKS_SOON_MILLIS) else every)
         }
     }
 

@@ -6206,6 +6206,21 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `while the emulator starts again after a pick Disko shows that the save is on its way, and red no more`() {
+        val file = synced(onTop = true); inPlay(); clash(file); again(); assertEquals(DiskoBubbles.Look.NEEDS, OpenDisko.look)
+        val looks = java.util.Collections.synchronizedList(mutableListOf<Pair<DiskoBubbles.Look?, List<String>>>()); fun see() { looks += OpenDisko.look to OpenDisko.bubble!!.cards.flatMap { one -> one.lines.map { it.text } } }
+        engine.stopForTest = { see(); Foreground.frontForTest = { "home" } }
+        try {
+            again(); OpenDisko.press(); fun pressable(from: android.view.View): android.view.View? { var up: android.view.View? = from; while (up != null && !up.hasOnClickListeners()) up = up.parent as? android.view.View; return up }
+            val tile = OpenDisko.lines().groupBy(::pressable) { it.text.toString() }.entries.firstOrNull { (view, said) -> view != null && said.none { THIS_DEVICE in it || it == "Game" } }?.key; assertNotNull(tile, "no tile of the other save: " + OpenDisko.lines().map { it.text })
+            tile.performClick(); pass(50); until("the emulator is closed") { pass(50); looks.isNotEmpty() }; see()
+            until("it is over") { pass(100); looks += OpenDisko.look to emptyList(); OpenDisko.shows?.line != "Restarting" }
+            assertTrue(looks.none { it.first == DiskoBubbles.Look.NEEDS }, "red while it is carried out: $looks"); assertEquals(DiskoBubbles.Look.DOWN, looks.first().first); assertEquals(listOf("Downloading"), looks.first().second)
+            assertFalse(engine.toDecide().isNotEmpty())
+        } finally { engine.stopForTest = null }
+    }
+
+    @Test
     fun `Disko says a save is synced the moment it is on the server, before the rest of the look is over`() {
         val (gba, other, _) = three()
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true); OpenDisko.reset(); Feedback.appOnScreen = false

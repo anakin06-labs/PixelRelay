@@ -86,6 +86,12 @@ class BesideStatesTest {
     }
 
     @Test
+    fun `a state that came without its core goes to the core whose folder has its game's states, though another game was tried with another core since`() {
+        val server = Server(); val a = Device(server, true).apply { game(gba) }; a.put("gba/mGBA/Game.state1", 1); a.played = listOf(Played("Another", "gba", "gpSP")); a.sync()
+        server.upload(gba, "Game.state2", ByteArray(300) { 7 }, null); a.sync(); assertEquals(7, a.at("gba/mGBA/Game.state2")); assertNull(a.at("gba/gpSP/Game.state2"), "its game is not opened there")
+    }
+
+    @Test
     fun `of two games of one name that one core could play, a state that arrives goes to the core its own game was played with, whichever was played last`() {
         val server = Server(); val a = Device(server, true).apply { game(gbOne); game(gbaOne) }
         fun line(rom: RemoteRom, core: String) = File(a.roots[0], "${rom.platform}/Tetris.rom").let { Played("Tetris", rom.platform, core, it.name, null, it.path) }

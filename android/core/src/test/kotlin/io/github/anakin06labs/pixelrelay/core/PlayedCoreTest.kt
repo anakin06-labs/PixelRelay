@@ -33,13 +33,15 @@ class PlayedCoreTest {
         var list = listOf<Pair<String, String>>(); val names = mutableMapOf<Long, String>()
         private fun nameOf(rom: RemoteRom) = names[rom.id] ?: rom.nameNoExtension
         var from by server::from
+        /** RetroArch is open. */
+        var open = false
         fun file(core: String, name: String) = File(saves, (if (beside) "gba/" else "") + "$core/$name.srm")
         fun put(core: String, name: String, seed: Int, ago: Long = 600_000) = file(core, name).apply { parentFile.mkdirs(); writeBytes(data(seed)); setLastModified(now - ago) }
         fun look(): Map<String, GameStatus> {
             now += 300_000; saves.walkTopDown().filter { it.isFile && it.lastModified() > now }.forEach { it.setLastModified(now - 120_000) }
             val played = list.map { (name, core) -> Played(name, "gba", core, "$name.rom", null, "/games/gba/$name.rom") }
             val places = RetroArchPlaces(saves, played, SaveSorting(byCore = true, byGamesFolder = false, besideGames = beside), roms.map { nameOf(it) to "gba" }, beside = if (beside) { _ -> GameAt("gba", "gba") } else null, files = roms.associate { "/games/gba/${nameOf(it)}.rom" to "gba" })
-            return SyncRunner(ledger, roms, server, nameHere = { nameOf(it) }, playsFrom = places).run(saves).associateBy { it.title }
+            return SyncRunner(ledger, roms, server, nameHere = { nameOf(it) }, playsFrom = places, mayWrite = { !open }).run(saves).associateBy { it.title }
         }
         fun all() = saves.walkTopDown().filter { it.isFile }.associate { it.relativeTo(saves).invariantSeparatorsPath.removePrefix("gba/") to (it.lastModified() to it.readBytes().toList()) }
         fun homes() = roms.associate { it.nameNoExtension to ledger.record("rom:${it.id}")?.sourcePath?.removePrefix("gba/") }
@@ -84,6 +86,18 @@ class PlayedCoreTest {
         assertEquals(inGpsp, one.homes(), "beside the games: ${one.beside}"); for ((at, rom) in roms.withIndex()) assertContentEquals(data(at + 3), one.file("gpSP", rom.nameNoExtension).readBytes(), "it begins anew when it is opened")
         // One try of the other core later: that game alone.
         one.list = listOf("Tried" to "mGBA") + one.list; val was = one.all(); repeat(2) { one.look() }; assertEquals(inGpsp + ("Tried" to "mGBA/Tried.srm"), one.homes()); assertEquals(was, one.all()); assertEquals(0, one.server.uploads)
+    }
+
+    @Test
+    fun `a game opened in another core for the first time has its save there once RetroArch is closed, in silence, though the core made an empty one`() = each { one ->
+        for (empty in listOf(ByteArray(2_048), ByteArray(2_048) { -1 }, ByteArray(2_048) { 0x60 })) {
+            val here = Handheld(one.beside); here.begin(); val was = here.all(); here.list = listOf("Quiet" to "gpSP") + here.list
+            here.put("gpSP", "Quiet", 1).apply { writeBytes(empty); setLastModified(now - 120_000) }; here.open = true; here.look()
+            assertContentEquals(empty, here.file("gpSP", "Quiet").readBytes(), "written while RetroArch is open")
+            here.open = false; val said = here.look(); here.look()
+            assertContentEquals(data(5), here.file("gpSP", "Quiet").readBytes(), "the game begins anew, beside the games: ${one.beside}, the core's file full of ${empty[0]}"); assertFalse(said.values.any { it.needsUser }, "$said")
+            assertEquals(inMgba + ("Quiet" to "gpSP/Quiet.srm"), here.homes()); assertEquals(was, here.all() - "gpSP/Quiet.srm"); assertEquals(4, here.server.uploads)
+        }
     }
 
     @Test

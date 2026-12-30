@@ -43,6 +43,13 @@ class ServerCardsAndFilesTest {
     }
 
     @Test
+    fun `a card game's save has the time it was sent, which the server says of the snapshot alone`() {
+        StandInServer { says(200, """[{"id":"mine","label":"Main","is_own":true,"rom_file_id":77,"current":{"id":5,"channel_id":"mine","created_at":"2026-02-03T08:00:00Z","save":{"id":50,"content_hash":"ABCD"}}}]""") }.use { server ->
+            assertEquals(Instant.parse("2026-02-03T08:00:00Z").toEpochMilli(), server.client().channelSave(game)!!.madeAt)
+        }
+    }
+
+    @Test
     fun `the card saves of many games are asked for together, a hundred to a question, each game once`() {
         val games = (1L..150L).map { CardGame(RemoteRom(it, "ps2", "Game $it"), "CODE-$it", 1000 - it) } + CardGame(RemoteRom(999, "ps2", "Twice"), "CODE-1", 999)
         StandInServer { asked ->

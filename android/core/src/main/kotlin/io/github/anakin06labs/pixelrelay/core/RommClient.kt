@@ -438,7 +438,8 @@ class RommClient(
             saveId = save.long("id"),
             md5 = save.string("content_hash").lowercase(),
             fromDevice = (snapshot["device"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull,
-            madeAt = timeOf(save["updated_at"]?.jsonPrimitive?.contentOrNull),
+            // The save inside has no time of its own there: it is as old as the snapshot it came with.
+            madeAt = timeOf(save["updated_at"]?.jsonPrimitive?.contentOrNull) ?: timeOf(snapshot["created_at"]?.jsonPrimitive?.contentOrNull),
         )
     }
 

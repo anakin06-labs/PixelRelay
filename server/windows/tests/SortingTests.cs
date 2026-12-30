@@ -308,6 +308,15 @@ static class SortingTests
             Same("in the folders of what they are", new[] { "gba/There.gba", "gba/Old.gba", "gba/One.gba", "psx/Disc/Disc.cue", "psx/Disc/Disc.bin", "n64/Wrong place.z64" }, Tree(roms)); Check("two were there", plan.Have == 2 && end == End.Done); Check("the handheld is as it was", Same(before, All(sd)));
         });
 
+        Case("A handheld that lets one file be open at a time: the same is found as in a folder of the PC", delegate
+        {
+            StandIn pocket = new StandIn("Pocket", Path.Combine(home, "pocket")); Places.Set(p => pocket); string sd = Path.Combine(home, "pocket", "ROMs"), root = pocket.Root + "\\ROMs";
+            There(sd, "GBA/One.zip", Zip("One.gba", gba)); There(sd, "GBA/Two.zip", Zip("Two.gba", gba.Plus(1))); There(sd, "GBA/There.zip", Zip("There.gba", gba.Plus(2))); There(sd, "GBA/Twice.gba", gba.Plus(3)); There(sd, "more/Twice as well.gba", gba.Plus(3)); There(sd, "psx/a.chd", Disc("cd.chd")); There(sd, "psx/b.chd", Disc("cd.chd").Plus(1)); There(sd, "psx/Set.m3u", Text("a.chd\nb.chd\n")); There(sd, "psx/Disc.cue", Text("FILE \"Disc.bin\" BINARY\n")); There(sd, "psx/Disc.bin", Psx(1));
+            There(roms, "gba/There.zip", Zip("There.gba", gba.Plus(2))); Func<Plan, string> said = p => string.Join(", ", p.Go.Select(m => m.Console + "/" + m.Title).OrderBy(m => m, StringComparer.Ordinal)) + " | " + p.Have + " | " + p.Asks.Count + " | " + string.Join(", ", p.Stays.Select(t => t.Name + " " + t.Reason));
+            Shelf shelf = Shelf.OfServer(Server); Plan plan = Look(root).Plan(shelf); string pc = said(Look(sd).Plan(Shelf.OfServer(Server))); Check("the same games: " + said(plan), said(plan) == pc && plan.Go.Any(m => m.Title == "One") && plan.Have > 0 && plan.Stays.Count == 0); Check("they arrive whole", Copy(plan, shelf) == End.Done && File.ReadAllBytes(Path.Combine(roms, "gba", "One.zip")).SequenceEqual(File.ReadAllBytes(Path.Combine(sd, "GBA", "One.zip"))));
+            There(sd, "GBA/Held.gba", gba.Plus(9)); pocket.Held = "Held.gba"; Check("one that something else holds is not called damaged", Look(root).Plan(Shelf.OfServer(Server)).Stays.Single().Reason == "File not readable");
+        });
+
         Case("What a handheld does not let be read far is asked, not guessed", delegate
         {
             StandIn pocket = new StandIn("Pocket", Path.Combine(home, "pocket")) { OnlyOn = true }; Places.Set(p => pocket); string sd = Path.Combine(home, "pocket", "ROMs");

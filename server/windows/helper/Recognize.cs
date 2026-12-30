@@ -408,14 +408,16 @@ public static class Look {
     static bool IsText(Image d) { return !(d is Chd) && d.Length < 1 << 20 && IsText(d.Read(0, (int)Math.Min(d.Length, 1024))); }
     static bool IsText(byte[] b) { int n = Math.Min(b.Length, 1024); int high = 0; for (int i = 0; i < n; i++) { if (b[i] < 9 || (b[i] > 13 && b[i] < 32 && b[i] != 27)) return false; if (b[i] > 126) high++; } return high * 4 <= n; }
 
+    static bool NotHandedOut(Exception e) { for (; e != null; e = e.InnerException) if (e is COMException) return true; return false; }
+
     public static Found File(string path, string root, long size) {
         var f = new Found { Path = path, Root = root, Name = System.IO.Path.GetFileName(path), Folder = System.IO.Path.GetDirectoryName(path), Size = size };
         try { Tell(f); }
         catch (InvalidOperationException) { f.What = 'u'; f.Console = null; f.Why = "is an archive to extract"; }
         catch (UnauthorizedAccessException) { f.What = 'u'; f.Console = null; f.Why = "could not be opened"; }
         catch (NotSupportedException) { f.What = 'u'; f.Console = null; f.Why = "cannot be looked into"; }
-        // Another program has it open for itself alone: that says nothing of the file.
-        catch (IOException e) { f.What = 'u'; f.Console = null; int code = Marshal.GetHRForException(e) & 0xFFFF; f.Why = code == 32 || code == 33 ? "could not be opened" : "could not be read, or is damaged"; }
+        // Another program has it open for itself alone, or the handheld does not hand it out: that says nothing of the file.
+        catch (IOException e) { f.What = 'u'; f.Console = null; int code = Marshal.GetHRForException(e) & 0xFFFF; f.Why = code == 32 || code == 33 || NotHandedOut(e) ? "could not be opened" : "could not be read, or is damaged"; }
         catch (Exception) { f.What = 'u'; f.Console = null; f.Why = "could not be read, or is damaged"; }
         return f;
     }

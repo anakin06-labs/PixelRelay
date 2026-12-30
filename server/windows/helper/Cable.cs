@@ -212,6 +212,7 @@ namespace PixelRelayHelper
             readonly Dictionary<string, Dictionary<string, Known>> seen = new Dictionary<string, Dictionary<string, Known>>(StringComparer.OrdinalIgnoreCase);
             /// <summary>Whether this handheld's files can be opened as they lie. Where they cannot, they are fetched whole first.</summary>
             bool opens = true;
+            readonly Onward.Turn turn = new Onward.Turn();
 
             public Pocket(Cable cable, string name) { this.cable = cable; this.name = name; root = Places.Handheld + name; }
 
@@ -283,7 +284,7 @@ namespace PixelRelayHelper
                 long size = 0; bool direct = opens;
                 Known known = cable.On(delegate { Known k = Find(file); if (k == null) throw new FileNotFoundException(file); size = k.Entry.Size; return k; });
                 if (direct)
-                    try { return new Onward(() => Opened(known), size); }
+                    try { return new Onward(() => Opened(known), size, turn); }
                     catch (NotSupportedException) { opens = false; }
                 // Only small files are fetched to be looked at; a copy goes another way.
                 if (size > 8L << 20) throw new NotSupportedException("cannot be opened on it");

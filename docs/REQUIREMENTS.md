@@ -1524,7 +1524,7 @@ move, once the server has them whole.
 - **PR-PROJECT-2.12** RomM shows games that were brought to the server after a scan. The app
   asks the server for it when "Set up game library" is opened, and the helper asks the player
   for none. After a copy from the PC and after one by cable, also one that was stopped halfway,
-  the helper names that page as the next step on the handheld, and its main button is "Close".
+  the helper names that page of the app as the next step, and its main button is "Close".
   Over Wi-Fi the app is open there already. The saves of those games then start to sync
   (PR-GAME-3.4).
 - **PR-PROJECT-2.13** Before it copies, it checks the room where the games go. Where there is

@@ -366,7 +366,7 @@ namespace PixelRelayHelper
         /// <summary>The end on this PC: Close, and at its left where the player goes on. The app has the server look through its library when that page is opened, so the page is named.</summary>
         void Ends(Scene s)
         {
-            main = ButtonTo("Close", true, false, Margin0 + Inner, Foot, delegate { Close(); }, 130); if (s.GoesOn) Put(new Line(16, true, 1), main.Left / Style.Scale - 18 - 400, Foot, 400, 48).Show("Next: Set up game library on your handheld", Style.Ink, false).Name = "goes on";
+            main = ButtonTo("Close", true, false, Margin0 + Inner, Foot, delegate { Close(); }, 130); if (s.GoesOn) Put(new Line(16, true, 1), main.Left / Style.Scale - 18 - 400, Foot, 400, 48).Show("Next: Set up game library in the PixelRelay app", Style.Ink, false).Name = "goes on";
         }
 
         static string Nothing(Scene s)

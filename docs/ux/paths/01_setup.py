@@ -255,7 +255,7 @@ SET = ('Setup', [
   (None, 0, 'Presses Tab, then Space', 'Tab goes from one thing to the next, with a thin frame on it. Space presses it', None)]),
  ('hw2', 'PixelRelay Helper: looking at the PC', 'helper', '2', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page. No other page comes up there by itself', 'hw1'),
-  ('?', 'What is on this PC?', [('no server', 'The page with the folder', 'hw3'), ('a server that runs', 'Its address, straight away', 'hw14'), ('one whose RomM is older than 5.5', 'The page says which version is needed', 'hw81'), ('one that runs, with no account', 'The page for the account', 'hw13'), ('a server that is stopped', 'The page with Start server', 'hw15'), ('a setup that was begun', 'It goes on at the step it was at', 'hw10')])]),
+  ('?', 'What is on this PC?', [('no server', 'The page with the folder', 'hw3'), ('a server that runs', 'Its address, straight away', 'hw82'), ('one whose RomM is older than 5.5', 'The page says which version is needed', 'hw81'), ('one that runs, with no account', 'The page for the account', 'hw13'), ('a server that is stopped', 'The page with Start server', 'hw15'), ('a setup that was begun', 'It goes on at the step it was at', 'hw10')])]),
  ('hw3', 'PixelRelay Helper: where the server goes', 'helper', '3', [
   ('Change', 0, 'Clicks Change', 'Windows\' own window for choosing a folder opens', None),
   ('Next', 0, 'Clicks Next, or presses Enter', 'The first page of the installation steps, each with its reason', 'hw4'),
@@ -310,12 +310,12 @@ SET = ('Setup', [
   ('Open again', 0, 'Clicks Open again', 'RomM opens in the browser once more', None),
   ('Close', 0, 'Clicks Close', 'The window closes. Set up server leads back to this page', None),
   ('?', 'Is the account made?', [('yes', 'It goes on by itself', 'hw14'), ('not yet', 'The page waits', None)])]),
- ('hw14', 'PixelRelay Helper: the server is ready', 'helper', '14', [
+ ('hw14', 'PixelRelay Helper: a new server is ready', 'helper', '14', [
   ('Copy', 0, 'Clicks Copy', 'The address is copied, and the button says Copied', None),
-  ('Open folder', 0, 'Clicks Open folder', 'The folder opens in Windows', None),
-  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw38'),
-  ('Options', 0, 'Clicks Options', 'The two options', 'hw7'),
+  ('Transfer games', 0, 'Clicks Transfer games', 'Two ways, with this server, for a player who copies games first', 'hw38'),
+  ('Options', 0, 'Clicks Options', 'The two options, and the folder the server is in', 'hw83'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1'),
+  ('?', 'Is PixelRelay opened on the handheld?', [('yes', 'It finds the server by itself', 's3.2a'), ('it waits at "I need a server"', 'It says "Server found", and Continue connects', 's3.6'), ('not yet', 'The page stays as it is', None)]),
   ('?', 'Can handhelds reach it?', [('yes', 'The page stays as it is', None), ('no', 'The page says what blocks them, with Allow', 'hw25'), ('they are not to', 'The address is for this PC only', 'hw26')])]),
  ('hw15', 'PixelRelay Helper: a server that is stopped', 'helper', '15', [
   ('Start server', 0, 'Clicks Start server, or presses Enter', 'Docker is opened and the server is started', 'hw16'),
@@ -330,7 +330,7 @@ SET = ('Setup', [
   ('?', 'Does RomM answer?', [('yes', 'Its row has the tick, and the address is looked up', 'hw18'), ('no', 'The page for a known problem', 'hw27')])]),
  ('hw18', 'PixelRelay Helper: starting, the address', 'helper', '18', [
   ('Cancel', 0, 'Clicks Cancel, or closes the window', 'The question whether to stop here', 'hw19'),
-  ('?', 'Is there an account?', [('yes', 'The third tick, and then the page with the address', 'hw14'), ('no', 'RomM opens in the browser', 'hw13'), ('its RomM is older than 5.5', 'The page says which version is needed', 'hw81')])]),
+  ('?', 'Is there an account?', [('yes', 'The third tick, and then the page with the address', 'hw82'), ('no', 'RomM opens in the browser', 'hw13'), ('its RomM is older than 5.5', 'The page says which version is needed', 'hw81')])]),
  ('hw19', 'PixelRelay Helper: stop the installation', 'helper', '19', [
   ('Stop', 0, 'Clicks Stop', 'The installation steps, where those that are done have their ticks', 'hw4'),
   ('Continue', 0, 'Clicks Continue, or presses Enter', 'The installation goes on', 'hw10')]),
@@ -355,14 +355,13 @@ SET = ('Setup', [
   ('?', 'Does Docker run now?', [('yes', 'It goes on by itself with RomM', 'hw11'), ('its window was closed', 'The page "Docker not running"', 'hw27')])]),
  ('hw25', 'PixelRelay Helper: handhelds cannot reach it yet', 'helper', '25', [
   ('Allow', 0, 'Clicks Allow, or presses Enter', '"Permission required" stands there until Windows has its answer. Cancel leads back here', None),
-  ('?', 'What does the player tell Windows?', [('yes', 'Handhelds can reach the server, and its address is there', 'hw14'), ('no, or it did not go through', 'The page is back, with "Change failed"', None)]),
+  ('?', 'What does the player tell Windows?', [('yes, for a new server', 'Its address is there, and the handheld comes next', 'hw14'), ('yes, for one that was there', 'Its address is there', 'hw82'), ('no, or it did not go through', 'The page is back, with "Change failed"', None)]),
   ('Options', 0, 'Clicks Options', 'The two options', 'hw7'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
  ('hw26', 'PixelRelay Helper: ready, for this PC only', 'helper', '26', [
   ('Copy', 0, 'Clicks Copy', 'The address is copied, and the button says Copied', None),
-  ('Open folder', 0, 'Clicks Open folder', 'The folder opens in Windows', None),
   ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw38'),
-  ('Options', 0, 'Clicks Options', 'The two options', 'hw7'),
+  ('Options', 0, 'Clicks Options', 'The two options, and the folder the server is in', 'hw83'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
  ('hw27', 'PixelRelay Helper: a known problem', 'helper', '27', [
   ('Try again', 0, 'Clicks Try again, or presses Enter', 'It goes on at the step where it stopped', 'hw10'),
@@ -374,10 +373,10 @@ SET = ('Setup', [
   ('Open log', 0, 'Clicks Open log', 'The whole log opens', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The installation steps', 'hw4')]),
  ('hw29', 'PixelRelay Helper: connect server, RomM is on this PC', 'helper', '29', [
-  ('This PC', 0, 'Clicks the card This PC', 'Its address and its folder, with nothing typed', 'hw14'),
+  ('This PC', 0, 'Clicks the card This PC', 'Its address, with nothing typed', 'hw82'),
   ('NAS or another PC', 0, 'Clicks the card NAS or another PC', 'The address and the games folder', 'hw31'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page, or the connected server', 'hw1'),
-  ('?', 'Does the server on this PC run?', [('yes', '"Server ready"', 'hw14'), ('no', '"Server stopped", with one press to start it', 'hw15'), ('its RomM is older than 5.5', 'The page says which version is needed', 'hw81')])]),
+  ('?', 'Does the server on this PC run?', [('yes', '"Server ready"', 'hw82'), ('no', '"Server stopped", with one press to start it', 'hw15'), ('its RomM is older than 5.5', 'The page says which version is needed', 'hw81')])]),
  ('hw30', 'PixelRelay Helper: connect server, looking on this PC', 'helper', '30', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page. The looking ends', 'hw1'),
   ('?', 'Is RomM on this PC?', [('yes', 'Two cards: this PC, or another', 'hw29'), ('no', 'The two fields', 'hw31'), ('not known yet', 'The ring goes on turning', None)])]),
@@ -471,14 +470,12 @@ SET = ('Setup', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
   ('Add more', 0, 'Clicks Add more', 'The choice of the source', 'hw40'),
   ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw53'),
-  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw54'),
-  ('Open RomM', 0, 'Clicks Open RomM', 'RomM opens in the browser', None)]),
+  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw54')]),
  ('hw50', 'PixelRelay Helper: moved', 'helper', '50', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
   ('Add more', 0, 'Clicks Add more', 'The choice of the source', 'hw40'),
   ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw53'),
-  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw54'),
-  ('Open RomM', 0, 'Clicks Open RomM', 'RomM opens in the browser', None)]),
+  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw54')]),
  ('hw51', 'PixelRelay Helper: not enough storage', 'helper', '51', [
   ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw44'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw40'),
@@ -562,13 +559,12 @@ SET = ('Setup', [
   ('?', 'Is "Use helper" open on it again?', [('yes', 'The buttons are lit again', 'hw69'), ('not yet', 'The page stays as it is', None)])]),
  ('hw72', 'PixelRelay Helper: upload', 'helper', '72', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. The next step is on the handheld', 'hw73'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw74'), ('not yet', 'Disko goes on along the line', None)]),
+  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. The player goes on at the handheld', 'hw73'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw74'), ('not yet', 'Disko goes on along the line', None)]),
   ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw80'), ('no', 'It goes on', None)])]),
  ('hw73', 'PixelRelay Helper: uploaded', 'helper', '73', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
   ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
-  ('Open RomM', 0, 'Clicks Open RomM', 'RomM opens in the browser', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
  ('hw74', 'PixelRelay Helper: uploaded, over Wi-Fi', 'helper', '74', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
@@ -587,15 +583,14 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The three rows. Nothing was copied', 'hw69')]),
  ('hw77', 'PixelRelay Helper: download', 'helper', '77', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, after an upload by cable', 'The three rows. The next step is on the handheld', 'hw78'), ('yes, with none before, or over Wi-Fi', 'The three rows', 'hw79'), ('not yet', 'Disko goes on, from the right to the left', None)]),
+  ('?', 'Is every game there?', [('yes, by cable', 'The three rows. The player goes on at the handheld', 'hw78'), ('yes, over Wi-Fi', 'The three rows', 'hw79'), ('not yet', 'Disko goes on, from the right to the left', None)]),
   ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw80'), ('no', 'It goes on', None)])]),
- ('hw78', 'PixelRelay Helper: downloaded, after an upload by cable', 'helper', '78', [
+ ('hw78', 'PixelRelay Helper: downloaded, by cable', 'helper', '78', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. The player goes on at the handheld: "Set up game library" shows the new games', 's4.5'),
   ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw54'),
-  ('Open RomM', 0, 'Clicks Open RomM', 'RomM opens in the browser', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
- ('hw79', 'PixelRelay Helper: downloaded, nothing uploaded', 'helper', '79', [
+ ('hw79', 'PixelRelay Helper: downloaded, over Wi-Fi', 'helper', '79', [
   ('Download', 0, 'Clicks Download', 'Which consoles', 'hw75'),
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw60')]),
@@ -604,9 +599,20 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The games that arrived stay', 'hw60')]),
  ('hw81', 'PixelRelay Helper: a RomM the app cannot use', 'helper', '81', [
   ('Try again', 0, 'Clicks Try again, or presses Enter', 'The server is looked at once more', None),
-  ('?', 'Is its RomM 5.5 or newer now?', [('yes', '"Server ready"', 'hw14'), ('not yet', 'The page stays as it is', None)]),
+  ('?', 'Is its RomM 5.5 or newer now?', [('yes', '"Server ready"', 'hw82'), ('not yet', 'The page stays as it is', None)]),
   ('Open folder', 0, 'Clicks Open folder', 'The server\'s folder opens in Windows, for the update', None),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')])])
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
+ ('hw82', 'PixelRelay Helper: a server that was ready before', 'helper', '82', [
+  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw38'),
+  ('Copy', 0, 'Clicks Copy', 'The address is copied, and the button says Copied', None),
+  ('Options', 0, 'Clicks Options', 'The two options, and the folder the server is in', 'hw83'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1'),
+  ('?', 'Can handhelds reach it?', [('yes', 'The page stays as it is', None), ('no', 'The page says what blocks them, with Allow', 'hw25'), ('they are not to', 'The address is for this PC only', 'hw26')])]),
+ ('hw83', 'PixelRelay Helper: options of a server that is ready', 'helper', '83', [
+  ('Start with Windows', 0, 'Clicks Start with Windows', 'Its switch changes. The line says what off means', None),
+  ('Handheld access', 0, 'Clicks Handheld access', 'Its switch changes. The line says what off means', None),
+  ('Open folder', 0, 'Clicks Open folder', 'The folder opens in Windows', None),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The page it was opened from. The switches stay as they are', 'hw82')])])
 
 # Who the player is on each sheet: what is in the hand, and what this way has told them by now.
 # 'the handheld' and 'the PC' name the device the player looks at; 'the PC, with the handheld beside it' where both are needed.
@@ -748,8 +754,10 @@ HANDS = {
  'hw75': (B, 'which consoles the handheld lacks, and the room on it'),
  'hw76': (B, 'that what is ticked does not fit on the handheld'),
  'hw77': (B, 'which way the games go, and how far it is'),
- 'hw78': (B, 'that the games are on both. The page says that the handheld comes next'),
- 'hw79': (B, 'that the games are on the handheld'),
+ 'hw78': (B, 'that the games are on the handheld. The page says that the handheld comes next'),
+ 'hw79': (B, 'that the games are on the handheld, where PixelRelay is open'),
  'hw80': (B, 'that the cable is out, and that what arrived stays'),
+ 'hw82': (P, 'that the server runs. It was opened for the games'),
+ 'hw83': (P, 'that the server is ready, and what off would mean'),
  'hw81': (P, 'that a server is there, which version it has and which is needed'),
 }

@@ -6664,7 +6664,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-070 | manual | helper 11 | PixelRelay Helper: installing, second page |
 | TC-FLOW-SETUP-071 | manual | helper 12 | PixelRelay Helper: the restart |
 | TC-FLOW-SETUP-072 | manual | helper 13 | PixelRelay Helper: the account |
-| TC-FLOW-SETUP-073 | manual | helper 14 | PixelRelay Helper: the server is ready |
+| TC-FLOW-SETUP-073 | manual | helper 14 | PixelRelay Helper: a new server is ready |
 | TC-FLOW-SETUP-074 | manual | helper 15 | PixelRelay Helper: a server that is stopped |
 | TC-FLOW-SETUP-075 | manual | helper 16 | PixelRelay Helper: starting, Docker |
 | TC-FLOW-SETUP-076 | manual | helper 17 | PixelRelay Helper: starting, RomM |
@@ -6728,10 +6728,12 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-134 | manual | helper 75 | PixelRelay Helper: download, which consoles |
 | TC-FLOW-SETUP-135 | manual | helper 76 | PixelRelay Helper: download, more is ticked than fits |
 | TC-FLOW-SETUP-136 | manual | helper 77 | PixelRelay Helper: download |
-| TC-FLOW-SETUP-137 | manual | helper 78 | PixelRelay Helper: downloaded, after an upload by cable |
-| TC-FLOW-SETUP-138 | manual | helper 79 | PixelRelay Helper: downloaded, nothing uploaded |
+| TC-FLOW-SETUP-137 | manual | helper 78 | PixelRelay Helper: downloaded, by cable |
+| TC-FLOW-SETUP-138 | manual | helper 79 | PixelRelay Helper: downloaded, over Wi-Fi |
 | TC-FLOW-SETUP-139 | manual | helper 80 | PixelRelay Helper: cable pulled out |
 | TC-FLOW-SETUP-140 | manual | helper 81 | PixelRelay Helper: a RomM the app cannot use |
+| TC-FLOW-SETUP-141 | manual | helper 82 | PixelRelay Helper: a server that was ready before |
+| TC-FLOW-SETUP-142 | manual | helper 83 | PixelRelay Helper: options of a server that is ready |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -7418,7 +7420,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks Back, or presses Esc: The start page. No other page comes up there by itself. The screen is then "PixelRelay Helper: start".
 2. When "What is on this PC?" is answered "no server": The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
-3. When "What is on this PC?" is answered "a server that runs": Its address, straight away. The screen is then "PixelRelay Helper: the server is ready".
+3. When "What is on this PC?" is answered "a server that runs": Its address, straight away. The screen is then "PixelRelay Helper: a server that was ready before".
 4. When "What is on this PC?" is answered "one whose RomM is older than 5.5": The page says which version is needed. The screen is then "PixelRelay Helper: a RomM the app cannot use".
 5. When "What is on this PC?" is answered "one that runs, with no account": The page for the account. The screen is then "PixelRelay Helper: the account".
 6. When "What is on this PC?" is answered "a server that is stopped": The page with Start server. The screen is then "PixelRelay Helper: a server that is stopped".
@@ -7543,7 +7545,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Did something go wrong?" is answered "anything else": The step is named, with the log. The screen is then "PixelRelay Helper: something went wrong".
 4. When "Did something go wrong?" is answered "no": It goes on.
 5. When "Does RomM have an account?" is answered "not yet": RomM opens in the browser. The screen is then "PixelRelay Helper: the account".
-6. When "Does RomM have an account?" is answered "yes": The page with the address. The screen is then "PixelRelay Helper: the server is ready".
+6. When "Does RomM have an account?" is answered "yes": The page with the address. The screen is then "PixelRelay Helper: a new server is ready".
 
 **TC-FLOW-SETUP-071.** PixelRelay Helper: the restart.
 
@@ -7564,23 +7566,25 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks Open again: RomM opens in the browser once more.
 2. Clicks Close: The window closes. Set up server leads back to this page.
-3. When "Is the account made?" is answered "yes": It goes on by itself. The screen is then "PixelRelay Helper: the server is ready".
+3. When "Is the account made?" is answered "yes": It goes on by itself. The screen is then "PixelRelay Helper: a new server is ready".
 4. When "Is the account made?" is answered "not yet": The page waits.
 
-**TC-FLOW-SETUP-073.** PixelRelay Helper: the server is ready.
+**TC-FLOW-SETUP-073.** PixelRelay Helper: a new server is ready.
 
 **Precondition.** The screen of drawing helper 14 is shown.
 
 **Steps and expected results.**
 
 1. Clicks Copy: The address is copied, and the button says Copied.
-2. Clicks Open folder: The folder opens in Windows.
-3. Clicks Transfer games, or presses Enter: Two ways, with this server. The screen is then "PixelRelay Helper: transfer games".
-4. Clicks Options: The two options. The screen is then "PixelRelay Helper: options".
-5. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
-6. When "Can handhelds reach it?" is answered "yes": The page stays as it is.
-7. When "Can handhelds reach it?" is answered "no": The page says what blocks them, with Allow. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
-8. When "Can handhelds reach it?" is answered "they are not to": The address is for this PC only. The screen is then "PixelRelay Helper: ready, for this PC only".
+2. Clicks Transfer games: Two ways, with this server, for a player who copies games first. The screen is then "PixelRelay Helper: transfer games".
+3. Clicks Options: The two options, and the folder the server is in. The screen is then "PixelRelay Helper: options of a server that is ready".
+4. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+5. When "Is PixelRelay opened on the handheld?" is answered "yes": It finds the server by itself. The screen is then "Server: found".
+6. When "Is PixelRelay opened on the handheld?" is answered "it waits at "I need a server"": It says "Server found", and Continue connects. The screen is then "I need a server: server found".
+7. When "Is PixelRelay opened on the handheld?" is answered "not yet": The page stays as it is.
+8. When "Can handhelds reach it?" is answered "yes": The page stays as it is.
+9. When "Can handhelds reach it?" is answered "no": The page says what blocks them, with Allow. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
+10. When "Can handhelds reach it?" is answered "they are not to": The address is for this PC only. The screen is then "PixelRelay Helper: ready, for this PC only".
 
 **TC-FLOW-SETUP-074.** PixelRelay Helper: a server that is stopped.
 
@@ -7621,7 +7625,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Cancel, or closes the window: The question whether to stop here. The screen is then "PixelRelay Helper: stop the installation".
-2. When "Is there an account?" is answered "yes": The third tick, and then the page with the address. The screen is then "PixelRelay Helper: the server is ready".
+2. When "Is there an account?" is answered "yes": The third tick, and then the page with the address. The screen is then "PixelRelay Helper: a server that was ready before".
 3. When "Is there an account?" is answered "no": RomM opens in the browser. The screen is then "PixelRelay Helper: the account".
 4. When "Is there an account?" is answered "its RomM is older than 5.5": The page says which version is needed. The screen is then "PixelRelay Helper: a RomM the app cannot use".
 
@@ -7692,10 +7696,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Allow, or presses Enter: "Permission required" stands there until Windows has its answer. Cancel leads back here.
-2. When "What does the player tell Windows?" is answered "yes": Handhelds can reach the server, and its address is there. The screen is then "PixelRelay Helper: the server is ready".
-3. When "What does the player tell Windows?" is answered "no, or it did not go through": The page is back, with "Change failed".
-4. Clicks Options: The two options. The screen is then "PixelRelay Helper: options".
-5. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+2. When "What does the player tell Windows?" is answered "yes, for a new server": Its address is there, and the handheld comes next. The screen is then "PixelRelay Helper: a new server is ready".
+3. When "What does the player tell Windows?" is answered "yes, for one that was there": Its address is there. The screen is then "PixelRelay Helper: a server that was ready before".
+4. When "What does the player tell Windows?" is answered "no, or it did not go through": The page is back, with "Change failed".
+5. Clicks Options: The two options. The screen is then "PixelRelay Helper: options".
+6. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
 **TC-FLOW-SETUP-085.** PixelRelay Helper: ready, for this PC only.
 
@@ -7704,10 +7709,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Copy: The address is copied, and the button says Copied.
-2. Clicks Open folder: The folder opens in Windows.
-3. Clicks Transfer games, or presses Enter: Two ways, with this server. The screen is then "PixelRelay Helper: transfer games".
-4. Clicks Options: The two options. The screen is then "PixelRelay Helper: options".
-5. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+2. Clicks Transfer games, or presses Enter: Two ways, with this server. The screen is then "PixelRelay Helper: transfer games".
+3. Clicks Options: The two options, and the folder the server is in. The screen is then "PixelRelay Helper: options of a server that is ready".
+4. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
 **TC-FLOW-SETUP-086.** PixelRelay Helper: a known problem.
 
@@ -7736,10 +7740,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks the card This PC: Its address and its folder, with nothing typed. The screen is then "PixelRelay Helper: the server is ready".
+1. Clicks the card This PC: Its address, with nothing typed. The screen is then "PixelRelay Helper: a server that was ready before".
 2. Clicks the card NAS or another PC: The address and the games folder. The screen is then "PixelRelay Helper: connect server".
 3. Clicks Back, or presses Esc: The start page, or the connected server. The screen is then "PixelRelay Helper: start".
-4. When "Does the server on this PC run?" is answered "yes": "Server ready". The screen is then "PixelRelay Helper: the server is ready".
+4. When "Does the server on this PC run?" is answered "yes": "Server ready". The screen is then "PixelRelay Helper: a server that was ready before".
 5. When "Does the server on this PC run?" is answered "no": "Server stopped", with one press to start it. The screen is then "PixelRelay Helper: a server that is stopped".
 6. When "Does the server on this PC run?" is answered "its RomM is older than 5.5": The page says which version is needed. The screen is then "PixelRelay Helper: a RomM the app cannot use".
 
@@ -7983,7 +7987,6 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Add more: The choice of the source. The screen is then "PixelRelay Helper: add to server, the source".
 3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
 4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
-5. Clicks Open RomM: RomM opens in the browser.
 
 **TC-FLOW-SETUP-109.** PixelRelay Helper: moved.
 
@@ -7995,7 +7998,6 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Add more: The choice of the source. The screen is then "PixelRelay Helper: add to server, the source".
 3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
 4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
-5. Clicks Open RomM: RomM opens in the browser.
 
 **TC-FLOW-SETUP-110.** PixelRelay Helper: not enough storage.
 
@@ -8228,7 +8230,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Stop: Disko stands still. What arrived whole stays.
-2. When "Is every game there?" is answered "yes, by cable": The three rows, with new numbers. The next step is on the handheld. The screen is then "PixelRelay Helper: uploaded".
+2. When "Is every game there?" is answered "yes, by cable": The three rows, with new numbers. The player goes on at the handheld. The screen is then "PixelRelay Helper: uploaded".
 3. When "Is every game there?" is answered "yes, over Wi-Fi": The three rows, with new numbers. Nothing is left to do. The screen is then "PixelRelay Helper: uploaded, over Wi-Fi".
 4. When "Is every game there?" is answered "not yet": Disko goes on along the line.
 5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
@@ -8243,8 +8245,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Close, or presses Enter: The window closes. The player goes on at the handheld: "Set up game library" shows the new games. The screen is then "Set up game library: the consoles".
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
-4. Clicks Open RomM: RomM opens in the browser.
-5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
+4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
 **TC-FLOW-SETUP-133.** PixelRelay Helper: uploaded, over Wi-Fi.
 
@@ -8289,13 +8290,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Stop: Disko stands still. What arrived whole stays.
-2. When "Is every game there?" is answered "yes, after an upload by cable": The three rows. The next step is on the handheld. The screen is then "PixelRelay Helper: downloaded, after an upload by cable".
-3. When "Is every game there?" is answered "yes, with none before, or over Wi-Fi": The three rows. The screen is then "PixelRelay Helper: downloaded, nothing uploaded".
+2. When "Is every game there?" is answered "yes, by cable": The three rows. The player goes on at the handheld. The screen is then "PixelRelay Helper: downloaded, by cable".
+3. When "Is every game there?" is answered "yes, over Wi-Fi": The three rows. The screen is then "PixelRelay Helper: downloaded, over Wi-Fi".
 4. When "Is every game there?" is answered "not yet": Disko goes on, from the right to the left.
 5. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 6. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-137.** PixelRelay Helper: downloaded, after an upload by cable.
+**TC-FLOW-SETUP-137.** PixelRelay Helper: downloaded, by cable.
 
 **Precondition.** The screen of drawing helper 78 is shown.
 
@@ -8304,10 +8305,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Close, or presses Enter: The window closes. The player goes on at the handheld: "Set up game library" shows the new games. The screen is then "Set up game library: the consoles".
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
-4. Clicks Open RomM: RomM opens in the browser.
-5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
+4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-138.** PixelRelay Helper: downloaded, nothing uploaded.
+**TC-FLOW-SETUP-138.** PixelRelay Helper: downloaded, over Wi-Fi.
 
 **Precondition.** The screen of drawing helper 79 is shown.
 
@@ -8333,10 +8333,35 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Try again, or presses Enter: The server is looked at once more.
-2. When "Is its RomM 5.5 or newer now?" is answered "yes": "Server ready". The screen is then "PixelRelay Helper: the server is ready".
+2. When "Is its RomM 5.5 or newer now?" is answered "yes": "Server ready". The screen is then "PixelRelay Helper: a server that was ready before".
 3. When "Is its RomM 5.5 or newer now?" is answered "not yet": The page stays as it is.
 4. Clicks Open folder: The server's folder opens in Windows, for the update.
 5. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+
+**TC-FLOW-SETUP-141.** PixelRelay Helper: a server that was ready before.
+
+**Precondition.** The screen of drawing helper 82 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Transfer games, or presses Enter: Two ways, with this server. The screen is then "PixelRelay Helper: transfer games".
+2. Clicks Copy: The address is copied, and the button says Copied.
+3. Clicks Options: The two options, and the folder the server is in. The screen is then "PixelRelay Helper: options of a server that is ready".
+4. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+5. When "Can handhelds reach it?" is answered "yes": The page stays as it is.
+6. When "Can handhelds reach it?" is answered "no": The page says what blocks them, with Allow. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
+7. When "Can handhelds reach it?" is answered "they are not to": The address is for this PC only. The screen is then "PixelRelay Helper: ready, for this PC only".
+
+**TC-FLOW-SETUP-142.** PixelRelay Helper: options of a server that is ready.
+
+**Precondition.** The screen of drawing helper 83 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Start with Windows: Its switch changes. The line says what off means.
+2. Clicks Handheld access: Its switch changes. The line says what off means.
+3. Clicks Open folder: The folder opens in Windows.
+4. Clicks Back, or presses Esc: The page it was opened from. The switches stay as they are. The screen is then "PixelRelay Helper: a server that was ready before".
 
 ### The app's pages
 

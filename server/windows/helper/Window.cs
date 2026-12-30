@@ -341,7 +341,7 @@ namespace PixelRelayHelper
             {
                 bool scans = s.Scan && Scans(s), leads = s.Opens != null && Scans(s); MakeNotes(s.View, scans ? "Next: Scan in RomM" : null);
                 if (leads) { main = ButtonTo("Open RomM", true, false, right, Foot, delegate { OpenRomm(); }); Button("Close", false, false, left, Foot, delegate { Close(); }); left += Press.Wide("Close", false) + 12; } else main = ButtonTo("Close", true, false, right, Foot, delegate { Close(); });
-                Button(toServer ? "Add more" : "Copy more", false, false, left, Foot, delegate { if (adding) Go(Page.Source); else ToSync(); }); return;
+                Button("Add more", false, false, left, Foot, delegate { Go(Page.Source); }); return;
             }
             // A move that was broken off goes on as one, and by a press of its own.
             if (stage == Stage.Stopped && s.View.Moves && s.View.All > 0) { MoveButton(right, 124, delegate { Move0(); }); back = Button("Back", false, false, left, Foot, delegate { BackToSource(); }); return; }

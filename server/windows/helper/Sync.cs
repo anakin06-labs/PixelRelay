@@ -15,7 +15,8 @@ namespace PixelRelayHelper
         bool searching;
         /// <summary>What the last way came to, as in "23 uploaded", or null before one.</summary>
         string came;
-        DateTime seen;
+        /// <summary>When the handheld was there last over Wi-Fi, and for how many seconds it may be away before that is said.</summary>
+        DateTime seen; int rests = 8;
 
         void ToSync() { adding = false; refused = null; Go(Page.Handhelds); }
 
@@ -32,7 +33,7 @@ namespace PixelRelayHelper
             middle.Fits(y - 6); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Games); });
         }
 
-        void ByAir(string name) { hand = new Device { Name = name }; air = true; handFolder = null; came = null; seen = DateTime.UtcNow; Go(Page.Compared); }
+        void ByAir(string name) { hand = new Device { Name = name }; air = true; handFolder = null; came = null; seen = DateTime.UtcNow; rests = 8; Go(Page.Compared); }
         void ByCable0(Device device) { hand = device; air = false; came = null; refused = null; desk.FindHomes(device); Go(Page.Homes); }
 
         // ---- its games folder ----
@@ -76,11 +77,11 @@ namespace PixelRelayHelper
         }
         void Upload() { Aim(true); if (air ? helper.Start(hand.Name) : desk.Copy()) scan |= !air; Go(Page.Work); }
         void Download() { Aim(false); Go(Page.Work); }
-        /// <summary>One way is over: back to what is missing where, with the new numbers. After an upload over Wi-Fi the app has the server look through its library first, and that has a page of its own.</summary>
+        /// <summary>One way is over: back to what is missing where, with the new numbers. Over Wi-Fi the app has the server look through its library, so nothing is said of a scan.</summary>
         bool Over(View v)
         {
-            if (page != Page.Work || hand == null || adding || v.Stage != Stage.Done || air && !v.ToHandheld) return false;
-            string word = v.ToHandheld ? " downloaded" : " uploaded"; came = (v.Arrived == v.Games ? Words.Number(v.Games) : Words.Number(v.Arrived) + " of " + Words.Number(v.Games)) + word; seen = DateTime.UtcNow; if (v.Arrived == 0 && !v.ToHandheld) scan = false; page = Page.Compared; ended = null; return true;
+            if (page != Page.Work || hand == null || adding || v.Stage != Stage.Done) return false;
+            string word = v.ToHandheld ? " downloaded" : " uploaded"; came = (v.Arrived == v.Games ? Words.Number(v.Games) : Words.Number(v.Arrived) + " of " + Words.Number(v.Games)) + word; seen = DateTime.UtcNow; rests = air && !v.ToHandheld ? 180 : 8; if (v.Arrived == 0 && !v.ToHandheld) scan = false; page = Page.Compared; ended = null; return true;
         }
 
         /// <summary>How the two stand, or null while that is not known.</summary>
@@ -89,8 +90,8 @@ namespace PixelRelayHelper
             if (air) { Pair p = helper.Compare(hand.Name); if (p != null && p.Connected) seen = DateTime.UtcNow; return p; }
             Pair one = desk.Pair; if (one != null) one.Connected = desk.Connected.Any(d => d.Root == hand.Root); return one;
         }
-        /// <summary>Between two ways the app looks at its games anew and calls again: a few seconds without it are no reason to say that it is gone.</summary>
-        bool Lost { get { return !air || (DateTime.UtcNow - seen).TotalSeconds > 8; } }
+        /// <summary>Between two ways the app looks at its games anew and calls again, after an upload only once the server has looked through its library: until then nobody says that it is gone.</summary>
+        bool Lost { get { return !air || (DateTime.UtcNow - seen).TotalSeconds > rests; } }
 
         // ---- the bar ----
 
@@ -108,6 +109,6 @@ namespace PixelRelayHelper
             bar.Show(pocket, server, 0.5, s.Came ?? "Compared", false, false, true);
         }
         /// <summary>How many games each side has, as far as that is known.</summary>
-        static void Numbers(ref Cell pocket, ref Cell server, Scene s) { Pair p = s.Pair; pocket.Under = p == null || p.Both == null ? "Wi-Fi" : Words.Games(p.Both.Value + p.Up); server.Under = p == null || p.Both == null ? Words.Free(s.ServerFree) : Words.Games(p.Both.Value + p.Down); if (s.Scan) { server.Under = "Scan required"; server.UnderAsks = true; } }
+        static void Numbers(ref Cell pocket, ref Cell server, Scene s) { Pair p = s.Pair; if (s.OnAir) { pocket.Under = "Wi-Fi"; server.Under = Words.Free(s.ServerFree); return; } pocket.Under = p == null || p.Both == null ? "" : Words.Games(p.Both.Value + p.Up); server.Under = p == null || p.Both == null ? Words.Free(s.ServerFree) : Words.Games(p.Both.Value + p.Down); if (s.Scan) { server.Under = "Scan required"; server.UnderAsks = true; } }
     }
 }

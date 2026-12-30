@@ -135,7 +135,7 @@ class SetupRulesTest {
         assertEquals(listOf("Open PixelRelay Helper on your Windows PC" to "Get it: github.com/anakin06-labs/PixelRelay", "Select Set up server" to "The app finds the server by itself"), HelperPage.STEPS.map { it.title to it.line })
         assertFalse(java.io.File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.any { file -> file.readText().let { "PixelRelay-Helper.exe" in it || "releases/latest/download" in it } }, "the app fetches the helper")
         // One strip waits for the server. A server without an account is not ready: only with one does "Continue" light up.
-        assertEquals(Strip("Waiting for server", bar = true), HelperPage.strip(none)); assertEquals(Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC"), HelperPage.strip(fresh)); assertEquals(Strip("Server found", sign = Sign.SYNCED), HelperPage.strip(there))
+        assertEquals(Strip("Waiting for server", bar = true, line = "Same Wi-Fi network required"), HelperPage.strip(none)); assertEquals(Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC"), HelperPage.strip(fresh)); assertEquals(Strip("Server found", sign = Sign.SYNCED), HelperPage.strip(there))
         assertEquals(listOf(false, false, true), listOf(none, fresh, there).map { HelperPage.main(it).lit })
         val old = FoundServer("http://192.0.2.5:8080", "5.5.2"); val new = FoundServer("http://192.0.2.6:8080", "5.5.2", fresh = true)
         assertEquals(listOf(none, fresh, there, there), listOf(emptyList(), listOf(new), listOf(old), listOf(new, old)).map(HelperPage::server))

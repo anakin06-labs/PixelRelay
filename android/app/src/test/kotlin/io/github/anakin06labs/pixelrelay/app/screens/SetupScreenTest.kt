@@ -146,7 +146,7 @@ class SetupScreenTest {
         val steps = listOf("Open PixelRelay Helper on your Windows PC", "Get it: github.com/anakin06-labs/PixelRelay", "Select Set up server", "The app finds the server by itself")
         class Shown(val name: String, val server: FoundServer?, val disko: String, val lines: List<String>, val lit: Boolean = false)
         val states = listOf(
-            Shown("steps", null, "Let's set one up.", steps + "Waiting for server"),
+            Shown("steps", null, "Let's set one up.", steps + "Waiting for server" + "Same Wi-Fi network required"),
             Shown("account", FoundServer(url, "5.5.2", fresh = true), "Almost there.", steps + "Account required" + "Create in PixelRelay Helper on PC"),
             Shown("found", FoundServer(url, "5.5.2"), "There it is!", steps + "Server found", lit = true),
         )

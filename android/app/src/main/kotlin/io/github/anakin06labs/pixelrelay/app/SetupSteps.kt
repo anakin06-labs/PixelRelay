@@ -221,7 +221,7 @@ object HelperPage {
     fun strip(server: Server, offline: Boolean = false): Strip = if (offline && server == Server.NONE) Strip(ServerStep.WIFI_OFF) else when (server) {
         Server.THERE -> Strip("Server found", sign = Sign.SYNCED)
         Server.NO_ACCOUNT -> Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC")
-        Server.NONE -> Strip("Waiting for server", bar = true)
+        Server.NONE -> Strip("Waiting for server", bar = true, line = "Same Wi-Fi network required")
     }
 
     /** "Continue" goes on to connect the server: dim until there is one, and while it is being asked. */

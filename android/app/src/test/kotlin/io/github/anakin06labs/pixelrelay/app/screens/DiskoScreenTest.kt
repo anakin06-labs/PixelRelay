@@ -108,7 +108,9 @@ class DiskoScreenTest {
             val works = DiskoBubbles.look(state.facts, state.moving, state.arrived).works
             val row = sheet(listOf(state)); val first = shown(row)
             var changes = 0; var last = first
-            repeat(100) { pass(10); val now = drawn(row); if (!now.sameAs(last)) changes++; last = now }
+            // Each picture is given back at once: a hundred of them for every state are more than a computer has memory for.
+            repeat(100) { pass(10); val now = drawn(row); if (!now.sameAs(last)) changes++; last.recycle(); last = now }
+            last.recycle()
             if (works) assertTrue(changes in 5..10, "${state.name}: drawn $changes times in a second") else assertEquals(0, changes, "${state.name}: moves with nothing to show")
             // At rest nothing is waiting to be done either: he costs the game nothing.
             if (!works) assertEquals(Duration.ZERO, looper.nextScheduledTaskTime, state.name)

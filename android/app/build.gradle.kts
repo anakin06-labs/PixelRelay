@@ -93,15 +93,17 @@ android {
 // The Windows helper that sets up a server is not carried inside the app: it is downloaded on the PC from the project's page,
 // so that a change to it needs no new app and an older app hands out no older helper (PR-SETUP-4).
 
-val androidForTests: Configuration by configurations.creating { isTransitive = false }
+// As Robolectric 4.14.1 names them: the Android of the tests' @Config(sdk = [34]), and the newest it knows, which it reads beside it. Each by itself,
+// as Gradle would keep only the newer of two versions.
+val androidForTests = listOf("14-robolectric-10818077-i7", "15-robolectric-12650502-i7").map {
+    configurations.detachedConfiguration(project.dependencies.create("org.robolectric:android-all-instrumented:$it")).apply { isTransitive = false }
+}
 tasks.register<Sync>("androidForTests") {
     from(androidForTests)
     into(layout.buildDirectory.dir("android-for-tests"))
 }
 
 dependencies {
-    // The Android of the tests' @Config(sdk = [34]), as Robolectric 4.14.1 names it.
-    androidForTests("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     implementation(project(":core"))
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")

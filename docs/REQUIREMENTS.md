@@ -69,7 +69,9 @@ saves stand, so the player starts from what is true.
 - **PR-SETUP-1.10** The appearance step asks for nothing: the theme and the accent color can
   be chosen or left as they are.
 - **PR-SETUP-1.11** Its last step says what is ready: for each emulator found on the device,
-  that its saves were found, that it starts at its first save, or that it needs Unlock.
+  that its saves were found, that it starts at its first save, or that it needs Unlock. It
+  counts the saves that were synced and those that were passed over, and says that all is set
+  only when none was. Games missing on the server are not counted.
 - **PR-SETUP-1.12** It shows nothing the user cannot settle there: a save that needs a
   decision is asked about on the home page, right after.
 - **PR-SETUP-1.13** The last step starts nothing by itself: it shows the emulators found,

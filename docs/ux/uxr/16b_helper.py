@@ -130,14 +130,15 @@ CHAPTERS = [
  ], [('helper', '29', 'The address and the games folder'), ('helper', '30', 'Both are right'), ('helper', '31', 'Nothing answers at the address'), ('helper', '32', 'Not the server\'s folder')]),
  ('The connected server', [
   ('UX-HELP-171', '"Server ready" names the device the server is on, as in "RomM on DISKSTATION". The name comes from the path of the folder. Where the path has none, the line is "RomM on network". The fields are "Server address" with "Copy", and "Games folder" with "Open folder". The note is "Keep server on · Required for save sync".', 'PR-SETUP-4.19, PR-SETUP-4.15', ''),
-  ('UX-HELP-172', 'At the foot stand "Back", "Other server" and "Transfer games". "Other server" leads to "Connect server" with the address of today filled in. Once a server is connected, the card "Connect server" leads straight to this page.', 'PR-SETUP-4.20', ''),
+  ('UX-HELP-172', 'At the foot stand "Back", "Other server" and "Transfer games". "Other server" leads to "Connect server" with the address of today filled in. Once a server is connected, the card "Connect server" leads to this page, as soon as the server was found.', 'PR-SETUP-4.20', ''),
+  ('UX-HELP-198', 'While the connected server is looked for, "Connect server" names it, as in "RomM on DISKSTATION", with one row: a turning ring, "Looking for server", "Address and games folder". Disko says "One moment." The button is "Back".', 'PR-SETUP-4.20, PR-SETUP-4.21', ''),
   ('UX-HELP-173', 'When it does not answer, "Server not reached" names it again, with a row for "Server address" and one for "Games folder", each with its value and "Not reached", or a green tick and "Reached". The buttons are "Back", "Other server" and "Try again".', 'PR-SETUP-4.21', ''),
   ('UX-HELP-174', 'While a server is waited for the window can be moved, used and closed as always.', 'PR-SETUP-4.21, PR-SETUP-4.18', ''),
- ], [('helper', '33', 'The connected server is ready'), ('helper', '34', 'It does not answer')]),
+ ], [('helper', '33', 'The connected server is ready'), ('helper', '34', 'It is looked for'), ('helper', '35', 'It does not answer')]),
  ('Transfer games', [
   ('UX-HELP-175', '"Transfer games", "Between PC, handheld and server", has two cards. Each shows its way in pictures: "Add to server", "From a folder, drive or NAS", with an arrow from a PC to the server, and "Sync with handheld", "Games only · Upload or download", with arrows both ways between a handheld and the server.', 'PR-PROJECT-2.8', ''),
   ('UX-HELP-176', 'With no server the line is "Server required", and the cards are "Set up server", "On this PC", and "Connect server", "Existing RomM server". Disko says "First, a server."', 'PR-PROJECT-2.8', ''),
- ], [('helper', '35', 'Two ways'), ('helper', '36', 'With no server yet')]),
+ ], [('helper', '36', 'Two ways'), ('helper', '37', 'With no server yet')]),
  ('The bar of Transfer games', [
   ('UX-HELP-41', 'From here on one bar stands at the top of every page, always in the same place and of the same size. It has three parts: on the left the folder or the handheld, in the middle Disko, on the right the server. These pages have no title.', 'PR-PROJECT-2.3', ''),
   ('UX-HELP-42', 'The left and the right part have an icon, the kind in small capitals, "This PC", "USB drive", "Network" or "Handheld" at the left and "Server" at the right, the name, and under it the number of games, the size or the free room, as in "D:\\Games", "38 GB" and "RomM", "420 GB free". A server on another device has the name of that device, as in "DISKSTATION". Before anything is chosen, the left part says "Not selected".', 'PR-PROJECT-2.3, PR-PROJECT-2.13, PR-PROJECT-2.19', ''),
@@ -150,10 +151,10 @@ CHAPTERS = [
   ('UX-HELP-178', 'Under "Connected devices", with "Searching" and its ring, a drive appears by itself, by its name and letter, as in "SANDISK (E:)", "USB drive · Connected", with "Browse". Until one is there, a dashed row says "USB drive", "Appears when connected". The dashed frame means that it is not there yet.', 'PR-PROJECT-2.21', ''),
   ('UX-HELP-179', 'A handheld on the cable stands there as well, as in "Pocket Duo", "Handheld · Connected". Its button is "Open sync" and leads to "Sync with handheld".', 'PR-PROJECT-2.21, PR-PROJECT-2.8', ''),
   ('UX-HELP-137', 'What is wrong with a folder is said in one line in the middle of the page, under the bar, in the accent color, and nothing is looked through: "Folder not found · E:\\Old games", "Source is the server library" for the server\'s own folder, and "Entire drive not supported" for the drive Windows is on. Any other drive can be chosen whole.', 'PR-PROJECT-2.19', ''),
- ], [('helper', '37', 'Nothing is connected'), ('helper', '38', 'A drive and a handheld are connected')]),
+ ], [('helper', '38', 'Nothing is connected'), ('helper', '39', 'A drive and a handheld are connected')]),
  ('Looking through a folder', [
   ('UX-HELP-60', 'While a folder is looked through, Disko\'s count says "Searching" and how many files were looked at, as in "Searching · 1,250 files". The page is empty until the consoles come. "Back" ends the looking.', 'PR-PROJECT-2.3', ''),
- ], [('helper', '39', 'A folder is being looked through')]),
+ ], [('helper', '40', 'A folder is being looked through')]),
  ('What was found', [
   ('UX-HELP-11', 'Disko\'s count says how many games will go, as in "412 games". Games that are there already are passed over and not counted. How many those are stands at the foot, as in "400 already on server".', 'PR-PROJECT-2.3, PR-PROJECT-2.6', ''),
   ('UX-HELP-12', 'Each console has its icon in white on a rounded plate in a color of its own, its name, and how many games were found for it, as in "Game Boy Advance", "118 games". Five stand in a row. With more than ten the page scrolls.', 'PR-PROJECT-2.3', ''),
@@ -165,12 +166,12 @@ CHAPTERS = [
   ('UX-HELP-15', 'When the games do not fit, the server\'s part says "Too full" in the place of its name, with its free room under it. The count has the size as well, as in "412 games · 38 GB", and "Copy" is dim. "Move" is dim too, unless there is room for it (UX-HELP-182).', 'PR-PROJECT-2.13', ''),
   ('UX-HELP-61', 'When every game is there already, the count says "0 games", and one line in the place of the consoles says "No games to copy · 412 already on server". "Copy" and "Move" are dim. What is behind "Show" can still be read.', 'PR-PROJECT-2.6', ''),
   ('UX-HELP-66', 'When a chosen folder has no games, that line is "No games in folder".', 'PR-PROJECT-2.3', ''),
- ], [('helper', '40', 'What was found, by console'), ('helper', '41', 'The second time'), ('helper', '46', 'The games do not fit'), ('helper', '47', 'Every game is there already')]),
+ ], [('helper', '41', 'What was found, by console'), ('helper', '42', 'The second time'), ('helper', '47', 'The games do not fit'), ('helper', '48', 'Every game is there already')]),
  ('Move', [
   ('UX-HELP-180', '"Move" asks first. Disko\'s count says "Move 412 games?", and two rows say what happens: the folder, as in "D:\\Games", "Games deleted after verified copy", and "Saves and other files", as in "Remain in D:\\Games". The buttons are "Cancel" and "Move". "Move" is not in the accent color, and Enter does not press it.', 'PR-PROJECT-2.23, PR-PROJECT-2.17', ''),
   ('UX-HELP-181', 'A game leaves its old folder only once its copy on the server was read again and is the same. What was not copied, and every file that is no game, stay where they are. So do the games the server had already, and "400 already on server" stays at the foot after the move.', 'PR-PROJECT-2.23', ''),
   ('UX-HELP-182', '"Move" is there only when the games and the server\'s folder are both on drives of this PC, a USB drive among them. For a folder in the network or in OneDrive, and with a server on another device, "Copy" stands alone. Where both are on the same drive, "Move" needs room for the largest game only.', 'PR-PROJECT-2.24, PR-PROJECT-2.13', ''),
- ], [('helper', '42', '"Move" asks first')]),
+ ], [('helper', '43', '"Move" asks first')]),
  ('The folders to check, and the files that are not included', [
   ('UX-HELP-16', '"Show" opens the list it stands beside. The bar is the same, with the number in the place of the count, as in "3 folders to check" or "8 files not included".', 'PR-PROJECT-2.3', ''),
   ('UX-HELP-17', 'In the first list, a folder whose console cannot be told has one row: its name, how many files, a few of their names, and a choice that says "Console". One answer is for the whole folder.', 'PR-PROJECT-2.2', ''),
@@ -180,7 +181,7 @@ CHAPTERS = [
   ('UX-HELP-152', 'The reasons for a name are "Duplicate file name", "Name used by another game", "Name too long" and "Name not allowed in Windows". What fits none of these is "Not sorted".', 'PR-PROJECT-2.3, PR-PROJECT-2.4', ''),
   ('UX-HELP-142', 'When the list is very long, its last row says how many more there are, as in "1,090 more".', 'PR-PROJECT-2.3', ''),
   ('UX-HELP-19', '"Back" leads to the page from which "Show" was pressed.', 'PR-PROJECT-2.3', ''),
- ], [('helper', '48', 'The folders to check'), ('helper', '49', 'The files that are not included')]),
+ ], [('helper', '49', 'The folders to check'), ('helper', '50', 'The files that are not included')]),
  ('While games go over', [
   ('UX-HELP-28', 'Disko carries a parcel along the line. He is as far along it as the games are, and the way behind him is in the accent color. Under him stands the count, as in "173 of 412". There is no other bar for the progress. For a download he goes from the right to the left.', 'PR-PROJECT-2.7', ''),
   ('UX-HELP-29', 'The consoles stand as on the page before, in gray. Each gets its color with its first game, and while its games are copied it says how many, as in "55 of 74".', 'PR-PROJECT-2.7', ''),
@@ -190,13 +191,13 @@ CHAPTERS = [
   ('UX-HELP-68', 'When the connection over Wi-Fi is lost, "Not connected" stands under the handheld\'s name as with a cable that was pulled out.', 'PR-PROJECT-2.9, PR-PROJECT-2.15', ''),
   ('UX-HELP-67', 'When a folder on the PC or the server\'s folder can no longer be reached, as when its drive was unplugged, "Not found" stands under the name of that side, and nothing more goes over. The games that arrived whole stay.', 'PR-PROJECT-2.15', ''),
   ('UX-HELP-32', 'The window shows no time.', 'PR-SETUP-3.7', ''),
- ], [('helper', '43', 'Games are being copied'), ('helper', '50', 'Stopped halfway'), ('helper', '66', 'The cable was pulled out')]),
+ ], [('helper', '44', 'Games are being copied'), ('helper', '51', 'Stopped halfway'), ('helper', '67', 'The cable was pulled out')]),
  ('Copied or moved', [
   ('UX-HELP-33', 'Disko has arrived at the right end of the line, and the count says "412 copied" or "412 moved". After a move the folder\'s part says "Games moved". Every console stands in its color with its games.', 'PR-PROJECT-2.7, PR-PROJECT-2.23', ''),
   ('UX-HELP-143', 'Under the server\'s name stands "Scan required", in the accent color, and at the foot "Next: Scan in RomM". "Open RomM", the main button, opens RomM\'s page for the scan in the browser. Both stay said until that was pressed.', 'PR-PROJECT-2.12', ''),
   ('UX-HELP-63', 'A game that cannot be copied does not end the run. At the end the count has both numbers, as in "409 of 412 copied", and so has its console, as in "6 of 9". Each game that was not copied is among the files not included, with its one reason, "Read error" or "Copy error".', 'PR-PROJECT-2.20, PR-PROJECT-2.3', ''),
   ('UX-HELP-34', '"Add more" leads to the choice of the source. "Close" closes the window. The folders to check and the files not included stand there still, each with "Show".', 'PR-PROJECT-2.7, PR-PROJECT-2.3', ''),
- ], [('helper', '44', 'Copied'), ('helper', '45', 'Moved')]),
+ ], [('helper', '45', 'Copied'), ('helper', '46', 'Moved')]),
  ('Sync with handheld: which one', [
   ('UX-HELP-45', 'Under "Handhelds" each one that is there has a row with its name, "Cable" or "Wi-Fi", "Connected", and "Select". The list fills by itself, with "Searching" and its ring beside its heading. The player selects one, also when there is only one.', 'PR-PROJECT-2.16, PR-PROJECT-2.21', ''),
   ('UX-HELP-46', 'With none on the cable, a dashed row says "Handheld on cable", "Connect, unlock, set USB mode to File transfer". A handheld that is locked, or whose USB is set to charging only, shows Windows none of its storage and is not in the list.', 'PR-PROJECT-2.16', ''),
@@ -204,11 +205,11 @@ CHAPTERS = [
   ('UX-HELP-24', 'Windows asks once whether the helper may use the network, and not before "Search" is pressed. When the answer was no, the line is "Blocked by Windows firewall · Allow PixelRelay Helper". When another program uses the port the helper needs, it is "Port in use by another program".', 'PR-SETUP-3.21', ''),
   ('UX-HELP-184', 'With a server on another device the row "Handheld on Wi-Fi" is paler and says "Not available with this server · Use cable". It has no button. Saves sync over Wi-Fi all the same.', 'PR-PROJECT-2.9', ''),
   ('UX-HELP-140', 'Two handhelds of one name are told apart by a number. A handheld that is there by cable and over Wi-Fi has two rows. A phone that is connected may have a row as well.', 'PR-PROJECT-2.16', ''),
- ], [('helper', '51', 'No handheld is there yet'), ('helper', '52', 'A handheld on the cable'), ('helper', '53', 'A handheld on Wi-Fi, after "Search"'), ('helper', '54', 'The server is on another device')]),
+ ], [('helper', '52', 'No handheld is there yet'), ('helper', '53', 'A handheld on the cable'), ('helper', '54', 'A handheld on Wi-Fi, after "Search"'), ('helper', '55', 'The server is on another device')]),
  ('Its games folder, by cable', [
   ('UX-HELP-139', 'By cable the page "Select folder" comes next. The games folder that was found stands on top, as in "SD card \\ ROMs", "Games folder found", with "Select". "Other folder" opens Windows\' own window at the handheld. When the folder of one console is chosen, such as "GBA", the folder above it is taken. Over Wi-Fi no folder is asked for: PixelRelay knows where its console folders are.', 'PR-PROJECT-2.16, PR-PROJECT-2.9', ''),
   ('UX-HELP-185', 'A handheld with no games folder has a row for each storage, as in "SD card", "New folder ROMs · 203 GB free". The folder is made with the first game that is downloaded into it, and not before.', 'PR-PROJECT-2.16, PR-PROJECT-2.11', ''),
- ], [('helper', '55', 'The games folder that was found'), ('helper', '56', 'A handheld with no games')]),
+ ], [('helper', '56', 'The games folder that was found'), ('helper', '57', 'A handheld with no games')]),
  ('What is missing where', [
   ('UX-HELP-186', 'While the two are compared the count says so, as in "Comparing · 640 files".', 'PR-PROJECT-2.25', ''),
   ('UX-HELP-187', 'Then it says "Compared", and three rows stand under the bar: "Missing on server", with its number and size and "Upload"; "Missing on handheld", with "Download"; and "On both". The arrows show which way each goes. "Upload" is the main button, and "Download" where nothing is missing on the server. Games go one way at a time.', 'PR-PROJECT-2.25, PR-PROJECT-2.8', ''),
@@ -217,17 +218,17 @@ CHAPTERS = [
   ('UX-HELP-190', 'At the right of the foot stands "Games only · Saves sync in PixelRelay".', 'PR-PROJECT-2.11', ''),
   ('UX-HELP-191', 'A row with nothing missing says "0 games" and has no button. With nothing missing on either side "Close" is the main button. When the games do not fit on the server, its part of the bar says "Too full" and "Upload" is dim. "Download" stays lit, since the player takes a part of the games.', 'PR-PROJECT-2.13, PR-PROJECT-2.25', ''),
   ('UX-HELP-23', '"Upload" and "Download" are also the permission for the handheld that was picked, and for no other.', 'PR-PROJECT-2.10', ''),
- ], [('helper', '57', 'The two are compared'), ('helper', '58', 'What is missing where')]),
+ ], [('helper', '58', 'The two are compared'), ('helper', '59', 'What is missing where')]),
  ('Upload', [
   ('UX-HELP-192', '"Upload" brings every game the server lacks. Disko goes from the handheld to the server.', 'PR-PROJECT-2.8', ''),
   ('UX-HELP-193', 'After an upload by cable the page with the three rows comes back with its new numbers, and the count says "23 uploaded". The row "Missing on server" has a green tick. The server\'s part says "Scan required", and the foot "Next: Scan in RomM · Games appear after scan". The buttons are "Back", "Close" and "Open RomM". "Download" can follow at once.', 'PR-PROJECT-2.25, PR-PROJECT-2.12', ''),
   ('UX-HELP-196', 'After an upload over Wi-Fi it is the same page with nothing left to do, since PixelRelay has the server look through its library. Under the handheld\'s name stands "Wi-Fi", under the server\'s the free room, and at the right of the foot "Games only · Saves sync in PixelRelay". There is no "Scan required", no "Next" and no "Open RomM". The buttons are "Back" and "Close", the main one.', 'PR-PROJECT-2.12, PR-PROJECT-2.25', ''),
- ], [('helper', '59', 'Games go to the server'), ('helper', '60', 'Uploaded, by cable'), ('helper', '61', 'Uploaded, over Wi-Fi')]),
+ ], [('helper', '60', 'Games go to the server'), ('helper', '61', 'Uploaded, by cable'), ('helper', '62', 'Uploaded, over Wi-Fi')]),
  ('Download', [
   ('UX-HELP-47', '"Download" leads to the consoles. Each has a tick box on the corner of its plate, also one the handheld has no folder for. None is ticked to start with, and only whole consoles can be ticked. One that is not ticked is paler. "Select all" ticks every one.', 'PR-PROJECT-2.18, PR-PROJECT-2.11', ''),
   ('UX-HELP-48', 'Disko\'s count is what is ticked, with its size, as in "217 games · 4.8 GB". "Download" is dim while nothing is ticked, and when it does not fit.', 'PR-PROJECT-2.18, PR-PROJECT-2.13', ''),
   ('UX-HELP-194', 'Afterward the three rows come back, with "217 downloaded". When nothing was uploaded before, or only over Wi-Fi, no scan is left to do and "Close" is the main button. After an upload by cable "Scan required" and "Open RomM" stay until RomM was opened.', 'PR-PROJECT-2.25, PR-PROJECT-2.12', ''),
- ], [('helper', '62', 'Tick the consoles'), ('helper', '63', 'Games go to the handheld'), ('helper', '64', 'Downloaded, after an upload by cable'), ('helper', '65', 'Downloaded, with nothing uploaded')]),
+ ], [('helper', '63', 'Tick the consoles'), ('helper', '64', 'Games go to the handheld'), ('helper', '65', 'Downloaded, after an upload by cable'), ('helper', '66', 'Downloaded, with nothing uploaded')]),
  ('Mouse and keyboard', [
   ('UX-HELP-50', 'The window is used with the mouse and the keyboard. It answers to no controller and shows no button letters.', 'PR-PROJECT-2.17', ''),
   ('UX-HELP-51', 'Nothing is marked when a page opens. A card, a console with a tick box, a row that leads on, a switch or a button gets lighter while the pointer is on it, and the whole of it can be clicked, not only its box.', 'PR-PROJECT-2.17', ''),

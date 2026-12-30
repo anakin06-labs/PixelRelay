@@ -136,7 +136,7 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.14', 'Set up game library: the helper\'s page', 'setup', '4.14', [
   ('?', 'Does the helper see this handheld?', [('yes', 'Steps 1 and 2 get a tick, and the strip says "Helper connected"', 's4.24'), ('it works with another handheld', 'The strip says "Helper in use"', 's4.27'), ('not yet', 'The strip says "Waiting for helper". Nothing has to be typed or pressed here', None), ('server on another device, or Windows was told no', 'The strip goes on saying "Waiting for helper". A cable works all the same', None)]),
-  ('?', 'Is the helper opened on the PC?', [('yes', '"Transfer games" leads to the handhelds', 'hw35'), ('not yet', 'The page stays as it is', None)]),
+  ('?', 'Is the helper opened on the PC?', [('yes', '"Transfer games" leads to the handhelds', 'hw36'), ('not yet', 'The page stays as it is', None)]),
   ('?', 'Has the server more games now?', [('yes', 'The strip says how many it has, with a tick', 's4.25'), ('not yet', 'The app asks the server to look through its library every two minutes', None)]),
   ('Continue', 0, 'Presses Continue', 'Back at the page, which reads and compares again', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
@@ -188,7 +188,7 @@ SET = ('Setup', [
   ('Sync', 0, 'Presses Sync', 'The app looks through each emulator and shows it as it goes', 's6.2'),
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('s6.2', 'Your saves: syncing', 'setup', '6.2', [
-  ('?', 'Any emulator locked?', [('no', 'Every emulator has its mark. The button is Done', 's6.4'), ('yes', 'They carry the lock. Unlock is offered once, for all of them', 's6.3'), ('a save needs a decision', 'Its emulator\'s card carries the red mark. The button is Done', 's6.8'), ('server not reached', 'The strip says "Server not reached" and the main button is "Sync", as when the page opened', 's6.5')]),
+  ('?', 'Any emulator locked?', [('no', 'Every emulator has its mark. The button is Done', 's6.4'), ('yes', 'They carry the lock. Unlock is offered once, for all of them', 's6.3'), ('a save needs a decision', 'Its emulator\'s card carries the red mark. The button is Done', 's6.8'), ('a save was passed over', 'The strip counts it, with the gray mark. The button is Done', 's6.9'), ('server not reached', 'The strip says "Server not reached" and the main button is "Sync", as when the page opened', 's6.5')]),
   ('?', 'An emulator with no save yet?', [('yes', 'Its card carries the gray mark', 's6.6'), ('no', 'Its card has its tick', None)])]),
  ('s6.3', 'Your saves: some are locked', 'setup', '6.3', [
   ('Unlock', 0, 'Presses Unlock', 'The Unlock page', 'sU'),
@@ -207,6 +207,9 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('s6.8', 'Your saves: a save needs a decision', 'setup', '6.8', [
   ('Done', 0, 'Presses Done', 'Home. Its bottom card shows the game and "Two different saves", with the two saves to press', None),
+  ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
+ ('s6.9', 'Your saves: some saves not synced', 'setup', '6.9', [
+  ('Done', 0, 'Presses Done', 'Home. The app tries those saves again by itself', None),
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('sU', 'The Unlock page', 'setup', 'Ua', [
   ('Open', 0, 'Presses Open, on Enter the pairing code', 'Android\'s own page opens and PixelRelay waits for the code. Wireless debugging is tapped there, then "Pair device with pairing code", and the code is typed into the PixelRelay notification', None),
@@ -233,9 +236,10 @@ SET = ('Setup', [
   ('?', 'Code approved?', [('yes', 'The page shows the "Connected" row, with "Use another"', 's3.14'), ('refused, or run out', 'The row says so, with "Try again"', None)])]),
  ('hw1', 'PixelRelay Helper: start', 'helper', '1', [
   ('Set up server', 0, 'Clicks the card Set up server', 'A page comes at once: the helper looks at the PC', 'hw2'),
-  ('Connect server', 0, 'Clicks the card Connect server', 'The address and the games folder of a server that is there. With one connected already, its page with the address', 'hw29'),
-  ('Transfer games', 0, 'Clicks the card Transfer games', 'The two ways games go', 'hw35'),
-  ('?', 'Is there a server for the games?', [('yes', 'The two ways', 'hw35'), ('no', 'The page says that one is needed', 'hw36'), ('it does not answer', 'The page says what is not reached', 'hw34')]),
+  ('Connect server', 0, 'Clicks the card Connect server', 'The address and the games folder of a server that is there. With one connected already, that one is looked for', 'hw29'),
+  ('?', 'Is a server connected already?', [('yes', 'It is looked for', 'hw34'), ('no', 'The two fields are empty', 'hw29')]),
+  ('Transfer games', 0, 'Clicks the card Transfer games', 'The two ways games go', 'hw36'),
+  ('?', 'Is there a server for the games?', [('yes', 'The two ways', 'hw36'), ('no', 'The page says that one is needed', 'hw37'), ('it does not answer', 'The page says what is not reached', 'hw35')]),
   (None, 0, 'Presses Tab, then Space', 'Tab goes from one thing to the next, with a thin frame on it. Space presses it', None)]),
  ('hw2', 'PixelRelay Helper: looking at the PC', 'helper', '2', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page. No other page comes up there by itself', 'hw1'),
@@ -297,7 +301,7 @@ SET = ('Setup', [
  ('hw14', 'PixelRelay Helper: the server is ready', 'helper', '14', [
   ('Copy', 0, 'Clicks Copy', 'The address is copied, and the button says Copied', None),
   ('Open folder', 0, 'Clicks Open folder', 'The folder opens in Windows', None),
-  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw35'),
+  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw36'),
   ('Options', 0, 'Clicks Options', 'The two options', 'hw7'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1'),
   ('?', 'Can handhelds reach it?', [('yes', 'The page stays as it is', None), ('no', 'A row says why, with a button', 'hw25'), ('they are not to', 'The address is for this PC only', 'hw26')])]),
@@ -339,13 +343,13 @@ SET = ('Setup', [
   ('?', 'Does Docker run now?', [('yes', 'It goes on by itself with RomM', 'hw11'), ('its window was closed', 'The page "Docker not running"', 'hw27')])]),
  ('hw25', 'PixelRelay Helper: handhelds cannot reach it yet', 'helper', '25', [
   ('Allow', 0, 'Clicks Allow', 'Windows asks for permission, and handhelds can reach the server', 'hw14'),
-  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways: to the server, or between the server and a handheld', 'hw35'),
+  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways: to the server, or between the server and a handheld', 'hw36'),
   ('Options', 0, 'Clicks Options', 'The two options', 'hw7'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
  ('hw26', 'PixelRelay Helper: ready, for this PC only', 'helper', '26', [
   ('Copy', 0, 'Clicks Copy', 'The address is copied, and the button says Copied', None),
   ('Open folder', 0, 'Clicks Open folder', 'The folder opens in Windows', None),
-  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw35'),
+  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw36'),
   ('Options', 0, 'Clicks Options', 'The two options', 'hw7'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
  ('hw27', 'PixelRelay Helper: a known problem', 'helper', '27', [
@@ -376,157 +380,160 @@ SET = ('Setup', [
  ('hw33', 'PixelRelay Helper: the connected server is ready', 'helper', '33', [
   ('Copy', 0, 'Clicks Copy', 'The address is copied, and the button says Copied', None),
   ('Open folder', 0, 'Clicks Open folder', 'The games folder opens in Windows', None),
-  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw35'),
+  ('Transfer games', 0, 'Clicks Transfer games, or presses Enter', 'Two ways, with this server', 'hw36'),
   ('Other server', 0, 'Clicks Other server', 'Connect server, with the address of today filled in', 'hw29'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
- ('hw34', 'PixelRelay Helper: server not reached', 'helper', '34', [
+ ('hw34', 'PixelRelay Helper: looking for the connected server', 'helper', '34', [
+  ('?', 'Do the address and the folder answer?', [('both', 'Its page, with the address and the folder', 'hw33'), ('one of them, or neither', 'The page says what is not reached', 'hw35')]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
+ ('hw35', 'PixelRelay Helper: server not reached', 'helper', '35', [
   ('Try again', 0, 'Clicks Try again, or presses Enter', 'The helper asks again', None),
   ('?', 'Do the address and the folder answer?', [('both', 'It goes on where it was to go', 'hw33'), ('one of them', 'That one has a green tick and "Reached"', None), ('neither', 'The page stays as it is', None)]),
   ('Other server', 0, 'Clicks Other server', 'Connect server, with the address of today filled in', 'hw29'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
- ('hw35', 'PixelRelay Helper: transfer games', 'helper', '35', [
-  ('Add to server', 0, 'Clicks the card Add to server', 'Where the games are', 'hw37'),
-  ('Sync with handheld', 0, 'Clicks the card Sync with handheld', 'Which handheld', 'hw51'),
+ ('hw36', 'PixelRelay Helper: transfer games', 'helper', '36', [
+  ('Add to server', 0, 'Clicks the card Add to server', 'Where the games are', 'hw38'),
+  ('Sync with handheld', 0, 'Clicks the card Sync with handheld', 'Which handheld', 'hw52'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
- ('hw36', 'PixelRelay Helper: transfer games, no server yet', 'helper', '36', [
+ ('hw37', 'PixelRelay Helper: transfer games, no server yet', 'helper', '37', [
   ('Set up server', 0, 'Clicks the card Set up server', 'The helper looks at the PC', 'hw2'),
   ('Connect server', 0, 'Clicks the card Connect server', 'The address and the games folder', 'hw29'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
- ('hw37', 'PixelRelay Helper: add to server, from where', 'helper', '37', [
-  ('Browse', 0, 'Clicks Browse at This PC', 'Windows\' own window. What is chosen is looked through', 'hw39'),
-  ('Browse', 1, 'Clicks Browse at Network', 'Windows\' own window, at the network', 'hw39'),
-  ('Appears when connected', 0, 'Connects a drive', 'A row with its name comes by itself', 'hw38'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw35'),
-  ('?', 'Can the folder be used?', [('yes', 'It is looked through', 'hw39'), ('no', 'One line says why', None)])]),
- ('hw38', 'PixelRelay Helper: add to server, devices are connected', 'helper', '38', [
-  ('Browse', 0, 'Clicks Browse at This PC', 'Windows\' own window. What is chosen is looked through', 'hw39'),
-  ('Browse', 1, 'Clicks Browse at Network', 'Windows\' own window, at the network', 'hw39'),
-  ('Browse', 2, 'Clicks Browse at the drive', 'Windows\' own window, at that drive', 'hw39'),
-  ('Open sync', 0, 'Clicks Open sync', 'A handheld has a task of its own', 'hw52'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw35'),
-  ('?', 'Can the folder be used?', [('yes', 'It is looked through', 'hw39'), ('no', 'One line says why', None)])]),
- ('hw39', 'PixelRelay Helper: searching', 'helper', '39', [
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. The searching ends', 'hw37'),
-  ('?', 'What was found?', [('games', 'They stand there by console', 'hw40'), ('some, and others are there already', 'The new ones, with how many are there already', 'hw41'), ('every game is there already', 'The page says "No games to copy"', 'hw47'), ('no games', 'The line says "No games in folder"', None)])]),
- ('hw40', 'PixelRelay Helper: what was found', 'helper', '40', [
-  ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw48'),
-  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw49'),
-  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw39'),
-  ('Copy', 0, 'Clicks Copy, or presses Enter', 'The games are copied. The files in the player\'s folder stay', 'hw43'),
-  ('Move', 0, 'Clicks Move', 'It asks first', 'hw42'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw37'),
-  ('?', 'Room for the games?', [('yes', 'Copy is lit', None), ('no', 'The server\'s part says "Too full"', 'hw46')]),
+ ('hw38', 'PixelRelay Helper: add to server, from where', 'helper', '38', [
+  ('Browse', 0, 'Clicks Browse at This PC', 'Windows\' own window. What is chosen is looked through', 'hw40'),
+  ('Browse', 1, 'Clicks Browse at Network', 'Windows\' own window, at the network', 'hw40'),
+  ('Appears when connected', 0, 'Connects a drive', 'A row with its name comes by itself', 'hw39'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw36'),
+  ('?', 'Can the folder be used?', [('yes', 'It is looked through', 'hw40'), ('no', 'One line says why', None)])]),
+ ('hw39', 'PixelRelay Helper: add to server, devices are connected', 'helper', '39', [
+  ('Browse', 0, 'Clicks Browse at This PC', 'Windows\' own window. What is chosen is looked through', 'hw40'),
+  ('Browse', 1, 'Clicks Browse at Network', 'Windows\' own window, at the network', 'hw40'),
+  ('Browse', 2, 'Clicks Browse at the drive', 'Windows\' own window, at that drive', 'hw40'),
+  ('Open sync', 0, 'Clicks Open sync', 'A handheld has a task of its own', 'hw53'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw36'),
+  ('?', 'Can the folder be used?', [('yes', 'It is looked through', 'hw40'), ('no', 'One line says why', None)])]),
+ ('hw40', 'PixelRelay Helper: searching', 'helper', '40', [
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. The searching ends', 'hw38'),
+  ('?', 'What was found?', [('games', 'They stand there by console', 'hw41'), ('some, and others are there already', 'The new ones, with how many are there already', 'hw42'), ('every game is there already', 'The page says "No games to copy"', 'hw48'), ('no games', 'The line says "No games in folder"', None)])]),
+ ('hw41', 'PixelRelay Helper: what was found', 'helper', '41', [
+  ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw49'),
+  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw50'),
+  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw40'),
+  ('Copy', 0, 'Clicks Copy, or presses Enter', 'The games are copied. The files in the player\'s folder stay', 'hw44'),
+  ('Move', 0, 'Clicks Move', 'It asks first', 'hw43'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw38'),
+  ('?', 'Room for the games?', [('yes', 'Copy is lit', None), ('no', 'The server\'s part says "Too full"', 'hw47')]),
   ('?', 'May they be moved?', [('both folders on drives of this PC', 'Move stands beside Copy', None), ('network, OneDrive, or a server elsewhere', 'Copy stands alone', None)])]),
- ('hw41', 'PixelRelay Helper: what was found, the second time', 'helper', '41', [
-  ('Copy', 0, 'Clicks Copy, or presses Enter', 'Only the new games are copied', 'hw43'),
-  ('Move', 0, 'Clicks Move', 'It asks first', 'hw42'),
-  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw39'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw37')]),
- ('hw42', 'PixelRelay Helper: move asks first', 'helper', '42', [
-  ('Move', 1, 'Clicks Move. Enter does not press it', 'The games are copied and compared, and each is then deleted in its old folder', 'hw43'),
-  ('Cancel', 0, 'Clicks Cancel, or presses Esc', 'What was found. Nothing was copied or deleted', 'hw40'),
+ ('hw42', 'PixelRelay Helper: what was found, the second time', 'helper', '42', [
+  ('Copy', 0, 'Clicks Copy, or presses Enter', 'Only the new games are copied', 'hw44'),
+  ('Move', 0, 'Clicks Move', 'It asks first', 'hw43'),
+  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw40'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw38')]),
+ ('hw43', 'PixelRelay Helper: move asks first', 'helper', '43', [
+  ('Move', 1, 'Clicks Move. Enter does not press it', 'The games are copied and compared, and each is then deleted in its old folder', 'hw44'),
+  ('Cancel', 0, 'Clicks Cancel, or presses Esc', 'What was found. Nothing was copied or deleted', 'hw41'),
   ('?', 'Is the copy the same as the game?', [('yes', 'The game leaves its old folder', None), ('no, or it cannot be compared', 'The game stays, with its reason', None)])]),
- ('hw43', 'PixelRelay Helper: games go to the server', 'helper', '43', [
-  ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', 'hw50'),
-  ('?', 'Is every game there?', [('yes, copied', 'Disko has arrived', 'hw44'), ('yes, moved', 'Disko has arrived', 'hw45'), ('all but some', 'The count has both numbers, and each game has its reason behind Show', 'hw44'), ('not yet', 'He goes on along the line, and each console gets its color with its first game', None)]),
-  ('?', 'Is a folder or a drive gone?', [('yes', 'It stops, and "Not found" stands on that side', 'hw50'), ('no', 'It goes on', None)])]),
- ('hw44', 'PixelRelay Helper: copied', 'helper', '44', [
+ ('hw44', 'PixelRelay Helper: games go to the server', 'helper', '44', [
+  ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', 'hw51'),
+  ('?', 'Is every game there?', [('yes, copied', 'Disko has arrived', 'hw45'), ('yes, moved', 'Disko has arrived', 'hw46'), ('all but some', 'The count has both numbers, and each game has its reason behind Show', 'hw45'), ('not yet', 'He goes on along the line, and each console gets its color with its first game', None)]),
+  ('?', 'Is a folder or a drive gone?', [('yes', 'It stops, and "Not found" stands on that side', 'hw51'), ('no', 'It goes on', None)])]),
+ ('hw45', 'PixelRelay Helper: copied', 'helper', '45', [
   ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
-  ('Add more', 0, 'Clicks Add more', 'The choice of the source', 'hw37'),
-  ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw48'),
-  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw49'),
+  ('Add more', 0, 'Clicks Add more', 'The choice of the source', 'hw38'),
+  ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw49'),
+  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw50'),
   ('Close', 0, 'Clicks Close', 'The window closes', None)]),
- ('hw45', 'PixelRelay Helper: moved', 'helper', '45', [
+ ('hw46', 'PixelRelay Helper: moved', 'helper', '46', [
   ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
-  ('Add more', 0, 'Clicks Add more', 'The choice of the source', 'hw37'),
-  ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw48'),
-  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw49'),
+  ('Add more', 0, 'Clicks Add more', 'The choice of the source', 'hw38'),
+  ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw49'),
+  ('Show', 1, 'Clicks Show at the files', 'The files that are not included', 'hw50'),
   ('Close', 0, 'Clicks Close', 'The window closes', None)]),
- ('hw46', 'PixelRelay Helper: not enough room', 'helper', '46', [
-  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw39'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw37'),
-  ('?', 'Are both folders on the same drive?', [('yes', 'Move is lit when the largest game fits', 'hw42'), ('no', 'Copy and Move are dim', None)])]),
- ('hw47', 'PixelRelay Helper: nothing to copy', 'helper', '47', [
-  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw39'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source', 'hw37')]),
- ('hw48', 'PixelRelay Helper: folders to check', 'helper', '48', [
+ ('hw47', 'PixelRelay Helper: not enough room', 'helper', '47', [
+  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw40'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. Nothing was copied', 'hw38'),
+  ('?', 'Are both folders on the same drive?', [('yes', 'Move is lit when the largest game fits', 'hw43'), ('no', 'Copy and Move are dim', None)])]),
+ ('hw48', 'PixelRelay Helper: nothing to copy', 'helper', '48', [
+  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw40'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source', 'hw38')]),
+ ('hw49', 'PixelRelay Helper: folders to check', 'helper', '49', [
   ('Console', 0, 'Clicks Console and picks one', 'One answer is for the whole folder, and its games are counted', None),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw40')]),
- ('hw49', 'PixelRelay Helper: files not included', 'helper', '49', [
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw40')]),
- ('hw50', 'PixelRelay Helper: stopped', 'helper', '50', [
-  ('Copy', 0, 'Clicks Copy, or presses Enter', 'It goes on with what is left', 'hw43'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. The games that arrived stay', 'hw37')]),
- ('hw51', 'PixelRelay Helper: which handheld, none yet', 'helper', '51', [
-  ('Handheld on cable', 0, 'Connects the handheld and chooses File transfer on it', 'A row with its name comes by itself', 'hw52'),
-  ('Search', 0, 'Clicks Search', 'The helper listens for a handheld that calls', 'hw53'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw35'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw41')]),
+ ('hw50', 'PixelRelay Helper: files not included', 'helper', '50', [
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw41')]),
+ ('hw51', 'PixelRelay Helper: stopped', 'helper', '51', [
+  ('Copy', 0, 'Clicks Copy, or presses Enter', 'It goes on with what is left', 'hw44'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. The games that arrived stay', 'hw38')]),
+ ('hw52', 'PixelRelay Helper: which handheld, none yet', 'helper', '52', [
+  ('Handheld on cable', 0, 'Connects the handheld and chooses File transfer on it', 'A row with its name comes by itself', 'hw53'),
+  ('Search', 0, 'Clicks Search', 'The helper listens for a handheld that calls', 'hw54'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw36'),
   ('?', 'What is Windows told about the network?', [('allow', 'The handheld can call', None), ('no', 'The row says that Windows blocks it', None)]),
-  ('?', 'Is the server on this PC?', [('yes', 'Search is there', None), ('no', 'The row for Wi-Fi is paler', 'hw54')])]),
- ('hw52', 'PixelRelay Helper: a handheld on the cable', 'helper', '52', [
-  ('Select', 0, 'Clicks Select at the handheld', 'Its games folder', 'hw55'),
-  ('Search', 0, 'Clicks Search', 'The helper listens for a handheld that calls', 'hw53'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw35'),
-  ('?', 'Has it a games folder?', [('yes', 'It stands on top', 'hw55'), ('no', 'A new one is offered for each storage', 'hw56')])]),
- ('hw53', 'PixelRelay Helper: a handheld on Wi-Fi', 'helper', '53', [
-  ('Select', 0, 'Clicks Select at the handheld', 'No folder is asked for. The two are compared', 'hw57'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw35')]),
- ('hw54', 'PixelRelay Helper: which handheld, the server on another device', 'helper', '54', [
-  ('Select', 0, 'Clicks Select at the handheld', 'Its games folder', 'hw55'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw35')]),
- ('hw55', 'PixelRelay Helper: its games folder', 'helper', '55', [
-  ('Select', 0, 'Clicks Select', 'The handheld and the server are compared', 'hw57'),
-  ('Browse', 0, 'Clicks Browse', 'Windows\' own window, at the handheld', 'hw57'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
- ('hw56', 'PixelRelay Helper: a handheld with no games', 'helper', '56', [
-  ('Select', 0, 'Clicks Select at SD card', 'The two are compared. The folder is made with the first game', 'hw57'),
-  ('Select', 1, 'Clicks Select at Internal storage', 'The same, on the internal storage', 'hw57'),
-  ('Browse', 0, 'Clicks Browse', 'Windows\' own window, at the handheld', 'hw57'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
- ('hw57', 'PixelRelay Helper: comparing', 'helper', '57', [
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The comparing ends', 'hw52'),
-  ('?', 'Done?', [('yes', 'Three rows say what is missing where', 'hw58'), ('not yet', 'The count goes on', None)])]),
- ('hw58', 'PixelRelay Helper: what is missing where', 'helper', '58', [
-  ('Upload', 0, 'Clicks Upload, or presses Enter', 'The games the server lacks go to it', 'hw59'),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
-  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw49'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52'),
+  ('?', 'Is the server on this PC?', [('yes', 'Search is there', None), ('no', 'The row for Wi-Fi is paler', 'hw55')])]),
+ ('hw53', 'PixelRelay Helper: a handheld on the cable', 'helper', '53', [
+  ('Select', 0, 'Clicks Select at the handheld', 'Its games folder', 'hw56'),
+  ('Search', 0, 'Clicks Search', 'The helper listens for a handheld that calls', 'hw54'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw36'),
+  ('?', 'Has it a games folder?', [('yes', 'It stands on top', 'hw56'), ('no', 'A new one is offered for each storage', 'hw57')])]),
+ ('hw54', 'PixelRelay Helper: a handheld on Wi-Fi', 'helper', '54', [
+  ('Select', 0, 'Clicks Select at the handheld', 'No folder is asked for. The two are compared', 'hw58'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw36')]),
+ ('hw55', 'PixelRelay Helper: which handheld, the server on another device', 'helper', '55', [
+  ('Select', 0, 'Clicks Select at the handheld', 'Its games folder', 'hw56'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways', 'hw36')]),
+ ('hw56', 'PixelRelay Helper: its games folder', 'helper', '56', [
+  ('Select', 0, 'Clicks Select', 'The handheld and the server are compared', 'hw58'),
+  ('Browse', 0, 'Clicks Browse', 'Windows\' own window, at the handheld', 'hw58'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw53')]),
+ ('hw57', 'PixelRelay Helper: a handheld with no games', 'helper', '57', [
+  ('Select', 0, 'Clicks Select at SD card', 'The two are compared. The folder is made with the first game', 'hw58'),
+  ('Select', 1, 'Clicks Select at Internal storage', 'The same, on the internal storage', 'hw58'),
+  ('Browse', 0, 'Clicks Browse', 'Windows\' own window, at the handheld', 'hw58'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw53')]),
+ ('hw58', 'PixelRelay Helper: comparing', 'helper', '58', [
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The comparing ends', 'hw53'),
+  ('?', 'Done?', [('yes', 'Three rows say what is missing where', 'hw59'), ('not yet', 'The count goes on', None)])]),
+ ('hw59', 'PixelRelay Helper: what is missing where', 'helper', '59', [
+  ('Upload', 0, 'Clicks Upload, or presses Enter', 'The games the server lacks go to it', 'hw60'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw63'),
+  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw50'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw53'),
   ('?', 'Does every game fit on the server?', [('yes', 'Upload is lit', None), ('no', 'The server\'s part says "Too full", and Upload is dim', None)])]),
- ('hw59', 'PixelRelay Helper: upload', 'helper', '59', [
+ ('hw60', 'PixelRelay Helper: upload', 'helper', '60', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. A scan is still to be done', 'hw60'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw61'), ('not yet', 'Disko goes on along the line', None)]),
-  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw66'), ('no', 'It goes on', None)])]),
- ('hw60', 'PixelRelay Helper: uploaded', 'helper', '60', [
+  ('?', 'Is every game there?', [('yes, by cable', 'The three rows, with new numbers. A scan is still to be done', 'hw61'), ('yes, over Wi-Fi', 'The three rows, with new numbers. Nothing is left to do', 'hw62'), ('not yet', 'Disko goes on along the line', None)]),
+  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw67'), ('no', 'It goes on', None)])]),
+ ('hw61', 'PixelRelay Helper: uploaded', 'helper', '61', [
   ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
-  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw49'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw63'),
+  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw50'),
   ('Close', 0, 'Clicks Close', 'The window closes', None),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
- ('hw61', 'PixelRelay Helper: uploaded, over Wi-Fi', 'helper', '61', [
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw53')]),
+ ('hw62', 'PixelRelay Helper: uploaded, over Wi-Fi', 'helper', '62', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
-  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw49'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
- ('hw62', 'PixelRelay Helper: download, which consoles', 'helper', '62', [
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw63'),
+  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw50'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw53')]),
+ ('hw63', 'PixelRelay Helper: download, which consoles', 'helper', '63', [
   ('Game Boy Advance', 0, 'Clicks a console', 'Its tick goes or comes, and the count with it', None),
   ('Select all', 0, 'Clicks Select all', 'Every console is ticked', None),
-  ('Download', 0, 'Clicks Download, or presses Enter', 'The games of the ticked consoles go to the handheld, each into its console\'s folder', 'hw63'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The three rows. Nothing was copied', 'hw58'),
+  ('Download', 0, 'Clicks Download, or presses Enter', 'The games of the ticked consoles go to the handheld, each into its console\'s folder', 'hw64'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The three rows. Nothing was copied', 'hw59'),
   ('?', 'Is a console ticked, and does it fit?', [('yes', 'Download is lit', None), ('none is ticked', 'Download is dim', None), ('it does not fit', 'The handheld\'s part says "Too full", and Download is dim until a tick is taken off', None)])]),
- ('hw63', 'PixelRelay Helper: download', 'helper', '63', [
+ ('hw64', 'PixelRelay Helper: download', 'helper', '64', [
   ('Stop', 0, 'Clicks Stop', 'Disko stands still. What arrived whole stays', None),
-  ('?', 'Is every game there?', [('yes, after an upload by cable', 'The three rows. The scan is still said', 'hw64'), ('yes, with none before, or over Wi-Fi', 'The three rows. No scan is needed', 'hw65'), ('not yet', 'Disko goes on, from the right to the left', None)]),
-  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw66'), ('no', 'It goes on', None)])]),
- ('hw64', 'PixelRelay Helper: downloaded, after an upload by cable', 'helper', '64', [
+  ('?', 'Is every game there?', [('yes, after an upload by cable', 'The three rows. The scan is still said', 'hw65'), ('yes, with none before, or over Wi-Fi', 'The three rows. No scan is needed', 'hw66'), ('not yet', 'Disko goes on, from the right to the left', None)]),
+  ('?', 'Was the cable pulled out?', [('yes', 'It stops. What arrived whole stays', 'hw67'), ('no', 'It goes on', None)])]),
+ ('hw65', 'PixelRelay Helper: downloaded, after an upload by cable', 'helper', '65', [
   ('Open RomM', 0, 'Clicks Open RomM, or presses Enter', 'RomM\'s page for the scan opens in the browser', None),
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
-  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw49'),
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw63'),
+  ('Show', 0, 'Clicks Show', 'The files that are not included', 'hw50'),
   ('Close', 0, 'Clicks Close', 'The window closes', None),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
- ('hw65', 'PixelRelay Helper: downloaded, nothing uploaded', 'helper', '65', [
-  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw62'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw53')]),
+ ('hw66', 'PixelRelay Helper: downloaded, nothing uploaded', 'helper', '66', [
+  ('Download', 0, 'Clicks Download', 'Which consoles', 'hw63'),
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw52')]),
- ('hw66', 'PixelRelay Helper: cable pulled out', 'helper', '66', [
-  ('Not connected', 0, 'Connects the cable again', 'The button is lit, and goes on with what is left', 'hw59'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The games that arrived stay', 'hw52')])])
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld', 'hw53')]),
+ ('hw67', 'PixelRelay Helper: cable pulled out', 'helper', '67', [
+  ('Not connected', 0, 'Connects the cable again', 'The button is lit, and goes on with what is left', 'hw60'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The games that arrived stay', 'hw53')])])

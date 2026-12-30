@@ -4283,6 +4283,12 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `with Unlock done and no connection to this device Restart is not offered`() {
+        val app = RuntimeEnvironment.getApplication(); File(app.noBackupFilesDir, "bridge-key.pem").apply { parentFile?.mkdirs(); writeText("key") }; org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        try { ProtectedAccess.shut = false; assertTrue(engine.canRestart()); ProtectedAccess.shut = true; assertFalse(engine.canRestart()) } finally { ProtectedAccess.shut = false; File(app.noBackupFilesDir, "bridge-key.pem").delete() }
+    }
+
+    @Test
     fun `the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced`() {
         fun status(state: GameState, detail: String = "") = io.github.anakin06labs.pixelrelay.core.GameStatus("gba/zelda", "The Minish Cap (USA)", "gba", "mGBA/The Minish Cap (USA).srm", state, detail)
         val tiles = listOf(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS))

@@ -2399,8 +2399,8 @@ class Engine private constructor(private val context: Context) {
         library.entries(library.flow.value.games, listOf(one.first)).filter { it.status === one.first }.let { of -> of.firstOrNull { it.game?.local?.path == one.first.game } ?: of.firstOrNull() }?.game?.key?.let { play.saved(it, one.second) }
     }
 
-    /** Whether the app can close an emulator and open it again by itself: it does that through the unlock. */
-    fun canRestart(): Boolean = stopForTest != null || ProtectedAccess.paired(context)
+    /** Whether the app can close an emulator and open it again by itself: it does that through the unlock, while a connection to this device opens. */
+    fun canRestart(): Boolean = stopForTest != null || ProtectedAccess.paired(context) && !ProtectedAccess.shut
     /** Tests only: closes an emulator in place of the unlock. */
     @Volatile internal var stopForTest: ((String) -> Unit)? = null
 

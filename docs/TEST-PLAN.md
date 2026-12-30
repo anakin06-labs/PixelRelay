@@ -4284,6 +4284,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-712 | app | PR-DISKO-1.5 | a newer save, two different saves and a save held back are the action form, where the choice is the only thing to press |
 | TC-DISKO-3101 | app | PR-DISKO-1.5 | before Restart closes the emulator the card says that it does, on Home, on the emulator's page and on the game's, on both screens |
 | TC-DISKO-3102 | app | PR-DISKO-1.5 | without Unlock a newer save says to close the emulator, never speaks of a restart, and has nothing to press |
+| TC-DISKO-3103 | app | PR-DISKO-1.5 | with Unlock done and no connection to this device Restart is not offered |
 | TC-DISKO-713 | app | PR-DISKO-1.7 | with no game the bubble holds three cards, what needs the player first and then the newest synced saves |
 | TC-DISKO-714 | app | PR-DISKO-1 | a tap on the card that needs the player opens that game's choice under it, and the header's icon is Back |
 | TC-DISKO-715 | app | PR-DISKO-1 | an emulator that needs the player has its own bubble, alone, with Unlock or Choose and never Sync |

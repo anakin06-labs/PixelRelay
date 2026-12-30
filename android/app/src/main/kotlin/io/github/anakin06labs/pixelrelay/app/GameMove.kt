@@ -116,45 +116,42 @@ data class MoveState(
 object MovePage {
     const val HEADING = "PIXELRELAY HELPER"
     const val LINE = "Game transfer by Wi-Fi or cable"
-    val STEPS = listOf(
-        HelperStep("Open PixelRelay Helper on PC", "Download: ", ServerGuideWords.ADDRESS),
-        HelperStep("Select Transfer games", "Then Sync with handheld"),
-        HelperStep("Select this handheld", "Wi-Fi name: "),
-    )
+    /** Where the player goes on: the handheld only waits while this page is open. */
+    const val ON_PC = "Continue on your PC"
 
     private fun copied(n: Int) = LibraryStep.games(n) + " copied"
     /** Games that came to the server from the PC: said only while this handheld has nothing else to say. */
     private fun fromPc(now: MoveState) = now.onServer != null && (now.stage == MoveState.Stage.WAITING || now.stage == MoveState.Stage.BUSY)
 
-    fun strip(now: MoveState): Strip = "%,d of %,d games".format(now.arrived, now.total).let { count ->
+    /**
+     * One thing at a time. While something is to be done on the PC: where, and the way there by the names that stand on the helper's own
+     * buttons, the last one in bold. After that how it stands: [text], and [state] under it.
+     */
+    data class Said(val state: String, val text: String = "", val where: String = "", val path: String = "", val press: String = "", val bar: Boolean = false, val sign: Sign? = null, val address: Boolean = false) {
+        val onPc: Boolean get() = where.isNotEmpty()
+    }
+
+    fun said(now: MoveState, name: String): Said = "%,d of %,d games".format(now.arrived, now.total).let { count ->
         when (now.stage) {
-            MoveState.Stage.MOVING -> Strip("Copying", bar = true, line = count)
-            MoveState.Stage.READING -> Strip("Updating server library", bar = true, line = copied(now.arrived))
-            MoveState.Stage.DONE -> Strip("Complete", sign = Sign.SYNCED, line = copied(now.arrived))
-            MoveState.Stage.SOME -> Strip("$count copied", line = "%,d failed · Details on PC".format(now.total - now.arrived))
-            MoveState.Stage.STOPPED -> Strip("Stopped", line = "$count copied")
-            else -> if (fromPc(now)) Strip("Server library updated", sign = Sign.SYNCED, line = LibraryStep.games(now.onServer!!)) else when (now.stage) {
-                MoveState.Stage.CONNECTED -> Strip("Helper connected", sign = Sign.SYNCED, line = "Next: select this handheld on PC")
-                MoveState.Stage.BUSY -> Strip("Helper in use", bar = true, line = "Another handheld connected")
-                MoveState.Stage.OTHER -> Strip("Helper update required", bar = true, line = "Download the latest version")
-                else -> Strip("Waiting for helper", bar = true, line = "Alternative: USB cable")
+            MoveState.Stage.MOVING -> Said("Copying", count, bar = true)
+            MoveState.Stage.READING -> Said("Updating server library", copied(now.arrived), bar = true)
+            MoveState.Stage.DONE -> Said("Complete", copied(now.arrived), sign = Sign.SYNCED)
+            MoveState.Stage.SOME -> Said("%,d failed · Details on PC".format(now.total - now.arrived), "$count copied")
+            MoveState.Stage.STOPPED -> Said("Stopped", "$count copied")
+            else -> if (fromPc(now)) Said("Server library updated", LibraryStep.games(now.onServer!!), sign = Sign.SYNCED) else when (now.stage) {
+                MoveState.Stage.CONNECTED -> Said("Helper connected", where = HELPER, path = "$name › ", press = "Select", sign = Sign.SYNCED)
+                MoveState.Stage.BUSY -> Said("Helper in use", "Another handheld connected", bar = true)
+                MoveState.Stage.OTHER -> Said("Download the latest version", "Helper update required", address = true)
+                else -> Said("Waiting for helper", where = HELPER, path = "Transfer games › Sync with handheld › ", press = "Wi-Fi", bar = true, address = true)
             }
         }
     }
-
-    /** How many of the steps are done, as far as the helper itself says so. */
-    fun ticked(now: MoveState): Int = when (now.stage) {
-        MoveState.Stage.NONE, MoveState.Stage.WAITING, MoveState.Stage.OTHER -> 0
-        MoveState.Stage.BUSY -> if (fromPc(now)) 0 else 1
-        // It takes handhelds only once "Sync with handheld" was chosen in it.
-        MoveState.Stage.CONNECTED -> 2
-        else -> 3
-    }
+    private const val HELPER = "In PixelRelay Helper on your PC:"
 
     /** How full the bar is while games are copied, by their size; null while it only waits. */
     fun fraction(now: MoveState): Float? = if (now.stage != MoveState.Stage.MOVING) null else if (now.allBytes > 0) (now.bytes.toFloat() / now.allBytes).coerceIn(0f, 1f) else if (now.total > 0) now.arrived.toFloat() / now.total else null
 
-    /** "Continue" is always lit: it leads back to the library, and of a copy by cable the app is told nothing. */
+    /** "Continue" leads back to the library and can always be pressed, as of a copy by cable the app is told nothing. It is the main button only once a copy is over: until then the player goes on at the PC. */
     val MAIN = Main("Continue", true)
 
     fun disko(now: MoveState): Pair<Mood, String> = when (now.stage) {

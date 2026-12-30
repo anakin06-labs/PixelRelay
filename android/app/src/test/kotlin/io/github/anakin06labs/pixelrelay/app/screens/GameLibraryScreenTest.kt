@@ -133,22 +133,22 @@ class GameLibraryScreenTest {
         assertEquals("A Use helper", on(), stage.describe()); stage.press(Key.A)
     }
 
-    /** Everything the helper's page can show: a state, Disko's line, how many steps are ticked, and the two lines at the foot. */
-    private class Shown(val name: String, val state: MoveState, val disko: String, val ticks: Int, val title: String, val line: String)
+    /** Everything the helper's page can show: a state, Disko's line, the line under the heading, and what stands in the middle, from the top. */
+    private class Shown(val name: String, val state: MoveState, val disko: String, val line: String, vararg val said: String)
     private val states = MoveState(MoveState.Stage.WAITING).let { at ->
-        val over = at.copy(total = 308, allBytes = 1_000)
+        val over = at.copy(total = 308, allBytes = 1_000); val pc = "Continue on your PC"; val how = "Game transfer by Wi-Fi or cable"; val helper = "In PixelRelay Helper on your PC:"; val get = "Download: github.com/anakin06-labs/PixelRelay"
         listOf(
-            Shown("waiting", at, "One trip to your PC.", 0, "Waiting for helper", "Alternative: USB cable"),
-            Shown("connected", at.copy(stage = MoveState.Stage.CONNECTED), "It sees me!", 2, "Helper connected", "Next: select this handheld on PC"),
-            Shown("copying", over.copy(stage = MoveState.Stage.MOVING, arrived = 88, bytes = 290), "Bringing them over.", 3, "Copying", "88 of 308 games"),
-            Shown("reading", over.copy(stage = MoveState.Stage.READING, arrived = 308), "Almost there.", 3, "Updating server library", "308 games copied"),
-            Shown("complete", over.copy(stage = MoveState.Stage.DONE, arrived = 308), "All copied.", 3, "Complete", "308 games copied"),
-            Shown("one-game", at.copy(stage = MoveState.Stage.DONE, arrived = 1, total = 1), "All copied.", 3, "Complete", "1 game copied"),
-            Shown("some", over.copy(stage = MoveState.Stage.SOME, arrived = 305), "3 to check.", 3, "305 of 308 games copied", "3 failed · Details on PC"),
-            Shown("stopped", over.copy(stage = MoveState.Stage.STOPPED, arrived = 88), "It stopped early.", 3, "Stopped", "88 of 308 games copied"),
-            Shown("server", at.copy(onServer = 412), "New games!", 0, "Server library updated", "412 games"),
-            Shown("busy", at.copy(stage = MoveState.Stage.BUSY), "I'll wait my turn.", 1, "Helper in use", "Another handheld connected"),
-            Shown("version", at.copy(stage = MoveState.Stage.OTHER), "It needs an update.", 0, "Helper update required", "Download the latest version"),
+            Shown("waiting", at, "One trip to your PC.", pc, helper, "Transfer games › Sync with handheld › Wi-Fi", "Waiting for helper", get),
+            Shown("connected", at.copy(stage = MoveState.Stage.CONNECTED), "It sees me!", pc, helper, "Made-up Handheld › Select", "Helper connected"),
+            Shown("copying", over.copy(stage = MoveState.Stage.MOVING, arrived = 88, bytes = 290), "Bringing them over.", how, "88 of 308 games", "Copying"),
+            Shown("reading", over.copy(stage = MoveState.Stage.READING, arrived = 308), "Almost there.", how, "308 games copied", "Updating server library"),
+            Shown("complete", over.copy(stage = MoveState.Stage.DONE, arrived = 308), "All copied.", how, "308 games copied", "Complete"),
+            Shown("one-game", at.copy(stage = MoveState.Stage.DONE, arrived = 1, total = 1), "All copied.", how, "1 game copied", "Complete"),
+            Shown("some", over.copy(stage = MoveState.Stage.SOME, arrived = 305), "3 to check.", how, "305 of 308 games copied", "3 failed · Details on PC"),
+            Shown("stopped", over.copy(stage = MoveState.Stage.STOPPED, arrived = 88), "It stopped early.", how, "88 of 308 games copied", "Stopped"),
+            Shown("server", at.copy(onServer = 412), "New games!", how, "412 games", "Server library updated"),
+            Shown("busy", at.copy(stage = MoveState.Stage.BUSY), "I'll wait my turn.", how, "Another handheld connected", "Helper in use"),
+            Shown("version", at.copy(stage = MoveState.Stage.OTHER), "It needs an update.", how, "Helper update required", "Download the latest version", get),
         )
     }
 
@@ -161,18 +161,18 @@ class GameLibraryScreenTest {
                 org.robolectric.RuntimeEnvironment.setFontScale(text); stage.engine.store.setupDone = !setup; mover.state.value = MoveState()
                 if (setup) stage.open("home", size) { putExtra("setupPage", 3) } else stage.open("library", size); stage.settle(1_500)
                 useHelper(); stage.until("the helper's page is there") { mover.state.value.stage != MoveState.Stage.NONE }; stage.settle(600)
-                if (on() != "A Continue") wrong += "$size: the page opens on '${on()}'"
+                if (on() != "B Back") wrong += "$size: the page opens on '${on()}', and nothing on it is to be pressed yet"
                 for (one in states) {
                     if ((setup || text > 1f) && one.name !in setOf("waiting", "copying")) continue
                     val how = "$size, x$text${if (setup) ", setup" else ""}, ${one.name}"
                     mover.state.value = one.state; stage.settle(400); val said = stage.words().filter { it.seen.height >= it.bounds.height - 1 }.map { it.text }; stage.picture("helper-${one.name}" + (if (setup) "-setup" else "") + if (text > 1f) "-x$text" else "")
-                    for (want in listOf("PIXELRELAY HELPER", "Game transfer by Wi-Fi or cable", one.disko, one.title, one.line, "Open PixelRelay Helper on PC", "Select Transfer games", "Then Sync with handheld", "Select this handheld", "Wi-Fi name: Made-up Handheld")) if (want !in said) wrong += "$how: '$want' is not to be seen"
-                    if (said.none { "github.com/anakin06-labs/PixelRelay" in it }) wrong += "$how: the address is missing"
-                    if (stage.things().count { it.described == "Done" } != one.ticks) wrong += "$how: ${stage.things().count { it.described == "Done" }} steps are ticked, not ${one.ticks}"
+                    for (want in listOf("PIXELRELAY HELPER", one.line, one.disko) + one.said) if (want !in said) wrong += "$how: '$want' is not to be seen"
+                    if (one.line == "Continue on your PC" && said.any { it == "Game transfer by Wi-Fi or cable" }) wrong += "$how: two lines under the heading"
                     if (setup != ("4 of 6" in said)) wrong += "$how: the counter"
                     if (foot("Continue")?.let { it.pressable && !it.dimmed } != true) wrong += "$how: Continue cannot be pressed"
                     if (text == 1f) wrong += faults(1).map { "$how: $it" }
                 }
+                mover.state.value = states.first { it.name == "complete" }.state; stage.settle(600); if (on() != "A Continue") wrong += "$size: once it is over the highlight is on '${on()}'"
                 stage.press(Key.A); stage.settle(1_500); if (stage.words().none { it.text == "SET UP GAME LIBRARY" }) wrong += "$size: Continue does not lead back to the library"
             }
         } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f) }
@@ -181,9 +181,10 @@ class GameLibraryScreenTest {
 
     @Test
     fun `no word on the page of the helper is a sentence or speaks to the player, but for Disko's`() {
-        val said = states.flatMap { listOf(it.title, it.line) } + states.flatMap { MovePage.strip(it.state).let { strip -> listOf(strip.text, strip.line) } } + MovePage.STEPS.flatMap { listOf(it.title, it.line) } + listOf(MovePage.LINE, LibraryStep.PREPARING)
-        for (words in said) { assertFalse(Regex("\\b(you|your|it|I|my|me)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words), words); assertFalse(words.endsWith(".") || words.endsWith("!") || words.endsWith("?"), words) }
-        for (one in states) assertEquals(one.disko to (one.title to one.line), MovePage.disko(one.state).second to MovePage.strip(one.state).let { it.text to it.line }, one.name)
+        val said = states.flatMap { it.said.toList() + it.line } + listOf(MovePage.LINE, LibraryStep.PREPARING)
+        // "your PC" says at which of the two devices the player goes on (PR-SCREEN-4.5).
+        for (words in said) { assertFalse(Regex("\\b(you|your|it|I|my|me)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words.replace("your PC", "PC")), words); assertFalse(words.endsWith(".") || words.endsWith("!") || words.endsWith("?"), words) }
+        for (one in states) MovePage.said(one.state, "Made-up Handheld").let { assertEquals(one.said.toList().filter { word -> !word.startsWith("Download: ") }, if (it.onPc) listOf(it.where, it.path + it.press, it.state) else listOf(it.text, it.state), one.name); assertEquals(one.line == MovePage.ON_PC, it.onPc, one.name); assertEquals(one.disko, MovePage.disko(one.state).second, one.name) }
     }
 
     @Test

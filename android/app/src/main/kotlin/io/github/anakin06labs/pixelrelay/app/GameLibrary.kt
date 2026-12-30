@@ -265,36 +265,22 @@ internal fun HelperCard(title: String, line: String = "", address: String = "", 
     }
 }
 
-/** A numbered step, ticked once it is done. */
+/** A numbered step. */
 @Composable
-internal fun HelperStepCard(number: Int, step: HelperStep, done: Boolean = false) = HelperCard(step.title, step.line, step.address, lead = {
-    if (done) SignMark(Sign.SYNCED, 22.dp, spoken = "Done")
-    else Box(Modifier.size(22.dp).drawBehind { drawCircle(Px.PanelHi) }, contentAlignment = Alignment.Center) { Text("$number", color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp) }
+internal fun HelperStepCard(number: Int, step: HelperStep) = HelperCard(step.title, step.line, step.address, lead = {
+    Box(Modifier.size(22.dp).drawBehind { drawCircle(Px.PanelHi) }, contentAlignment = Alignment.Center) { Text("$number", color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp) }
 })
 
 /** How it stands, at the foot of these pages: always two lines, and the bar or the tick. */
 @Composable
-internal fun HelperStrip(strip: Strip, fraction: Float? = null) = HelperCard(strip.text, strip.line) {
-    if (strip.bar) { if (fraction != null) PixelBar(fraction, Modifier.width(83.dp)) else WorkingBar(Modifier.width(83.dp)) }
+internal fun HelperStrip(strip: Strip) = HelperCard(strip.text, strip.line) {
+    if (strip.bar) WorkingBar(Modifier.width(83.dp))
     strip.sign?.let { SignMark(it, 19.5.dp, spoken = null) }
 }
 
-/** Between which places games are copied: PC, server and handheld. */
-@Composable
-private fun Places() {
-    @Composable fun place(icon: PxIcon, name: String) = Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        PixelIcon(icon, 30.dp, Px.Ink)
-        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 1, softWrap = false)
-    }
-    @Composable fun way(modifier: Modifier) { val color = Px.Accent; Canvas(modifier.padding(horizontal = 15.dp).height(48.dp)) { drawLine(color, Offset(0f, 15.dp.toPx()), Offset(size.width, 15.dp.toPx()), 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 3.dp.toPx()))) } }
-    Row(Modifier.fillMaxWidth().pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner).padding(horizontal = 27.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        place(PxIcon.Pc, "PC"); way(Modifier.weight(1f)); place(PxIcon.Server, "Server"); way(Modifier.weight(1f)); place(PxIcon.Handheld, "Handheld")
-    }
-}
-
 /**
- * "Use helper" (PR-SETUP-3.8, PR-SETUP-3.21): one page for every way games are copied, as the way is chosen on the PC. Three steps, and
- * how it stands. The helper is looked for as long as the page is open. A copy goes on without the page (PR-SETUP-3.22).
+ * "Use helper" (PR-SETUP-3.8, PR-SETUP-3.21): one page for every way games are copied, as the way is chosen on the PC. It says what is to
+ * be done there next, and then how it stands. The helper is looked for as long as the page is open. A copy goes on without the page (PR-SETUP-3.22).
  */
 @Composable
 internal fun MoveHelperPage(session: SetupSession, step: Int?) {
@@ -305,11 +291,30 @@ internal fun MoveHelperPage(session: SetupSession, step: Int?) {
     androidx.compose.runtime.DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     val leave = { mover.leave(); session.helping = false }
     BackHandler { leave() }
-    SetupPage(MovePage.disko(now), Prop.SERVER_ON, MovePage.HEADING, MovePage.LINE, step, leave, MovePage.MAIN, Unit, onMain = leave) {
-        // With larger text the picture gives way, so that how it stands is in view: nothing here takes the highlight, and the page could not be scrolled.
-        if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.05f) Places()
-        val done = MovePage.ticked(now)
-        for ((at, one) in MovePage.STEPS.withIndex()) HelperStepCard(at + 1, if (at == 2) one.copy(line = one.line + mover.name) else one, at < done)
-        HelperStrip(MovePage.strip(now), MovePage.fraction(now))
+    val said = MovePage.said(now, mover.name)
+    SetupPage(
+        MovePage.disko(now), Prop.SERVER_ON, MovePage.HEADING, if (said.onPc) MovePage.ON_PC else MovePage.LINE, step, leave,
+        MovePage.MAIN.takeIf { now.ended }, Unit, onMain = leave, helper = MovePage.MAIN.takeIf { !now.ended }, onHelper = leave,
+    ) { HelperNow(said, MovePage.fraction(now)) }
+}
+
+/** What is to be done now, or how it stands, large and in the middle of the page: nothing else is on it. */
+@Composable
+private fun HelperNow(said: MovePage.Said, fraction: Float?) = Column(
+    Modifier.fillMaxWidth().pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner).heightIn(min = 158.dp).padding(horizontal = 12.dp, vertical = 14.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    @Composable fun line(text: androidx.compose.ui.text.AnnotatedString, color: Color, size: androidx.compose.ui.unit.TextUnit, high: androidx.compose.ui.unit.TextUnit) =
+        Text(text, color = color, fontFamily = AppFont, fontSize = size, lineHeight = high, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    fun plain(text: String) = androidx.compose.ui.text.AnnotatedString(text)
+    if (said.onPc) {
+        line(plain(said.where), Px.Dim, 14.sp, 19.sp)
+        line(androidx.compose.ui.text.buildAnnotatedString { append(said.path); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(said.press); pop() }, Px.Ink, 15.sp, 21.sp)
+    } else line(plain(said.text), Px.Ink, 16.sp, 21.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (said.bar) { if (fraction != null) PixelBar(fraction, Modifier.width(120.dp)) else WorkingBar(Modifier.width(60.dp)) }
+        said.sign?.let { SignMark(it, 18.dp, spoken = null) }
+        line(plain(said.state), Px.Dim, Look.Body, 17.sp)
     }
+    if (said.address) line(androidx.compose.ui.text.buildAnnotatedString { append("Download: "); pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Accent)); append(ServerGuideWords.ADDRESS); pop() }, Px.Dim, Look.Body, 16.sp)
 }

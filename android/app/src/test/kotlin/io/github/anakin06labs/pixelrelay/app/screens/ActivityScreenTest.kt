@@ -128,6 +128,8 @@ class ActivityScreenTest {
         stage.press(Key.B); if (on() != gone) wrong += "B from there leads to '${on()}'"
         // The server: its part of Settings.
         val server = to("Server"); stage.press(Key.A); if (stage.begins("Address") == null) wrong += "the row of the server opened:\n" + stage.describe()
+        // It leads back to Activity, so Back does not say "Settings".
+        if (stage.begins("Back")?.words != "B") wrong += "from Activity Back in the server's part says '${stage.begins("Back")?.words}'"
         stage.press(Key.B); if (on() != server) wrong += "B from the server's page leads to '${on()}', not to '$server':\n" + rows().joinToString("\n") { it.name + " " + it.highlighted }
         // A save opens its game in the emulator it was played in, also where another emulator has saved the same game.
         for ((what, other) in listOf("Game, " to "PokeDaisy")) {

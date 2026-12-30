@@ -179,7 +179,7 @@ class ActivitySettingsTest {
         val page = source("Settings.kt").substringAfter("fun SettingsScreen(").substringBefore("\n}\n")
         assertTrue("BackHandler(enabled = now != null && shownNow) { closePart() }" in page)
         // Inside a part the bar has no tabs: Back with "Settings", and the part's name on the right.
-        assertTrue("if (now == null) TopBar({ Section.SETTINGS }) else PageBar(\"Settings\", { closePart() }, right = { NamePiece(now) })" in page)
+        assertTrue("if (now == null) TopBar({ Section.SETTINGS }) else PageBar(" in page && "{ closePart() }, emulator = false, right = { NamePiece(now) })" in page)
     }
 
     @Test

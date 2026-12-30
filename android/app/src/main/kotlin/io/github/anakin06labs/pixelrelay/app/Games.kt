@@ -447,8 +447,8 @@ internal fun SaveRow(row: HistoryRow, right: GamePage.Right, small: Boolean = fa
 }
 
 /**
- * A game's page, drawn (PR-SCREEN-5). It is one emulator's, the one it was opened from: the bar holds Disko and Back with
- * that emulator's icon and name, and nothing else. One layout for every game, top down: the game with its details, which
+ * A game's page, drawn (PR-SCREEN-5). It is one emulator's: the bar holds Disko, Back, and that emulator's icon and name, on Back
+ * where it leads to the emulator and else at the right, and nothing else. One layout for every game, top down: the game with its details, which
  * stays, and under it its saves and save states, which scroll. A choice, a running download and every stop are shown by the
  * bottom card, which the frame draws.
  */
@@ -503,7 +503,9 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
             else SavesList(engine, scope, restoring, view, rows.orEmpty(), foot, small = false, Modifier.weight(1f))
         }
         // No tabs, no Search, no View and no gear: Disko and Back only. The game's name is not in the bar.
-        PageBar(shortTitle(found?.label ?: Emulators.nameOf(owner)), back, found?.icon, emulator = true)
+        // Opened from anywhere but its emulator, Back is the arrow alone, and whose saves these are stands at the right.
+        val name = shortTitle(found?.label ?: Emulators.nameOf(owner)); val toIt = backToEmulator(owner)
+        PageBar(name.takeIf { toIt }, back, found?.icon.takeIf { toIt }, emulator = toIt, right = { if (!toIt && owner.isNotEmpty()) BarPiece { Whose(name, found?.icon) } })
     }
 }
 

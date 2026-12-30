@@ -458,7 +458,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             }
         }
         // Inside a part the bar holds no tabs: Back with "Settings", and the part's name on the right. LB and RB do nothing there.
-        if (now == null) TopBar({ Section.SETTINGS }) else PageBar("Settings", { closePart() }, right = { NamePiece(now) })
+        // Disko's page is behind Emulators and leads back there. A part opened from Activity leads back to that: Back is the arrow alone.
+        if (now == null) TopBar({ Section.SETTINGS }) else PageBar(if (now == SettingsParts.DISKO) SettingsParts.EMULATORS else "Settings".takeIf { !from }, { closePart() }, emulator = false, right = { NamePiece(now) })
     }
 }
 

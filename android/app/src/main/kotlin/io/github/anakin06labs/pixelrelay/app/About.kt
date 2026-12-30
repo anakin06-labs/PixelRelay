@@ -393,7 +393,7 @@ fun DeveloperScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, ru
                 })
             }
         }
-        PageBar("Settings", back, right = { NamePiece("Developer tools") })
+        PageBar("About", back, right = { NamePiece("Developer tools") })
     }
 }
 

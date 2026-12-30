@@ -659,7 +659,7 @@ class SettingsScreenTest {
         for (shape in listOf("dark", "light")) {
             if (shape == "light") { stage.press(Key.B, 4); stage.open("settings", light = true) } else arrive()
             openPart("Emulators"); moveTo("Disko"); stage.press(Key.A)
-            assertEquals(listOf("Disko", "Back", "Disko"), bar()); assertEquals("B Settings", stage.thing("Back").words)
+            assertEquals(listOf("Disko", "Back", "Disko"), bar()); assertEquals("B Emulators", stage.thing("Back").words, "Back names a page it does not lead to")
             if (shape == "dark") assertEquals(listOf("Show Disko On", "Side", "Starts as Disko", "Size Medium", "Transparency Medium"), said())
             stage.picture("disko-page-$shape")
         }
@@ -907,7 +907,8 @@ class SettingsScreenTest {
         for ((name, called) in listOf(stage.games.name to stage.games.name, "Add folder" to "Add folder")) {
             moveTo(name); stage.press(Key.A)
             assertEquals(listOf("Disko", "Back", called), bar().take(2) + bar().last(), "'$name' did not open the folder browser")
-            assertEquals("B Settings", stage.thing("Back").words)
+            // Opened inside a folder, B goes up one: there Back names no page.
+            assertEquals(if (name == "Add folder") "B Settings" else "B", stage.thing("Back").words)
             stage.picture("set-up-browser-" + name.replace(' ', '-'))
             // B goes up from the folder, one after another, to the places and out.
             repeat(12) { if (bar().last() == called) stage.press(Key.B) }

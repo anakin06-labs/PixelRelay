@@ -332,6 +332,44 @@ class HomeScreenTest {
         } finally { io.github.anakin06labs.pixelrelay.app.Updates.forTest = null }
     }
 
+    /** What is wrong with Back, which leads to a page called [name], or to one it has no name for; and with who the bar says the page is about. */
+    private fun back(where: String, name: String?, whose: String): List<String> {
+        stage.settle(800); val said = stage.begins("Back")?.words ?: return listOf("$where there is no Back:\n" + stage.describe())
+        return listOfNotNull(
+            "$where Back says '$said' and leads to ${name ?: "a page it has no name for"}".takeIf { said != listOfNotNull("B", name).joinToString(" ") },
+            "$where nothing in the bar says $whose".takeIf { stage.words().none { it.text == whose && it.seen.bottom < 60 * stage.begins("Back")!!.scale } },
+        )
+    }
+
+    @Test
+    fun `the folder browser's Back names the emulator only where it leads to it, and whose folder is chosen stays in the bar`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.twoFolders(); stage.open("home", size); stage.press(Key.X); wrong += back("$size: Choose on Home", null, "melonDS"); stage.picture("browser-from-home"); wrong += LayoutChecks.laidOut(stage).map { "$size, the browser from Home: $it" }
+            // From the emulator's settings, and inside a folder, where B goes up one.
+            stage.open("link|melonds", size); stage.settle(1_500); stage.press(Key.X); wrong += back("$size: Choose in its settings", "melonDS", "melonDS")
+            stage.press(Key.A); wrong += back("$size: in a folder", null, "melonDS"); stage.picture("browser-in-a-folder"); wrong += LayoutChecks.laidOut(stage).map { "$size, the browser in a folder: $it" }
+            stage.press(Key.B); wrong += back("$size: come back to the places", "melonDS", "melonDS"); stage.close()
+        }
+        none(wrong)
+    }
+
+    @Test
+    fun `Back carries the name of the page it leads to or none, and whose game a page is about stays on it`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.library(); stage.engine.store.setFlag("home:carousel", false); stage.engine.store.setFlag("emu:list", false); stage.open("home", size)
+            stage.until("the game last played is read") { stage.settle(200); stage.begins("Last played") != null }
+            stage.press(Key.A); wrong += back("$size: from Home's Last played", null, "RetroArch"); stage.picture("game-from-home"); wrong += LayoutChecks.laidOut(stage).map { "$size, a game from Home: $it" }; stage.press(Key.B)
+            if (!onHome()) wrong += "$size: B did not lead to Home"
+            stage.open("emu|retroarch", size); stage.press(Key.A); wrong += back("$size: from the emulator", "RetroArch", "RetroArch"); stage.picture("game-from-emulator"); stage.close()
+            // Settings: Disko's page is behind Emulators; a part can be opened from Activity.
+            stage.library(); stage.open("settings", size); stage.press(Key.DOWN); stage.press(Key.A); wrong += back("$size: a part", "Settings", "Emulators")
+            stage.press(Key.DOWN, 2); stage.press(Key.A); wrong += back("$size: Disko's page", "Emulators", "Disko"); stage.press(Key.B); wrong += back("$size: from Disko's page", "Settings", "Emulators"); stage.close()
+        }
+        none(wrong)
+    }
+
     // ---- PR-PROJECT-1.4: development switches do nothing in the app users get ----
 
     @Test

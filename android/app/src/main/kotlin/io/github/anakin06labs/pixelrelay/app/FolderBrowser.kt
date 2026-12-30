@@ -269,14 +269,15 @@ private class Seen(val folders: List<FolderBrowser.Folder>, val held: FolderBrow
  * folders, which scroll under the floating pieces and under the bottom card.
  */
 @Composable
-fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: () -> Unit) {
+fun BrowsePage(engine: Engine, which: String, /** Where Back leads, by name, outside the app's frame: in setup. */ from: String? = null, back: () -> Unit) {
     val target = remember(which) { FolderBrowser.target(which) }
     val id = target.emulator
     val states = target.what == FolderBrowser.What.STATES
     val context = LocalContext.current
     val found = remember(id) { if (id == null) null else Emulators.installed(context).firstOrNull { it.emulator.id == id } }
-    // Back names where it leads: the emulator, or for a games folder the page the browser was opened from.
-    val name = if (id == null) from else found?.label ?: Emulators.nameOf(id)
+    val name = if (id == null) "" else found?.label ?: Emulators.nameOf(id)
+    // The page the browser was opened from, by name: the emulator, or for a games folder Settings. Null for any other.
+    val opener = if (id != null) shortTitle(name).takeIf { backToEmulator(id) } else from ?: "Settings".takeIf { LocalBeneath.current == "settings" }
     // The emulator's own line of saves. One with plain save files, each named after its game, has none described.
     val source = remember(id) { SaveSources.of(id) }
     val cards = id in Engine.CARD_EMULATORS
@@ -514,9 +515,12 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         }
         // The way walked stays in place while the rows scroll under it. One longer than the line wraps onto a second line.
         if (way.isNotEmpty()) Way(way, Modifier.padding(top = ContentTop).onSizeChanged { wayHeight = with(density) { it.height.toDp() } }) { step -> left = null; at = way[step].path }
-        PageBar(shortTitle(name), up, found?.icon, right = {
-            // The folder that is being chosen: nothing is pressed on it.
+        // Inside a folder B goes up one, so Back names no page there.
+        val named = opener.takeIf { at == null }
+        PageBar(named, up, found?.icon.takeIf { named != null }, emulator = named != null && id != null, right = {
+            // The folder that is being chosen: nothing is pressed on it. Whose it is stands before it where Back does not say it.
             BarPiece {
+                if (id != null && named == null) Whose(shortTitle(name), found?.icon)
                 PixelIcon(PxIcon.Folder, 15.dp, Px.Dim, Modifier.padding(start = 6.dp))
                 Text(if (target.what != FolderBrowser.What.GAMES) target.what.piece else target.change?.let { File(it).name } ?: FolderBrowser.ADD, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, end = 4.dp))
             }

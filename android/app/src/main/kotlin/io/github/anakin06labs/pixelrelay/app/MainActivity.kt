@@ -325,7 +325,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             val tabs = Sections.under(stack)
             val over = remember(stack) { stack.withIndex().drop(tabs).map { (at, page) -> (at + 1).toString() + ":" + page } }
             Sections.Kept(if (tabs == 0) "home" else stack[tabs - 1], over.isNotEmpty(), pages, around, foot, sectionPage)
-            PagesOver.Kept(over, pages, around, foot) { shown ->
+            PagesOver.Kept(over, stack.getOrNull(tabs - 1), pages, around, foot) { shown ->
                 val parts = shown.split('|', limit = 3)
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
@@ -493,7 +493,7 @@ object PagesOver {
     }
 
     @Composable
-    fun Kept(over: List<String>, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, foot: androidx.compose.ui.unit.Dp, page: @Composable (String) -> Unit) {
+    fun Kept(over: List<String>, /** The tab they were opened from. */ tab: String?, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, foot: androidx.compose.ui.unit.Dp, page: @Composable (String) -> Unit) {
         val top = over.lastOrNull()
         val coming = remember { Coming(top) }
         // The page that was on top: it goes as the new one comes, also when it was left with Back.
@@ -508,6 +508,9 @@ object PagesOver {
         val ready = over.takeLast(READY + 1).let { list -> before?.takeIf { it !in list }?.let { list + it } ?: list }
         for (one in ready) key(one) {
             val here = one == top
+            // The page Back leads to from this one: the same for as long as it is open, and while it goes.
+            val beneath = remember { arrayOfNulls<String>(1) }
+            over.indexOf(one).let { at -> if (at >= 0) beneath[0] = if (at == 0) tab else over[at - 1].substringAfter(':') }
             Box(
                 Modifier.fillMaxSize().then(with(Sections) { Modifier.waits(!here && one != before) })
                     // One that has gone is not drawn again: it is taken off a picture later than its movement ends.
@@ -524,7 +527,7 @@ object PagesOver {
                     val visit = visits[one] ?: 0
                     LaunchedEffect(visit) { if (visit > 1) place.owed = stood.value }
                     androidx.compose.runtime.CompositionLocalProvider(
-                        LocalPlace provides place, LocalShown provides here, LocalVisit provides visit, LocalHighlightPage provides one,
+                        LocalPlace provides place, LocalShown provides here, LocalVisit provides visit, LocalHighlightPage provides one, LocalBeneath provides beneath[0],
                         androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides (if (here && real != null) real else idle), *around.toTypedArray(),
                     ) { KeepHighlight(place); page(one.substringAfter(':')) }
                 }

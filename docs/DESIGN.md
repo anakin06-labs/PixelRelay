@@ -178,17 +178,18 @@ Of a cable, and of games that go from the PC to the server, it sees nothing else
 server to look through its library as the page opens and then every two minutes, never while a
 look is going on. Coming back, the page before it reads and compares again.
 
-**Who calls whom.** The helper runs on the PC that holds the server's games. The app has
-that PC's address from the server, so the handheld calls the helper and never the other
+**Who calls whom.** Over Wi-Fi the app calls the server's own address, so it finds a helper that
+is open on the PC the server runs on. The handheld calls the helper and never the other
 way round: a PC cannot be sure to reach a handheld, and the player would have to find an
-address. Neither has to be there first. The app goes on calling while the helper's page
+address. With a server on a NAS or another PC nobody answers there, and the helper offers the
+cable alone (PR-PROJECT-2.9). Neither has to be there first. The app goes on calling while the helper's page
 is open, and the helper listens from the moment a handheld is wanted in it.
 
 **What passes between them.** The app tells the helper the handheld's name, the games of every
 console that could go each way, with their consoles, names and sizes, and the free room. The
 helper answers that it is ready, that another handheld is connected, or that the two are too far
-apart in version, and the page says which. No game's contents pass before "Copy games" is pressed
-in the helper's window. That press is the permission for the one handheld that was picked. The
+apart in version, and the page says which. No game's contents pass before "Upload" or "Download" is
+pressed in the helper's window. That press is the permission for the one handheld that was picked. The
 app puts a game that comes into its console's folder itself. A game that cannot be read is left
 out of the lists and does not end the talk.
 
@@ -236,7 +237,7 @@ by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
 
 ## PR-SETUP-4 A server can be set up without knowing how
 
-**PixelRelay Helper does it.** "Set up server" is one of its two features (PR-PROJECT-2). It
+**PixelRelay Helper does it.** "Set up server" is one of the three things it does (PR-PROJECT-2). It
 reaches the PC by the cable, because at that moment there is no server and so no address the
 app could call.
 
@@ -261,6 +262,18 @@ server to appear on the network (`ServerLink.watch`), says "Server found", and l
 RomM, the network, the account. Virtualization comes before Docker, which does not run without
 it. Whether it runs already is asked first, because Windows says that the PC's own setting is
 off while it is in use. What is there is not done again.
+
+**Two pages, one press.** The first page has virtualization and Docker, with Docker's terms in
+Docker's row; the second has RomM and the account. All that is asked is known before the press on
+the first page, so the second begins by itself: after a long installation nobody comes back only
+to press again. It has a press of its own where the first page does not come, because Docker is
+there, and for a server that is stopped.
+
+**It says what it does.** The look at the PC at the start (`PcSetup.Look`) can take long while
+Docker starts, so it has a page of its own (`At.Looking`), without a bar, since nobody knows how
+far it is. Back leaves it, and an answer that comes later is dropped. While a server that is there
+is started, a part has its tick only when it has answered: Docker, then RomM, then the address,
+for which the network and the account are looked at. The bars move by the parts that are over.
 
 **Each step answers with a fixed result,** and the window has a page for each. It never reads
 the sentences of another program. A result nobody foresaw leads to one page that names the step
@@ -307,6 +320,10 @@ it has an account.
 A RomM that is there is started as it is, with its settings kept, and never gets a second one
 beside it without being asked. A database whose settings are gone is left alone, and the new
 server gets another name. A port that another program uses, or that Windows keeps, is passed over.
+
+**Where it is.** The last page has the address and the server's folder, as it is on the PC, and
+opens it in Windows. A path too long for its field is shortened in its middle, and the pointer
+shows all of it.
 
 **Who can reach it.** With "Handheld access" on, the firewall has a rule for the
 server's port on private networks. With it off, the port is tied to this PC, because Docker has
@@ -410,6 +427,20 @@ already. Everything that judges a picked folder goes by that line.
 
 ## PR-FIND-2 A game's save is followed to where its emulator writes it
 
+**Whose a written file is** is said in one place (`Engine.ownWork`). The emulators that came to the
+front and were left are noted one after the other, also over an end of the app. A file counts as an
+emulator's while that one was open and no other was; the moments after it was left count until the
+next one is opened, less two seconds, as a card tells no finer. In the first ten seconds after
+another was left, a file that this other one would name so may still be its own. A file in which
+another emulator's save is followed, by that one's records, is never taken. Nor does a game count
+for an emulator that does not play its console. What the player pointed at is taken at their word.
+
+**A folder in the wrong hand heals** (`Engine.giveBack`). A folder in which RetroArch's saves are
+followed is let go of by any other emulator, before anything is compared, and no file is written.
+What was recorded of a save that was seen there alone is let go of as well, but only once every
+folder of that emulator's own can be read. Where it was its only folder, its saves are looked for
+anew.
+
 **The folder in use is known before a save, where the emulator says it** (`FirstRun.tells`,
 `Engine.livesNow`). PPSSPP writes its settings, and Azahar a new log at every start, in the folder it
 uses and in no other. Among the folders Android names as picked, its own storage and the one that
@@ -491,7 +522,7 @@ emulator's, beside the games too.
 for saves, with a sorting of their own. The games folders are then one tree, named and
 walked as for saves, and only a file named as RetroArch names a state is one (PR-STATE-2.4).
 The console's folder a game is in says nothing to another device, so a state is sent with
-its core's folder, or with none where RetroArch does not sort by core. One that arrives goes
+the core that made it, also where RetroArch does not sort by core. One that arrives goes
 into its game's own folder, and where RetroArch sorts by core into the folder of the core that
 made it. If it came without a core, it goes to the core the game was last played with here,
 and stays on the server, shown as waiting, while nothing tells which that is. A state is of
@@ -512,8 +543,10 @@ that holds nothing is no save, and is never set against one that does. A save th
 up in another folder is a save of its own, whatever its time says: never the next
 version of the one known. With the same content there is nothing to ask; with other
 content it is a conflict (PR-SAFE-2), and the earlier file is left as it is. Where the two
-were one and the same as the emulator was opened, as when saves were copied to a new
-folder, the one it writes goes on from the other, and nothing is asked. A game's save is
+were seen to be one and the same as the emulator was opened, as when saves were copied to a new
+folder, the one it writes goes on from the other, and nothing is asked (`Engine.wereSame`). That
+holds for every folder alike, one that was picked for a single game too: what lay there was seen,
+or it is asked. A game's save is
 kept the same in every folder its emulator was seen to save in, so that whichever it
 opens is the right one. Only a copy the app knows is ever replaced by this, and never
 while the emulator is open. An emulator that lets no new file be made in its folder has
@@ -524,11 +557,17 @@ emulator is closed, and holds up no other game.
 
 **A save comes down where this device will open it.** RetroArch keeps a list of what was
 played with which core, and each core can have its own folder. A save is put in the
-folder RetroArch last played that game from on this device; for a game not played here,
-in the folder it last used for that system; and when its list says neither, in the one
-folder this device has for that system, else in the folder the save came from, which is
-made if it is not there. A save already on the device goes the same way: it is copied,
-and the file it was copied from stays. Of two games by one name on this device, a save
+folder RetroArch last played that game from on this device. For a game its list does not
+have, the folder its save lies in here is the place, as long as that folder's core was used on
+this device for that system: what another game was played with moves no save (PR-FIND-3.3).
+One that was deleted, or whose folder was emptied, comes back to where it last lay. Where that
+core was never used here, as when the saves arrived on a new device before anything was played,
+and for a game that never had a save here, it is the folder last used for that
+system (PR-FIND-3.4), and when the list does not say that either, the one folder this device has for that
+system, else the folder the save came from, which is made if it is not there. Where
+RetroArch has played a game with another core since, its save is copied there, and the file it
+was copied from stays. A game whose file was renamed keeps its line of the list
+(PR-MATCH-1.9). Of two games by one name on this device, a save
 is the one's that the folder it is in tells, or that was seen to be played; where
 neither tells, it is left alone. A save that is gone from where it was is missing, also
 when old copies of it are left in other cores' folders. Nothing is said about any of
@@ -687,6 +726,11 @@ game is deleted. There is no pass over the whole library. A game that was downlo
 the app is tied by that transfer, and nothing is compared. What was found is
 kept with the file's size and time, and found again when either has changed.
 
+**A renamed file** is known by its contents, so its record goes on. The save in use is copied to the
+new name, whatever its state, and the old file is no longer looked at. While one of the games
+folders cannot be read, a game that is seen under its new name counts as here. Which of two saves
+is the later one is told by the order in which the server had them (`BackupLedger.wasSince`).
+
 **What a page shows before that.** A list of games with nothing compared yet pairs files
 with the server's by size and name, and marks nothing on the strength of it: no save is
 sent, fetched or shown by a pair made that way, and no game is deleted by it.
@@ -797,7 +841,10 @@ on from it.
 **A save follows you in seconds.** From leaving a game to its save being on the server:
 under five seconds. How: a look can be for one emulator alone. The service watches each
 emulator's folders apart, so a write says whose it is; the emulator that leaves the screen
-is known by its app. That look uses the games the last whole look listed, goes through
+is known by its app. Android keeps one watch for a folder in an app, and a second one silently
+takes the place of the first. So the app has one watch for each folder, for the games and for
+every emulator's saves together, and what happens there is told to all who asked
+(PR-SYNC-2.10, PR-DISKO-1.13). That look uses the games the last whole look listed, goes through
 that emulator's saves and no other's, and every other emulator keeps what was last found
 of it. A save needs one second of quiet once its emulator has left the screen, two while
 it is still on it, counted from the writing. The device that sent it tells the others on the network, each by its
@@ -961,6 +1008,19 @@ user saw, by their contents. Once the server answers it is carried out, if both 
 same. If one has changed, the question comes again. The same holds for a save on a memory card.
 An empty save of the server's can be chosen like any other; the one here is kept first.
 
+**A choice is about the save that was shown** (`SyncRunner.withShown`), by its contents and never by
+a file name that was recorded: after a rename that name is the one from before. The file the
+emulator reads now is worked out anew (`readNow`). If the save shown is in it, it is sent. If an
+older one is there again, which this device and the server had in common or which was seen before
+it (`BackupLedger.wasBefore`), the one shown is put back from the versions and sent. Anything else
+was made since, or cannot be told: it stays in the game, and the question comes again with it. A
+held save, a save on a memory card and one sent as a package go the same way.
+
+**The first save of a game** has nothing before it that the server could compare it with, so two
+devices can each send one before either knows of the other's. After a first save was sent, the
+list is therefore read once more. If another device's first save stands beside it, the two are a
+conflict like any other (PR-SAFE-2.6), on a memory card too.
+
 **A choice is shown at once** (`Engine.deciding`). From the press until the choice is carried
 out, however that ends, the save counts as on its way: up for the one here, down for the other.
 The pages, the bottom card, Disko and the notifications ask no more (`toDecide`). After that the
@@ -1004,7 +1064,9 @@ two files with something in them. That is a conflict, and it is asked about once
 **Nothing in the app deletes a save.** There is no button for it and no code behind one,
 on the device or toward the server. A save that is missing while its game is here is put
 back: the server's, or where the server has none, the last version kept on the device,
-which is then sent again. It waits for the emulator to be closed and for the server to be
+which is then sent again. Missing means that its file is not there (`SyncRunner.unlisted`): the look
+at the folders not having listed it is no proof. A save that lies in its place all the same is
+compared with what was last agreed, as any other. It waits for the emulator to be closed and for the server to be
 reached, as every arriving save does.
 
 **A missing folder is never taken for deleted saves.** A folder or a card that is not
@@ -1016,6 +1078,12 @@ game here gets its save again. Nor is an answer from the server that is not a li
 **Earlier saves can be put back.** The save that is replaced is kept first, so a restore
 can itself be undone. A restore that could not be done says why, and is never shown as
 done.
+
+**It goes where the emulator reads.** The file is worked out anew for each restore, as for a choice
+(PR-SAFE-2), and what lies there is kept first.
+
+**A finger restores by the button alone.** A touch counts only when it goes down and up on
+"Restore". Nothing is taken from the list on the way, so it scrolls from anywhere on a row.
 
 **The highlight stays on what was restored** (`Restoring.follow`). The list is made anew after a
 restore, and the save can stand in another place in it. The highlight goes with it, and the row
@@ -1035,6 +1103,12 @@ synced", and there is no "Choose": the folder is the right one.
 **One game is moved, the rest of the card is untouched.**
 
 **A card the emulator has not formatted yet can take a save.**
+
+**A card that is missing in a slot is made again** (`Engine.inSlots`). The slots that are on and
+their cards' names come from the emulator's settings. A card counts as missing only when the place
+of the cards was read, and the settings, or a save that was on it, say its name. The app then puts
+each save on the card it was on. With no card in any slot no game can be running, so it does not
+wait for the emulator to close; with a card in the other slot it does.
 
 **A write that was left open is taken into account** (`Ps2Card.asSeen`). Before the console
 writes a block it puts the new content into a block kept for that, and the block's number into
@@ -1069,7 +1143,12 @@ card made for an emulator that has none is the one case with nothing to wait for
 **Newest wins, nothing is asked.** The newest save state of a slot wins on every device.
 A state travels as fast as a save does (PR-SYNC-2): it goes when the emulator is left,
 other devices are told, and one that was not told notices. Only the core that made a
-state can open it, so another core's is never put over it. A state deleted on a device
+state can open it, so another core's is never put over it. The core is told by the folder
+a state is in, else by RetroArch's own list of what was played and its play logs
+(`StateCores`), is sent along and is noted once. Not known is not the same: a state of an
+unknown core goes up only where the server has none of its slot, and else stays where it is
+(PR-STATE-1.8). The very same state is in step, whoever made it, and one that was in step and
+is untouched since still takes its newer version. A state deleted on a device
 stays deleted there; a newer one made in that slot on another device is a new state, and
 arrives.
 
@@ -1160,7 +1239,7 @@ that sends a game, and when it pairs it does not ask the server for the right to
 change one. It asks to read games, to read and write saves and save states, to manage
 this device, and to have the server scan its games folder. The one way a game goes from
 a handheld to the server is PixelRelay Helper, over Wi-Fi or by cable. It writes the game into
-the server's games folder after "Copy games" was pressed on the PC (PR-SETUP-3).
+the server's games folder after "Upload" was pressed on the PC (PR-SETUP-3).
 
 **A game already on the device is not downloaded again.** A game is known by what is in
 its file (PR-MATCH-1). Once the server has the same file, under any name, the game here
@@ -1218,7 +1297,9 @@ the button "Download". A game that is downloading or waiting cannot be ticked.
 **Up and down in the grid** go to a card by its place in the list. The card has the highlight at
 the press itself, also one that was not made yet (`Made.goTo`), and the grid scrolls after it. So
 the highlight stays in its column at any speed, and is drawn in every frame while a direction is
-held.
+held. A grid keeps a card with the highlight that is out of view at its left edge, whatever its
+column, so the outline takes no sides from there: it keeps those it had until the card comes into
+view (`Highlight.kt`).
 
 **Search.** Search on an emulator's page looks through that emulator's games on all
 three tabs, played games first (`EmulatorPage.found`). Search on Home looks through the
@@ -1326,13 +1407,15 @@ nothing came to the front since (`OnScreen.stayed`).
 
 While no game is known, the screen the emulator shows tells whether one runs
 (`Engine.onGameScreen`): most emulators have a screen of their own for the game. Then he says
-"Unknown game", from four seconds after the emulator was opened. A game started while the
+"Checking", and "Unknown game" only once that screen has stood for about ten seconds, one time
+for all emulators, and nothing has named the game (PR-DISKO-1.13). A game started while the
 emulator still draws or looks through its list is told by that screen
 (`GameInPlay.underScreen`): it is the one file opened with the screen that stays in use under
 it. A file that was let go of names nobody, nor do two. Where nothing names the game, its folder
 is looked for again, less and less often. ARMSX2, PPSSPP and RetroArch have one screen for their
 menu and for a game. With them a game is taken to run when another app opened the emulator with
-one; a game picked in the emulator itself that nothing has named is not told from the menu.
+one; a game picked in the emulator itself that nothing has named is not told from the menu,
+and until its file is opened, a second or two, the menu's words stand.
 RetroArch writes down how long a game was played as it closes it: with no game started since, it
 is at its menu, and the closed game is not named any more. Where it is set to keep no such
 notes, that cannot be told. Other games' saves are listed only over a menu (`Engine.atItsMenu`).
@@ -1807,14 +1890,27 @@ Activity. Nothing is put together before Share is pressed.
 
 ## PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
 
-**One program with two features.** `server/windows/helper` is one window: "Set up server"
-(PR-SETUP-4) and "Copy games". It is opened, used and closed, and "Copy games" writes no
-settings. It is about games and RomM: nothing in it depends on the app.
+**One program, three things to do.** `server/windows/helper` is one window: "Set up server" and
+"Connect server" (PR-SETUP-4), and "Transfer games". It is opened, used and closed. It is about
+games and RomM: nothing in it depends on the app.
 
-**The player says from where and to where.** From the PC, a handheld or the server, to a handheld
-or the server, one way at a time. The pages are the same for everybody: what the helper finds
-fills a field or a list, and never opens a page or starts anything. Windows' question about the
-network comes only once a handheld is wanted.
+**The server is an address and a games folder, wherever it runs.** That both are on this PC is one
+case. The address answers without a sign-in (`/api/heartbeat`): the version of RomM, whether an
+account is there, and which console folders the server sees. By those the folder that was chosen
+is known to be this server's. A server that was connected is remembered with both. Whoever waits
+for a server never holds up the window: room, right and reach are asked beside it, and the last
+answer is shown. A sign-in to a folder in the network is Windows' own.
+
+**The player says what is to be done, and that decides the rest.** "Add to server" asks only where
+the games are. "Sync with handheld" asks only which handheld, and then compares. No game goes from
+a PC to a handheld past the server: only what the server has gets its saves synced. What the helper
+finds fills a list, and never opens a page or starts anything. Windows' question about the network
+comes only once a handheld is searched for over Wi-Fi.
+
+**One comparison for both ways.** A handheld and the server are read once, a game is known by its
+contents on both sides, and a game of several files is one game whichever way it goes. So what is
+on both and what is missing on the other side add up to what each side has. What cannot go is
+counted apart. After a run the numbers follow from what was done.
 
 **It never guesses a console.** What console a game is for is read from what is in the file.
 Where that says nothing, an ending that only one console's games have decides; the rest of
@@ -1826,18 +1922,25 @@ known, its kind of file is one the emulators of that console open, its discs, up
 are with it, and RomM has no such game. What did not pass is behind "Show", each with one
 reason. A faulty copy of a game is not found this way.
 
-**It always copies.** Nothing in a folder of the player's own is moved, renamed or deleted, so
-there is nothing to undo. Nothing on the server or on a handheld is replaced or deleted. A game
-that is there already is known by its files, is passed over, and is not among the files to
-check. A file on its way has a name of its own until it is whole.
+**Copy or move.** A copy leaves the player's folder as it is. Nothing on the server or on a
+handheld is replaced or deleted, whichever of the two it is. A game that is there already is known
+by its files, is passed over, and is counted. A file on its way has a name of its own until it is
+whole.
+
+**A move loses no game** (PR-PROJECT-2.23). It is a copy, and a deletion for each game after it: the
+copy on the server is read again and compared with the game, and only when every file of the game
+is the same does the game leave its old folder. A move that is broken off at any moment leaves
+each game whole in the old place, in the new one, or in both. It is offered only between drives of
+this PC. Over a network Windows may answer from its own memory in place of the other device, so
+that reading again would prove less. A folder that OneDrive keeps is left out, since deleting there
+deletes elsewhere too. On one and the same drive the room of the largest game is enough.
 
 **One game's failure is its own.** A game that cannot be read or written is left out with its
 reason, and the run goes on. Only Stop, a handheld that is gone and a full target end it, and the
 next run copies what is left.
 
 **Where a game goes.** On the server into the folder of its console, in either of RomM's two
-layouts, `roms/<console>` and `<console>/roms`. The helper fills in the games folder where it
-finds it, and the player can choose another. On a handheld into the folder that is there for the
+layouts, `roms/<console>` and `<console>/roms`. On a handheld into the folder that is there for the
 console. A folder is known by any of the console's names in the app's own table. A new one on
 the server has the server's name for the console (`neo-geo-pocket`), and one on a handheld the
 short name of that table (`ngp`). It is made when the console's first game is copied, and not
@@ -1848,7 +1951,7 @@ way to a device in Android's "File transfer" mode, with no developer setting. Th
 device and its SD card are both there. While the handheld's USB is set to charging only, Windows
 lists no storage, and the handheld is not in the list. Over Wi-Fi the app calls the helper
 (PR-SETUP-3) and says which games the handheld has and lacks; the helper decides what goes, and
-the app knows where its console folders are. Games in a folder on the PC go to a handheld by cable only.
+the app knows where its console folders are.
 
 **What came from outside is checked before it is used.** A console is one plain folder name, and no
 name leads out of the games folder. Room is checked where the games go before the first copy;

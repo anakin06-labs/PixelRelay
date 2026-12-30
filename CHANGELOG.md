@@ -115,27 +115,45 @@ All notable changes to this project are documented here. The format follows
 - **In the grid the highlight stays in its column** however fast up and down are pressed, and is
   seen all the time while one of them is held.
 
+### Fixed: the right save in the right place
+
+- **What you choose is what you get:** the save you were shown is the one that is kept, also after the
+  game's file was renamed. One made since is never written over; you are asked again.
+- **An earlier save is restored into the file the emulator reads,** also after a rename.
+- **A renamed game opens with its save the first time,** also when it was renamed without a connection.
+- **A save made in a folder where another one lay** no longer goes over the newer one: you are asked.
+- **By touch only "Restore" restores.** The rest of the row scrolls.
+- **Switching quickly between two emulators** no longer gives one the other's saves, and a folder that
+  went to the wrong one goes back by itself.
+- **A save that is there is never written over as a missing one.**
+- **A PlayStation 2 memory card that is missing is made again with its own saves,** whatever the other
+  slot holds.
+- **A save state of another RetroArch core is never put over yours,** also where RetroArch
+  does not sort its states by core. One that arrives lies where your RetroArch reads it.
+
 ### Fixed: a game's first save
 
-- **The first real save of a game is never questioned,** whatever the emulator made as the game was
-  started for the first time.
+- **The first real save of a game goes up without a question,** whatever the emulator made as the game
+  was started for the first time. Only a game that was also started on another device without a
+  connection can bring one question.
 - **A file with nothing in it but its filling** is no save, and is not sent.
 
 ### Added: PixelRelay Helper, for the PC
 
-- **One small Windows program with two features:** "Set up server" and "Copy games". Use
-  either, or both.
+- **One small Windows program for your server and your games:** "Set up server", "Connect
+  server" and "Transfer games".
 - **"Set up server" makes your own RomM server.** It lists the steps before it begins, each
   with its reason, and asks all it has to know first. After a restart it goes on where it
   was. A server or a Docker that is there already is used as it is.
+- **"Connect server" uses a RomM server you have,** on a NAS or another PC: its address and its
+  games folder, both checked before they are used.
 - **When something is in the way it is said by its name,** with what you can do about it.
-- **"Copy games" copies from where to where you say:** from your PC, a handheld or the server,
-  to a handheld or the server. It tells the console from what is in the file, and puts each
-  game into the right folder.
-- **A handheld is reached by cable, or over Wi-Fi with PixelRelay.** You tick the consoles
-  that go to it.
-- **It always copies.** Your files stay where they are, and nothing is replaced or deleted. It
-  copies nothing before you press "Copy games", and never touches a save.
+- **"Add to server" brings your games to the server,** from a folder, a drive or the network. It
+  tells the console from what is in the file, and puts each game into the right folder.
+- **Copy or move, as you choose.** A move deletes a game from its old folder only once its copy
+  was compared and is the same. Nothing on the server is replaced, and no save is touched.
+- **"Sync with handheld" shows what is missing where,** and you upload or download. A handheld is
+  reached by cable, or over Wi-Fi with PixelRelay where the server runs on that PC.
 - **It takes the place of the server setup file and the game organizer script.** One download
   for the PC does it all.
 

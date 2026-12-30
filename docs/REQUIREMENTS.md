@@ -69,7 +69,9 @@ saves stand, so the player starts from what is true.
 - **PR-SETUP-1.10** The appearance step asks for nothing: the theme and the accent color can
   be chosen or left as they are.
 - **PR-SETUP-1.11** Its last step says what is ready: for each emulator found on the device,
-  that its saves were found, that it starts at its first save, or that it needs Unlock.
+  that its saves were found, that it starts at its first save, or that it needs Unlock. It
+  counts the saves that were synced and those that were passed over, and says that all is set
+  only when none was. Games missing on the server are not counted.
 - **PR-SETUP-1.12** It shows nothing the user cannot settle there: a save that needs a
   decision is asked about on the home page, right after.
 - **PR-SETUP-1.13** The last step starts nothing by itself: it shows the emulators found,
@@ -107,7 +109,8 @@ something that cannot work.
 #### PR-SETUP-3 Games are brought over by console, in setup
 **Requirement.** The game library step of setup compares the games on the handheld
 with the server. The consoles the player ticks are downloaded in the app. PixelRelay Helper on
-the PC copies games to and from the handheld, one way at a time, as the player chooses there.
+a PC brings games from the handheld to the server and back, one way at a time, as the player
+chooses there.
 
 **Description.** A player can start with the games in place on both the handheld and the
 server. The step is optional and can be done later. No game is downloaded or moved
@@ -149,11 +152,12 @@ unless the player asked for it.
 - **PR-SETUP-3.19** A console that no emulator on this handheld plays cannot be chosen.
 - **PR-SETUP-3.20** On a handheld with no games folder the step offers to make one: a folder
   named ROMs on the SD card, or on internal storage when there is no card.
-- **PR-SETUP-3.21** Over Wi-Fi the app finds the helper by itself: the helper runs on the PC
-  that holds the server's games, and the app knows that PC's address from the server.
-  Nothing is typed, and it does not matter which of the two is opened first. The page says
-  when the helper sees this handheld, under which name the helper lists it, and when the
-  helper works with another handheld.
+- **PR-SETUP-3.21** Over Wi-Fi the app finds the helper by itself where the helper is open on
+  the PC the server runs on: the app knows that PC's address from the server. Nothing is
+  typed, and it does not matter which of the two is opened first. The page says when the
+  helper sees this handheld, under which name the helper lists it, and when the helper works
+  with another handheld. With a server on another device the cable is the way
+  (PR-PROJECT-2.9).
 - **PR-SETUP-3.22** Setup never waits for the helper. The player can leave the helper's page
   at any time and go on with setup, also while games are copied, and the page shows how the
   copying stands when it is opened again.
@@ -176,28 +180,29 @@ unless the player asked for it.
   server that is away keeps nobody in setup.
 
 **Exceptions.**
-- **PR-SETUP-3.24** A game that is several files on the handheld is not taken to the server by
-  the helper. The player copies it there.
+- **PR-SETUP-3.24** Over Wi-Fi a game that is several files on the handheld is not taken to the
+  server. The helper says so, and by cable it goes.
 
 #### PR-SETUP-4 A server can be set up without knowing how
 **Requirement.** PixelRelay Helper, a program for a Windows PC, sets up a RomM server on that PC,
-and says before each step what it does and why.
+and says before each step what it does and why. A server that is there already, on that PC, a
+NAS or another PC, is used as it is.
 
-**Description.** A player who has no server gets one without knowing how to set one up. What
-is on the PC already is used and left as it is.
+**Description.** A player who has no server gets one without knowing how to set one up. A
+player who has one connects the helper to it. What is there already is left as it is.
 
 **Details.**
 - **PR-SETUP-4.1** "Set up server" turns on what Windows needs, installs Docker and RomM,
   starts the server, and leads to the player's account, which is made in RomM itself. It
   starts the server again when somebody signs in to the PC, unless the player turned that
   off. It makes no game folders: RomM's own setup does that.
-- **PR-SETUP-4.2** It is one of the two features of PixelRelay Helper (PR-PROJECT-2), and
-  either can be used without the other. It runs on the PC alone: nothing passes between it
-  and the app.
+- **PR-SETUP-4.2** It is one of the three things PixelRelay Helper does (PR-PROJECT-2.7), and
+  each can be used without the others. It is always about a server on this PC, and runs on the
+  PC alone: nothing passes between it and the app.
 - **PR-SETUP-4.3** When the PC has to restart, it says so and why. The player restarts it,
   opens the helper again and chooses "Set up server", and it goes on at the step it was at.
   The same holds after it was closed or stopped at any step. A restart of the PC between
-  setting up the server and copying games loses nothing.
+  setting up the server and transferring games loses nothing.
 - **PR-SETUP-4.4** When it is needed, the app fetches the newest PixelRelay Helper, puts it
   in the folder PixelRelay of the handheld's internal storage and says so; the player
   connects the handheld in "File transfer" mode, copies that one file to the PC and opens
@@ -213,16 +218,21 @@ is on the PC already is used and left as it is.
   says that Windows will ask for permission before it does, and says so when it waits for an
   answer.
 - **PR-SETUP-4.9** Before it changes anything it asks for all it has to know: the folder,
-  whether the server starts with Windows, whether handhelds may connect, and the agreement
-  to Docker's terms, which is never given beforehand. It lists the steps to come, each with
-  its reason, and shows the same steps while they run. Each option says what it does and
-  what it means to turn it off.
+  whether the server starts with Windows, whether handhelds may connect, and the agreement to
+  Docker's terms, which is never given beforehand and stands at Docker. The steps come on two
+  pages: first virtualization and Docker, then RomM and the account. One press begins it, and
+  the second page goes on by itself. Where nothing of the first page is left to do, it does
+  not come. A step to come is named by what is done, with its reason. While a step runs, its
+  line says what goes on: downloading, installing or starting. Each option says what it does
+  and what it means to turn it off.
 - **PR-SETUP-4.10** The server gets a folder of its own inside the one the player chose,
   unless a server is in it already. A folder the server cannot use is refused with its one
   reason before anything is installed, and so is a drive with less than 5 GB free, for the
   server or for Docker. It puts nothing on the Desktop.
 - **PR-SETUP-4.11** What is there already is not installed or set up again. While a server
-  runs, "Set up server" leads to its address. Of one that is found and does not run, the
+  runs on the PC, "Set up server" leads straight to its address, and one that is stopped is
+  started with one press. No second one is offered beside it. Each part is said as it answers:
+  Docker, RomM, the address. Of a server that is found only while the setup goes on, the
   player chooses whether it is used or another is set up beside it. Nothing in a server that
   is there is changed, and no other program's files, containers or data are touched or
   deleted.
@@ -236,13 +246,34 @@ is on the PC already is used and left as it is.
 - **PR-SETUP-4.14** With handhelds allowed, devices on the home network reach the server;
   without, only this PC does. A network that Windows treats as public is changed only after
   the player has allowed it.
-- **PR-SETUP-4.15** At the end it shows the address of the server, and the current one each
-  time "Set up server" is chosen. When handhelds cannot reach the server it says so, with
-  the reason.
+- **PR-SETUP-4.15** At the end it shows the address of the server and the folder it is in,
+  which one press opens, also for a server that was there before, and says what has to stay on
+  for saves to sync. It shows the current ones each time "Set up server" is chosen. When
+  handhelds cannot reach the server it says so, with the reason. Whether it starts with
+  Windows and whether handhelds may connect can be changed there, and while it is stopped.
 - **PR-SETUP-4.16** It can be stopped at any step. It asks first, and says what stays and
   what goes on to its end by itself.
 - **PR-SETUP-4.17** No installation that has begun is ever broken off, neither by "Stop" nor
   because it takes long. The PC stays awake until it is over.
+- **PR-SETUP-4.18** Every press is answered at once. Where the helper has to look at the PC
+  first, as with a Docker that was just started, a page says so and moves until the next page is
+  known, and the player can go back. On every page a ring that stands for work turns for as long
+  as the work goes on. Pages go over into each other without a jump, and none says more than is
+  known.
+- **PR-SETUP-4.19** "Connect server" uses a RomM server that is there, on a NAS or another PC.
+  The player gives its address and its games folder, and each is checked before it is used:
+  that RomM answers, in a version the app can use and with an account, and that the folder is
+  this server's library and can be written in. What does not fit is said with its one reason,
+  and nothing is connected. Nothing on that server is set up or changed. A server on this PC
+  can be connected in the same way.
+- **PR-SETUP-4.20** The connected server is remembered, and another can be connected in its
+  place. The sign-in to a folder in the network is Windows' own: the helper never asks for it,
+  keeps it or writes it down.
+- **PR-SETUP-4.21** When the connected server does not answer, the helper says so, for the
+  address and for the folder each, and offers to try again or to connect another. The window
+  never stands still while it waits for a server.
+- **PR-SETUP-4.22** For setting RomM up on a NAS the helper opens RomM's own guide. It does
+  not set one up there.
 
 #### PR-SETUP-5 Another server gets everything
 **Requirement.** After connecting to another server, the app sends every save and
@@ -284,7 +315,12 @@ emulator that uses it, so saves are found wherever they are kept and under any n
 - **PR-FIND-1.6** Where a folder sits never says whose it is: an emulator's folder may be
   inside another emulator's, beside the games or anywhere else, under any name.
 - **PR-FIND-1.7** A folder belongs to the emulator that uses it, by what that emulator
-  itself wrote or says.
+  itself wrote or says. A file counts as written by an emulator only when that one alone was
+  open. A file in which another emulator's save is followed is never taken for it, unless the
+  user pointed at the folder.
+- **PR-FIND-1.14** A folder of RetroArch's that was taken for another emulator's goes back to
+  RetroArch by itself. Nothing in it is moved or written, and nothing known of the other
+  emulator's own saves is lost.
 - **PR-FIND-1.8** Inside the folder RetroArch saves in, only what a core of RetroArch's
   keeps under its own name, or where RetroArch's own record shows that core was played, is
   RetroArch's.
@@ -339,8 +375,13 @@ game's save.
   never by its name or its place. One that was picked before the app came is known by the
   save in it, where the emulator keeps such a file: the save is a version of exactly one
   game. If it differs from the server's newest, the user is asked.
-- **PR-FIND-2.7** What is saved there is the next version of the game's save, and a save
-  from another device comes there.
+- **PR-FIND-2.7** What an emulator saves in another folder than the one followed until then,
+  picked for one game or for all, goes on from what lay in that folder before. Where that was
+  the save in step with the server, as when the saves were copied there, it is the next version
+  and goes up without a question. Where it was another one, or none, or was not seen, the user
+  is asked, and until then nothing is sent and nothing written. So a folder that is picked
+  inside an emulator and played from before the app has filled it brings one question. From
+  then on the save is followed there, and one from another device comes there.
 - **PR-FIND-2.8** On PS2 the memory cards that are followed are the ones the emulator's own
   settings name for its two slots, and the standard ones where its settings do not say or
   cannot be read. Any other card in the folder is left alone (section 4).
@@ -356,8 +397,19 @@ renaming anything.
 
 **Details.**
 - **PR-FIND-3.1** A save that arrives is put in the folder, and under the name, that the
-  emulator on this device uses for that game.
-- **PR-FIND-3.2** For RetroArch that is the folder of the core the game is played with here.
+  emulator on this device uses for that game. When the game's file is renamed, its save goes
+  along to the new name before the game is opened: also one that was not sent yet or waits for
+  a choice, and also without a connection. The file under the old name stays and is not used
+  any more.
+- **PR-FIND-3.2** For RetroArch that is the folder of the core this very game was last played
+  with here.
+- **PR-FIND-3.3** Until then a save that lies on the device stays in its folder, and a newer
+  one arrives there, as long as that folder's core was really used on this device for that
+  console. Another game that is played, tried in another core or renamed changes nothing for
+  it. A save that was deleted, or whose folder was emptied, comes back to where it last lay.
+- **PR-FIND-3.4** Where that core was never used here for the console, as on a new handheld
+  that has its saves before anything is played, and for a game that never had a save here, the
+  save goes to the core the console is played with on this device.
 
 #### PR-FIND-4 An emulator works fully, or it is "Soon"
 **Requirement.** The app calls an emulator working only after a real save has gone
@@ -468,6 +520,9 @@ which game a file is.
   concluded from it, and it is not sent.
 - **PR-MATCH-1.7** When a file is replaced, here or on the server, it is another game from
   then on, whatever its name or its number there.
+- **PR-MATCH-1.9** A game whose file was renamed is the same game, with one save and one
+  history, whatever happens in between: also while a games folder cannot be read. What is
+  known of it stays known, such as the core it was last played with.
 - **PR-MATCH-1.8** A name may be used to put a game on a page, or to look at the likely one
   first. It never decides.
 
@@ -623,6 +678,8 @@ others.
   follows the one before.
 - **PR-SYNC-2.9** A device that could not be told of a new save asks the server for one every
   half minute while its screen is on.
+- **PR-SYNC-2.10** A save is noticed equally soon wherever it lies: in a folder of its own,
+  beside the games, or in a folder that another emulator uses too.
 
 **Exceptions.**
 - **PR-SYNC-2.5** a save that is still being written is left until it is finished.
@@ -750,10 +807,14 @@ Both saves stay in the history.
 
 **Details.**
 - **PR-SAFE-2.1** When two saves of one game both changed, or have nothing in common,
-  nothing is overwritten.
+  nothing is overwritten. What an emulator saves goes on from the save that lay in that very
+  folder before, and from no other (PR-FIND-2.7).
 - **PR-SAFE-2.2** The user chooses which to continue with, and both stay in the history. A
-  choice made while the server cannot be reached is kept and carried out when it is back. If
-  one of the two saves has changed since, the user is asked again.
+  choice made while the server cannot be reached is kept and carried out when it is back. It is
+  about the very save that was shown, known by its contents: that one goes up, and it is put
+  where the emulator reads the game's save now. A save made since is neither sent in its place
+  nor written over, and the user is asked again. The same holds for a save that is held
+  (PR-SAFE-3).
 - **PR-SAFE-2.4** The server's save can be chosen when it is empty, too. The one here is kept
   in the history first.
 - **PR-SAFE-2.5** The choice is answered at once: from then on the save is on its way at every
@@ -761,6 +822,8 @@ Both saves stay in the history.
   save is shown as it stands.
 - **PR-SAFE-2.3** When an emulator goes back to a folder it used before, an older save in it
   that the server already has from this device is not a conflict: it is brought up to date.
+- **PR-SAFE-2.6** The first save of a game is no exception: where two devices each made one, the
+  user is asked, also when both send it at the same moment.
 
 #### PR-SAFE-3 A save that looks wrong is held
 **Requirement.** The app does not send a save that went back, was wiped, lost files
@@ -777,7 +840,9 @@ on the server. Ordinary progress is not held up by this.
   whatever the emulator or the game made at the first start: a file filled with one value, an
   empty card, a header. A file that is nothing but its filling is no save. It is not sent, and
   a real save goes over it without a question. A small file that a game itself fills evenly is
-  a part of its save and is sent with it.
+  a part of its save and is sent with it. One question can come at a first save: when the game
+  was started on a device without a connection and saved in on another, both have a file with
+  something in it (PR-SAFE-2).
 
 #### PR-SAFE-4 PixelRelay never deletes a save
 **Requirement.** The app has no option to delete a save, on a device or on the
@@ -790,7 +855,9 @@ gets its save.
 **Details.**
 - **PR-SAFE-4.1** There is no option to delete a save, on a device or on the server, because
   no app can know every device that has it.
-- **PR-SAFE-4.2** A save that is missing on a device comes back from the server, or from the
+- **PR-SAFE-4.2** A save is missing only when its file is not there. One that is there is
+  compared like any other and never written over as missing, also when the app did not expect
+  it there. A save that is missing on a device comes back from the server, or from the
   copies kept here, without a question. That holds for one save and for all of them at once:
   after an emulator was installed again, whichever folder it was given, or in a new, empty
   folder or card, every game that is here gets its save.
@@ -811,12 +878,17 @@ replaces is kept first.
 restore that failed is not mistaken for one that worked.
 
 **Details.**
-- **PR-SAFE-5.1** Any version that is kept can be restored.
+- **PR-SAFE-5.1** Any version that is kept can be restored. It is put where the emulator reads
+  the game's save now, also after the game's file was renamed.
 - **PR-SAFE-5.2** The save it replaces is kept first, so a restore can be undone.
 - **PR-SAFE-5.3** A restore that failed says why and is never shown as done.
 - **PR-SAFE-5.4** After a restore the highlight is on the save that was restored, whole on the
   screen, wherever it stands in the list then. A second press does nothing. A player who has
   moved on meanwhile is left where they are.
+- **PR-SAFE-5.5** By touch only the button "Restore" restores. A finger anywhere else on the row
+  of a save scrolls the list and does nothing more.
+- **PR-SAFE-5.6** A restored save goes to the server as fast as any other (PR-SYNC-2.1), and the
+  game says "Synced" as soon as the server has it.
 
 #### PR-SAFE-6 One emulator's trouble stops no other
 **Requirement.** A fault in one emulator or in one save leaves every other emulator
@@ -846,7 +918,11 @@ other games on the same card.
 - **PR-CARD-1.3** A card that would come out damaged is refused.
 - **PR-CARD-1.4** One damaged save on a card is said, and the others go on.
 - **PR-CARD-1.5** A new, empty card takes the server's saves; an emulator that has made no
-  card yet gets one.
+  card yet gets one. A card that is missing in a slot that is on is made again, whatever the
+  other slot holds: each save goes back to the card it was on, and one that was on none to the
+  first slot that is on. This waits until the emulator is closed, where it may be playing, and
+  until then none of these saves is called synced. A card that cannot be reached is not missing
+  (PR-SAFE-4.3).
 - **PR-CARD-1.6** A card is read as the console will see it. A write that an emulator began
   and did not finish is taken into account, since the console finishes it at its next start:
   no save the app puts on the card is undone by it.
@@ -903,6 +979,9 @@ made.
 - **PR-STATE-1.6** The newer one comes to it instead, and the older is kept once.
 - **PR-STATE-1.7** An older file of a slot beside the newer one is left as it is, and is no
   reason to call its game or its emulator not synced.
+- **PR-STATE-1.8** Where it is not known of two states of a slot that one core made both,
+  neither goes over the other. One whose core is known goes to the server beside the other.
+  One whose core is not known stays on its device, and is "Not synced".
 
 #### PR-STATE-2 Every emulator's save states are synced
 **Requirement.** Where a supported emulator has save states, the app finds and syncs
@@ -923,6 +1002,9 @@ has them, with nothing to set.
   folder for them, both ways.
 - **PR-STATE-2.5** While a games folder is out of reach, no state beside the games is sent,
   fetched, written over or taken for deleted.
+- **PR-STATE-2.6** A state that arrives in RetroArch goes where this RetroArch reads it, by
+  its own settings for sorting, however the other device sorts. Where that cannot be
+  told, it goes into the folder it had there.
 
 **Exceptions.**
 - **PR-STATE-2.2** see section 3, and the size limit in section 4.
@@ -968,12 +1050,12 @@ once and stays whole.
 **Requirement.** The app uploads no game to the server, and ties a game on the
 device to the server's by what is in its file.
 
-**Description.** The server is filled on the PC, and a game here syncs its save once
+**Description.** The server is filled from a PC, and a game here syncs its save once
 the server has the same file. A game the server lacks is shown as missing and is not
 looked after, since the server keeps a save only under a game it has.
 
 **Details.**
-- **PR-GAME-3.1** The server is filled on the PC (PR-SETUP-3).
+- **PR-GAME-3.1** The server is filled from a PC (PR-SETUP-3).
 - **PR-GAME-3.2** A game on the device is known as the server's by what is in its file: once
   the server has the same file, the game here is tied to it and its save syncs, with nothing
   downloaded and nothing asked.
@@ -986,11 +1068,10 @@ looked after, since the server keeps a save only under a game it has.
   any other: its save syncs, and its history begins then.
 - **PR-GAME-3.5** No game is downloaded or moved unless the player asked for it.
 - **PR-GAME-3.6** A game goes from a handheld to the server over Wi-Fi or by cable, copied by
-  PixelRelay Helper on the server's PC once the player has pressed Copy games there (PR-SETUP-3), or by the
-  player's own copy to the server. Where the server does not run on a Windows PC, the
-  player's own copy is the way.
+  PixelRelay Helper on a PC once the player has pressed Upload there (PR-PROJECT-2), or by the
+  player's own copy to the server.
 - **PR-GAME-3.7** The app uploads no game to the server: a game leaves the handheld only for
-  the helper, and only after Copy games was pressed.
+  the helper, and only after Upload was pressed there.
 
 #### PR-GAME-4 A download that was started is finished
 **Requirement.** Downloads wait in a queue that survives a lost connection, a closed
@@ -1028,7 +1109,7 @@ or takes a whole console at once, and sees the room left on the device.
   picture of its console.
 - **PR-GAME-5.3** Whole consoles are brought to the device on the game library page, in
   setup and from Settings afterward (PR-SETUP-3): downloaded in the app, or copied over
-  Wi-Fi or by cable by PixelRelay Helper on the server's PC. Single games are downloaded on an
+  Wi-Fi or by cable by PixelRelay Helper on a PC. Single games are downloaded on an
   emulator's page.
 
 #### PR-GAME-6 A game is deleted only when the server holds the same one
@@ -1105,6 +1186,10 @@ pressed.
   its way he stays until it is there and said, but not for ever when the server does not
   answer. From the moment it is left he speaks of nothing but what he spoke of, and of that
   save.
+- **PR-DISKO-1.13** He names the game within seconds of its start, wherever its saves lie.
+  Until then, where a game is known to run, he says "Checking". That he cannot tell which
+  game is played he says only once it has been on the screen for about ten seconds and
+  nothing has named it.
 
 #### PR-DISKO-2 Nothing else is put over other apps
 **Requirement.** Outside an emulator, the app shows only notifications and puts
@@ -1296,7 +1381,7 @@ does the same thing on every page, and what the controller is on is always marke
   thing to the next, and a press on the way sends it on from where it is. It passes over
   things that cannot be stood on, however many there are, to the next that can. Up and down in
   a grid move it at the press and keep to the column, however fast they are pressed. While a
-  direction is held it is seen all the time. When another page, tab or section comes, it is on
+  direction is held it is seen all the time, and in that column on the way as well. When another page, tab or section comes, it is on
   its thing from the start.
 - **PR-SCREEN-7.2** A button does the same thing on every page, and Y does what the page has
   for finding something in its list: Search where games are listed, Filter on Activity.
@@ -1350,76 +1435,101 @@ far each save came.
   of games and saves stay.
 
 #### PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
-**Requirement.** PixelRelay Helper copies games between a Windows PC, a handheld and the server,
-each into the folder of its console, told by what is in the file and never by the rest of its
-name.
+**Requirement.** PixelRelay Helper brings games from a PC, a drive or the network to the
+server, and between a handheld and the server, each into the folder of its console, told by
+what is in the file and never by the rest of its name.
 
 **Description.** Games reach the server and the handheld in the right folders without a
-guess. The player's own files stay where they are, and nothing is replaced or deleted
-anywhere.
+guess. Nothing is replaced anywhere, and nothing is deleted but the games the player chose to
+move, once the server has them whole.
 
 **Details.**
 - **PR-PROJECT-2.1** The console of a game is told by what is in the file; where that says
   nothing, by an ending that only one console has; never by the rest of the name.
-- **PR-PROJECT-2.2** What it cannot tell, it asks once for each folder or leaves.
-- **PR-PROJECT-2.3** It shows what it found, by console, before it copies anything, and which
-  files are to be checked, each with its one reason.
+- **PR-PROJECT-2.2** What it cannot tell, it asks once for each folder or leaves. About a
+  handheld's files it asks nothing: what cannot be told there is counted among the files that
+  are not included.
+- **PR-PROJECT-2.3** It shows what it found, by console, before it copies anything, how many
+  folders need an answer, and how many files are not included, each with its one reason.
 - **PR-PROJECT-2.4** A game RomM has already is known by its files, whatever its name;
   another game whose name is taken there is left for the user to rename.
-- **PR-PROJECT-2.5** It always copies: what is in a folder of the player's own stays there. It
-  renames, replaces and deletes nothing, on the PC, on the server or on a handheld.
-- **PR-PROJECT-2.6** Before it copies it says how many games it will copy. A game that is there
-  already is passed over, and is not among the files to check. When every game is there
-  already, it says so.
-- **PR-PROJECT-2.7** PixelRelay Helper is a small program with one window and two features:
-  "Set up server" (PR-SETUP-4) and "Copy games". It is opened, used and closed. It keeps
-  nothing but what setting up the server needs to go on later.
-- **PR-PROJECT-2.8** The player chooses from where and to where: from the PC, a handheld or
-  the server, to a handheld or the server, one way at a time, and the folder on each side.
-  What is chosen on one side cannot be chosen on the other. It works without PixelRelay, and
-  for the games on the PC it needs no handheld.
-- **PR-PROJECT-2.9** With PixelRelay on it a handheld is also reached over Wi-Fi, while "Use
-  helper" is open in the app: the app says which games the handheld has and lacks and how
-  much room it has, and puts each game that comes into its console's folder itself, so no
-  folder is asked for. From the PC to a handheld games go by cable only.
-- **PR-PROJECT-2.10** No game is copied before the player has pressed Copy games. That press
-  is also the permission for the handheld the player picked, and for no other.
+- **PR-PROJECT-2.5** Games for the server are copied or moved, as the player chooses. A copy
+  leaves what is in a folder of the player's own as it is. Between a handheld and the server
+  games are always copied. Nothing is renamed or replaced, on the PC, on the server or on a
+  handheld, and nothing is deleted but the games of a move (PR-PROJECT-2.23).
+- **PR-PROJECT-2.6** Before it copies it says how many games it will copy. A game that is
+  there already is passed over, is not among the files that are not included, and is counted.
+  When every game is there already, it says so.
+- **PR-PROJECT-2.7** PixelRelay Helper is a small program with one window and three things to
+  do: "Set up server" and "Connect server" (PR-SETUP-4), and "Transfer games". It is opened,
+  used and closed. It keeps nothing but what setting up the server needs to go on later, and
+  the connected server's address and games folder.
+- **PR-PROJECT-2.8** "Transfer games" has two ways. "Add to server" brings games from a folder
+  on this PC, a connected drive or the network. "Sync with handheld" compares a handheld with
+  the server, and the player uploads what the server lacks or downloads what the handheld
+  lacks, one way at a time. Games reach a handheld from the server alone. Both need a server:
+  without one the page leads to setting one up or connecting one.
+- **PR-PROJECT-2.9** A handheld is reached by cable, with or without PixelRelay on it. Where
+  the server runs on this PC, it is also reached over Wi-Fi while "Use helper" is open in the
+  app: the app says which games the handheld has and lacks and how much room it has, and puts
+  each game that comes into its console's folder itself, so no folder is asked for. With a
+  server on another device games go by cable, and the page says so.
+- **PR-PROJECT-2.10** No game is copied or moved before the player has pressed the button that
+  names it: "Copy", "Move", "Upload" or "Download". "Upload" and "Download" are also the
+  permission for the handheld the player picked, and for no other.
 - **PR-PROJECT-2.11** On the server each game goes into its console's folder in either of RomM's
   two folder layouts, and on a handheld into the folder for that console. A folder that is
   there is used under any of the console's names. Where there is none, a new one is made when
   the console's first game is copied: with RomM's name for the console on the server, and on a
   handheld with the name the app gives such a folder. A save is never touched.
-- **PR-PROJECT-2.12** When games were copied to the server, the helper says that RomM shows
-  them after a scan, and opens RomM. While "Use helper" is open in it, the app asks the
-  server to look through its library. The saves of those games then start to sync
-  (PR-GAME-3.4).
+- **PR-PROJECT-2.12** RomM shows games that were brought to the server after a scan. After an
+  upload over Wi-Fi the app asks the server for it, and the helper says nothing of it. In every
+  other case the helper says that it is needed, and opens RomM's page for it. That stays said
+  until RomM was opened. While "Use helper" is open in it, the app asks for a scan as well. The
+  saves of those games then start to sync (PR-GAME-3.4).
 - **PR-PROJECT-2.13** Before it copies, it checks the room where the games go. Where there is
   not enough it says so, with the free room and the size of the games, and copies nothing.
 - **PR-PROJECT-2.14** Files that belong together stay together: the discs of a game with their
   list, and a game with its updates and add-ons.
-- **PR-PROJECT-2.15** When it is stopped, or the cable is pulled out, the games that arrived
-  whole stay, none is left half written under its own name, and the next run copies what is
-  left.
-- **PR-PROJECT-2.16** A handheld is reached by cable, in Android's "File transfer" mode,
-  with no developer setting, and the player chooses its games folder. The helper lists the
-  handhelds that are there, by cable and over Wi-Fi, says how one gets there, and the player
-  picks one, also when there is only one.
+- **PR-PROJECT-2.15** When it is stopped, the cable is pulled out or a folder is gone, the
+  games that arrived whole stay, none is left half written under its own name, and the next
+  run goes on with what is left.
+- **PR-PROJECT-2.16** By cable a handheld is reached in Android's "File transfer" mode, with
+  no developer setting. The helper lists the handhelds that are there and says how one gets
+  there, and the player picks one, also when there is only one. By cable it offers the games
+  folder it found, and the player selects it or another. For a handheld with none it says
+  which new folder it would make, and where.
 - **PR-PROJECT-2.17** It is used with the mouse and the keyboard, and everything in it can be
-  done with the keyboard alone. It answers to no controller.
-- **PR-PROJECT-2.18** To a handheld the player chooses what is copied, by whole consoles.
-  Nothing is chosen to start with, and how many games and how much that is stands there
-  before anything is copied.
-- **PR-PROJECT-2.19** It fills in the server's games folder when it finds it, and says where
-  the games go. The player can choose another. A folder that is not there, or that is no
-  RomM library, is said, and nothing is copied.
+  done with the keyboard alone. Enter never moves games. It answers to no controller.
+- **PR-PROJECT-2.18** For a download the player chooses whole consoles. Nothing is chosen to
+  start with, and how many games and how much that is stands there before anything is copied.
+- **PR-PROJECT-2.19** The server is an address and a games folder, wherever it runs. The
+  helper finds the one it set up on this PC, remembers the one that was connected
+  (PR-SETUP-4.20), and always shows which server the games go to. With both there it takes the
+  one that was used last, and before that the connected one. A folder that is not there,
+  or that is no RomM library, is said, and nothing is copied.
 - **PR-PROJECT-2.20** A game that cannot be copied does not end the run. The others are copied,
   and at the end it says how many were, and of each that was not the one reason.
-- **PR-PROJECT-2.21** The pages of "Copy games" are the same for everybody. What the helper
-  finds by itself fills a field or a list; it opens no page, makes no choice and starts
-  nothing.
+- **PR-PROJECT-2.21** What the helper finds by itself, such as a drive or a handheld, fills a
+  list. It opens no page, makes no choice and starts nothing.
 - **PR-PROJECT-2.22** Every text in the helper says only what it has measured itself, or
   what stays true when Docker, RomM or Windows change. It names no size, time or price of
   theirs.
+- **PR-PROJECT-2.23** A move loses no game. A game is deleted in its old place only after its
+  copy on the server was read again and is the same, and a game of several files only when
+  that holds for each of them. Before it begins the helper asks once, and says that the games
+  are deleted and that saves and other files remain. What was not copied, what the server had
+  already and what cannot be compared stays, and is said. Wherever a move is broken off, every
+  game is whole in at least one of the two places.
+- **PR-PROJECT-2.24** Moving is offered only where the games and the server's folder are both
+  on drives of this PC, a connected USB drive among them, and not for a folder that Windows
+  keeps in OneDrive. Everywhere else there is only the copy. On one and the same drive a move
+  needs room for the largest game only.
+- **PR-PROJECT-2.25** A handheld and the server are compared before anything goes: how many
+  games are missing on the server, how many are missing on the handheld, and how many are on
+  both. A game counts once, by its contents, whichever way it goes. What cannot go is counted
+  as well, with its reason, and no number says more than was looked at. After each way the
+  numbers stand there anew.
 
 #### PR-PROJECT-3 What is promised was tested
 **Requirement.** The README and the app promise only what was seen to work, by
@@ -1432,7 +1542,8 @@ every test and named check passed on that exact build.
 - **PR-PROJECT-3.1** The README and the app promise only what was seen to work, by emulator
   and kind of game file.
 - **PR-PROJECT-3.2** New versions of RomM are tried with the settings PixelRelay Helper
-  writes before users meet them.
+  writes before users meet them. The project is told of it by itself, both when a
+  new version does not work and when one can be taken.
 - **PR-PROJECT-3.3** Every requirement here has a test. Whatever has one definite expected
   result is tested by automation: what a page shows, where a press or a controller button
   leads, the layout at each supported screen size, and how smoothly the pages move. A measured
@@ -1526,6 +1637,6 @@ for each.
 - **App storage** needs Unlock, which uses Android's wireless debugging. After a restart
   of the device, the emulators behind it wait until Wi-Fi has been on once, and say so.
 - **A game the server lacks** is not uploaded by the app. Its
-  saves stay on the device until the game is added to the server on the PC.
+  saves stay on the device until the game is added to the server from a PC.
 - **Different copies of one game are different games** (PR-MATCH-1), so their saves do
   not meet.

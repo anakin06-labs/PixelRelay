@@ -149,8 +149,16 @@ object ProtectedAccess {
     @Volatile var shut = false
 
     /** [work] at a port where a connection has just opened: app storage is within reach again. */
-    private fun <T> reached(context: Context, port: Int, work: (Int) -> T): T { opened = true; opens(context); return work(port) }
+    private fun <T> reached(context: Context, port: Int, work: (Int) -> T): T { opened = true; opens(context); if (port == LOCAL_PORT) localOpened = true; return work(port) }
     private var opened = false
+    /** A connection has opened without Wireless debugging since the app runs: this app's key is known there. */
+    @Volatile private var localOpened = false
+
+    /**
+     * Whether the unlock can be used without switching anything on and without Android asking the player anything: for what the app looks at by
+     * itself every few minutes. Where it cannot, that is left for the next time.
+     */
+    fun standing(context: Context): Boolean = paired(context) && localOpened && synchronized(lock) { alive(LOCAL_PORT) }
 
     /**
      * While an emulator is open its folder is asked about every few seconds (PR-SYNC-5). Where that needs Wireless debugging, it

@@ -199,8 +199,8 @@ class SetupScreenTest {
         stage.until("the sync is over") { stage.step(1_000); button("Sync")?.dimmed == false }; stage.settle()
         fun cards() = names.map { name -> stage.things().map { it.name }.firstOrNull { it == name || it.startsWith("$name: ") }.orEmpty() }
         assertTrue(heading("Server not reached") && heading("I can't reach your server."), stage.describe()); assertTrue(cards().all { ": " in it && "Synced" !in it }, cards().toString())
-        // It is back, and a look in the background gets through.
-        stage.server.down = false; stage.engine.sync(); stage.until("the look is over") { !stage.engine.busy }; stage.step(2_000); stage.settle()
+        // It is back: the step goes on by itself, with nothing pressed.
+        stage.server.down = false; stage.until("it goes on by itself") { stage.step(1_000); button("Done")?.dimmed == false && !stage.engine.busy }; stage.step(2_000); stage.settle()
         assertFalse(heading("Server not reached") || heading("I can't reach your server."), stage.describe()); assertTrue(cards().all { ": " in it }, cards().toString()); assertTrue(button("Done")?.dimmed == false, stage.describe())
     }
 

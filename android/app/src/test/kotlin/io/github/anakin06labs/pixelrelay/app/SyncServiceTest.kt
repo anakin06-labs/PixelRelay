@@ -79,7 +79,7 @@ class SyncServiceTest {
     @After
     fun tearDown() {
         runCatching { running?.destroy() }
-        SyncService.listMillis = 30_000L; Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
+        SyncService.listMillis = 30_000L; SyncService.unseenMillis = 120_000L; Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
     }
 
     // ---- PR-SYNC-2: a save this device was not told of ----
@@ -134,6 +134,24 @@ class SyncServiceTest {
         val save = File(nds, "Fourth.sav").apply { writeBytes(ByteArray(400) { (it * 3 % 250 + 1).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
         engine.give("melonds", nds.path, "melonDS"); start(); until("the save that waited is sent") { server.saves.any { it.romId == 8L } && !engine.snapshot.value.running && engine.store.firstSyncDone }; quiet()
         return save to engine.library.flow.value.games.first { it.title == "Fourth" }.key
+    }
+
+    @Test
+    fun `without Usage access an emulator nobody tells of is asked about now and then and as the screen goes off, and looked at alone when it saved`() {
+        val poke = Files.createTempDirectory("poke").toFile(); val file = File(poke, "Other.sav"); fun writes(seed: Int) { file.writeBytes(ByteArray(400) { (it * seed % 250 + 1).toByte() }); file.setLastModified(System.currentTimeMillis() - 3_000) }
+        fun usage(mode: Int) = shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), app.packageName, mode)
+        fun whole(from: Int) = server.asked.drop(from).count { it.startsWith("GET /api/platforms") }
+        Foreground.frontForTest = null; usage(android.app.AppOpsManager.MODE_IGNORED); writes(3); engine.give("pokedaisy", poke.path, "PokeDaisy"); start()
+        until("the save that waited is sent") { server.uploads == 1 && !engine.snapshot.value.running && engine.store.firstSyncDone }; quiet()
+        // As the screen goes off, once.
+        Thread.sleep(3_500); writes(5); var from = server.asked.size; screen(Intent.ACTION_SCREEN_OFF); until("it goes as the screen goes off", 15) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 2 }; assertEquals(0, whole(from), "everything was looked at"); screen(Intent.ACTION_SCREEN_ON); quiet()
+        // While the screen is on, now and then: no more often than that, and with nothing new no look follows.
+        running!!.destroy(); running = null; SyncService.unseenMillis = 700; start(); quiet(); Thread.sleep(1_000); from = server.asked.size; val asked = engine.unseenAsked; Thread.sleep(3_500)
+        assertTrue(engine.unseenAsked - asked in 3..6, "asked ${engine.unseenAsked - asked} times"); assertEquals(0, server.asked.drop(from).count { it.startsWith("GET /api/saves") }, "a look with nothing new")
+        writes(7); until("it goes while the screen is on", 15) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 3 }; assertEquals(0, whole(from), "everything was looked at")
+        // Told by Android which app is in front, nothing of this runs; nor behind the unlock while no connection stands.
+        usage(android.app.AppOpsManager.MODE_ALLOWED); Thread.sleep(800); val then = engine.unseenAsked; Thread.sleep(1_600); assertEquals(then, engine.unseenAsked)
+        usage(android.app.AppOpsManager.MODE_IGNORED); engine.pairedForTest = true; engine.treeForTest = { null }; engine.give("pokedaisy", "/storage/emulated/0/Android/data/pokedaisy/files", "PokeDaisy"); Thread.sleep(800); val locked = engine.unseenAsked; Thread.sleep(1_600); assertEquals(locked, engine.unseenAsked)
     }
 
     @Test

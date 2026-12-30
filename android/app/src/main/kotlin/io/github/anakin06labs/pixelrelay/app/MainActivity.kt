@@ -170,6 +170,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Feedback.appOnScreen = true
+        kotlin.concurrent.thread(isDaemon = true) { runCatching { Engine.get(this).appOpened() }.onFailure { Diag.error("the app was opened", it) } }
     }
 
     override fun onStop() {

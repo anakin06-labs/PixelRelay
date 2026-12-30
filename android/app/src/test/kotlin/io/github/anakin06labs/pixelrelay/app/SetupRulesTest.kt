@@ -157,7 +157,7 @@ class SetupRulesTest {
         // The app carries no copy of the server setup. What fetches it is given as the app starts; without it the card says where the
         // installer is fetched on the PC, claims nothing about the handheld's storage, and the page still waits for the server.
         assertTrue("if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(" in source("GameLibrary.kt") && "CableLink.install(this, engine)" in source("MainActivity.kt"))
-        assertEquals(HelperPage.Card("Download on PC: ", address = ServerGuideWords.ADDRESS), HelperPage.card(null))
+        assertEquals(HelperPage.Card("Download on PC: github.com/anakin06-labs/PixelRelay"), HelperPage.card(null))
         assertEquals("Waiting for server", HelperPage.strip(null, none)!!.text); assertEquals("Let's set one up.", HelperPage.disko(null, none).second)
         // "Continue" connects the server that is there, which Back does not. While the server is asked it cannot be pressed again.
         val page = part("Setup.kt", "private fun ServerPage(")

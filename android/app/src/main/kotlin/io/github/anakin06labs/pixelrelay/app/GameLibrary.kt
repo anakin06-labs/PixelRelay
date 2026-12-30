@@ -256,7 +256,7 @@ internal fun ConsolePage(engine: Engine, session: SetupSession, step: Int?, fold
 
 /** One card of these pages: what stands before it, its title and the line that belongs to it, and what stands at its end. */
 @Composable
-internal fun HelperCard(title: String, line: String = "", address: String = "", lead: (@Composable () -> Unit)? = null, focus: Any? = null, onClick: (() -> Unit)? = null, end: @Composable () -> Unit = {}) {
+internal fun HelperCard(title: String, line: String = "", lead: (@Composable () -> Unit)? = null, focus: Any? = null, onClick: (() -> Unit)? = null, end: @Composable () -> Unit = {}) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Row(
@@ -267,10 +267,7 @@ internal fun HelperCard(title: String, line: String = "", address: String = "", 
         lead?.invoke()
         Column(Modifier.weight(1f)) {
             Text(title, color = Px.Ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp)
-            if (line.isNotEmpty() || address.isNotEmpty()) Text(
-                androidx.compose.ui.text.buildAnnotatedString { append(line); if (address.isNotEmpty()) { pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Accent)); append(address); pop() } },
-                color = Px.Dim, fontFamily = AppFont, fontSize = Look.Body, lineHeight = 16.sp,
-            )
+            if (line.isNotEmpty()) Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Body, lineHeight = 16.sp)
         }
         end()
     }
@@ -278,7 +275,7 @@ internal fun HelperCard(title: String, line: String = "", address: String = "", 
 
 /** A numbered step. */
 @Composable
-internal fun HelperStepCard(number: Int, step: HelperStep) = HelperCard(step.title, step.line, step.address, lead = {
+internal fun HelperStepCard(number: Int, step: HelperStep) = HelperCard(step.title, step.line, lead = {
     Box(Modifier.size(22.dp).drawBehind { drawCircle(Px.PanelHi) }, contentAlignment = Alignment.Center) { Text("$number", color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp) }
 })
 
@@ -291,7 +288,7 @@ internal fun HelperStrip(strip: Strip) = HelperCard(strip.text, strip.line) {
 
 /**
  * "Use helper" (PR-SETUP-3.8, PR-SETUP-3.21): one page for every way games are copied, as the way is chosen on the PC. It says what is to
- * be done there next, and then how it stands. The helper is looked for as long as the page is open. A copy goes on without the page (PR-SETUP-3.22).
+ * be done there, in three steps, and then how it stands. The helper is looked for as long as the page is open. A copy goes on without the page (PR-SETUP-3.22).
  */
 @Composable
 internal fun MoveHelperPage(session: SetupSession, step: Int?) {
@@ -301,12 +298,14 @@ internal fun MoveHelperPage(session: SetupSession, step: Int?) {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     val leave = { mover.leave(); session.helping = false }
-    BackHandler { leave() }
-    val said = MovePage.said(now, mover.name)
-    SetupPage(
-        MovePage.disko(now), Prop.SERVER_ON, MovePage.HEADING, if (said.onPc) MovePage.ON_PC else MovePage.LINE, step, leave,
-        MovePage.MAIN.takeIf { now.ended }, Unit, onMain = leave, second = MovePage.MAIN.takeIf { !now.ended }, onSecond = leave,
-    ) { HelperNow(said, MovePage.fraction(now)) }
+    val said = MovePage.said(now, mover.name); val main = MovePage.main(now)
+    // "Continue" leads to the games that came, and Back to the three steps, for more. Until then the player is at the PC, and there is nothing to go on to: Back alone.
+    val back = { if (main != null) mover.again() else leave() }
+    BackHandler { back() }
+    SetupPage(MovePage.disko(now), Prop.SERVER_ON, MovePage.HEADING, MovePage.LINE, step, back, main, Unit, onMain = leave) {
+        if (said != null) HelperNow(said, MovePage.fraction(now))
+        else for ((at, one) in MovePage.STEPS.withIndex()) HelperStepCard(at + 1, one)
+    }
 }
 
 /** What is to be done now, or how it stands, large and in the middle of the page: nothing else is on it. */
@@ -327,5 +326,5 @@ private fun HelperNow(said: MovePage.Said, fraction: Float?) = Column(
         said.sign?.let { SignMark(it, 18.dp, spoken = null) }
         line(plain(said.state), Px.Dim, Look.Body, 17.sp)
     }
-    if (said.address) line(androidx.compose.ui.text.buildAnnotatedString { append("Download: "); pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Accent)); append(ServerGuideWords.ADDRESS); pop() }, Px.Dim, Look.Body, 16.sp)
+    if (said.address) line(plain("Download: " + ServerGuideWords.ADDRESS), Px.Dim, Look.Body, 16.sp)
 }

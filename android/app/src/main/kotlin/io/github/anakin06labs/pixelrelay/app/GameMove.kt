@@ -115,9 +115,13 @@ data class MoveState(
 /** The helper's page: what it says at every stage. Titles are states, lines are values or the next thing to do; only Disko talks. */
 object MovePage {
     const val HEADING = "PIXELRELAY HELPER"
-    const val LINE = "Game transfer by Wi-Fi or cable"
-    /** Where the player goes on: the handheld only waits while this page is open. */
-    const val ON_PC = "Continue on your PC"
+    const val LINE = "Copies your games between PC, server and handheld"
+    /** What is done on the PC, by the names that stand on the helper's own buttons. */
+    val STEPS = listOf(
+        HelperStep("Open PixelRelay Helper on your PC", "Get it: " + ServerGuideWords.ADDRESS),
+        HelperStep("Select Transfer games"),
+        HelperStep("Choose where your games are", "On the PC: Add to server\nOn this handheld: Sync with handheld"),
+    )
 
     private fun copied(n: Int) = LibraryStep.games(n) + " copied"
     /** The games that are new on the server, and never how many it has in all. */
@@ -126,14 +130,15 @@ object MovePage {
     private fun fromPc(now: MoveState) = now.newGames != null && (now.stage == MoveState.Stage.WAITING || now.stage == MoveState.Stage.BUSY || now.stage == MoveState.Stage.CONNECTED)
 
     /**
-     * One thing at a time. While something is to be done on the PC: where, and the way there by the names that stand on the helper's own
-     * buttons, the last one in bold. After that how it stands: [text], and [state] under it.
+     * How it stands: [text], and [state] under it. Once the helper sees this handheld, what is to be pressed there: where, and the way by
+     * the names that stand there, the last one in bold.
      */
     data class Said(val state: String, val text: String = "", val where: String = "", val path: String = "", val press: String = "", val bar: Boolean = false, val sign: Sign? = null, val address: Boolean = false) {
         val onPc: Boolean get() = where.isNotEmpty()
     }
 
-    fun said(now: MoveState, name: String): Said = "%,d of %,d games".format(now.arrived, now.total).let { count ->
+    /** Null while the three steps are still to be done. */
+    fun said(now: MoveState, name: String): Said? = "%,d of %,d games".format(now.arrived, now.total).let { count ->
         when (now.stage) {
             MoveState.Stage.MOVING -> Said("Copying", count, bar = true)
             MoveState.Stage.READING -> Said("Updating server library", copied(now.arrived), bar = true)
@@ -144,7 +149,7 @@ object MovePage {
                 MoveState.Stage.CONNECTED -> Said("Helper connected", where = HELPER, path = "$name › ", press = "Select", sign = Sign.SYNCED)
                 MoveState.Stage.BUSY -> Said("Helper in use", "Another handheld connected", bar = true)
                 MoveState.Stage.OTHER -> Said("Download the latest version", "Helper update required", address = true)
-                else -> Said("Waiting for helper", where = HELPER, path = "Transfer games › ", press = "Sync with handheld", bar = true, address = true)
+                else -> null
             }
         }
     }
@@ -153,8 +158,8 @@ object MovePage {
     /** How full the bar is while games are copied, by their size; null while it only waits. */
     fun fraction(now: MoveState): Float? = if (now.stage != MoveState.Stage.MOVING) null else if (now.allBytes > 0) (now.bytes.toFloat() / now.allBytes).coerceIn(0f, 1f) else if (now.total > 0) now.arrived.toFloat() / now.total else null
 
-    /** "Continue" leads back to the library and can always be pressed, as of a copy by cable the app is told nothing. It is the main button only once a copy is over: until then the player goes on at the PC. */
-    val MAIN = Main("Continue", true)
+    /** "Continue" leads back to the library: there once games have come, and not while the player is at the PC. */
+    fun main(now: MoveState): Main? = Main("Continue", true).takeIf { now.ended && now.arrived > 0 || fromPc(now) }
 
     fun disko(now: MoveState): Pair<Mood, String> = when (now.stage) {
         MoveState.Stage.MOVING -> Mood.CARRY to "Bringing them over."

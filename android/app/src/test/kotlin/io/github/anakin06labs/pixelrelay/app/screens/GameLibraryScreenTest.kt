@@ -36,6 +36,7 @@ class GameLibraryScreenTest {
         var run: GamePackage.Run? = null
         override fun prepare(): GamePackage.Run? = run
         override fun open(run: GamePackage.Run) { if (!state.value.moving) state.value = MoveState(MoveState.Stage.WAITING, run) }
+        override fun again() { state.value = MoveState(MoveState.Stage.WAITING, state.value.run) }
         override fun leave() { if (!state.value.moving) state.value = MoveState() }
     }
 
@@ -155,16 +156,17 @@ class GameLibraryScreenTest {
     /** Everything the helper's page can show: a state, Disko's line, the line under the heading, and what stands in the middle, from the top. */
     private class Shown(val name: String, val state: MoveState, val disko: String, val line: String, vararg val said: String)
     private val states = MoveState(MoveState.Stage.WAITING).let { at ->
-        val over = at.copy(total = 308, allBytes = 1_000); val pc = "Continue on your PC"; val how = "Game transfer by Wi-Fi or cable"; val helper = "In PixelRelay Helper on your PC:"; val get = "Download: github.com/anakin06-labs/PixelRelay"
+        val over = at.copy(total = 308, allBytes = 1_000); val how = "Copies your games between PC, server and handheld"; val helper = "In PixelRelay Helper on your PC:"; val get = "Download: github.com/anakin06-labs/PixelRelay"
         listOf(
-            Shown("waiting", at, "One trip to your PC.", pc, helper, "Transfer games › Sync with handheld", "Waiting for helper", get),
-            Shown("connected", at.copy(stage = MoveState.Stage.CONNECTED), "It sees me!", pc, helper, "Made-up Handheld › Select", "Helper connected"),
+            Shown("waiting", at, "One trip to your PC.", how, "Open PixelRelay Helper on your PC", "Get it: github.com/anakin06-labs/PixelRelay", "Select Transfer games", "Choose where your games are", "On the PC: Add to server\nOn this handheld: Sync with handheld"),
+            Shown("connected", at.copy(stage = MoveState.Stage.CONNECTED), "It sees me!", how, helper, "Made-up Handheld › Select", "Helper connected"),
             Shown("copying", over.copy(stage = MoveState.Stage.MOVING, arrived = 88, bytes = 290), "Bringing them over.", how, "88 of 308 games", "Copying"),
             Shown("reading", over.copy(stage = MoveState.Stage.READING, arrived = 308), "Almost there.", how, "308 games copied", "Updating server library"),
             Shown("complete", over.copy(stage = MoveState.Stage.DONE, arrived = 308), "All copied.", how, "308 games copied", "Complete"),
             Shown("one-game", at.copy(stage = MoveState.Stage.DONE, arrived = 1, total = 1), "All copied.", how, "1 game copied", "Complete"),
             Shown("some", over.copy(stage = MoveState.Stage.SOME, arrived = 305), "3 to check.", how, "305 of 308 games copied", "3 failed"),
             Shown("stopped", over.copy(stage = MoveState.Stage.STOPPED, arrived = 88), "It stopped early.", how, "88 of 308 games copied", "Stopped"),
+            Shown("stopped-at-once", over.copy(stage = MoveState.Stage.STOPPED), "It stopped early.", how, "0 of 308 games copied", "Stopped"),
             Shown("server", at.copy(newGames = 23), "New games!", how, "23 new games", "Server library updated"),
             Shown("busy", at.copy(stage = MoveState.Stage.BUSY), "I'll wait my turn.", how, "Another handheld connected", "Helper in use"),
             Shown("version", at.copy(stage = MoveState.Stage.OTHER), "It needs an update.", how, "Helper update required", "Download the latest version", get),
@@ -186,12 +188,15 @@ class GameLibraryScreenTest {
                     val how = "$size, x$text${if (setup) ", setup" else ""}, ${one.name}"
                     mover.state.value = one.state; stage.settle(400); val said = stage.words().filter { it.seen.height >= it.bounds.height - 1 }.map { it.text }; stage.picture("helper-${one.name}" + (if (setup) "-setup" else "") + if (text > 1f) "-x$text" else "")
                     for (want in listOf("PIXELRELAY HELPER", one.line, one.disko) + one.said) if (want !in said) wrong += "$how: '$want' is not to be seen"
-                    if (one.line == "Continue on your PC" && said.any { it == "Game transfer by Wi-Fi or cable" }) wrong += "$how: two lines under the heading"
                     if (setup != ("4 of 6" in said)) wrong += "$how: the counter"
-                    if (foot("Continue")?.let { it.pressable && !it.dimmed } != true) wrong += "$how: Continue cannot be pressed"
+                    // Back alone while the player is at the PC or games are on their way; Continue, with the highlight, once there is something to go on to.
+                    val over = one.name in setOf("complete", "one-game", "some", "stopped", "server"); if (on() != (if (over) "Continue" else "B Back") || (foot("Continue") != null) != over) wrong += "$how: the highlight is on '${on()}', and Continue is " + if (foot("Continue") == null) "not there" else "there"
                     if (text == 1f) wrong += faults(1).map { "$how: $it" }
                 }
                 mover.state.value = states.first { it.name == "complete" }.state; stage.settle(600); if (on() != "Continue") wrong += "$size: once it is over the highlight is on '${on()}'"
+                // Back leads to the three steps, for more, and from there to the library.
+                stage.press(Key.B); if (!stage.has("Copies your games between PC, server and handheld") || stage.words().none { it.text == "Select Transfer games" }) wrong += "$size: Back does not lead to the steps"
+                mover.state.value = states.first { it.name == "server" }.state; stage.settle(600)
                 stage.press(Key.A); stage.settle(1_500); if (stage.words().none { it.text == "SET UP GAME LIBRARY" }) wrong += "$size: Continue does not lead back to the library"
             }
         } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f) }
@@ -202,8 +207,8 @@ class GameLibraryScreenTest {
     fun `no word on the page of the helper is a sentence or speaks to the player, but for Disko's`() {
         val said = states.flatMap { it.said.toList() + it.line } + listOf(MovePage.LINE, LibraryStep.PREPARING)
         // "your PC" says at which of the two devices the player goes on (PR-SCREEN-4.5).
-        for (words in said) { assertFalse(Regex("\\b(you|your|it|I|my|me)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words.replace("your PC", "PC")), words); assertFalse(words.endsWith(".") || words.endsWith("!") || words.endsWith("?"), words) }
-        for (one in states) MovePage.said(one.state, "Made-up Handheld").let { assertEquals(one.said.toList().filter { word -> !word.startsWith("Download: ") }, if (it.onPc) listOf(it.where, it.path + it.press, it.state) else listOf(it.text, it.state), one.name); assertEquals(one.line == MovePage.ON_PC, it.onPc, one.name); assertEquals(one.disko, MovePage.disko(one.state).second, one.name) }
+        for (words in said) { assertFalse(Regex("\\b(you|your|it|I|my|me)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words.replace("your PC", "PC").replace("your games", "games").removePrefix("Get it: ")), words); assertFalse(words.endsWith(".") || words.endsWith("!") || words.endsWith("?"), words) }
+        for (one in states) MovePage.said(one.state, "Made-up Handheld").let { assertEquals(one.said.toList().filter { word -> !word.startsWith("Download: ") }, if (it == null) MovePage.STEPS.flatMap { step -> listOf(step.title, step.line) }.filter(String::isNotEmpty) else if (it.onPc) listOf(it.where, it.path + it.press, it.state) else listOf(it.text, it.state), one.name); assertEquals(one.line, MovePage.LINE); assertEquals(one.disko, MovePage.disko(one.state).second, one.name) }
     }
 
     @Test

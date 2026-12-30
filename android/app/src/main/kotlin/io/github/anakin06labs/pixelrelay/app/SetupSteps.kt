@@ -16,7 +16,7 @@ import io.github.anakin06labs.pixelrelay.core.Systems
 data class Strip(val text: String, val count: String = "", val bar: Boolean = false, val sign: Sign? = null, val button: String? = null, /** What belongs to it, on a line of its own. */ val line: String = "")
 
 /** One numbered step on a page of the helper: what to do, and the one thing that has to be known for it. */
-data class HelperStep(val title: String, val line: String = "", /** An address, at the end of the line. */ val address: String = "")
+data class HelperStep(val title: String, val line: String = "")
 
 /** A button at the foot of a setup page: what it is named for, whether it can be pressed, and whether it is what comes next, which has the accent. */
 data class Main(val text: String, val lit: Boolean, val next: Boolean = true)
@@ -248,10 +248,10 @@ object HelperPage {
     fun server(found: List<FoundServer>): Server = if (found.any { !it.fresh }) Server.THERE else if (found.isNotEmpty()) Server.NO_ACCOUNT else Server.NONE
 
     /** The card: the line under its name, and what stands at its right end. */
-    data class Card(val line: String, val bar: Boolean = false, val sign: Sign? = null, val button: String? = null, val address: String = "")
+    data class Card(val line: String, val bar: Boolean = false, val sign: Sign? = null, val button: String? = null)
 
     fun card(state: HelperFetch.State?): Card = when (state) {
-        null -> Card(ServerGuideWords.GET, address = ServerGuideWords.ADDRESS)
+        null -> Card(ServerGuideWords.GET + ServerGuideWords.ADDRESS)
         HelperFetch.State.Fetching -> Card(FETCHING, bar = true)
         HelperFetch.State.NoInternet -> Card(NO_INTERNET, button = RETRY)
         is HelperFetch.State.Failed -> Card(state.reason, button = RETRY)

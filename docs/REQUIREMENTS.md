@@ -163,14 +163,15 @@ unless the player asked for it.
   named ROMs on the SD card, or on internal storage when there is no card.
 - **PR-SETUP-3.21** Over Wi-Fi the app finds the helper by itself where the helper is open on
   the PC the server runs on: the app knows that PC's address from the server. Nothing is
-  typed, and it does not matter which of the two is opened first. The page says when the
-  helper sees this handheld, under which name the helper lists it, and when the helper works
-  with another handheld. It says one thing at a time: on which of the two devices the player
-  goes on and the way there, or how the copying stands. With a server on another device the cable is the way
-  (PR-PROJECT-2.9).
+  typed, and it does not matter which of the two is opened first. The page names what is done
+  on the PC in three steps, from where the helper is got to the choice of where the games are.
+  It says when the helper sees this handheld, under which name the helper lists it, and when
+  the helper works with another handheld, and then how the copying stands. With a server on
+  another device the cable is the way (PR-PROJECT-2.9).
 - **PR-SETUP-3.22** Setup never waits for the helper. The player can leave the helper's page
   at any time and go on with setup, also while games are copied, and the page shows how the
-  copying stands when it is opened again.
+  copying stands when it is opened again. "Continue" stands there only once games have come,
+  and leads to them, while Back leads to the three steps, for more.
 - **PR-SETUP-3.25** The helper's page is the same for every way, also for a player whose
   games are in folders on the PC. While it is open the app asks the server again and again to
   look through its library, and says how many new games have come: only once their number has

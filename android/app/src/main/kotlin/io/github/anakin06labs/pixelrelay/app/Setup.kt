@@ -874,7 +874,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 val card = HelperPage.card(fetched)
                 // One that failed is tried again by itself too, for as long as the page is open.
                 LaunchedEffect(card.button) { while (card.button != null) { delay(15_000); fetch?.again() } }
-                HelperCard(HelperPage.CARD, card.line, card.address, lead = { PixelIcon(PxIcon.Pc, 26.dp, Px.Dim) }, focus = card.button, onClick = if (card.button != null) ({ fetch?.fetch(); Unit }) else null) {
+                HelperCard(HelperPage.CARD, card.line, lead = { PixelIcon(PxIcon.Pc, 26.dp, Px.Dim) }, focus = card.button, onClick = if (card.button != null) ({ fetch?.fetch(); Unit }) else null) {
                     if (card.bar) WorkingBar(Modifier.width(83.dp))
                     card.sign?.let { SignMark(it, 19.5.dp) }
                     card.button?.let { ButtonLook(it) }

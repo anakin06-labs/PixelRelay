@@ -270,6 +270,8 @@ class HelperTalkTest {
         val said = java.util.concurrent.CopyOnWriteArrayList<Int>(); val watch = CoroutineScope(Dispatchers.IO).launch { mover.state.collect { it.newGames?.let(said::add) } }
         for (n in 1..60) { server.copiedOnPc("gba", "From the PC $n.gba"); Thread.sleep(25); assertNull(mover.state.value.newGames, "said in the middle of the copy, after $n") }
         until("the new games are said") { mover.state.value.newGames != null }; assertEquals(listOf(60), said.toList()); watch.cancel()
+        // Read, and back at the steps: the next ones are counted from here.
+        mover.again(); assertNull(mover.state.value.newGames); assertEquals(MoveState.Stage.CONNECTED, mover.state.value.stage); server.copiedOnPc("gba", "One more.gba"); until("the next one is said") { mover.state.value.newGames == 1 }
         until("the helper has the new list") { helper.hello!!.getJSONArray("down").toString().contains("From the PC 60.gba") }; mover.leave(); Thread.sleep(500); val asked = server.asked.size; Thread.sleep(400); assertEquals(asked, server.asked.size, "the server is asked on without the page")
     }
 
@@ -281,6 +283,8 @@ class HelperTalkTest {
         helper.stopAfter = Int.MAX_VALUE; helper.started = true; until("the rest is over") { mover.state.value.stage == MoveState.Stage.DONE }; assertEquals(3, mover.state.value.arrived); assertEquals(1, mover.state.value.here["snes"])
         // After a run that went to its end as well: the next way finds it.
         until("it is back once more") { helper.hellos == 3 }; assertEquals(MoveState.Stage.DONE, mover.state.value.stage)
+        // Read: the page is at its steps again, and the helper still sees this handheld.
+        mover.again(); assertEquals(MoveState.Stage.CONNECTED, mover.state.value.stage)
         // The page is left: nobody looks any more.
         mover.leave(); assertEquals(MoveState.Stage.NONE, mover.state.value.stage); Thread.sleep(400); assertEquals(3, helper.hellos)
     }

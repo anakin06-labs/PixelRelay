@@ -42,6 +42,9 @@ interface GameMover {
      */
     fun open(run: GamePackage.Run)
 
+    /** What the page said of a run, or of new games, was read: it is at its steps again, for more. */
+    fun again()
+
     /** The page is left: the looking ends, and so does what the page said of a run that is over. A move goes on. */
     fun leave()
 }
@@ -62,6 +65,8 @@ class HelperMover(
     override val state: StateFlow<MoveState> get() = now
     /** The one talk that counts, and its connection. */
     private class Turn {
+        /** How it stands with the helper, also while the page still says what a run came to. */
+        @Volatile var stage = MoveState.Stage.WAITING
         @Volatile var over = false
         @Volatile var socket: Socket? = null
         /** The server has other games than the lists say: they are made anew. */
@@ -103,6 +108,12 @@ class HelperMover(
         if (every > 0) kotlin.concurrent.thread(name = "pixelrelay-server-count", isDaemon = true) { count(mine) }
     }
 
+    @Synchronized override fun again() {
+        val mine = turn?.takeIf { !now.value.moving } ?: return
+        mine.first = mine.had
+        now.value = MoveState(mine.stage, now.value.run)
+    }
+
     @Synchronized override fun leave() {
         open = false
         if (now.value.moving) return
@@ -121,7 +132,7 @@ class HelperMover(
     }
 
     /** How it stands with the helper, before games move. What a run came to stays until the next one begins. */
-    private fun stands(mine: Turn, stage: MoveState.Stage) = say(mine) { if (it.ended) it else it.copy(stage = stage) }
+    private fun stands(mine: Turn, stage: MoveState.Stage): Boolean { mine.stage = stage; return say(mine) { if (it.ended) it else it.copy(stage = stage) } }
 
     /**
      * Games that go from the PC to the server are told of by nobody. While the page waits the server is asked again and again to look
@@ -202,7 +213,7 @@ class HelperMover(
             runCatching { engine.library.refreshNow() }
         } finally {
             // What this run brought to the server is not told as news again.
-            mine.first = null; mine.had = null; mine.renew = false
+            mine.first = null; mine.had = null; mine.renew = false; mine.stage = MoveState.Stage.WAITING
             say(mine) { it.copy(stage = end) }
             hold(false)
         }

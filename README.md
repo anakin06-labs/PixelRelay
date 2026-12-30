@@ -103,8 +103,7 @@ end and the emulators you already use.
 No. For emulators whose saves Android hides, a one-time [Unlock](#protected-saves) is enough.
 
 **Which devices does it run on?**
-Android handhelds and phones with Android 13 or newer. There is no version for iOS, Windows or Linux
-handhelds.
+Android handhelds with Android 13 or newer. There is no version for iOS, Windows or Linux handhelds.
 
 **Does it come with games?**
 No. PixelRelay contains no games and no system files, and does not link to any. It works with the files
@@ -334,6 +333,8 @@ handheld.
 - **GameCube games in `.gcz` or `.ciso`.** In the app such a game says **Not supported**.
 - **Folders set for one core or one game.** The app reads RetroArch's main settings alone.
 - **A second RetroArch** on the same handheld. One of the two is synced.
+- **One disc of a game opened by itself.** Open a game of several discs from its playlist (`.m3u`): a disc opened alone keeps a save of its own.
+- **A Game Boy Advance save state between two setups of the console's BIOS.** One made without the BIOS file does not open where the file is there, and the other way around. The save itself does.
 
 ### ARMSX2
 
@@ -366,6 +367,7 @@ handheld.
 **Not supported**
 
 - **`.cso` files.** NetherSX2 v2.1-4248 closes when it opens one.
+- **A `.chd` made as a DVD image** (`chdman createdvd`). NetherSX2 v2.1-4248 closes when it opens one. One made with `chdman createcd` works.
 - **Folder cards.** Only card files (`.ps2`) are read.
 - **One card for each game,** named after its disc.
 - **A card your emulator's settings do not name.** The cards in its two slots are synced. Where the settings cannot be read, the standard ones are.
@@ -395,7 +397,7 @@ handheld.
 | **System** | GameCube |
 | **Game files** | .iso, .gcm, .rvz, .wia |
 | **Saves** | One file for each save (`.gci`), which is Dolphin's default |
-| **Save states** | Yes (`.s00` to `.s99`). Another version of Dolphin refuses them |
+| **Save states** | Yes (`.s00` to `.s99`). Another version of Dolphin refuses them. Dolphin makes them once save states are switched on in its settings |
 | **Unlock** | Needed |
 
 **Not supported**
@@ -487,6 +489,8 @@ Made for Pokémon games. Other games played in it are synced as well, and are li
 
 - **A save state over 128 MB** stays on the handheld. The game's saves are synced.
 - **A save state from another version of the emulator** may not open. The save does.
+- **A folder for save states that was moved** inside an emulator other than RetroArch is not followed. Choose it in
+  that emulator's settings in PixelRelay.
 - **The newest save state of a slot** goes to every handheld, and nothing is asked. Earlier ones are not
   kept as earlier saves are.
 - **Two emulators keep two saves** of the same game.

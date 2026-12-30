@@ -133,7 +133,7 @@ An issue is public. See [What does a shared log contain?](#what-does-a-shared-lo
 
 ### What do I need?
 
-- An Android handheld or phone, on Android 13 or newer.
+- An Android handheld, on Android 13 or newer.
 - A [supported emulator](../README.md#supported-emulators).
 - A RomM server, version 5.5 or newer, on your home network. PixelRelay Helper can set one up on a
   Windows PC.

@@ -67,11 +67,20 @@ jobs:
           path: android/app/build/android-for-tests
           key: android-for-tests-${{ hashFiles('android/app/build.gradle.kts') }}
           fail-on-cache-miss: true
+      # Compiled by a process of its own, whose memory is free again before the tests of the app begin: these need much themselves.
+      - name: Compile the app and its tests
+        if: startsWith(matrix.name, 'app-')
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:compileDebugUnitTestKotlin --no-daemon
+          sed -i 's/-Xmx3g/-Xmx1200m/' ~/.gradle/gradle.properties
       - name: Run
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew ${{ matrix.run }} --continue
+          (while sleep 30; do echo "$(date +%T) free $(free -m | awk '/^Mem/{print $7}') MB; largest: $(ps -eo rss=,comm= --sort=-rss | head -3 | awk '{printf "%s %d MB  ", $2, $1/1024}')"; done) &
+          ./gradlew ${{ matrix.run }} --continue --no-daemon
       - name: Keep the results
         if: always() && matrix.name != 'lint-and-build'
         uses: actions/upload-artifact@v4

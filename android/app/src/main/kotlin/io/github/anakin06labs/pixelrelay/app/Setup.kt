@@ -810,7 +810,9 @@ private fun WayCard(name: String, line: String, button: String, modifier: Modifi
 private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step: Int?, back: () -> Unit, changed: () -> Unit, next: (() -> Unit)?) {
     val context = LocalContext.current
     val store = engine.store
-    val paired = remember(refresh) { store.paired }
+    val snapshot by engine.snapshot.collectAsState()
+    // A server that no longer takes this device is not connected (PR-SETUP-5.5).
+    val paired = remember(refresh, snapshot) { store.paired && !engine.refused }
     val link = session.link
     val current = link.pairing
     val signOut = rememberCoroutineScope()

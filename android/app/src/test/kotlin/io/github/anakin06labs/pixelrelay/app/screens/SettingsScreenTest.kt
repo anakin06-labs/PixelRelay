@@ -889,6 +889,17 @@ class SettingsScreenTest {
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
     }
 
+    @Test
+    fun `setup opened again while the server refuses this device does not call it connected, and does not go on with it`() {
+        for (size in Size.entries) {
+            stage.setUp(); stage.server.trouble = { io.github.anakin06labs.pixelrelay.core.HttpResponse(401, ByteArray(0)) }
+            stage.engine.sync(); stage.until("the server refuses the device") { stage.engine.refused && !stage.engine.snapshot.value.running }
+            stage.open("home", size) { putExtra("setupPage", io.github.anakin06labs.pixelrelay.app.SetupSteps.SERVER) }; stage.settle(1_500); stage.picture("refused-setup")
+            assertTrue(stage.has("ROMM SERVER"), stage.describe()); assertTrue(stage.words().none { it.text == "Connected" }, "$size: setup says Connected")
+            assertTrue(stage.things().filter { it.name == "Next" }.all { it.dimmed || !it.pressable }, "$size: Next is lit"); stage.close()
+        }
+    }
+
     // UX-SET-11, UX-SET-12, UX-ALL-23
     @Test
     fun `App storage is always the first row of Emulators, unlocked or not needed with nothing to press`() {

@@ -681,6 +681,11 @@ others.
   half minute while its screen is on.
 - **PR-SYNC-2.10** A save is noticed equally soon wherever it lies: in a folder of its own,
   beside the games, or in a folder that another emulator uses too.
+- **PR-SYNC-2.11** Without "Usage access" the app is not told that an emulator was played, where
+  Android does not tell it of that emulator's files either: every one but RetroArch in an
+  ordinary folder. Such a save goes up when the app is opened, else within a few minutes while
+  the screen is on, or as it goes off. Where Unlock cannot be used at that moment, it goes with
+  the regular look, every quarter of an hour while the device is awake.
 
 **Exceptions.**
 - **PR-SYNC-2.5** a save that is still being written is left until it is finished.
@@ -733,7 +738,8 @@ forth while nothing has happened.
   knows that it is the file the emulator uses. Without proof it is not called synced. Of a
   game with several saves here, of which none is known to be the one in use, none is called
   synced, and neither is its emulator. The same holds for a save whose game cannot be compared
-  with the server's.
+  with the server's, and, as the app is opened, for an emulator whose saves it is not told of
+  (PR-SYNC-2.11) until it was looked at.
 - **PR-SYNC-5.2** When the folder, the server or the save cannot be looked at, that is said
   instead; of the server only when the break lasts (PR-SYNC-4.1). That Android gives the app
   no files is said at once.

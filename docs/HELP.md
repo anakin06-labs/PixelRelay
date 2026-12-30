@@ -31,6 +31,7 @@ emulator, and what is not, is under [Supported emulators](../README.md#supported
 **[Saves](#saves)**
 
 - [When is a save sent?](#when-is-a-save-sent)
+- [Why does a save go up late?](#why-does-a-save-go-up-late)
 - [When does it arrive on my other handheld?](#when-does-it-arrive-on-my-other-handheld)
 - [There are two different saves. Which one do I choose?](#there-are-two-different-saves-which-one-do-i-choose)
 - [How do I get an earlier save back?](#how-do-i-get-an-earlier-save-back)
@@ -200,8 +201,18 @@ there with your RomM account and approve the code. PixelRelay never asks for you
 
 ### When is a save sent?
 
-When you leave the game, with **Usage access** allowed. Without it, a few seconds after the emulator
-wrote it. A save that is written while you go on playing is sent too.
+When you leave the game, with **Usage access** allowed. A save that is written while you go on playing is
+sent too. Without **Usage access** it can go up later: see
+[Why does a save go up late?](#why-does-a-save-go-up-late)
+
+### Why does a save go up late?
+
+- **Usage access is not allowed.** PixelRelay is then not told that you left a game. Saves of every emulator
+  but RetroArch go up within a few minutes while the screen is on, or up to 15 minutes later. Those of
+  emulators that need [Unlock](../README.md#protected-saves) take longest. Open PixelRelay, and it looks at
+  once. To allow it, open **Settings**, then **Permissions**.
+- **The server was not in reach.** The save waits on the handheld, and goes up when the server is back.
+- **The handheld was asleep, or had no Wi-Fi.** The save goes up when it is awake and connected.
 
 ### When does it arrive on my other handheld?
 
@@ -337,7 +348,7 @@ there, and syncing goes on.
 | **Background** | To sync while you play. Required |
 | **Notifications** | To tell you when a save needs you |
 | **Over other apps** | To show Disko while an emulator is open |
-| **Usage access** | To see that you left a game, so that its save goes at once |
+| **Usage access** | To see that you left a game, so that its save goes at once. Without it, saves of every emulator but RetroArch go up later, up to 15 minutes, unless you open PixelRelay |
 
 ### Why does the app keep running?
 

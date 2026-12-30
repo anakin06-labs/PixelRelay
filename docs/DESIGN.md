@@ -857,6 +857,13 @@ Not counted: the time a newer save waits for its emulator to leave the screen th
 for a memory card, for its emulator to close. Devices on the same network tell each other at
 once. One that was not told, because it is on another network or the message was lost,
 sees it by looking at the server's list every half minute while its screen is on.
+Without Usage access nothing says which app is on the screen, and Android tells the app nothing of
+files behind the lock, nor of those written through its file picker (`Engine.unseenEmulators`).
+Those emulators are looked at as the app is opened (`appOpened`). While the screen is on, the
+times of their files are asked for every two minutes, and once as it goes off (`changedUnseen`),
+and an emulator is looked at only when one changed. Behind the lock that is asked only while the
+connection stands (`ProtectedAccess.standing`): nothing is switched on for it. What is left waits
+for the whole look.
 That list also tells whose saves changed (`Engine.movedIn`), by the line each is filed under, and
 those emulators alone are looked at. Everything is looked at when a save state changed, when a
 game is not known here yet, or when a line belongs to nothing here. What this device sent itself is

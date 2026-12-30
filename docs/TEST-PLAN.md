@@ -2437,6 +2437,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2036 | app | PR-SYNC-2.10 | one folder written in two ways is one folder |
 | TC-SYNC-2037 | app | PR-SYNC-2.10 | a folder that is gone is told to all, and heard again once it is back |
 | TC-SYNC-2038 | app | PR-SYNC-2.10 | a save that lies beside its game is heard as it is written, also after the watch on the games was set anew |
+| TC-SYNC-2040 | app | PR-SYNC-2.11 | without Usage access an emulator nobody tells of is asked about now and then and as the screen goes off, and looked at alone when it saved |
 
 #### TS-SYNC-2.2 On a handheld
 
@@ -2701,6 +2702,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2024 | pc | PR-SYNC-5.4 | a save whose game was not compared with the server's is on its way only while they are being compared |
 | TC-SYNC-2025 | app | PR-SYNC-5.7 | saves in a folder its emulator was never seen to write in are said to be not synced in the same way on Home, on the game and at Disko, until one save in the game |
 | TC-SYNC-2029 | app | PR-SYNC-5.7 | while it is not known for which game a folder was picked only the games saved since are called synced, and one save in that game settles it for all |
+| TC-SYNC-2039 | app | PR-SYNC-5.1 | an emulator nobody tells the app of is looked at as the app is opened, and is not called synced before |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 
@@ -5915,7 +5917,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
 | TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24, UX-HOME-56, UX-HOME-60, UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
 | TC-UX-HOME-06 | manual | UX-HOME-27 to UX-HOME-30 | What is not on Home |
-| TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-33, UX-HOME-58, UX-HOME-61, UX-HOME-59, UX-HOME-34 | Empty and first moments |
+| TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-33, UX-HOME-58, UX-HOME-61 to UX-HOME-62, UX-HOME-59, UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
 | TC-UX-HOME-09 | manual | UX-HOME-41 to UX-HOME-42 | An emulator whose sync is switched off |
 | TC-UX-HOME-10 | manual | UX-HOME-43 to UX-HOME-47, UX-HOME-50, UX-HOME-48 to UX-HOME-49 | An emulator that is not installed |

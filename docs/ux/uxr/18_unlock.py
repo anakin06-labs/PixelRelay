@@ -8,7 +8,7 @@ CHAPTERS = [
   ('UX-UNL-04', 'Row 2: "Allow notifications", "To type the pairing code", with the button "Allow".', '', ''),
   ('UX-UNL-05', 'Row 3: "Enable Wireless debugging", "Needs Wi-Fi", with the button "Open".', '', ''),
   ('UX-UNL-07', 'Row 4: "Enter the pairing code", with the button "Open" once rows 1 to 3 are ticked, and with the line: Tap Wireless debugging, then "Pair device with pairing code", and type the code in the PixelRelay notification.', '', ''),
-  ('UX-UNL-08', 'The page has no step counter. Bottom right stands Back, with the letter B. A main button stands beside it only when every row is ticked (UX-UNL-14).', 'PR-SCREEN-7.2', ''),
+  ('UX-UNL-08', 'The page has no step counter. Bottom right stands Back, with the letter B, and no main button. Once every row is ticked "Done" stands there alone (UX-UNL-14).', 'PR-SCREEN-7.2', ''),
  ], [('setup', 'Ua', 'The Unlock page')]),
  ('The states of a row', [
   ('UX-UNL-09', 'A row that is still to do shows its number.', '', ''),
@@ -16,7 +16,7 @@ CHAPTERS = [
   ('UX-UNL-11', 'The highlight is on the step to do next.', 'PR-SCREEN-7', ''),
   ('UX-UNL-12', 'While Developer options are off, row 1 says under its name: Tap "Build number" 7 times. Its button is "Open", which opens Android\'s own page about the handheld, where the build number stands.', '', ''),
   ('UX-UNL-13', 'Row 4 is the pairing, whole. "Open" opens Android\'s own page for Wireless debugging, and PixelRelay waits for the code. The row keeps its button until the code was taken, so that page can always be opened again, and ticks by itself.', 'PR-SCREEN-7', ''),
-  ('UX-UNL-14', 'When all four rows are ticked, the main button "Done" stands beside Back, lit, with the highlight on it. A on it goes back to the page Unlock was opened from.', 'PR-SCREEN-2.6', ''),
+  ('UX-UNL-14', 'When all four rows are ticked, "Done" is the one button at the foot, lit, with the highlight on it. Back is gone. A on it goes back to the page Unlock was opened from, and B does what "Done" does.', 'PR-SCREEN-2.6', ''),
   ('UX-UNL-29', 'A ticked row keeps its name. The words under the name are gone with its button.', 'PR-SCREEN-2', ''),
  ], [('setup', 'Ub', 'Every row ticked, with Done')]),
  ('What a press does', [

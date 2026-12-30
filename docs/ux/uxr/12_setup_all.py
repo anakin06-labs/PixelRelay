@@ -38,7 +38,7 @@ CHAPTERS = [
   ('UX-SUP-26', 'When a page opens, the highlight is on the first thing still to do.', 'PR-SCREEN-7', ''),
   ('UX-SUP-27', 'D-pad or left stick moves the highlight between the rows, the cards and the buttons at the foot (UX-ALL-14).', 'PR-SCREEN-7', ''),
   ('UX-SUP-28', 'A presses what is highlighted.', 'PR-SCREEN-7', ''),
-  ('UX-SUP-29', 'B is Back on every step but Welcome, which has no Back (UX-SWEL-11). It goes back one page (UX-ALL-16).', 'PR-SCREEN-7', ''),
+  ('UX-SUP-29', 'B is Back on every step but Welcome, which has no Back (UX-SWEL-11). It goes back one page (UX-ALL-16). On the Unlock page with every row ticked it does what "Done" does (UX-UNL-14).', 'PR-SCREEN-7', ''),
   ('UX-SUP-30', 'When a page has nothing left to do, the highlight moves to the main button by itself, so A carries on.', 'PR-SCREEN-7', ''),
   ('UX-SUP-31', 'Everything that A can press in setup can also be tapped (UX-ALL-24).', '', ''),
   ('UX-SUP-32', 'LB and RB open the other tab on Set up game library. On a page without tabs they do nothing. X, Y, Select and Start do nothing in setup, and no setup page shows them.', 'PR-SCREEN-7', ''),

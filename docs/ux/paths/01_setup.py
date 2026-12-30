@@ -143,7 +143,7 @@ SET = ('Setup', [
  ('s4.14', 'Use helper: the three steps', 'setup', '4.14', [
   ('?', 'Is the helper opened on the PC?', [('yes', '"Transfer games" leads to the two ways', 'hw38'), ('not yet', 'The page stays as it is. Nothing has to be typed or pressed here', None)]),
   ('?', 'Does the helper see this handheld?', [('yes, over Wi-Fi', 'The page says what to press there next, and "Helper connected"', 's4.24'), ('it works with another handheld', 'The page says "Helper in use"', 's4.27'), ('no', 'The three steps stay. A handheld on a cable, or a server on another device, needs nothing here', None)]),
-  ('?', 'Has the server new games?', [('yes', 'The page says so, with a tick, and has Continue', 's4.25'), ('not yet', 'The app asks the server to look through its library every two minutes', None)]),
+  ('?', 'Has the server new games?', [('yes, and no more come', 'The page says how many are new, with a tick, and has Continue', 's4.25'), ('yes, and the number still grows', 'The three steps stay until one more look finds the same number', None), ('not yet', 'The app asks the server to look through its library every two minutes', None)]),
   ('Back', 0, 'Presses Back', 'The page "Use helper" was pressed on. The game library reads and compares again', 's4.5')]),
  ('s4.24', 'Use helper: the helper sees this handheld', 'setup', '4.24', [
   ('?', 'A button pressed for this handheld?', [('yes', 'The page counts the games as they arrive', 's4.15'), ('not yet', 'The page stays as it is', None)]),
@@ -153,7 +153,7 @@ SET = ('Setup', [
   ('?', 'Is the helper free?', [('yes', 'The page says "Helper connected"', 's4.24'), ('not yet', 'The page stays as it is', None)]),
   ('Back', 0, 'Presses Back', 'The page "Use helper" was pressed on. The game library reads and compares again', 's4.5')]),
  ('s4.15', 'Use helper: games are being copied', 'setup', '4.15', [
-  ('?', 'Every game arrived?', [('yes', 'The page says "Complete" with how many', 's4.16'), ('all but some', 'The page says how many failed. The reasons stand in the helper', 's4.26'), ('Stop pressed, or the helper closed', 'The page says "Stopped" with how many arrived', 's4.17'), ('Wi-Fi lost, or the handheld asleep', 'The page says "Stopped". The games that arrived whole are kept', 's4.17')]),
+  ('?', 'Every game arrived?', [('yes', 'The page says "Complete" with how many', 's4.16'), ('all but some', 'The page says how many failed', 's4.26'), ('Stop pressed, or the helper closed', 'The page says "Stopped" with how many arrived', 's4.17'), ('Wi-Fi lost, or the handheld asleep', 'The page says "Stopped". The games that arrived whole are kept', 's4.17')]),
   ('Back', 0, 'Presses Back', 'The page "Use helper" was pressed on. The games go on moving, also when the player goes on with setup', 's4.5')]),
  ('s4.16', 'Use helper: every game has arrived', 'setup', '4.16', [
   ('?', 'Upload or Download pressed again on the PC?', [('yes', 'The page counts the games of the new run', 's4.15'), ('no', 'The page keeps the result', None)]),
@@ -172,7 +172,6 @@ SET = ('Setup', [
   ('Continue', 0, 'Presses Continue', 'The game library, which reads and compares again, with the new games in it', 's4.5'),
   ('Back', 0, 'Presses Back', 'The three steps, for more games', 's4.14')]),
  ('s4.18', 'Set up game library: everything in place', 'setup', '4.18', [
-  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens, for more games from the PC', 's4.14'),
   ('SD card · 203 GB free', 0, 'Presses the storage', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it', 's4.1'),
   ('Next', 0, 'Presses Next', 'Appearance', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
@@ -190,10 +189,11 @@ SET = ('Setup', [
   ('Sync', 0, 'Presses Sync', 'The app looks through each emulator and shows it as it goes', 's6.2'),
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('s6.2', 'Your saves: syncing', 'setup', '6.2', [
-  ('?', 'Any emulator locked?', [('no', 'Every emulator has its mark. The button is Done', 's6.4'), ('yes', 'They carry the lock. Unlock is offered once, for all of them', 's6.3'), ('a save needs a decision', 'Its emulator\'s card carries the red mark. The button is Done', 's6.8'), ('a save was passed over', 'The strip counts it, with the gray mark. The button is Done', 's6.9'), ('games are missing on the server', 'The strip says how many, with "Use helper"', 's6.10'), ('server not reached', 'The strip says "Server not reached" and the main button is "Sync", as when the page opened', 's6.5')]),
+  ('?', 'Any emulator locked?', [('no', 'Every emulator has its mark. The button is Done', 's6.4'), ('yes', 'They carry the lock. Unlock is offered once, for all of them', 's6.3'), ('a save needs a decision', 'Its emulator\'s card carries the red mark. The button is Done', 's6.8'), ('a save was passed over', 'The strip counts it, with the gray mark. The button is Done', 's6.9'), ('games are missing on the server', 'The strip says how many, with "Use helper"', 's6.10'), ('some saves synced, and games missing', 'The strip says both, with "Use helper"', 's6.11'), ('server not reached', 'The strip says "Server not reached" and the main button is "Sync", as when the page opened', 's6.5')]),
   ('?', 'An emulator with no save yet?', [('yes', 'Its card carries the gray mark', 's6.6'), ('no', 'Its card has its tick', None)])]),
  ('s6.3', 'Your saves: some are locked', 'setup', '6.3', [
   ('Unlock', 0, 'Presses Unlock', 'The Unlock page', 'sU'),
+  ('?', 'Are games missing on the server as well?', [('yes', 'Unlock comes first. The games are said once nothing is locked', None), ('no', 'Nothing is said of games', None)]),
   ('Done', 0, 'Presses Done', 'Home. The locked emulators stay locked, and Home says so', None)]),
  ('s6.4', 'Your saves: done', 'setup', '6.4', [
   ('Done', 0, 'Presses Done', 'Home', None)]),
@@ -215,6 +215,12 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('s6.10', 'Your saves: games missing on the server', 'setup', '6.10', [
   ('Use helper', 0, 'Presses Use helper', 'The helper\'s page opens, with its three steps. Back leads here again', 's4.14'),
+  ('?', 'Back from the helper: more games there?', [('yes', 'The main button is "Sync" again', 's6.1'), ('no', 'The page stands as it was', None)]),
+  ('Done', 0, 'Presses Done', 'Home. The saves of those games sync once the server has the games', None),
+  ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
+ ('s6.11', 'Your saves: some synced, games missing on the server', 'setup', '6.11', [
+  ('Use helper', 0, 'Presses Use helper', 'The helper\'s page opens, with its three steps. Back leads here again', 's4.14'),
+  ('?', 'Back from the helper: more games there?', [('yes', 'The main button is "Sync" again', 's6.1'), ('no', 'The page stands as it was', None)]),
   ('Done', 0, 'Presses Done', 'Home. The saves of those games sync once the server has the games', None),
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('sU', 'The Unlock page', 'setup', 'Ua', [
@@ -223,7 +229,7 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
  ('sUb', 'The Unlock page: every row ticked', 'setup', 'Ub', [
   ('Done', 0, 'Presses Done', 'Back to where it was opened from. Your saves shows the unlocked emulators being looked at, then their marks', 's6.2'),
-  ('Back', 0, 'Presses Back', 'Back to where it was opened from', 's6.2')]),
+  (None, 0, 'Presses B', 'Done is pressed with it', 's6.2')]),
  ('sUc', 'The Unlock page: no Wi-Fi', 'setup', 'Uc', [
   ('?', 'Wi-Fi on?', [('yes', 'Row 3 says "Needs Wi-Fi" and has Open again', 'sU'), ('not yet', 'Row 3 says "Turn Wi-Fi on" and has no button', None)]),
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
@@ -646,7 +652,7 @@ HANDS = {
  's4.16': (H + ', back from the PC', 'that every game has arrived'),
  's4.26': (H + ', back from the PC', 'how many games have arrived, and how many have not'),
  's4.17': (H + ', back from the PC', 'that it stopped, and how many games arrived'),
- 's4.25': (H + ', back from the PC', 'that the games copied on the PC are on the server'),
+ 's4.25': (H + ', back from the PC', 'that the games copied on the PC are on the server, and how many are new'),
  's4.18': (H, 'that every game is in both places'),
  's4.19': (H, 'everything setup said. The page is opened for more games'),
  's5': (H, 'that the games are settled. Both choices can be changed later'),
@@ -660,6 +666,7 @@ HANDS = {
  's6.8': (H, 'that one save needs a choice, and that Home asks for it'),
  's6.9': (H, 'how many saves were passed over. The app tries them again by itself'),
  's6.10': (H, 'how many games the server lacks, and that their saves do not sync until it has them'),
+ 's6.11': (H, 'how many saves are synced, and how many games the server still lacks'),
  'sU': (H, 'that Android locks the saves of some emulators, and that this is done once'),
  'sUb': (H, 'that all four steps are done'),
  'sUc': (H, 'that Wi-Fi is needed for the third step'),

@@ -334,6 +334,18 @@ class SetupScreenTest {
     }
 
     @Test
+    fun `nothing is searched for while another app is in front, and the search goes on when the page is come back to`() {
+        val rounds = java.util.concurrent.atomic.AtomicInteger()
+        serverStep(java.util.concurrent.atomic.AtomicReference(null)) {
+            Discovery.neighborsForTest = { rounds.incrementAndGet(); listOf("192.0.2.5") }
+            fun wait() = repeat(30) { stage.step(1_000); Thread.sleep(10) }
+            wait(); assertTrue(rounds.get() >= 2, "the page does not search on: $rounds")
+            stage.away(); Thread.sleep(200); val then = rounds.get(); wait(); assertEquals(then, rounds.get(), "it searches behind another app")
+            stage.back(); wait(); assertTrue(rounds.get() > then, "it does not go on"); assertTrue(heading("Searching the network"), stage.describe())
+        }
+    }
+
+    @Test
     fun `closing the keyboard keeps the address that was typed and its field, with the highlight on Connect, and an empty field leads back to the two cards`() {
         serverStep(java.util.concurrent.atomic.AtomicReference(null)) {
             fun cards() = stage.begins("I HAVE A SERVER") != null

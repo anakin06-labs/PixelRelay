@@ -76,6 +76,7 @@ import io.github.anakin06labs.pixelrelay.core.PairingStart
 import io.github.anakin06labs.pixelrelay.core.PairingStatus
 import io.github.anakin06labs.pixelrelay.core.RommClient
 import io.github.anakin06labs.pixelrelay.core.SaveScanner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -705,9 +706,12 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
             if (known.isNotEmpty()) {
                 val now = withContext(Dispatchers.IO) { known.map { Discovery.look(it.url, 1_500) ?: it } }
                 if (found == known) found = now
-            } else search()
+            // A round asks every address of the network: the next comes after a pause.
+            } else { delay(PAUSE_MILLIS); if (pairing == null && !busy) search() }
         }
     }
+
+    private companion object { const val PAUSE_MILLIS = 7_000L }
 
     fun connect(url: String) {
         // An address typed without "http://" is still an address.
@@ -831,7 +835,9 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     // The search starts by itself when the page opens, goes on until a server is known, and is not made again after that (PR-SETUP-1.15).
     // The helper's page waits for the server to appear on the network, and follows nothing else (PR-SETUP-4.7).
     val looks = page == ServerStep.Page.FIRST || page == ServerStep.Page.HELPER
-    LaunchedEffect(looks) { if (looks) { if (link.found.isEmpty()) link.search(); link.watch() } }
+    // Only while the page is in front: nothing is searched for behind a game or the browser.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(looks, lifecycle) { if (looks) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { if (link.found.isEmpty()) link.search(); link.watch() } }
     LaunchedEffect(current?.deviceCode) { if (current != null && link.awaitApproval(current, inSetup = step != null)) { session.helper = false; changed() } }
     // B goes back one page: from the field or the helper's page to the first page of the step, from the code to the page that asked for it, and from the first page to Access.
     val within = page == ServerStep.Page.TYPING || page == ServerStep.Page.CODE || page == ServerStep.Page.HELPER

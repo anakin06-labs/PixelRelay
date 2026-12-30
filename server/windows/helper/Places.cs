@@ -123,12 +123,19 @@ namespace PixelRelayHelper
     /// <summary>
     /// A file that comes from its start on and cannot be gone back in, as a handheld hands them out. Its first part is kept, a
     /// near part further on is waited for, and a far one is NotSupportedException: a large disc is never fetched for a few bytes.
+    /// A handheld lets one file be open at a time. Those of one handheld share a turn: the one that is read is open, and the one before it
+    /// is closed and opened again where it was, once it is read on.
     /// </summary>
     public sealed class Onward : Stream
     {
         const int Kept = 1 << 20; const long Far = 8L << 20;
-        readonly Func<Stream> open; readonly long length; Stream on; long at, wanted; readonly MemoryStream head = new MemoryStream();
-        public Onward(Func<Stream> open, long length) { this.open = open; this.length = length; on = open(); }
+        /// <summary>Which file of a handheld is open now.</summary>
+        public sealed class Turn { internal Onward Has; }
+        readonly Turn turn; readonly Func<Stream> open; readonly long length; Stream on; long at, wanted; readonly MemoryStream head = new MemoryStream();
+        public Onward(Func<Stream> open, long length, Turn turn) { this.open = open; this.length = length; this.turn = turn; lock (turn) Start(); }
+
+        void Start() { if (turn.Has != null) turn.Has.Rest(); turn.Has = this; at = 0; on = open(); }
+        void Rest() { Stream one = on; on = null; if (turn.Has == this) turn.Has = null; if (one != null) one.Dispose(); }
 
         // Everything that comes by goes through here, so that the first part is kept.
         int Next(byte[] to, int from, int count)
@@ -138,17 +145,19 @@ namespace PixelRelayHelper
             at += n; return n;
         }
 
-        public override int Read(byte[] to, int from, int count)
+        public override int Read(byte[] to, int from, int count) { lock (turn) return Read0(to, from, count); }
+        int Read0(byte[] to, int from, int count)
         {
             if (wanted >= length || count == 0) return 0;
             if (wanted < head.Length) { head.Position = wanted; int had = head.Read(to, from, count); wanted += had; return had; }
+            if (on == null) Start();
             if (wanted != at)
             {
                 if (on.CanSeek) { on.Position = wanted; at = wanted; }
                 else
                 {
                     if (wanted - (wanted < at ? 0 : at) > Far) throw new NotSupportedException("too far");
-                    if (wanted < at) { on.Dispose(); on = open(); at = 0; }
+                    if (wanted < at) { Rest(); Start(); }
                     byte[] past = new byte[1 << 16]; while (at < wanted) if (Next(past, 0, (int)Math.Min(past.Length, wanted - at)) <= 0) return 0;
                 }
             }
@@ -164,7 +173,7 @@ namespace PixelRelayHelper
         public override void Flush() { }
         public override void SetLength(long value) { throw new NotSupportedException(); }
         public override void Write(byte[] from, int at, int count) { throw new NotSupportedException(); }
-        protected override void Dispose(bool all) { if (all) on.Dispose(); base.Dispose(all); }
+        protected override void Dispose(bool all) { if (all) lock (turn) Rest(); base.Dispose(all); }
     }
 
     public static class Places

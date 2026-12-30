@@ -16,6 +16,10 @@ public sealed class StandIn : IPlace
     public bool Wrong;
     /// <summary>What is read comes from its start on, and cannot be gone back in.</summary>
     public bool OnlyOn;
+    /// <summary>This file is held by something else on it, and no byte of it comes.</summary>
+    public string Held;
+    // A handheld lets one file be open at a time, whichever it is: from a second one nothing comes until the first is closed.
+    Slow open; readonly Onward.Turn turn = new Onward.Turn();
     public long Room = long.MaxValue;
     /// <summary>Called as each file begins to be written to it: what is to happen in the middle of a run then does, however fast it runs.</summary>
     public Action Begins = delegate { };
@@ -29,7 +33,7 @@ public sealed class StandIn : IPlace
     public bool There(string path) { return ThisPc.Itself.There(At(path)); }
     public long Size(string file) { return Files.Size(At(file)); }
     public Stream Whole(string file) { return Read(file); }
-    public Stream Read(string file) { string at = At(file); return new Onward(() => new Slow(this, ThisPc.Itself.Read(at)), Files.Size(at)); }
+    public Stream Read(string file) { string at = At(file); return new Onward(() => new Slow(this, ThisPc.Itself.Read(at), at), Files.Size(at), turn); }
     public byte[] Take(IPlace from, string file, string partial, Action<long> step)
     {
         if (!partial.Contains(Names.Partial)) throw new InvalidOperationException("written under its own name: " + partial); Begins();
@@ -48,14 +52,14 @@ public sealed class StandIn : IPlace
 
     sealed class Slow : Stream
     {
-        readonly StandIn of; readonly Stream on;
-        public Slow(StandIn of, Stream on) { this.of = of; this.on = on; }
-        public override int Read(byte[] b, int at, int n) { if (of.Gone) throw new GoneException(); int got = on.Read(b, at, n); of.Moved(got); return got; }
+        readonly StandIn of; readonly Stream on; readonly bool held;
+        public Slow(StandIn of, Stream on, string at) { this.of = of; this.on = on; held = of.Held != null && at.EndsWith(of.Held); if (of.open == null) of.open = this; }
+        public override int Read(byte[] b, int at, int n) { if (of.Gone) throw new GoneException(); if (held || of.open != this) throw new IOException("not read", new System.Runtime.InteropServices.COMException("The requested resource is in use.", unchecked((int)0x800700AA))); int got = on.Read(b, at, n); of.Moved(got); return got; }
         public override long Position { get { return on.Position; } set { if (of.OnlyOn) throw new NotSupportedException(); on.Position = value; } }
         public override long Length { get { return on.Length; } }
         public override bool CanRead { get { return true; } } public override bool CanSeek { get { return !of.OnlyOn; } } public override bool CanWrite { get { return false; } }
         public override long Seek(long to, SeekOrigin from) { Position = from == SeekOrigin.Begin ? to : from == SeekOrigin.Current ? Position + to : Length + to; return Position; }
         public override void SetLength(long n) { throw new NotSupportedException(); } public override void Write(byte[] b, int at, int n) { throw new NotSupportedException(); } public override void Flush() { }
-        protected override void Dispose(bool all) { if (all) on.Dispose(); base.Dispose(all); }
+        protected override void Dispose(bool all) { if (of.open == this) of.open = null; if (all) on.Dispose(); base.Dispose(all); }
     }
 }

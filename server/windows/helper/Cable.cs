@@ -212,6 +212,7 @@ namespace PixelRelayHelper
             readonly Dictionary<string, Dictionary<string, Known>> seen = new Dictionary<string, Dictionary<string, Known>>(StringComparer.OrdinalIgnoreCase);
             /// <summary>Whether this handheld's files can be opened as they lie. Where they cannot, they are fetched whole first.</summary>
             bool opens = true;
+            readonly Onward.Turn turn = new Onward.Turn();
 
             public Pocket(Cable cable, string name) { this.cable = cable; this.name = name; root = Places.Handheld + name; }
 
@@ -283,7 +284,7 @@ namespace PixelRelayHelper
                 long size = 0; bool direct = opens;
                 Known known = cable.On(delegate { Known k = Find(file); if (k == null) throw new FileNotFoundException(file); size = k.Entry.Size; return k; });
                 if (direct)
-                    try { return new Onward(() => Opened(known), size); }
+                    try { return new Onward(() => Opened(known), size, turn); }
                     catch (NotSupportedException) { opens = false; }
                 // Only small files are fetched to be looked at; a copy goes another way.
                 if (size > 8L << 20) throw new NotSupportedException("cannot be opened on it");
@@ -394,9 +395,10 @@ namespace PixelRelayHelper
                 string folder = null; if (file.Length >= 260) { folder = Path.Combine(Path.GetTempPath(), "PixelRelay-Helper-" + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(folder); string near = Path.Combine(folder, "file"); ThisPc.Itself.Take(from, file, near, step); file = near; }
                 try { cable.On(delegate
                 {
-                    Ear ear = Copy(ItemOf(file), Folder(Up(partial)), Leaf(partial), delegate(double part) { step((long)(part * size)); });
-                    // It has to lie there under this very name.
-                    if (Made(ear, partial) == null) throw new IOException("not under its name"); return 0;
+                    Copy(ItemOf(file), Folder(Up(partial)), Leaf(partial), delegate(double part) { step((long)(part * size)); });
+                    // It has to lie there under this very name. What Windows hands over for it as it is made says 0 bytes for good and cannot be
+                    // deleted, so the folder is asked anew.
+                    if (!Inside(Up(partial), true).ContainsKey(Leaf(partial))) throw new IOException("not under its name"); return 0;
                 }); }
                 // Why it could not, Windows says in many ways. That there is no room is seen from the room there is.
                 catch (IOException error) { if (error is GoneException || Free(partial) >= size) throw; throw new RoomException(); }

@@ -99,6 +99,17 @@ static class WholeTests
             Open(); Press("Next"); Press("Install"); Title(Found); Shut(); m.Did.Clear(); Window0(); Open(); Check("opened again, it is shown", Text("title") == Next && Text("under") == "Server stopped" || Text("title") == Folder); Thread.Sleep(100); Check("and nothing begins", m.Did.Count == 0 && Files.Length == 1);
         });
 
+        Case("What an earlier version of the program wrote down before a restart is gone on with, on page one and then on page two", delegate
+        {
+            // The file as that version wrote it, name by name.
+            Bare(); m.Is.Features = true; m.Is.Wsl = new Version(2, 6, 0); m.Is.Virtualizes = true; string file = Path.Combine(m.Own, "PixelRelay", "setup.json"); Directory.CreateDirectory(Path.GetDirectoryName(file));
+            File.WriteAllText(file, "{\"Folder\":\"" + m.RomM.Replace("\\", "\\\\") + "\",\"StartWithWindows\":true,\"Handhelds\":true,\"Agreed\":true,\"Begun\":true,\"SawBios\":false,\"OwnDocker\":false,\"Beside\":null,\"Port\":0,\"StartedThen\":1}"); m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 });
+        }, delegate
+        {
+            window.Setting.Lingers = 300; List<string> pages = new List<string>(); Press("Set up server"); Soon(() => { string now = Text("title") + " | " + string.Join(" / ", window.Every().OfType<Step>().Select(r => r.AccessibleName).ToArray()); if (pages.Count == 0 || pages[pages.Count - 1] != now) pages.Add(now); return Text("title") == Account; }); foreach (string one in pages) System.Console.WriteLine("        " + one);
+            int docker = pages.IndexOf("Installing server | Virtualization. Enabled Done. / Docker. Installed Done."), romm = pages.FindIndex(p => p.StartsWith("Installing server | RomM. Installed Done.")); Check("one press, and it goes on by itself: Docker, then RomM, then the account", docker > 0 && romm > docker && Text("title") == Account); Check("Windows is not asked again, and the folder is the one from before", !m.All.Contains("rights:") && m.All.Contains("winget") | m.All.Contains("Winget") && File.Exists(Path.Combine(m.RomM, "docker-compose.yml")));
+        });
+
         Case("A server that came up while the PC restarted is asked about, and not passed over", delegate { ByHand(In("Servers\\Games"), "8080:8080"); m.Opened = m.Up = true; new PcSetup(m).Remembered = new Kept { Folder = m.RomM, Agreed = true, Begun = true }; }, delegate
         {
             Open(); Check("asked before it goes on", Title(Found) && m.Did.Count == 0);

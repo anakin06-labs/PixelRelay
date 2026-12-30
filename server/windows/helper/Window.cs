@@ -206,8 +206,8 @@ namespace PixelRelayHelper
             }
             // Tab goes on from where it was when that is still there, else from the page's first part.
             Drawn again = had.Length == 0 ? null : parts.Concat(middle == null ? new Drawn[0] : middle.All<Drawn>()).FirstOrDefault(p => p.Name == had && p.CanSelect); ActiveControl = again;
-            // Another page fades in where the old one was. What stands on both stays as it is, and so does Disko.
-            if (desk != null && old != null && guide != null && (old != guide || live || lives)) foreach (Drawn one in parts) if (!(one is Stagehand) && !stood.Contains(Same(one))) one.Seen = 0;
+            // Another page fades in where the old one was. What stands on both stays as it is, and so do Disko and the heading.
+            if (desk != null && old != null && guide != null && (old != guide || live || lives)) foreach (Drawn one in parts) if (!(one is Stagehand) && one.Name != "title" && one.Name != "under" && !stood.Contains(Same(one))) one.Seen = 0;
             ResumeLayout(); Invalidate(true);
         }
         string guide; bool lives; Dictionary<string, double> bars = new Dictionary<string, double>();
@@ -218,7 +218,7 @@ namespace PixelRelayHelper
         {
             Stagehand disko = Part("disko") as Stagehand; if (disko != null) disko.Show(g.Says, g.Lights, g.Carries, g.Wired); Words0 under = Part("under") as Words0; if (under != null) under.Show(g.Under);
             List<Step> rows = parts.OfType<Step>().ToList(); List<Progress> all = parts.OfType<Progress>().ToList(); int row = 0, bar = 0;
-            foreach (Bit bit in g.Bits) if (bit.Kind == BitKind.Row) rows[row++].Show(bit.Text, bit.Under, bit.Mark, bit.Number, bit.Faint); else if (bit.Kind == BitKind.Progress) all[bar++].Show(bit.Far);
+            foreach (Bit bit in g.Bits) if (bit.Kind == BitKind.Row) rows[row++].Show(bit.Text, bit.Under, bit.Mark, bit.Number, bit.Faint); else if (bit.Kind == BitKind.Progress) all[bar++].Show(bit.Far); else if (bit.Kind == BitKind.Parts) { all[bar++].Show(bit.Far); all[bar++].Show(bit.Then); }
         }
 
         // ---- the pages with Disko ----
@@ -244,6 +244,9 @@ namespace PixelRelayHelper
             Guide g = new Guide { Title = "Program error", Under = "Copying stopped \u00B7 Copied games complete", Says = "Hm. That is new to me." };
             if (!details) return g.Foot("Close", true, "Details"); g.Bits.Add(new Bit { Kind = BitKind.Log, Text = string.Join("\n", failure.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Take(4).ToArray()) }); g.Bits.Add(new Bit { Kind = BitKind.Buttons, Buttons = new[] { "Copy" } }); return g.Foot("Close", true);
         }
+
+        /// <summary>A bar goes on from where it was on the page before. In a picture it stands where it belongs.</summary>
+        Progress Moves(string name, double to, string part, bool lit) { double from; if (desk == null) from = to; else if (!bars.TryGetValue(name, out from)) from = 0; return new Progress(to, from, part, lit) { Name = name }; }
 
         T Named<T>(T one, string name) where T : Pressed { one.Name = name; one.Click += delegate { Pressed0(name); }; return one; }
 
@@ -271,15 +274,20 @@ namespace PixelRelayHelper
                     }
                     case BitKind.Row:
                     {
-                        float right = bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; Step row = new Step(bit.Text, bit.Under, bit.Mark, bit.Number, bit.Faint, right, Words1); float high = row.High;
-                        if (bit.On != null) Put(Named(new Switch(bit.Text, bit.On.Value), bit.Text), Beside + Words1 - 14 - 52, y + (high - 36) / 2, 56, 36); else if (button != null) Put(Named(new Press(button, false, true) { On = Style.Card, AccessibleName = button + ", " + bit.Text }, bit.Text), Beside + Words1 - 16 - right, y + (high - 36) / 2, right, 36);
+                        bool agrees = bit.Agree != null; float right = agrees ? 0 : bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; Step row = new Step(bit.Text, bit.Under, bit.Mark, bit.Number, bit.Faint, right, Words1, agrees ? Step.Agrees : 0); float high = row.High;
+                        if (agrees)
+                        {
+                            // The parts that can be pressed lie on the row, and come before it for the keyboard.
+                            float x = Beside + row.Lead - 4, top = y + high - Step.Agrees - 7, wide = Style.Wide(bit.Agree, 16, true) + 44; Put(Named(new Agree(bit.Agree, bit.On == true) { On = Style.Card }, bit.Agree), x, top, wide, 32); Put(Named(new Link(button) { On = Style.Card }, button), x + wide + 6, top + 4, Style.Wide(button, 16, true) + 9, 24);
+                        }
+                        else if (bit.On != null) Put(Named(new Switch(bit.Text, bit.On.Value), bit.Text), Beside + Words1 - 14 - 52, y + (high - 36) / 2, 56, 36); else if (button != null) Put(Named(new Press(button, false, true) { On = Style.Card, AccessibleName = button + ", " + bit.Text }, bit.Text), Beside + Words1 - 16 - right, y + (high - 36) / 2, right, 36);
                         Put(row, Beside, y, Words1, high).Name = "row " + bit.Text; y += high + 7; break;
                     }
-                    case BitKind.Agree:
+                    case BitKind.Parts:
                     {
-                        float wide = Style.Wide(bit.Text, 16, true) + 44; Put(Named(new Agree(bit.Text, bit.On == true), bit.Text), Beside - 4, y, wide, 32); Put(Named(new Link(button), button), Beside + wide, y + 4, Style.Wide(button, 16, true) + 9, 24); y += 35; break;
+                        float half = (Words1 - 12) / 2f; Put(Moves("progress Docker", bit.Far, "Docker", bit.On == false), Beside, y - 2, half, 34); Put(Moves("progress RomM", bit.Then, "RomM", bit.On == true), Beside + half + 12, y - 2, half, 34); y += 46; break;
                     }
-                    case BitKind.Progress: { double from; if (desk == null || !bars.TryGetValue("progress", out from)) from = desk == null ? bit.Far : 0; Put(new Progress(bit.Far, from), Beside, y + 7, Words1, 10).Name = "progress"; y += 24; break; }
+                    case BitKind.Progress: Put(Moves("progress", bit.Far, null, false), Beside, y + 7, Words1, 10); y += 24; break;
                     case BitKind.Log: { Written log = new Written(bit.Text.Split('\n'), Words1); Put(log, Beside, y + 4, Words1, log.High).Name = "log"; y += log.High + 4; break; }
                     case BitKind.Buttons: { float x = Beside; foreach (string name in bit.Buttons) { float wide = Press.Wide(name, true); Put(Named(new Press(name, false, true), name), x, y + 10, wide, 36); x += wide + 10; } y += 46; break; }
                 }

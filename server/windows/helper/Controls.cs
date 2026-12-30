@@ -326,10 +326,12 @@ namespace PixelRelayHelper
     /// <summary>One row: what it is, and under it one line that says what it is for.</summary>
     sealed class Step : Drawn
     {
-        string title, number, says; List<string> under; Mark mark; float t, turn; readonly float right, wide;
-        public Step(string title, string says, Mark mark, string number, bool faint, float right, float wide)
+        string title, number, says; List<string> under; Mark mark; float t, turn; readonly float right, wide, below;
+        /// <summary>What a row holds below its two lines, where there is something to agree to.</summary>
+        public const float Agrees = 36;
+        public Step(string title, string says, Mark mark, string number, bool faint, float right, float wide, float below)
         {
-            this.right = right; this.wide = wide; Show(title, says, mark, number, faint);
+            this.below = below; this.right = right; this.wide = wide; Show(title, says, mark, number, faint);
         }
         /// <summary>What it says now. While it is at work the ring goes on turning.</summary>
         public void Show(string title, string says, Mark mark, string number, bool faint)
@@ -338,13 +340,13 @@ namespace PixelRelayHelper
             this.title = title; this.says = says; this.number = number; this.mark = mark; t = light; Name = "row " + title; Invalidate(); under = Style.Wrapped(says, 15, false, wide - Lead - 16 - (right == 0 ? 0 : right + 28));
             AccessibleName = title + ". " + says + (mark == Mark.Done ? " Done." : mark == Mark.Works ? " At work." : "");
         }
-        public float High { get { return Math.Max(57, 16 + 22 + 20 * under.Count); } }
-        float Lead { get { return mark == Mark.None ? 16 : 58; } }
+        public float High { get { return Math.Max(57, 16 + 22 + 20 * under.Count) + below; } }
+        public float Lead { get { return mark == Mark.None ? 16 : 58; } }
         /// <summary>The ring goes round once in a second.</summary>
         internal override void Pass(double seconds) { base.Pass(seconds); if (mark != Mark.Works) return; turn = (turn + (float)(360 * seconds)) % 360; Invalidate(new Rectangle(Style.S(14), 0, Style.S(34), Height)); }
         public override void Draw(Graphics g)
         {
-            Color fill = Style.Mix(Style.Page, Style.Card, t); Func<Color, Color> over = c => Style.Mix(fill, c, t); Style.Panel(g, 0, 0, W, H, 17, fill, Style.Mix(Style.Page, Style.Rim, t), 2); float y = (H - 28) / 2;
+            Color fill = Style.Mix(Style.Page, Style.Card, t); Func<Color, Color> over = c => Style.Mix(fill, c, t); Style.Panel(g, 0, 0, W, H, 17, fill, Style.Mix(Style.Page, Style.Rim, t), 2); float high = H - below, y = (high - 28) / 2;
             if (mark == Mark.Works)
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias; RectangleF ring = Style.R(18, y + 2, 24, 24);
@@ -356,7 +358,7 @@ namespace PixelRelayHelper
                 if (mark == Mark.Number) Style.Say(g, number, 15, true, over(Color.White), 16, y, 28, 28, 0);
                 else { g.SmoothingMode = SmoothingMode.AntiAlias; Func<float, float, PointF> at = (a, b) => new PointF((16 + a) * Style.Scale, (y + b) * Style.Scale); using (Pen pen = new Pen(Color.White, 2.2f * Style.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(9.4f, 14.6f), at(12.7f, 18.2f), at(18.8f, 10) }); }
             }
-            float top = (H - 22 - 20 * under.Count) / 2; Style.Say(g, title, 17, true, over(Style.Ink), Lead, top, W, 22, -1); for (int i = 0; i < under.Count; i++) Style.Say(g, under[i], 15, false, over(Style.Soft), Lead, top + 22 + 20 * i, W, 20, -1);
+            float top = (high - 22 - 20 * under.Count) / 2; Style.Say(g, title, 17, true, over(Style.Ink), Lead, top, W, 22, -1); for (int i = 0; i < under.Count; i++) Style.Say(g, under[i], 15, false, over(Style.Soft), Lead, top + 22 + 20 * i, W, 20, -1);
         }
     }
 
@@ -384,18 +386,24 @@ namespace PixelRelayHelper
     sealed class Link : Pressed
     {
         public Link(string text) { Text = text; AccessibleName = text; AccessibleRole = AccessibleRole.Link; }
-        public override void Draw(Graphics g) { Style.Say(g, Text, 16, true, Up ? Style.AccentUp : Style.Ask, 4, 0, W, H, -1); if (HasFrame) Style.Frame(g, 0, 0, W, H, 6); }
+        public override void Draw(Graphics g) { Color ink = Up ? Style.AccentUp : Style.Ink; Style.Say(g, Text, 16, true, ink, 4, 0, W, H, -1); Style.Fill(g, ink, 4, H - 3, W - 9, 1.2f); if (HasFrame) Style.Frame(g, 0, 0, W, H, 6); }
     }
 
     /// <summary>How far all of it is.</summary>
     sealed class Progress : Drawn
     {
-        double to, far; public Progress(double to, double from) { far = from; AccessibleRole = AccessibleRole.ProgressBar; Show(to); }
-        public void Show(double to) { this.to = to; AccessibleName = (int)Math.Round(to * 100) + " percent"; }
+        double to, far; readonly string part; readonly bool lit; const float Thick = 8;
+        public Progress(double to, double from, string part = null, bool lit = false) { this.part = part; this.lit = lit; far = from; AccessibleRole = AccessibleRole.ProgressBar; Show(to); }
+        public void Show(double to) { this.to = to; AccessibleName = (part == null ? "" : part + ", ") + (int)Math.Round(to * 100) + " percent"; }
         /// <summary>What is seen of it now. It glides to where it belongs, and never jumps.</summary>
         internal double Far { get { return far; } }
         internal override void Pass(double seconds) { base.Pass(seconds); if (far == to) return; far = Math.Abs(to - far) < 0.002 ? to : far + (to - far) * Math.Min(1, seconds * 6); Invalidate(); }
-        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, H / 2, Style.Rim, Style.Rim, 0); if (far > 0) Style.Panel(g, 0, 0, (float)Math.Max(H, W * far), H, H / 2, Style.Accent, Style.Accent, 0); }
+        public override void Draw(Graphics g)
+        {
+            // One of two parts has its name above it, and the one that is meant now is the lighter one.
+            float thick = part == null ? H : Thick, y = H - thick; if (part != null) Style.Say(g, part, 15, true, lit ? Style.Ink : Style.Label, 0, 0, W, 19, -1);
+            Style.Panel(g, 0, y, W, thick, thick / 2, Style.Rim, Style.Rim, 0); if (far > 0) Style.Panel(g, 0, y, (float)Math.Max(thick, W * far), thick, thick / 2, Style.Accent, Style.Accent, 0);
+        }
     }
 
     /// <summary>The last lines of what was written down.</summary>

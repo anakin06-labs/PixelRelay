@@ -63,6 +63,11 @@ namespace PixelRelayHelper
             guide("4-3-drive", MadeUpPc.Page(At0.Folder, p => { p.Its = new Spot { Folder = @"D:\A folder with a long name of its own\In another one\RomM", Free = 90 * GB, Is = SpotIs.OneDrive }; p.There.LittleMemory = 6 * GB; })); guide("4-4-still-off", MadeUpPc.Page(At0.Bios, p => { p.Goes = false; p.There.OpensBios = false; p.Says[PixelRelayHelper.Work.Virtualization] = Answer.Bios; }, Install, "Restart")); guide("4-5-no-restart", MadeUpPc.Page(At0.Restart, p => { p.Goes = false; p.Says[PixelRelayHelper.Work.Docker] = Answer.RestartForDocker; }, Install, "Restart now"));
             guide("4-a-little-room", MadeUpPc.Page(At0.Folder, p => p.Its = new Spot { Folder = @"D:\Games\RomM", Free = 12 * GB, DockerFree = 143 * GB })); guide("4-b-docker-room", MadeUpPc.Page(At0.Folder, p => p.Its = new Spot { Folder = @"D:\Games\RomM", Free = 420 * GB, DockerFree = 3 * GB })); guide("4-c-other-docker", MadeUpPc.Page(At0.Already, p => p.There.OtherDocker = true, "Next")); guide("4-d-old-data", MadeUpPc.Page(At0.Already, p => p.There.OldData = true, "Next"));
             guide("4-e-paused", MadeUpPc.Page(At0.Building, p => { p.Holds = PixelRelayHelper.Work.Docker; p.DockerAsks = Asking.Start; }, Install)); guide("4-h-ready-long", MadeUpPc.Page(At0.Ready, p => { const string at = @"D:\Games\Emulation\My game server"; p.Has = true; p.Its = new Spot { Folder = at, Is = SpotIs.Server }; p.There = new Standing { Server = at, Virtualization = true, Docker = true, Runs = true, Account = true, OnlyHere = true, AsksForFeatures = false, AsksForNetwork = false }; p.Remembered = new Kept { Folder = at, StartWithWindows = false }; }, "Next")); guide("4-i-ready-all", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.Guard = "Norton 360"; }, "Next", "Options", "Start with Windows", "Back", "Accept Docker terms", "Install"));
+            // The page at work, at each of its steps, and as it is seen last before the next one.
+            Standing stopped = new Standing { Server = @"C:\RomM", Virtualization = true, Docker = true, AsksForFeatures = false, AsksForNetwork = false }; guide("1-0-looking", Setup.Looks0());
+            foreach (PixelRelayHelper.Work one in new[] { PixelRelayHelper.Work.Virtualization, PixelRelayHelper.Work.Docker, PixelRelayHelper.Work.RomM, PixelRelayHelper.Work.Network }) { PixelRelayHelper.Work step = one; guide("1-5-" + (int)step + "-installing", MadeUpPc.Page(At0.Building, p => p.Holds = step, Install)); if (step != PixelRelayHelper.Work.Virtualization) guide("4-2-" + (int)step + "-starting", MadeUpPc.Page(At0.Building, p => { p.There = stopped; p.Holds = step; }, "Start")); }
+            guide("1-5-1-over", MadeUpPc.Page(At0.Building, p => { p.Lingers = 60000; p.Says[PixelRelayHelper.Work.Virtualization] = Answer.Restart; }, Install)); guide("1-5-2-over", MadeUpPc.Page(At0.Building, p => p.Lingers = 60000, Install)); guide("4-2-5-over", MadeUpPc.Page(At0.Building, p => { p.There = stopped; p.Has = true; p.Lingers = 60000; }, "Start"));
+            guide("1-3-agreed", MadeUpPc.Page(At0.Next, null, "Next", "Accept Docker terms")); guide("1-3-virtual-there", MadeUpPc.Page(At0.Next, p => p.There.Virtualization = true, "Next")); guide("1-3-docker-there", MadeUpPc.Page(At0.Next, p => { p.There.Virtualization = p.There.Docker = true; p.There.AsksForFeatures = p.There.AsksForNetwork = false; }, "Next"));
             guide("4-f-guard", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.Guard = "Norton 360"; }, Install));
             guide("4-6-only-here", MadeUpPc.Page(At0.Ready, p => { p.Has = true; }, "Next", "Options", "Handheld access", "Start with Windows", "Back", "Accept Docker terms", "Install")); guide("4-7-no-network", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.Address = null; }, Install)); guide("4-8-no-browser", MadeUpPc.Page(At0.Account, p => p.Goes = false, Install)); guide("4-9-administrator", MadeUpPc.Page(At0.Next, p => { p.There.AsksForAdministrator = true; p.There.Docker = true; p.There.Virtualization = true; }, "Next"));
             foreach (Answer one in new[] { Answer.CannotRun, Answer.WindowsTooOld, Answer.Forbidden, Answer.Refused, Answer.NoVirtualization, Answer.OtherInstallation, Answer.Full, Answer.DockerForWindows, Answer.DockerTooOld, Answer.DockerNoEntry, Answer.DockerClosed, Answer.DockerSilent, Answer.DownloadBusy, Answer.RommSilent }) { Answer said = one; guide("5-" + one, said == Answer.CannotRun ? MadeUpPc.Page(At0.Problem, p => { p.There.Fit = said; p.There.Why = "32-bit Windows \u00B7 64-bit required"; }, "Next") : MadeUpPc.Page(At0.Problem, p => { p.Says[PixelRelayHelper.Work.Docker] = said; p.Its = new Spot { Folder = @"C:\RomM", Free = 420 * GB, DockerFree = GB / 4 }; if (said == Answer.Full) p.There.Docker = true; }, Install)); }
@@ -109,7 +114,11 @@ namespace PixelRelayHelper
         public Action Looks = delegate { };
         public Standing Look(string folder = null) { Looks(); return There; }
         public Spot Spot(string folder) { return Its ?? new Spot { Folder = folder ?? @"C:\RomM", Free = 420L << 30, Is = There.Server != null && There.Server == (folder ?? @"C:\RomM") ? SpotIs.Server : SpotIs.New }; }
-        public Answer Do(Work work, Kept with, Action<string> write) { Note(work.ToString()); if (Holds == work) Free.WaitOne(); if (Writes != null) write(Writes); Answer said; return Says.TryGetValue(work, out said) ? said : Answer.Ok; }
+        public Answer Do(Work work, Kept with, Action<string> write) { Note(work.ToString()); if (Holds == work) Free.WaitOne(); if (Takes > 0) Thread.Sleep(Takes); if (Writes != null) write(Writes); Answer said; return Says.TryGetValue(work, out said) ? said : Answer.Ok; }
+        /// <summary>How long each part takes, in milliseconds.</summary>
+        public int Takes;
+        /// <summary>For a picture of a step that is over.</summary>
+        public int Lingers;
         public bool Wants { set { } }
         public Asking DockerAsks { get; set; }
         public bool? HasAccount() { return Has; }
@@ -125,14 +134,14 @@ namespace PixelRelayHelper
         /// <summary>A page as the setup itself makes it, after these buttons were pressed.</summary>
         internal static Guide Page(At until, Action<MadeUpPc> with, params string[] presses)
         {
-            MadeUpPc pc = new MadeUpPc(); if (with != null) with(pc); Setup setup = new Setup(pc) { Every = 20, Lingers = 0 }; Func<Func<bool>, bool> soon = so => { for (int i = 0; i < 500 && !so(); i++) Thread.Sleep(10); return so(); };
+            MadeUpPc pc = new MadeUpPc(); if (with != null) with(pc); Setup setup = new Setup(pc) { Every = 20, Lingers = pc.Lingers }; Func<Func<bool>, bool> soon = so => { for (int i = 0; i < 500 && !so(); i++) Thread.Sleep(10); return so(); };
             setup.Begin(); soon(() => setup.Here != At.Looking);
             foreach (string one in presses)
             {
                 if (one == "Install" && setup.Here == At.Folder) { setup.Press("Next"); if (setup.Show().Can == false) setup.Press("Accept Docker terms"); }
-                setup.Press(one); if (one == "Install") soon(() => setup.Here == until || (pc.Holds != null && pc.All.EndsWith(pc.Holds.ToString()) && setup.Here != At.Next));
+                setup.Press(one); if (pc.Lingers > 0) soon(() => setup.Over); else if (one == "Install" || one == "Start") soon(() => setup.Here == until || (pc.Holds != null && pc.All.EndsWith(pc.Holds.ToString()) && setup.Here != At.Next));
             }
-            soon(() => setup.Here == until); if (!pc.Goes && until != At.Account) soon(() => setup.Show().Bits.Any(b => b.Kind == BitKind.Warn)); if (setup.Here != until) throw new InvalidOperationException(until + " did not come: " + setup.Here); Guide shown = setup.Show(); setup.Dispose(); pc.Free.Set(); return shown;
+            soon(() => setup.Here == until); if (until == At.Building && pc.Holds != null) soon(() => pc.All.EndsWith(pc.Holds.ToString())); if (!pc.Goes && until != At.Account) soon(() => setup.Show().Bits.Any(b => b.Kind == BitKind.Warn)); if (setup.Here != until) throw new InvalidOperationException(until + " did not come: " + setup.Here); Guide shown = setup.Show(); setup.Dispose(); pc.Free.Set(); return shown;
         }
     }
 }

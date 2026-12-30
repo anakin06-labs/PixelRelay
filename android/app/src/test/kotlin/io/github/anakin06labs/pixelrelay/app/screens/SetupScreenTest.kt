@@ -363,6 +363,16 @@ class SetupScreenTest {
     }
 
     @Test
+    fun `a server that cannot be connected from the page for a player without one is not called found`() {
+        val there = java.util.concurrent.atomic.AtomicReference<FoundServer?>(found)
+        serverStep(there) {
+            stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (!heading("Server found") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+            there.set(null); stage.tap(button("Continue")!!); most = 30; while (!heading("Server not found") && most-- > 0) { stage.step(200); Thread.sleep(40) }
+            assertTrue(heading("Server not found") && !heading("Server found") && !heading("There it is!"), stage.describe()); assertTrue(button("Continue")?.dimmed == false, "it cannot be tried again: " + stage.describe())
+        }
+    }
+
+    @Test
     fun `Continue leads to the list where the network has an old server and the new one still waits for its account`() {
         Discovery.neighborsForTest = { listOf("192.0.2.5", "192.0.2.6") }; Discovery.lookForTest = { url, _ -> listOf(found, FoundServer("http://192.0.2.6:8080", "5.5.2", fresh = true)).firstOrNull { it.url == url } }
         try {

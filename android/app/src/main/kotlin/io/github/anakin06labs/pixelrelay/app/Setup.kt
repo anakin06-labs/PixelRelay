@@ -860,7 +860,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     }
     // While the keyboard is open the field has the highlight, and "Connect" is given it as the keyboard closes on an address.
     var typed by remember(page) { mutableStateOf<Any?>(null) }
-    val disko = if (page == ServerStep.Page.HELPER) HelperPage.disko(seen) else ServerStep.disko(page, servers.size, link.lapsed)
+    val disko = if (page == ServerStep.Page.HELPER) HelperPage.disko(if (link.message == null) seen else HelperPage.Server.NO_ACCOUNT) else ServerStep.disko(page, servers.size, link.lapsed)
     SetupPage(
         disko, if (page == ServerStep.Page.HELPER) HelperPage.prop(seen) else Prop.SERVER_ON, if (step == null) ServerStep.ALONE else ServerStep.HEADING, if (page == ServerStep.Page.HELPER) HelperPage.LINE else ServerStep.LINE, step,
         up, main, if (page == ServerStep.Page.TYPING) typed.takeIf { main?.lit == true } else if (main?.lit == true) page.name + found else null, field = page == ServerStep.Page.TYPING,
@@ -906,7 +906,8 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
             ServerStep.Page.HELPER -> {
                 // Words only: the app does not see what is done on the PC, and none is ticked.
                 for ((at, one) in HelperPage.STEPS.withIndex()) HelperStepCard(at + 1, one)
-                HelperPage.strip(seen).let { HelperStrip(if (link.busy) it.copy(bar = true, sign = null) else it) }
+                // A server that could not be connected is not called found: why stands in its place.
+                if (link.message == null) HelperPage.strip(seen).let { HelperStrip(if (link.busy) it.copy(bar = true, sign = null) else it) }
                 Trouble(link.message)
             }
             ServerStep.Page.FIRST -> {

@@ -104,6 +104,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1719 | app | PR-SETUP-1.5 | the page for a player without a server stays on the screen once the new server is found, and Continue lights up |
 | TC-SETUP-2054 | app | PR-SETUP-4.7 | Continue on the page for a player without a server goes on to the code of the server that was found |
 | TC-SETUP-2060 | app | PR-SETUP-4.7 | Continue leads to the list where the network has an old server and the new one still waits for its account |
+| TC-SETUP-2062 | app | PR-SETUP-4.7 | a server that cannot be connected from the page for a player without one is not called found |
 | TC-SETUP-1720 | app | PR-SETUP-1.5 | Set up game library stays on the screen once the ticked console is downloaded, and Next is there to press |
 | TC-SETUP-1721 | app | PR-SETUP-1.5 | the last step stays on the screen once the first sync is over, and Done lights up |
 | TC-SETUP-1722 | app | PR-SETUP-1.5 | the Unlock page stays on the screen once Unlock is done, and Done lights up |

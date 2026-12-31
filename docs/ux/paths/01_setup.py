@@ -164,10 +164,15 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'Games folder. A folder with more room can be picked there', 's4.30')]),
  ('s4.8', 'Set up game library: downloading', 'setup', '4.8', [
   ('Game Boy Advance', 0, 'Presses A on a console that is downloading', 'Its downloads stop, and its tick is gone. The other consoles go on', None),
-  ('?', 'Every game of a console arrived?', [('yes', 'Its row is translucent, with a gray tick, and cannot be pressed', 's4.9'), ('not yet', 'The row says how many have arrived, as in "88 of 212 games", and fills by how much has come, also within one game', None)]),
+  ('?', 'Every game of a console arrived?', [('yes', 'Its row is translucent, with a gray tick, and cannot be pressed', 's4.9'), ('one failed', 'The row says "Not downloaded · Try again"', 's4.35'), ('not yet', 'The row says how many have arrived, as in "88 of 212 games", and fills by how much has come, also within one game', None)]),
   ('Use helper', 0, 'Presses Use helper', 'The helper\'s page opens, for more games. What is on its way goes on', 's4.14'),
   ('Next', 0, 'Presses Next', 'Appearance. The downloads go on', 's5'),
   ('Back', 0, 'Presses Back', 'Games folder. The downloads go on', 's4.30')]),
+ ('s4.35', 'Set up game library: a download failed', 'setup', '4.35', [
+  ('Nintendo 64', 0, 'Presses A on that console', 'It is ticked, its games and their size are there again, and Download stands where Use helper was', 's4.6'),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens', 's4.14'),
+  ('Skip', 0, 'Presses Skip', 'Appearance. The games that arrived stay', 's5'),
+  ('Back', 0, 'Presses Back', 'Games folder, with the pick ticked', 's4.30')]),
  ('s4.9', 'Set up game library: a console has arrived', 'setup', '4.9', [
   ('Game Boy Advance', 0, 'Presses A on the complete row', 'Nothing happens. It cannot be pressed', None),
   ('Nintendo DS', 0, 'Presses A on the console that is still downloading', 'Its downloads stop, and its tick is gone', None),
@@ -728,6 +733,7 @@ HANDS = {
  's4.6': (H, 'what is ticked, and how many games and how much that is by console'),
  's4.7': (H, 'that what is ticked does not fit'),
  's4.8': (H, 'that the games come by themselves, also when setup goes on'),
+ 's4.35': (H, 'which console did not come whole, and that it can be tried again'),
  's4.9': (H, 'that this console is complete, and that the others still come'),
  's4.10': (H, 'which consoles the server has, and that the handheld has no folder for games'),
  's4.11': (H, 'that the server has no games yet'),

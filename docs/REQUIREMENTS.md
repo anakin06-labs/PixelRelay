@@ -83,7 +83,8 @@ saves stand, so the player starts from what is true.
 - **PR-SETUP-1.12** It shows nothing the user cannot settle there: a save that needs a
   decision is asked about on the home page, right after.
 - **PR-SETUP-1.13** The last step starts nothing by itself: it shows the emulators found,
-  and the first sync begins when the player presses it.
+  and the first sync begins when the player presses it. One line says what that does: it uploads
+  the saves from this handheld and downloads newer ones from the server.
 - **PR-SETUP-1.14** Setup remembers.
 - **PR-SETUP-1.15** What a step has settled or found stays settled and found: going back and
   forward between steps repeats no work, and opening setup again from Settings shows at once
@@ -157,7 +158,8 @@ unless the player asked for it.
   to a handheld, which consoles (PR-PROJECT-2). The ticks in the app count for the download
   alone. A cable can be used and is not needed, and neither is a developer setting.
 - **PR-SETUP-3.9** The handheld counts the games as they arrive whole, and shows how far a
-  download is by how much has come, also within one game. What goes by cable, or
+  download is by how much has come, also within one game. A console whose download failed says so
+  on its row, and can be tried again there. What goes by cable, or
   from the PC to the server, the app does not see, and it says nothing of it but how many new
   games the server has.
 - **PR-SETUP-3.10** The step can be passed with nothing downloaded and nothing moved.

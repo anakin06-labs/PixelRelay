@@ -52,7 +52,7 @@ CHAPTERS = [
   ('UX-SSRV-30', 'The page\'s main button is "Continue". It is dim until the server is found and has an account.', 'PR-SCREEN-2.6', ''),
   ('UX-SSRV-36', 'Two numbered steps stand there from the start: 1 "Open PixelRelay Helper on your Windows PC", "Get it: github.com/anakin06-labs/PixelRelay"; 2 "Select Set up server", "The app finds the server by itself". The address is in the color of the other words, since it cannot be pressed here. Step 1 is worded as in "Use helper" (UX-SLIB-101).', 'PR-SETUP-4.4', ''),
   ('UX-SSRV-37', 'The two steps are words only. None has a button and none is ticked.', '', ''),
-  ('UX-SSRV-38', 'Under the steps one strip says "Waiting for server", with its bar, and "Same Wi-Fi network required" under it.', 'PR-SCREEN-2.5', ''),
+  ('UX-SSRV-38', 'Under the steps one strip says "Waiting for server", with its bar, and "PC and handheld on the same network" under it.', 'PR-SCREEN-2.5', ''),
   ('UX-SSRV-39', 'The app does not follow the helper\'s work. It waits for the server to appear on the network.', 'PR-SETUP-4.7', ''),
   ('UX-SSRV-62', 'A server that answers and has no account yet, as in drawing 3.16: the strip says "Account required", "Create in PixelRelay Helper on PC", with its bar. "Continue" stays dim. Disko says "Almost there."', 'PR-SETUP-4.7', ''),
   ('UX-SSRV-40', 'When the server is there and has an account, two things happen on this page and no more, as in drawing 3.6: the strip becomes "Server found", with a green tick, and "Continue" lights up with the highlight on it.', 'PR-SCREEN-2.6, PR-SETUP-4.7', ''),

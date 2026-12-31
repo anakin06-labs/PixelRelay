@@ -28,7 +28,7 @@ CHAPTERS = [
 ]),
 ('uxr-setup-saves', 'Setup: Your saves', [('Setup', 'setup'), ('the controller', 'controller')], [
  ('What is on it', [
-  ('UX-SSAV-01', 'Your saves is the sixth step. The heading is "YOUR SAVES" and the counter says "6 of 6".', 'PR-SETUP-1', ''),
+  ('UX-SSAV-01', 'Your saves is the sixth step. The heading is "YOUR SAVES", the line under it says what "Sync" does, "Uploads saves from this handheld and downloads newer ones from the server", and the counter says "6 of 6".', 'PR-SETUP-1', ''),
   ('UX-SSAV-02', 'The page is about one thing: the emulators, and whether their saves are synced. It has one strip that says where things stand, the emulators as cards, and the main button. Nothing else.', 'PR-SETUP-1', ''),
   ('UX-SSAV-03', 'An emulator\'s card is the same card as on Home: its logo, its name, its mark (UX-HOME-02). It is lower than there, so that two rows stand on the page. Four stand in a row on the wide screen and three on the nearly square one.', 'PR-SCREEN-3', ''),
   ('UX-SSAV-04', 'The layout never changes. Only the strip, the marks, Disko\'s line and the main button do.', 'PR-SCREEN-2', ''),

@@ -257,7 +257,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         val left = BottomCards.SYNCED_MILLIS - (System.currentTimeMillis() - (ended ?: return@LaunchedEffect).atMillis)
         if (left > 0) { over = ended; kotlinx.coroutines.delay(left); over = null }
     }
-    val justMoved = over?.let { BottomCards.synced(it, onEmulator, onGame) }
+    val justMoved = over?.let { BottomCards.synced(it, onEmulator, onGame, known.files) }
     // While the keyboard is open the card stands aside: what is typed for stays in view.
     val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     val card = FolderCards.over(screen, BottomCards.up(BottomCards.shown(up, justMoved), screen, typing))

@@ -4851,7 +4851,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-115 | app | PR-SCREEN-2 | on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game |
 | TC-SCREEN-802 | app | PR-SCREEN-2 | inside a folder the bottom card is the folder's, and the browser does not ask again for the folder it is choosing |
 | TC-SCREEN-900 | app | PR-SCREEN-2 | Activity has its kinds of row and no others, each with its one or two words |
-| TC-SCREEN-901 | app | PR-SCREEN-2 | a save that moved is told by Save or Save state and the device it came from |
+| TC-SCREEN-901 | app | PR-SCREEN-2 | a save that moved is told by Save or Save state, the device it came from and the name of its file |
 | TC-SCREEN-905 | app | PR-SCREEN-2 | a game that arrived or went is logged with its size and its folder, and a chosen folder with its place |
 | TC-SCREEN-950 | app | PR-SCREEN-2.1 | a save the player kept as this device's own is from this device on Last played, whichever device first sent the same contents |
 | TC-SCREEN-1000 | pc | PR-SCREEN-2 | the devices that sent saves are listed latest first, each once, named from wherever the server names them |
@@ -4995,6 +4995,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1726 | app | PR-SCREEN-3.1 | each mark is read out once, a row with nothing to press is not told as one to press, and a switch says that it is one |
 | TC-SCREEN-2005 | app | PR-SCREEN-3.8 | no device is named for a save of which it is not known where it was made |
 | TC-SCREEN-2006 | app | PR-SCREEN-3.8 | the time beside Synced is that of the save in use, also after an earlier one was put back |
+| TC-SCREEN-3105 | app | PR-SCREEN-3.8 | a save and a save state that moved are named by their files, on both screens |
+| TC-SCREEN-3106 | app | PR-SCREEN-3.8 | the bottom card names the file of the save it asks about on one line, also a long one, on both screens |
+| TC-SCREEN-3107 | app | PR-SCREEN-3.8 | a package on this device is named by its headers alone as by all of it, and one that is broken has no name |
 
 #### TS-SCREEN-3.2 By hand
 

@@ -291,6 +291,22 @@ class GameScreenTest {
     }
 
     @Test
+    fun `the bottom card names the file of the save it asks about on one line, also a long one, on both screens`() {
+        stage.library(); val wrong = mutableListOf<String>(); val long = "The Extraordinary Adventures of Captain Bartholomew"; val id = stage.server.games.first { it.name == long }.id
+        stage.play(long, id, 61); stage.server.hold(id, stage.server.saves.last { it.romId == id }.slot, "$long.srm", ByteArray(400) { 9 })
+        stage.saveFile(long).apply { writeBytes(ByteArray(400) { 8 }); setLastModified(System.currentTimeMillis() - 90_000) }
+        stage.until("the two saves are found to differ") { stage.engine.sync(); stage.engine.snapshot.value.statuses.any { it.title == long && it.state == io.github.anakin06labs.pixelrelay.core.GameState.CONFLICT } && !stage.engine.snapshot.value.running }
+        for (size in Size.entries) {
+            stage.engine.store.setFlag("home:carousel", false); stage.open("home", size); stage.settle(1_500); stage.picture("two-saves-long-file"); val card = assertNotNull(stage.card())
+            // A long name makes the card no higher than a short one does: its middle gives way.
+            if (card.bounds.height > io.github.anakin06labs.pixelrelay.app.BottomCardHeight.value * card.scale * 1.75f) wrong += "$size: the card is ${card.bounds.height / card.scale} dp high"
+            if ("$long.srm" !in card.name || stage.wordsIn(card).none { "$long.srm".endsWith(it.text) && it.text.endsWith(".srm") && it.seen.width >= it.layout!!.getLineRight(0) - 1.5f }) wrong += "$size: the card says " + stage.wordsIn(card).map { it.text }
+            wrong += LayoutChecks.laidOut(stage).map { "$size: $it" }
+        }
+        none(wrong)
+    }
+
+    @Test
     fun `of two different saves from a device with a long name both sizes stay in sight, on both screens`() {
         stage.server.names["another"] = "The handheld that lives in the living room"; stage.library(); conflict(); val wrong = mutableListOf<String>()
         for (size in Size.entries) {

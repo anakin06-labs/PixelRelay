@@ -107,6 +107,58 @@ private fun madeBy(version: ServerVersion): String {
 /** The name of a save this app packed, read from what is in the package; null when it is not one. */
 internal fun packedName(data: ByteArray): String? = runCatching { saveNameOf(SaveBundle.unpack(data).keys) }.getOrNull()
 
+/**
+ * The same of a package on this device: only the headers in it are read, never the saves, however large they are. What a header holds
+ * is said by [SaveBundle].
+ */
+internal fun packedName(file: java.io.File): String? = runCatching {
+    java.io.RandomAccessFile(file, "r").use { from ->
+        val names = mutableListOf<String>(); val header = ByteArray(512); var at = 0L
+        while (at + header.size <= from.length()) {
+            from.seek(at); from.readFully(header)
+            if (header.all { it.toInt() == 0 }) break
+            fun text(start: Int, length: Int) = String(header, start, length, Charsets.UTF_8).substringBefore('\u0000')
+            val size = text(124, 12).trim().toLong(8)
+            require(size >= 0 && at + header.size + size <= from.length()) { "the package is cut short" }
+            if (header[156].toInt().let { it == '0'.code || it == 0 }) names += (text(345, 155).let { if (it.isEmpty()) "" else "$it/" } + text(0, 100)).replace('\\', '/')
+            at += header.size + (size + header.size - 1) / header.size * header.size
+        }
+        saveNameOf(names)
+    }
+}.getOrNull()
+
+/**
+ * The name of a save's file, as its emulator wrote it, for wherever a save is shown (PR-SCREEN-3.8). One that travels as a package of
+ * this app's is named by what is in the package, and always as the file is called on this device. Empty where it is not known, and for a save on a memory card,
+ * which has no file of its own. May read the package: not for the screen's thread.
+ */
+internal fun Engine.saveFileOf(status: GameStatus): String = when {
+    Engine.onCard(status.platform) -> ""
+    status.source == null -> status.path?.substringAfterLast('/').orEmpty()
+    else -> runCatching {
+        fileOf(status)?.takeIf { it.isFile }?.let { file ->
+            val stamp = file.lastModified() to file.length()
+            val name = packages[file.path]?.takeIf { it.first == stamp }?.second ?: packedName(file).orEmpty().also { packages[file.path] = stamp to it }
+            // Where the game's file is called otherwise here than where the save was first sent from, the package has that other name in it.
+            val here = file.name.substringBeforeLast('.'); val sent = sentAs(file.parentFile!!)[here]
+            if (sent != null && name.startsWith(sent)) here + name.drop(sent.length) else name
+        }
+    }.getOrNull().orEmpty()
+}
+/** What a game is called inside its package, by what it is called here, for those where the two differ: as the app notes it beside its packages. */
+private fun sentAs(folder: java.io.File): Map<String, String> = runCatching { java.io.File(folder, ".sent-as").readLines().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') } }.getOrDefault(emptyMap())
+
+/** What each package was read to hold, with its time and size then: it is read again only once it has changed. */
+private val packages = java.util.concurrent.ConcurrentHashMap<String, Pair<Pair<Long, Long>, String>>()
+
+/** What a save that moves is known by where only its emulator and its game's number are said. */
+internal fun movedKey(emulator: String, romId: Long): String = "$emulator/$romId"
+
+/** The names of the saves' files here, by [movedKey]. A game with several of different names in one emulator has none: which is meant is not known. */
+internal fun Engine.saveFiles(): Map<String, String> = snapshot.value.statuses.filter { it.path != null }
+    .flatMap { status -> val rom = romIdOf(status) ?: return@flatMap emptyList(); val owner = ownedBy(status); setOf(owner, Emulators.familyOf(owner)).map { movedKey(it, rom) to saveFileOf(status) } }
+    .groupBy({ it.first }, { it.second }).mapNotNull { (key, names) -> names.distinct().singleOrNull()?.takeIf { it.isNotEmpty() }?.let { key to it } }.toMap()
+
 /** The save in use here: one waiting on a decision or waiting to be sent, else the last one synced. */
 private fun inUseOf(record: io.github.anakin06labs.pixelrelay.core.SaveRecord?, status: GameStatus): String? = record?.held?.hash ?: record?.conflict?.localHash ?: record?.pending
     // A save that is only kept here, or waits to be sent: the newest version seen is the one in use, not the last one the server had.

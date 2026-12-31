@@ -573,7 +573,7 @@ private fun RowMark(mark: ActivityRows.Mark?, spoken: String) {
  * every kind of row. No row has a button: one about a game or an emulator opens it, and any other does nothing.
  */
 @Composable
-private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, entry: Entry?, logo: androidx.compose.ui.graphics.ImageBitmap?, /** What stands in the place of what happened for a moment: its emulator is not installed. */ instead: String?, /** Opens what the row is about; null for a row that leads nowhere. */ press: (() -> Unit)?) {
+private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, /** The name of a save's file, with which the line ends. */ file: String, entry: Entry?, logo: androidx.compose.ui.graphics.ImageBitmap?, /** What stands in the place of what happened for a moment: its emulator is not installed. */ instead: String?, /** Opens what the row is about; null for a row that leads nowhere. */ press: (() -> Unit)?) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val told = row.told
@@ -603,7 +603,9 @@ private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, ent
         }
         Column(Modifier.weight(1f)) {
             OneLine(name, focused, size = Look.Name)
-            if (line.isNotEmpty()) OneLine(line, focused, size = Look.Small, color = Px.Dim, bold = false)
+            if (line.isNotEmpty()) if (file.isEmpty()) OneLine(line, focused, size = Look.Small, color = Px.Dim, bold = false)
+            // Too long, its middle gives way and its end stays, as at Disko and on the bottom card.
+            else OneLine(line, focused, size = Look.Small, color = Px.Dim, bold = false, keeps = fileEnd(file))
         }
         Text(instead ?: row.word, color = if (instead != null) Px.Dim else if (told.kind.problem) Px.Need else Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
         if (instead == null) RowMark(told.kind.mark, row.word)
@@ -631,6 +633,20 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
     val days = remember(log, show) { ActivityRows.days(log, show) }
     val games = remember(entries) { byRom(engine, entries) }
     val found = remember(tick / 8) { engine.installedHere() }
+    // The names of the files of the saves and save states that are here, by the emulator and the game's number, and a state by its slot too.
+    val states by engine.states.collectAsState()
+    val files by produceState(emptyMap<String, String>(), snapshot, library.games, states) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                engine.saveFiles() + states.filter { it.romId != null && it.path != null }.groupBy({ movedKey(stateOwner(it), it.romId!!) + "/" + it.slot }, { it.path!!.substringAfterLast('/') })
+                    .mapNotNull { (key, names) -> names.distinct().singleOrNull()?.let { key to it } }
+            }.getOrDefault(value)
+        }
+    }
+    fun fileOf(told: ActivityRows.Told): String {
+        val key = movedKey(told.about.emulator ?: return "", told.about.rom ?: return "")
+        return files[if (told.state != null) key + "/" + told.state else key].orEmpty()
+    }
     // The game's page in the emulator it was played in; a game that is not here is under that emulator's "On server".
     val gameRoute: (Long, String?) -> String? = { rom, emulator ->
         val entry = games[rom]; val owner = emulator ?: entry?.let { engine.library.pageOwner(it) }
@@ -678,7 +694,7 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
                         val row = rows[at]
                         val route = ActivityRows.route(row.told, gameRoute) { id -> found.any { it.emulator.id == id } }
                         ActivityRow(
-                            engine, row, ActivityRows.line(row.told),
+                            engine, row, ActivityRows.line(row.told, fileOf(row.told)), fileOf(row.told),
                             entry = row.told.about.rom?.let(games::get),
                             logo = found.firstOrNull { it.emulator.id == row.told.about.emulator }?.icon.takeIf { row.told.kind.of == ActivityRows.Of.EMULATOR },
                             instead = Engine.NOT_INSTALLED.takeIf { notHere == row.id },

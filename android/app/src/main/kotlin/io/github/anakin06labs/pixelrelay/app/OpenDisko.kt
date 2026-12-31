@@ -104,6 +104,8 @@ object OpenDisko {
     /** The sizes of text, the same few as on the app's pages: a name and his line, a line under a name, a button. */
     private const val NAME = 16f
     private const val LINE = 13.5f
+    /** What is kept free above and below the words of a card in a list at the least. */
+    private const val LISTED = 3
     private const val LABEL = 13.5f
     /** The foot of a status bubble is as high whatever stands in it: Sync, the moving bar or his line. */
     private const val FOOT = DiskoBubbles.FOOT - 1
@@ -466,6 +468,8 @@ object OpenDisko {
 
     /** Never more than so many lines: what is longer ends in dots. */
     private fun TextView.cut(lines: Int) = apply { maxLines = lines; ellipsize = android.text.TextUtils.TruncateAt.END }
+    /** The name of a file, on one line: where it is too long its middle gives way, and its end, which says what kind of file it is, stays. */
+    private fun TextView.kept() = apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }
 
     private fun rule(app: Context, strong: Boolean = false) = View(app).apply { setBackgroundColor(if (strong) rim() else rim() and 0x00FFFFFF or 0x1F000000) }
     private fun LinearLayout.ruled(strong: Boolean = false) = addView(rule(context, strong), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, maxOf(1, dp(1) / 2)))
@@ -490,9 +494,9 @@ object OpenDisko {
     }
 
     /** One card: the picture, the name and its lines, and the mark, each in the same place on every card. */
-    private fun cardView(app: Context, card: DiskoBubbles.Card, emulator: String?, names: Int = 2): View = LinearLayout(app).apply {
+    private fun cardView(app: Context, card: DiskoBubbles.Card, emulator: String?, names: Int = 2, /** One of a list, which is given its height with the others. */ listed: Boolean = false): View = LinearLayout(app).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(8), dp(7), dp(8), dp(7))
+        (if (listed) dp(LISTED) else dp(7)).let { setPadding(dp(8), it, dp(8), it) }
         val missing = card.picture == DiskoBubbles.Picture.DISC || card.picture == DiskoBubbles.Picture.CARTRIDGE
         addView(when (card.picture) {
             DiskoBubbles.Picture.DISC -> noPicture(app, DISC); DiskoBubbles.Picture.CARTRIDGE -> noPicture(app, CARTRIDGE)
@@ -507,7 +511,7 @@ object OpenDisko {
             else { addView(text(app, card.name.removeSuffix(end), NAME, ink(), head = true).cut(1)); addView(text(app, end.trim(), NAME, ink(), head = true).cut(1)) }
             for (one in card.lines) addView(text(app, android.text.SpannableStringBuilder(one.bold + one.text).apply {
                 if (one.bold.isNotEmpty()) setSpan(android.text.style.ForegroundColorSpan(ink()), 0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }, LINE, dim()).cut(1))
+            }, LINE, dim()).let { if (one.file) it.kept() else it.cut(1) })
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10); marginEnd = dp(10) })
         addView(SignView(app, card.sign, dp(20), if (missing) MISSING_MARK else null), LinearLayout.LayoutParams(dp(20), dp(20)))
         contentDescription = card.name + ", " + card.lines.joinToString(", ") { it.bold + it.text }
@@ -516,7 +520,7 @@ object OpenDisko {
         card.opens?.let { key -> setOnClickListener { choiceOf = key; draw() } }
     }
 
-    /** A save as a tile: "Save" and its time, then the device it came from and its size. A tap on a tile picks it; one with "Restart" is not pressed, only its button. */
+    /** A save as a tile: "Save" and its time, then the device it came from and its size, then the name of its file. A tap on a tile picks it; one with "Restart" is not pressed, only its button. */
     private fun tileView(app: Context, tile: DiskoBubbles.Tile, first: Boolean, status: io.github.anakin06labs.pixelrelay.core.GameStatus?): View = LinearLayout(app).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(8), dp(6), dp(8), dp(6))
@@ -529,9 +533,10 @@ object OpenDisko {
             orientation = LinearLayout.VERTICAL
             if (tile.time.isNotEmpty()) addView(text(app, SaveWords.first(false, tile.time).let { it.bold + it.text }, LINE, ink(), head = true).cut(1))
             if (tile.second.isNotEmpty()) addView(text(app, tile.second, LINE, dim()).cut(1))
+            if (tile.file.isNotEmpty()) addView(text(app, tile.file, LINE, dim()).kept())
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
         tile.button?.let { word -> addView(button(app, word, filled = true) { restart(app) }) }
-        contentDescription = listOf(tile.time, tile.second).filter { it.isNotEmpty() }.joinToString(", ")
+        contentDescription = listOf(tile.time, tile.second, tile.file).filter { it.isNotEmpty() }.joinToString(", ")
         val choice = tile.choice
         if (choice != null && status != null) setOnClickListener { pick(app, status, choice) }
     }
@@ -575,9 +580,17 @@ object OpenDisko {
         var plain = false
         // The cards of a list are all as high as each other, and as high as leaves the whole list on the screen.
         val fit = if (bubble.header != null && !bubble.back) DiskoBubbles.fit((free(app) / app.resources.displayMetrics.density).toInt(), bubble.cards.count { it.needs }) else null
+        fun aside(card: DiskoBubbles.Card) = if (card.needs) dp(8) else 0
+        fun high(view: View, card: DiskoBubbles.Card): Int = view.run { measure(View.MeasureSpec.makeMeasureSpec(dp(BUBBLE_WIDE) - 2 * aside(card), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); measuredHeight }
+        // Only where a card's words need it are they higher than usual. Where the screen has no room for that, the card does without the file's name.
+        val cards = bubble.cards.map { card ->
+            val whole = cardView(app, card, id, fit?.names ?: 2, listed = fit != null)
+            if (fit == null || high(whole, card) <= dp(fit.most)) whole else cardView(app, card.copy(lines = card.lines.filterNot { it.file }), id, fit.names, listed = true)
+        }
+        val height = fit?.let { maxOf(dp(it.card), minOf(bubble.cards.indices.maxOfOrNull { at -> high(cards[at], bubble.cards[at]) + dp(2 * (7 - LISTED)) } ?: 0, dp(it.most))) } ?: wrap
         bubble.cards.forEachIndexed { at, card ->
             if (bubble.rule && !card.needs && bubble.cards.getOrNull(at - 1)?.needs == true) ruled(strong = true) else if (plain && !card.needs) ruled()
-            addView(cardView(app, card, id, fit?.names ?: 2), LinearLayout.LayoutParams(match, fit?.let { dp(it.card) } ?: wrap).apply { if (card.needs) setMargins(dp(8), dp(8), dp(8), if (bubble.cards.getOrNull(at + 1)?.needs == true) 0 else dp(8)) })
+            addView(cards[at], LinearLayout.LayoutParams(match, height).apply { if (card.needs) setMargins(aside(card), dp(8), aside(card), if (bubble.cards.getOrNull(at + 1)?.needs == true) 0 else dp(8)) })
             plain = !card.needs
         }
         // What is asked: his one line, and under it the saves, or beside it the one button.
@@ -784,7 +797,7 @@ object OpenDisko {
         Triple("Server out of reach", Light(Light.Kind.WAITING, "The Minish Cap", "Server cannot be reached", Light.Say.AWAY, System.currentTimeMillis()), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.AWAY))),
         Triple("Not on the server", Light(Light.Kind.WAITING, "The Minish Cap", Light.MISSING, Light.Say.MISSING, missing = true), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.MISSING).copy(console = "Game Boy Advance"))),
         Triple("No game", Light(Light.Kind.SAFE, "RetroArch", "Synced", Light.Say.SYNCED), DiskoBubbles.Facts(REHEARSAL, null, listOf(rehearsed(DiskoBubbles.Stand.HELD, listOf(HERE, THERE.copy(from = "Last synced")), "Blank save")),
-            listOf(DiskoBubbles.Synced("gba/The Minish Cap.gba", "The Minish Cap", System.currentTimeMillis(), "Nova", false), DiskoBubbles.Synced("gba/Metroid Fusion.gba", "Metroid Fusion", System.currentTimeMillis() - 90_000_000, "Nova", true)))),
+            listOf(DiskoBubbles.Synced("gba/The Minish Cap.gba", "The Minish Cap", System.currentTimeMillis(), "Nova", false, file = "The Minish Cap (USA).srm"), DiskoBubbles.Synced("gba/Metroid Fusion.gba", "Metroid Fusion", System.currentTimeMillis() - 90_000_000, "Nova", true, file = "Metroid Fusion (USA).state1")))),
         Triple("Locked", Light(Light.Kind.WAITING, "RetroArch", Engine.NEEDS_UNLOCK, Light.Say.OTHER), DiskoBubbles.Facts(REHEARSAL.copy(matter = DiskoBubbles.Matter.LOCKED))),
     )
     private var rehearsedAt = -1

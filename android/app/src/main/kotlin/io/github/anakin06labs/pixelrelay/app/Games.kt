@@ -266,7 +266,7 @@ internal fun restoreNow(engine: Engine, scope: CoroutineScope, restoring: Restor
         val end = runCatching { engine.restoreEnd(row) }.getOrElse { RestoreEnd.Failed(NotRestored.other("")) }
         // Long enough to be seen: the work itself often takes under a second.
         Thread.sleep((1_200L - (System.currentTimeMillis() - began)).coerceIn(0, 1_200))
-        val save = BottomCards.GameSave(view.title, row.name, row.status)
+        val save = BottomCards.GameSave(view.title, row.status?.let(engine::saveFileOf).orEmpty(), row.status)
         when (end) {
             RestoreEnd.Done -> { restoring.follow = true; restoring.done = id }
             RestoreEnd.GameOpen -> PageCards.gameOpen = save

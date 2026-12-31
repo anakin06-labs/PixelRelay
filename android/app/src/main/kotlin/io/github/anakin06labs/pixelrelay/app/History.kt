@@ -109,7 +109,7 @@ internal fun packedName(data: ByteArray): String? = runCatching { saveNameOf(Sav
 
 /**
  * The name of a save's file, as its emulator wrote it, for wherever a save is shown (PR-SCREEN-3.8). One that travels as a package of
- * this app's is named by what is in the package, as on its game's page. Empty where it is not known, and for a save on a memory card,
+ * this app's is named by what is in the package, and always as the file is called on this device. Empty where it is not known, and for a save on a memory card,
  * which has no file of its own. May read the package: not for the screen's thread.
  */
 internal fun Engine.saveFileOf(status: GameStatus): String = when {
@@ -118,10 +118,16 @@ internal fun Engine.saveFileOf(status: GameStatus): String = when {
     else -> runCatching {
         fileOf(status)?.takeIf { it.isFile }?.let { file ->
             val stamp = file.lastModified() to file.length()
-            packages[file.path]?.takeIf { it.first == stamp }?.second ?: packedName(file.readBytes()).orEmpty().also { packages[file.path] = stamp to it }
+            val name = packages[file.path]?.takeIf { it.first == stamp }?.second ?: packedName(file.readBytes()).orEmpty().also { packages[file.path] = stamp to it }
+            // Where the game's file is called otherwise here than where the save was first sent from, the package has that other name in it.
+            val here = file.name.substringBeforeLast('.'); val sent = sentAs(file.parentFile!!)[here]
+            if (sent != null && name.startsWith(sent)) here + name.drop(sent.length) else name
         }
     }.getOrNull().orEmpty()
 }
+/** What a game is called inside its package, by what it is called here, for those where the two differ: as the app notes it beside its packages. */
+private fun sentAs(folder: java.io.File): Map<String, String> = runCatching { java.io.File(folder, ".sent-as").readLines().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') } }.getOrDefault(emptyMap())
+
 /** What each package was read to hold, with its time and size then: it is read again only once it has changed. */
 private val packages = java.util.concurrent.ConcurrentHashMap<String, Pair<Pair<Long, Long>, String>>()
 

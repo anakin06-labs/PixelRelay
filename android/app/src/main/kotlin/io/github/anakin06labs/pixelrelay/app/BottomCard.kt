@@ -128,9 +128,12 @@ object BottomCards {
     /** The name of a save's file where its path says it: a save on a memory card has none of its own, and a package of this app's is named by what is in it. */
     private fun fileOf(status: GameStatus): String = if (status.source == null && !Engine.onCard(status.platform)) status.path?.substringAfterLast('/').orEmpty() else ""
 
-    /** "Save · Zelda.srm": a save that moves, or just did, with the name of its file. Its package has a name of this app's: then what [files] has of it, else none. */
+    /**
+     * "Save · Zelda.srm": a save that moves, or just did, with the name of its file on this device, by what [files] has of it. One that
+     * comes down is moved under the name the other device sent it by, and a package under a name of this app's: neither is ever said.
+     */
     private fun moved(save: Engine.MovingSave, files: Map<String, String>): String =
-        SaveWords.second(SaveWords.SAVE, save.file.takeUnless { name -> PACKAGES.any(name::endsWith) }?.ifEmpty { null } ?: files[movedKey(save.emulator, save.romId)].orEmpty())
+        SaveWords.second(SaveWords.SAVE, save.file.takeIf { name -> save.up && PACKAGES.none(name::endsWith) }?.ifEmpty { null } ?: files[movedKey(save.emulator, save.romId)].orEmpty())
     private val PACKAGES = listOf(io.github.anakin06labs.pixelrelay.core.SaveRules.EXTENSION, io.github.anakin06labs.pixelrelay.core.PspStaging.EXTENSION)
 
     /** An emulator that needs something, by its id and the name it is installed under. [reason] is what is so of its saves. */
@@ -176,7 +179,7 @@ object BottomCards {
         val paused: Boolean = false,
         /** A newer version of the app, once it is due on the page shown, or on its way (PR-PROJECT-4). */
         val update: UpdateState = UpdateState.None,
-        /** The names of the saves' files, by [movedKey], for a save that moves. */
+        /** The names of the saves' files, by [movedKey], for a save that moves and for a game's page. */
         val files: Map<String, String> = emptyMap(),
     ) {
         /** Whether an emulator's saves cannot be got at now, behind the lock or in a folder that is not there: how its games stood says nothing (PR-SYNC-5.2). */
@@ -274,7 +277,7 @@ object BottomCards {
         // Nothing was held against the server in the last look: one card, with what stood in the way. A device that is refused has its own card.
         if (facts.standing in STOPS) (if (facts.standing.away) "Saves sync when it is back" else "Trying again by itself").let { then ->
             // On a game's page a stop shows the game and its save's file name on the left.
-            if (game != null) add(Card(Kind.SERVER_AWAY, Picture.GAME, game.title, game.file, Sign.AWAY, facts.standing.words, then, game = game.key))
+            if (game != null) add(Card(Kind.SERVER_AWAY, Picture.GAME, game.title, game.romIds.firstNotNullOfOrNull { facts.files[movedKey(game.emulator, it)] }.orEmpty(), Sign.AWAY, facts.standing.words, then, game = game.key))
             else if (facts.standing == LookEnd.FAILED) add(Card(Kind.SERVER_AWAY, Picture.DEVICE, "This device", "", Sign.AWAY, facts.standing.words, then))
             else add(Card(Kind.SERVER_AWAY, Picture.SERVER, "Server", "", Sign.AWAY, facts.standing.words, then))
         }

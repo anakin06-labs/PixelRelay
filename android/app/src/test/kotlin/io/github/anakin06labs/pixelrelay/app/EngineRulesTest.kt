@@ -560,6 +560,8 @@ class EngineRulesTest {
         val new = File(games, "nds/Renamed.sav"); val end = engine.restoreEnd(rows().first { !it.current && it.localHash != null }); assertTrue(end is RestoreEnd.Done, end.toString())
         assertContentEquals(first, new.takeIf { it.isFile }?.readBytes(), "it says Restored, and the emulator reads another save"); assertContentEquals(second, file.readBytes(), "the file from before was written")
         settled(new.parentFile); engine.sync(); assertContentEquals(first, new.readBytes()); assertEquals(GameState.IN_SYNC, status().state)
+        // Its package has the name it was first sent by in it: the player is told the one it has here.
+        assertEquals("Renamed.sav", engine.saveFileOf(status()))
         // Both sides change: the pick is about the save of the new name.
         val slot = server.saves.last { it.romId == 8L }; val theirs = io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(io.github.anakin06labs.pixelrelay.core.SaveBundle.unpack(slot.data).mapValues { (_, data) -> data.copyOf().also { it[9] = 99 } })
         server.hold(8, slot.slot, slot.fileName, theirs); val mine = settled(save(games, "nds/Renamed.sav", 33).parentFile).let { new.readBytes() }; engine.sync(); assertEquals(GameState.CONFLICT, status().state)
@@ -6993,6 +6995,10 @@ class EngineRulesTest {
         val moving = Engine.MovingSave(true, "Other", "Other.prsave", "pokedaisy", rom)
         assertEquals("Save · Other.sav", BottomCards.first(BottomCards.Facts(moving = moving, files = known))!!.file); assertEquals("Save · Other.sav", BottomCards.synced(Engine.Ended(moving, 1), files = known)!!.file)
         assertEquals("Save", BottomCards.first(BottomCards.Facts(moving = moving))!!.file, "a package of the app's is named to the player")
+        // One that comes down is called as on the other device: it is named as its file is called here, and not at all while that is not known.
+        val down = Engine.MovingSave(false, "Third", "Third (Europe).srm", Engine.RETROARCH, 7)
+        assertEquals("Save · Third.srm", BottomCards.first(BottomCards.Facts(moving = down, files = known))!!.file); assertEquals("Save · Third.srm", BottomCards.synced(Engine.Ended(down, 1), files = known)!!.file)
+        assertEquals("Save", BottomCards.first(BottomCards.Facts(moving = down))!!.file); assertEquals("Save", BottomCards.synced(Engine.Ended(down, 1))!!.file, "the other device's file is named")
         // The bubble: the emulator's name, the cards, and Sync for everything of this emulator.
         val bubble = DiskoBubbles.bubble(facts)
         assertEquals("RetroArch", bubble.header); assertEquals(listOf("Third", "Game"), bubble.cards.map { it.name }); assertEquals(DiskoBubbles.Foot(null), bubble.foot)
@@ -8367,7 +8373,8 @@ class EngineRulesTest {
             failedDownloads = listOf(file), failedSyncs = listOf(BottomCards.Failed(status("Zelda", GameState.FAILED), "retroarch"), BottomCards.Failed(status("Tetris", GameState.FAILED), "retroarch")),
             off = listOf(BottomCards.Emulator("retroarch", "RetroArch")), gameOpen = BottomCards.GameSave("Zelda (USA)", "Zelda.srm", mine),
         )
-        val here = BottomCards.all(all, null, game)
+        val here = BottomCards.all(all.copy(files = mapOf(movedKey("retroarch", 5) to "Zelda.srm")), null, game)
+        assertEquals("", BottomCards.all(all, null, game).single { it.kind == K.SERVER_AWAY }.file, "a name that is not known to be that of the file here")
         // The order is the emulator's page's, kept to this game and its emulator; "Game still open" comes before a download that failed.
         assertEquals(listOf(K.CHOICE, K.LOCKED, K.GAME_OPEN, K.DOWNLOAD_FAILED, K.SERVER_AWAY, K.SYNC_FAILED), here.map { it.kind })
         assertEquals(here.map { it.kind }.sorted(), here.map { it.kind })
@@ -8378,7 +8385,7 @@ class EngineRulesTest {
         assertEquals(listOf("Zelda", "Zelda.srm", "Two different saves", "Pick the one to play · Both are kept", null), said(here[0])); assertEquals(tiles, here[0].saves); assertEquals(BottomCards.Act.Saves, BottomCards.act(here[0]))
         // In the three stops the card shows the game and the save's file name on its left, and nothing to press.
         assertEquals(listOf("Zelda", "Zelda.srm", "Game still open", "Close it to restore", null), said(here[2]))
-        assertEquals(listOf("Zelda", "Game.srm", "Server not reached", "Saves sync when it is back", null), said(here[4])); assertEquals(BottomCards.Picture.GAME, here[4].picture)
+        assertEquals(listOf("Zelda", "Zelda.srm", "Server not reached", "Saves sync when it is back", null), said(here[4])); assertEquals(BottomCards.Picture.GAME, here[4].picture)
         assertEquals(listOf("Zelda", "Zelda.srm", "Sync failed", "Trying again by itself", null), said(here[5]))
         for (stop in listOf(here[2], here[4], here[5])) { assertFalse(stop.pressable); assertNull(BottomCards.act(stop)) }
         // On every other page the server's stop is the server's.

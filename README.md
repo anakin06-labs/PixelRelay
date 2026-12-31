@@ -26,6 +26,7 @@
 </div>
 
 <p align="center">
+  <a href="https://github.com/anakin06-labs/PixelRelay/releases/latest">Download</a> ·
   <a href="#start-here">Start here</a> ·
   <a href="#supported-emulators">Supported emulators</a> ·
   <a href="docs/HELP.md">FAQ</a> ·

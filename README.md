@@ -18,9 +18,8 @@
 <p align="center">
   <a href="#start-here">Start here</a> ·
   <a href="#supported-emulators">Supported emulators</a> ·
-  <a href="#frequently-asked-questions">FAQ</a> ·
+  <a href="docs/HELP.md">FAQ</a> ·
   <a href="#privacy">Privacy</a> ·
-  <a href="docs/HELP.md">All questions and answers</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
@@ -109,52 +108,6 @@ Four steps, in this order.
 - A Windows PC at home that is on while your handhelds sync, or a RomM server you already have
 - An Android handheld on Android 13 or newer
 - Both on the same network
-
-## Frequently asked questions
-
-**Does it need root?**
-No. For emulators whose saves Android hides, a one-time [Unlock](#protected-saves) is enough.
-
-**Which devices does it run on?**
-Android handhelds with Android 13 or newer. There is no version for iOS, Windows or Linux handhelds.
-
-**Does it come with games?**
-No. PixelRelay contains no games and no system files, and does not link to any. It works with the files
-you already have.
-
-**Can it lose my save?**
-It is built not to. A save that looks wiped or much smaller is held back until you decide, the save
-that is replaced is kept first, and the app has no option to delete one. No software is free of faults, so
-keep a copy of your own of any save you could not bear to lose.
-
-**What happens to the saves I already have?**
-They stay where they are, and are sent to your server at the end of setup. If the server has a different
-save of the same game, you choose which one to go on with, and the other one is kept as well.
-
-**Do I have to use one front end or launcher?**
-No. PixelRelay follows the emulators, so it does not matter how a game is started.
-
-**I have a RomM server already. Is anything on it changed?**
-Its settings stay as they are. PixelRelay adds the saves it syncs, and games only when you copy them.
-
-**My emulator is not on the list. Can it be added?**
-[Ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose). An emulator is added once a save of its own
-has gone from one handheld to another and back.
-
-**Who makes PixelRelay, and is AI used?**
-One person, with an AI model as a coding partner. See [About the author](#about-the-author).
-
-### More questions and answers
-
-| | |
-| --- | --- |
-| **[Quick answers](docs/HELP.md#quick-answers)** | [My save did not arrive](docs/HELP.md#my-save-did-not-arrive-on-the-other-handheld) · [What "Not synced" means](docs/HELP.md#what-does-not-synced-mean) · [My game is not listed](docs/HELP.md#my-game-is-not-listed) · [Report a problem](docs/HELP.md#how-do-i-report-a-problem) |
-| **[Start](docs/HELP.md#start)** | [What it costs](docs/HELP.md#what-does-it-cost) · [Do I need a PC?](docs/HELP.md#do-i-need-a-pc) · [Windows warns me about the helper](docs/HELP.md#windows-warns-me-about-pixelrelay-helper) · [Add a second handheld](docs/HELP.md#how-do-i-add-a-second-handheld) |
-| **[Server](docs/HELP.md#server)** | [Does the PC have to stay on?](docs/HELP.md#does-the-pc-have-to-stay-on) · [Away from home](docs/HELP.md#what-happens-away-from-home) · [Server not reached](docs/HELP.md#the-app-says-server-not-reached) · [Update the server](docs/HELP.md#how-do-i-update-the-server) |
-| **[Saves](docs/HELP.md#saves)** | [When a save is sent](docs/HELP.md#when-is-a-save-sent) · [Two different saves](docs/HELP.md#there-are-two-different-saves-which-one-do-i-choose) · [Get an earlier save back](docs/HELP.md#how-do-i-get-an-earlier-save-back) · [Save states](docs/HELP.md#do-save-states-sync) |
-| **[Games](docs/HELP.md#games)** | [How games get onto the server](docs/HELP.md#how-do-games-get-onto-the-server) · [What "Missing on server" means](docs/HELP.md#what-does-missing-on-server-mean) · [Does deleting a game delete its save?](docs/HELP.md#does-deleting-a-game-delete-its-save) |
-| **[Emulators](docs/HELP.md#emulators)** | [Why Unlock is needed](docs/HELP.md#why-does-an-emulator-need-unlock) · [Locked after a restart](docs/HELP.md#my-emulators-are-locked-after-a-restart) · [Stop syncing an emulator](docs/HELP.md#how-do-i-stop-syncing-an-emulator) |
-| **[The app](docs/HELP.md#the-app)** | [What each permission is for](docs/HELP.md#what-is-each-permission-for) · [Why it keeps running](docs/HELP.md#why-does-the-app-keep-running) · [What a shared log contains](docs/HELP.md#what-does-a-shared-log-contain) |
 
 ## Set up the server
 
@@ -707,10 +660,10 @@ without him.
   press **Update**, and sends nothing about you or your handheld.
 - Crash reports and logs stay on the device unless you share them yourself.
 
-## Help
+## FAQ
 
-[Questions and answers](docs/HELP.md) covers the most common ones, and every page of the app. **Settings**, **Help** in
-the app opens it as well.
+The [frequently asked questions](docs/HELP.md) have a page of their own, with every page of the app
+as well. **Settings**, **Help** in the app opens it too.
 
 Found a problem? In the app, open **Settings, then Help**, and
 choose **Share** beside **Logs**. It makes one file with what the app was

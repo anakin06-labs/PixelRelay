@@ -4347,6 +4347,8 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1727 | app | PR-DISKO-1 | Disko's list with the longest names is whole on a nearly square screen |
 | TC-DISKO-1728 | app | PR-DISKO-1 | Disko's list with the longest names is whole on a wide screen |
 | TC-DISKO-1729 | app | PR-DISKO-1 | Disko's list with the longest names is whole on a low screen |
+| TC-DISKO-2090 | app | PR-DISKO-1.10 | wherever Disko stands his whole bubble clears the screen's edges and Android's bars, on a nearly square screen |
+| TC-DISKO-2091 | app | PR-DISKO-1.10 | wherever Disko stands his whole bubble clears the screen's edges and Android's bars, on a wide screen |
 | TC-DISKO-1730 | app | PR-DISKO-1.8 | Disko starts as the player chose at every opening, and is as large and as see-through as chosen |
 | TC-DISKO-1731 | app | PR-DISKO-1.8 | Disko's page holds his five choices, each changed by left and right or a tap, kept at once, and in step with where he was dragged |
 | TC-DISKO-1722 | app | PR-DISKO-1.7 | the game being played is known again when this app was stopped in the middle of it and started anew |
@@ -6347,7 +6349,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-DEMU-01 | manual | UX-DEMU-01 to UX-DEMU-02, UX-DEMU-69, UX-DEMU-03 to UX-DEMU-06, UX-DEMU-70, UX-DEMU-07 to UX-DEMU-09, UX-DEMU-76 | His looks at rest |
 | TC-UX-DEMU-02 | manual | UX-DEMU-10 to UX-DEMU-11, UX-DEMU-74 to UX-DEMU-75, UX-DEMU-12 to UX-DEMU-13, UX-DEMU-71, UX-DEMU-14 to UX-DEMU-15 | At the edge |
-| TC-UX-DEMU-03 | manual | UX-DEMU-16 to UX-DEMU-18 | The two forms and the one size |
+| TC-UX-DEMU-03 | manual | UX-DEMU-16 to UX-DEMU-18, UX-DEMU-78 | The two forms and the one size |
 | TC-UX-DEMU-04 | manual | UX-DEMU-19 to UX-DEMU-24, UX-DEMU-77, UX-DEMU-25 to UX-DEMU-26, UX-DEMU-65, UX-DEMU-72 to UX-DEMU-73 | The emulator open, no game yet |
 | TC-UX-DEMU-05 | manual | UX-DEMU-27 to UX-DEMU-38, UX-DEMU-66, UX-DEMU-68 | When a save needs the player |
 | TC-UX-DEMU-06 | manual | UX-DEMU-39 to UX-DEMU-49, UX-DEMU-67 | When the emulator itself needs the player |

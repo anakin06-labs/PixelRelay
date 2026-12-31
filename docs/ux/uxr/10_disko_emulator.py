@@ -30,6 +30,7 @@ CHAPTERS = [
   ('UX-DEMU-16', 'Pressed, Disko opens one bubble. The whole bubble is his speech. He stands beside it and is never drawn inside it.', 'PR-DISKO-1', ''),
   ('UX-DEMU-17', 'A bubble has one of two forms. Status: what it is about, how it stands, and one mark. Action: the same on top, and under it his one line that asks, with what is to be pressed.', 'PR-DISKO-1', ''),
   ('UX-DEMU-18', 'Every bubble has the same width. Every card in a bubble has the same cover size, the same text sizes and the mark in the same place: a synced card, a card that needs the player, the emulator\'s card and the top of a game\'s bubble. Only the contents change.', 'PR-DISKO-1', ''),
+  ('UX-DEMU-78', 'Every bubble opens at the height Disko stands at and is whole there: the list, a game\'s bubble and a choice, with a little room free above and below. Where Android\'s bars are on the screen it stands between them.', 'PR-DISKO-1.10', ''),
  ]),
  ('The emulator open, no game yet', [
   ('UX-DEMU-19', 'The bubble\'s header shows the emulator\'s icon and name. The icon is there from the first moment.', 'PR-DISKO-1.10', ''),

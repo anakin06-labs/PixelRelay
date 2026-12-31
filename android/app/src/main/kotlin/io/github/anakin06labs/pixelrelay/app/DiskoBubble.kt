@@ -153,8 +153,8 @@ object DiskoBubbles {
     data class Fit(val card: Int, val names: Int)
 
     /**
-     * A list is whole on every screen: its header, three cards and Sync, with nothing to scroll (PR-DISKO-1). Every card has the one
-     * height. Where the screen is low the cards are lower, and a long name is cut to one line. [screen] is its height in dp, and
+     * A list is whole on every screen: its header, three cards and Sync, with nothing to scroll (PR-DISKO-1.10). Every card has the one
+     * height. Where the screen is low the cards are lower, and a long name is cut to one line. [screen] is the height Android's bars leave free, in dp, and
      * [needs] says how many of the cards need the player: those stand apart, with room around them.
      */
     fun fit(screen: Int, needs: Int): Fit {
@@ -164,13 +164,15 @@ object DiskoBubbles {
     }
     /** The parts of a list, in dp: its header, Sync at its foot, what is kept free above and below it, and around a card that needs the player. */
     const val HEAD = 45
-    const val FOOT = 53
-    private const val EDGES = 16
+    const val FOOT = 49
+    /** Kept free above his bubble and below it. */
+    const val CLEAR = 8
+    private const val EDGES = 2 * CLEAR
     const val APART = 8
-    private const val HIGH_CARD = 93
+    private const val HIGH_CARD = 84
     private const val LOW_CARD = 58
     /** What a name in two lines and the two lines under it take, with the room above and below. */
-    private const val TWO_NAMES = 88
+    private const val TWO_NAMES = 84
 
     /** "Synced · 10:40 PM": the state, and the time where it is known. */
     fun syncedLine(at: Long?, time: (Long) -> String): String = listOfNotNull("Synced", at?.takeIf { it > 0 }?.let(time)?.ifEmpty { null }).joinToString(" · ")

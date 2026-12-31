@@ -1474,6 +1474,10 @@ bubble has his one line and what is to be pressed.
 header and Sync leave, up to a limit, and are all as high as each other. On a low screen a
 game's name has one line in place of two.
 
+**Every bubble is whole wherever he stands** (`OpenDisko.Room`). His window lies between Android's bars
+while they are on the screen, and takes all of it over a game. It places the bubble by its own height
+as it is laid out, at his height or as near to it as the bubble stays whole.
+
 A card of the list that needs the player opens its choice in the same bubble. A synced
 save's card cannot be pressed. A newer save is one tile with "Restart"; two different
 saves are two tiles, and a tap on a tile picks it. While the bubble is open his window

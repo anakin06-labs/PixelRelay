@@ -1272,7 +1272,8 @@ pressed.
   chosen between two saves (PR-SAFE-2.5) or pressed "Restart" until it is over. A save that
   was written anew without a change is not a save found.
 - **PR-DISKO-1.10** What he lists at an emulator's menu is whole on every screen, with nothing
-  to scroll.
+  to scroll. Every bubble of his is whole wherever he stands, between Android's bars where they
+  are on the screen.
 - **PR-DISKO-1.11** Pushed to the edge, he stands clear of the middle of it, where many
   handhelds have a menu of their own, and any touch on him brings him out. That menu and
   Android's own gestures are left alone.

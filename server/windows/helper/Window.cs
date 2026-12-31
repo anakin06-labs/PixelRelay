@@ -344,7 +344,7 @@ namespace PixelRelayHelper
                 y += high + 10;
             }
             middle.Fits(y - 10); bool toServer = s.View.Way == Way.PcToServer; string goes = s.View.FromPc ? "Copy" : s.View.ToHandheld ? "Download" : "Upload";
-            if (tiles.Count == 0 && stage == Stage.Ready) { middle.Visible = false; Put(new Line(16, false, 0), Margin0, Body + 100, Inner, 24).Show(Nothing(s), Style.Soft, false).Name = "nothing"; }
+            if (tiles.Count == 0 && stage == Stage.Ready) { middle.Visible = false; bool why = s.View.Nothing != null; Put(new Line(16, why, 0), Margin0, Body + 100, Inner, 24).Show(s.View.Nothing ?? Nothing(s), why ? Style.Ask : Style.Soft, false).Name = "nothing"; }
 
             if (stage == Stage.Copying)
             {

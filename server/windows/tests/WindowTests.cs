@@ -109,7 +109,10 @@ static class WindowTests
 
         Case("A folder that cannot be the source is said, and nothing is looked through", delegate
         {
-            choose = new[] { roms }; Add(); Check("the server's own library", Text("nothing") == "Source is the server library" && desk.View.Stage == Stage.Idle && !CanCopy()); choose = new[] { Environment.GetEnvironmentVariable("SystemDrive") + "\\" }; Add(); Check("the whole drive of Windows", Text("nothing") == "Entire drive not supported" && desk.View.Stage == Stage.Idle);
+            choose = new[] { roms }; Add(); Check("the server's own library", Text("nothing") == "Source is the server library" && desk.View.Stage == Stage.Idle && !CanCopy());
+            Put(roms, "gba/Kept.gba", Game(4096, 61)); choose = new[] { Path.GetDirectoryName(roms) }; Add(); Check("the folder above it, with nothing in it but the server's games: the same is said", Soon(() => Text("nothing") == "Source is the server library") && !CanCopy());
+            Put(home, "RomM/Mine/Other.gba", Game(4096, 62)); choose = new[] { Path.Combine(home, "RomM") }; Add(); Check("games of the player's beside the server's are found all the same", Soon(() => CanCopy()) && window.Part("nothing") == null); File.Delete(Path.Combine(home, "RomM", "Mine", "Other.gba"));
+            choose = new[] { pile }; Add(); Check("a folder that is not above it, and has no games", Soon(() => Text("nothing") == "No games in folder")); choose = new[] { Environment.GetEnvironmentVariable("SystemDrive") + "\\" }; Add(); Check("the whole drive of Windows", Text("nothing") == "Entire drive not supported" && desk.View.Stage == Stage.Idle);
         });
 
         Case("Without a server the way to one stands there, and the games follow", delegate

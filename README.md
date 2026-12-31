@@ -15,11 +15,13 @@
   <img src="docs/img/home.png" alt="Home: a row of emulator cards, each with its console's pixel picture and how its saves stand; ARMSX2 is highlighted" width="560">
 </p>
 
+<div align="center">
 <details><summary>Dark theme</summary>
 
 <p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="560"></p>
 
 </details>
+</div>
 
 <p align="center">
   <a href="#start-here">Start here</a> ·
@@ -34,7 +36,7 @@
 <div align="center">
 <table>
   <tr>
-    <td align="left" width="761">
+    <td align="left" width="801">
 
 <a name="what-it-is"></a>
 **What it is**
@@ -81,24 +83,7 @@ by, affiliated with or endorsed by the RomM project.
 
 Disko is the save disk with a face and two feet. **Whatever Disko is doing, the app is doing.**
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/img/mascot-happy.svg" width="84" alt="Disko, blinking"></td>
-    <td align="center"><img src="docs/img/mascot-working.svg" width="84" alt="Disko, trotting"></td>
-    <td align="center"><img src="docs/img/mascot-carry.svg" width="84" alt="Disko, carrying a parcel"></td>
-    <td align="center"><img src="docs/img/mascot-done.svg" width="84" alt="Disko, cheering"></td>
-    <td align="center"><img src="docs/img/mascot-alert.svg" width="84" alt="Disko, hopping under an exclamation mark"></td>
-    <td align="center"><img src="docs/img/mascot-asleep.svg" width="84" alt="Disko, asleep"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Happy</b></td>
-    <td align="center"><b>Syncing</b></td>
-    <td align="center"><b>Carrying</b></td>
-    <td align="center"><b>Done</b></td>
-    <td align="center"><b>Decision needed</b></td>
-    <td align="center"><b>Asleep</b></td>
-  </tr>
-</table>
+<p align="center"><img src="docs/img/mascots.svg" alt="Disko in six states: Happy, Syncing, Carrying, Done, Decision needed, Asleep" width="760"></p>
 
 </td>
 </tr>
@@ -112,10 +97,10 @@ Four steps, in this order.
 <div align="center">
 <table>
   <tr>
-    <td align="center" valign="top" width="170"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="140"></a><br><b>1 · Server</b><br>On a Windows PC, open PixelRelay Helper and choose <b>Set up server</b>.<br><a href="#set-up-the-server">Guide</a></td>
-    <td align="center" valign="top" width="170"><a href="#add-your-games"><img src="docs/img/step-2.svg" alt="Step 2: your games go onto the server" width="140"></a><br><b>2 · Games</b><br>In the Helper, choose <b>Transfer games</b>. It brings your games onto the server.<br><a href="#add-your-games">Guide</a></td>
-    <td align="center" valign="top" width="170"><a href="#install-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app, on your handheld" width="140"></a><br><b>3 · App</b><br>Install PixelRelay on each handheld.<br><a href="#install-the-app">Guide</a></td>
-    <td align="center" valign="top" width="170"><a href="#connect-the-app"><img src="docs/img/step-4.svg" alt="Step 4: the app on your handheld connects to the server on your PC" width="140"></a><br><b>4 · Connect</b><br>Open PixelRelay and follow its setup.<br><a href="#connect-the-app">Guide</a></td>
+    <td align="center" valign="top" width="180"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="140"></a><br><b>1 · Server</b><br>On a Windows PC, open PixelRelay Helper and choose <b>Set up server</b>.<br><a href="#set-up-the-server">Guide</a></td>
+    <td align="center" valign="top" width="180"><a href="#add-your-games"><img src="docs/img/step-2.svg" alt="Step 2: your games go onto the server" width="140"></a><br><b>2 · Games</b><br>In the Helper, choose <b>Transfer games</b>. It brings your games onto the server.<br><a href="#add-your-games">Guide</a></td>
+    <td align="center" valign="top" width="180"><a href="#install-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app, on your handheld" width="140"></a><br><b>3 · App</b><br>Install PixelRelay on each handheld.<br><a href="#install-the-app">Guide</a></td>
+    <td align="center" valign="top" width="180"><a href="#connect-the-app"><img src="docs/img/step-4.svg" alt="Step 4: the app on your handheld connects to the server on your PC" width="140"></a><br><b>4 · Connect</b><br>Open PixelRelay and follow its setup.<br><a href="#connect-the-app">Guide</a></td>
   </tr>
   <tr>
     <td align="center" colspan="4"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe"><img alt="Download PixelRelay Helper" height="44" src="docs/img/button-server.svg"></a>&nbsp;&nbsp;<a href="https://github.com/anakin06-labs/PixelRelay/releases/latest"><img alt="Download the APK" height="44" src="docs/img/button-download.svg"></a>&nbsp;&nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><img alt="Get it on Obtainium" height="44" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a></td>
@@ -279,20 +264,104 @@ and sync carries on in the background.
 
 ## Supported emulators
 
-| Emulator | Version tested | Supported | Save states | Not supported |
-| --- | --- | --- | :---: | --- |
-| **RetroArch** | 1.22.2 | **Systems:** NES, SNES, GB, GBC, GBA, N64, NDS, Mega Drive, PS1, PSP, GameCube<br>**Saves:** one save file per game | ✓ | **Files:** `.gcz` `.ciso` (GameCube)<br>• Multi-disc game opened one disc at a time<br>• GBA save state with and without BIOS |
-| **ARMSX2** | 3.0.2, 3.0.3 | **Games:** `.iso` `.chd` `.cso`<br>**Saves:** memory card files (`.ps2`) in slots 1 and 2 | ✓ | **Files:** `.chd` with Zstandard |
-| **NetherSX2** | v2.1-4248 | **Games:** `.iso` `.chd`<br>**Saves:** memory card files (`.ps2`) in slots 1 and 2 | ✓ | **Files:** `.cso` · `.chd` as DVD image · `.chd` with Zstandard |
-| **PPSSPP** | 2.0.2 | **Games:** `.iso` `.chd` `.cso`<br>**Saves:** the game's save folders | ✓ | **Files:** `.pbp` · `.chd` with Zstandard |
-| **Dolphin** | 2612 | **Games:** GameCube, `.iso` `.gcm` `.rvz` `.wia`<br>**Saves:** one file per save (`.gci`) | ✓ | **Files:** `.gcz` `.ciso` |
-| **Azahar** | 2127.1.1 | **Games:** `.3ds` `.cci`<br>**Saves:** the game's save data and extra data | ✓ | **Files:** `.cia` `.cxi` `.zcci` `.zcxi` `.zcia` |
-| **Azahar RF** | 333d9c782 | **Games:** `.3ds` `.cci`<br>**Saves:** the game's save data and extra data | ✓ | **Files:** `.cia` `.cxi` `.zcci` `.zcxi` `.zcia` |
-| **melonDS** | 2.0.1 | **Games:** any file type<br>**Saves:** `.sav` files | ✓ |  |
-| **WatermelonDS** | 0.8.1 | **Games:** any file type<br>**Saves:** `.sav` files | ✓ |  |
-| **Gopher64** | 1.2.4 | **Games:** `.z64` `.n64` `.v64`<br>**Saves:** the game's save files | ✓ | **Files:** zipped games |
-| **PokeDaisy** | 1.7.2 | **Games:** GB, GBC, GBA, NDS<br>**Saves:** one save per game | ✓ |  |
-| **Peanuts Native** | 0.2.3 | **Games:** `.nup`<br>**Saves:** the game's save folder, first user profile |  | • Multiple user profiles<br>• Custom save folder for one game |
+<div align="center">
+<table>
+  <thead>
+  <tr>
+    <th width="108" align="left">Emulator</th>
+    <th width="76" align="left">Version tested</th>
+    <th width="250" align="left">Supported</th>
+    <th width="46" align="center">Save states</th>
+    <th width="213" align="left">Not supported</th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr>
+    <td align="left"><b>RetroArch</b></td>
+    <td align="left">1.22.2</td>
+    <td align="left"><ul><li><b>Systems:</b> NES, SNES, GB, GBC, GBA, N64, NDS, Mega Drive, PS1, PSP, GameCube</li><li><b>Saves:</b> one save file per game</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"><ul><li><b>Files:</b> <code>.gcz</code> <code>.ciso</code>&nbsp;(GameCube)</li><li>Multi-disc game opened one disc at a time</li><li>GBA save state with and without BIOS</li></ul></td>
+  </tr>
+  <tr>
+    <td align="left"><b>ARMSX2</b></td>
+    <td align="left">3.0.2, 3.0.3</td>
+    <td align="left"><ul><li><b>Games:</b> <code>.iso</code> <code>.chd</code> <code>.cso</code></li><li><b>Saves:</b> memory card files (<code>.ps2</code>) in slots 1 and 2</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"><b>Files:</b> <code>.chd</code>&nbsp;with&nbsp;Zstandard</td>
+  </tr>
+  <tr>
+    <td align="left"><b>NetherSX2</b></td>
+    <td align="left">v2.1-4248</td>
+    <td align="left"><ul><li><b>Games:</b> <code>.iso</code> <code>.chd</code></li><li><b>Saves:</b> memory card files (<code>.ps2</code>) in slots 1 and 2</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"><b>Files:</b> <code>.cso</code> · <code>.chd</code>&nbsp;as&nbsp;DVD&nbsp;image · <code>.chd</code>&nbsp;with&nbsp;Zstandard</td>
+  </tr>
+  <tr>
+    <td align="left"><b>PPSSPP</b></td>
+    <td align="left">2.0.2</td>
+    <td align="left"><ul><li><b>Games:</b> <code>.iso</code> <code>.chd</code> <code>.cso</code></li><li><b>Saves:</b> the game's save folders</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"><b>Files:</b> <code>.pbp</code> · <code>.chd</code>&nbsp;with&nbsp;Zstandard</td>
+  </tr>
+  <tr>
+    <td align="left"><b>Dolphin</b></td>
+    <td align="left">2612</td>
+    <td align="left"><ul><li><b>Games:</b> GameCube, <code>.iso</code> <code>.gcm</code> <code>.rvz</code> <code>.wia</code></li><li><b>Saves:</b> one file per save (<code>.gci</code>)</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"><b>Files:</b> <code>.gcz</code> <code>.ciso</code></td>
+  </tr>
+  <tr>
+    <td align="left"><b>Azahar</b></td>
+    <td align="left">2127.1.1</td>
+    <td align="left"><ul><li><b>Games:</b> <code>.3ds</code> <code>.cci</code></li><li><b>Saves:</b> the game's save data and extra data</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"><b>Files:</b> <code>.cia</code> <code>.cxi</code> <code>.zcci</code> <code>.zcxi</code> <code>.zcia</code></td>
+  </tr>
+  <tr>
+    <td align="left"><b>Azahar RF</b></td>
+    <td align="left">333d9c782</td>
+    <td align="left"><ul><li><b>Games:</b> <code>.3ds</code> <code>.cci</code></li><li><b>Saves:</b> the game's save data and extra data</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"><b>Files:</b> <code>.cia</code> <code>.cxi</code> <code>.zcci</code> <code>.zcxi</code> <code>.zcia</code></td>
+  </tr>
+  <tr>
+    <td align="left"><b>melonDS</b></td>
+    <td align="left">2.0.1</td>
+    <td align="left"><ul><li><b>Games:</b> any file type</li><li><b>Saves:</b> <code>.sav</code> files</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"></td>
+  </tr>
+  <tr>
+    <td align="left"><b>WatermelonDS</b></td>
+    <td align="left">0.8.1</td>
+    <td align="left"><ul><li><b>Games:</b> any file type</li><li><b>Saves:</b> <code>.sav</code> files</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"></td>
+  </tr>
+  <tr>
+    <td align="left"><b>Gopher64</b></td>
+    <td align="left">1.2.4</td>
+    <td align="left"><ul><li><b>Games:</b> <code>.z64</code> <code>.n64</code> <code>.v64</code></li><li><b>Saves:</b> the game's save files</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"><b>Files:</b> zipped games</td>
+  </tr>
+  <tr>
+    <td align="left"><b>PokeDaisy</b></td>
+    <td align="left">1.7.2</td>
+    <td align="left"><ul><li><b>Games:</b> GB, GBC, GBA, NDS</li><li><b>Saves:</b> one save per game</li></ul></td>
+    <td align="center">✓</td>
+    <td align="left"></td>
+  </tr>
+  <tr>
+    <td align="left"><b>Peanuts Native</b></td>
+    <td align="left">0.2.3</td>
+    <td align="left"><ul><li><b>Games:</b> <code>.nup</code></li><li><b>Saves:</b> the game's save folder, first user profile</li></ul></td>
+    <td align="center"></td>
+    <td align="left"><ul><li>Multiple user profiles</li><li>Custom save folder for one game</li></ul></td>
+  </tr>
+  <tr>
+    <td colspan="5" align="left">
 
 <a name="protected-saves"></a>
 **Unlock**
@@ -312,6 +381,12 @@ and sync carries on in the background.
 - A save state larger than 128 MB is not synced. The game's saves are.
 
 Missing yours? [Ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).
+
+</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 ## Privacy
 

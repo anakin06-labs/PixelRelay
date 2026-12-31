@@ -104,7 +104,7 @@ namespace PixelRelayHelper
             Says = delegate(string what) { MessageBox.Show(this, what, Words.Title, MessageBoxButtons.OK, MessageBoxIcon.Information); };
             Opens = delegate(string what) { try { System.Diagnostics.Process.Start(what); } catch (System.ComponentModel.Win32Exception) { } };
             Listens = delegate { return helper.TryListen(System.Net.IPAddress.Any, Helper.Port); };
-            if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Copies = CopyAfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false, null); return one.Length == 0 ? null : one[0]; } };
+            if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Ends = AfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false, null); return one.Length == 0 ? null : one[0]; } };
             connect = new Connect(this.memory) { Leaves = delegate { Go(Page.Start); }, Transfers = WithConnected, Clip = text => Clip(text), Chooses = delegate { string[] one = Folders("Select RomM library", false, PixelRelay.FolderWindow.Network); return one.Length == 0 ? null : one[0]; }, Opens = delegate(string what) { bool web = what.StartsWith("http"); if (web || Directory.Exists(what)) { Opens(what); return true; } return false; } };
             // "This PC" goes where "Set up server" goes when a server is there: ready, or stopped. Both find it the same way.
             if (setup != null) { connect.OnThisPc = delegate { return pc.Look().Server; }; connect.IsHere = address => System.Threading.ThreadPool.QueueUserWorkItem(delegate { pc.Shortcut(address); }); } connect.TakesThis = delegate { if (setup == null) return; page = Page.Setup; setup.Begin(); };
@@ -342,9 +342,10 @@ namespace PixelRelayHelper
 
         float Text0(string text, float size, float line, bool bold, Color ink, float y, string name) { Words0 one = new Words0(text, size, line, bold, ink, Words1); float high = one.High; Put(one, Beside, y, Words1, high).Name = name; return y + high; }
 
-        void CopyAfterSetup()
+        /// <summary>The player is done with a server on this PC that is ready: it is the one the games go to from now on, and the first page is next.</summary>
+        void AfterSetup()
         {
-            GamesFolder its = GamesFolder.Served(setup.Folder); if (its != null) { Serve(its); fits = desk.Server; memory.IsUsed = false; } Go(Page.Games);
+            GamesFolder its = GamesFolder.Served(setup.Folder); if (its != null) { Serve(its); fits = desk.Server; memory.IsUsed = false; } Go(Page.Start);
         }
 
         T Middle<T>(T one, float x, float y, float w, float h) where T : Drawn { one.At(x, y, w, h); middle.Put(one); return one; }
@@ -384,10 +385,10 @@ namespace PixelRelayHelper
             main = ButtonTo(goes, true, false, right, Foot, delegate { if (Air ? helper.Start(helper.Look().Handheld) : desk.Copy()) Refresh0(); }, toServer ? 124 : 142); if (s.View.MayMove && toServer && !halfway) MoveButton(right - Math.Max(124, Press.Wide(goes, false)) - 12, 106, delegate { Go(Page.Move); }); if (stage == Stage.Ready) MakeNotes(s.View, false);
         }
 
-        /// <summary>The end on this PC: Close, and at its left where the player goes on. The app has the server look through its library when that page is opened, so the page is named.</summary>
+        /// <summary>The end on this PC: Close. The path ends here, and nothing beside it leads elsewhere.</summary>
         void Ends(Scene s)
         {
-            main = ButtonTo("Close", true, false, Margin0 + Inner, Foot, delegate { Close(); }, 130); if (s.GoesOn) Put(new Line(16, true, 1), main.Left / Style.Scale - 18 - 400, Foot, 400, 48).Show("Next: open Set up game library in the PixelRelay app", Style.Ink, false).Name = "goes on";
+            main = ButtonTo("Close", true, false, Margin0 + Inner, Foot, delegate { Close(); }, 130);
         }
 
         static string Nothing(Scene s)

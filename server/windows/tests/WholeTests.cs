@@ -219,6 +219,11 @@ static class WholeTests
                 for (DateTime until = DateTime.UtcNow.AddSeconds(12); DateTime.UtcNow < until && !(Text("title") == Ready && m.Link != null);) { Application.DoEvents(); one.Restart(); window.Refresh0(); longest = Math.Max(longest, one.ElapsedMilliseconds); Thread.Sleep(10); }
                 Check("ready, with its shortcut", Text("title") == Ready && m.Link == Link); Check("the window stood still for no longer than " + longest + " ms", longest < 1000);
             });
+        Case("Done on Server ready leads to the first page, and the games go to the server that was set up", delegate { m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); }, delegate
+        {
+            Install(); Title(Account); Answers(8080, Beat); Check("ready, with Done in the place of Transfer games", Title(Ready) && Can("Done") && window.Part("Transfer games") == null); Press("Done"); Check("the first page", window.Here == Page.Start && Text("title") == "PixelRelay Helper");
+            Press("Transfer games"); Check("the games' page knows the server", Soon(() => window.Here == Page.Games) && Can("Add to server") && Can("Sync with handheld") && desk.Server != null && desk.Server.Root.StartsWith(m.RomM, StringComparison.OrdinalIgnoreCase));
+        });
         Case("At the start with Windows no shortcut is made", delegate { ByHand(In("Servers\\Games"), "8080:8080"); m.Opened = m.Up = true; m.OnStart = delegate { Answers(8080, Beat); }; }, delegate { Check("the server runs", new PcSetup(m).StartQuietly(In("Servers\\Games")) == Answer.Ok && m.Link == null); });
 
         const string TooOld = "RomM 5.5 or newer required";
@@ -227,7 +232,7 @@ static class WholeTests
             {
                 bool ready = false; Action look = delegate { ready |= Text("title") == Ready; }; if (path == "This PC") { Press("Connect server"); Soon(() => Can("This PC")); Press("This PC"); } else Open(); if (path == "started here") { Title(Stopped); Press("Start server"); }
                 Check("it is said, with the version that is there", Soon(() => { look(); return Text("title") == TooOld; }) && Text("under") == "RomM 5.4.1 found" && !ready); Check("nothing is copied to it, and its folder is there to update it", window.Part("Transfer games") == null && Can("Open folder") && !m.All.Contains("Account"));
-                Press("RomM guide"); Check("RomM's guide is one press away", m.All.EndsWith("show https://docs.romm.app/latest/install/")); Check("and has no shortcut yet", m.Link == null); Press("Try again"); Check("still the old one", Soon(() => window.Setting.Here != At.Looking) && Title(TooOld)); Answers(8080, Beat); Press("Try again"); Check("updated, it is ready", Title(Ready) && Can("Transfer games"));
+                Press("RomM guide"); Check("RomM's guide is one press away", m.All.EndsWith("show https://docs.romm.app/latest/install/")); Check("and has no shortcut yet", m.Link == null); Press("Try again"); Check("still the old one", Soon(() => window.Setting.Here != At.Looking) && Title(TooOld)); Answers(8080, Beat); Press("Try again"); Check("updated, it is ready", Title(Ready) && Can("Done"));
             });
 
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed"); return failed;

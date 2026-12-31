@@ -196,8 +196,8 @@ namespace PixelRelayHelper
         string made;
         Thread worker; bool stopping, closed, taken, over, starts, two; At optionsOf; bool hadWindows, hadHandhelds; int turn; DateTime copied; readonly List<string> written = new List<string>();
 
-        /// <summary>Told when the player leaves for the first page, closes the program, or goes on to copy games.</summary>
-        public Action Leaves = delegate { }, Closes = delegate { }, Copies = delegate { };
+        /// <summary>Told when the player leaves for the first page, closes the program, or is done with a server that is ready.</summary>
+        public Action Leaves = delegate { }, Closes = delegate { }, Ends = delegate { };
         /// <summary>Puts a text on Windows' clipboard; asks for a folder, and gives null when none was chosen.</summary>
         public Action<string> Clip = delegate { }; public Func<string> Asks = () => null;
         /// <summary>How long between two looks for the account, in milliseconds.</summary>
@@ -400,7 +400,7 @@ namespace PixelRelayHelper
                         if (what == "Back") after = Leaves; else if (what == "Options") Options0(); else if (what == "Start server") after = Go; else if (what == "Open folder") after = Shows0();
                         break;
                     case At.Ready:
-                        if (what == "Back") after = Leaves; else if (what == "Try again") after = Again; else if (what == "RomM guide") after = delegate { pc.Open(Thing.Guide); }; else if (what == "Options") Options0(); else if (what == "Transfer games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
+                        if (what == "Back") after = Leaves; else if (what == "Try again") after = Again; else if (what == "RomM guide") after = delegate { pc.Open(Thing.Guide); }; else if (what == "Options") Options0(); else if (what == "Done") after = Ends; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
                         else if (what == "Open folder") after = Shows0(); else if (what == "Allow") after = Allows;
                         break;
                     case At.Problem: after = Solve(what); break;
@@ -618,13 +618,13 @@ namespace PixelRelayHelper
                 Guide shut = new Guide { Title = "Handheld access blocked", Under = "Server ready", Says = "One more door to open.", Lights = 4, Wired = true }.Foot("Allow", true, "Back", "Options");
                 if (found.PublicNetwork != null) shut.Row(Mark.None, "Public network", "\u201C" + found.PublicNetwork + "\u201D \u00B7 Select Allow only on a home network"); else shut.Row(Mark.None, "Windows firewall", "Handhelds blocked"); return refusedAllow ? shut.Warn("Change failed") : shut.Hint("Access on this PC: available");
             }
-            // A new server waits for its first handheld, and that comes before any games. One that was ready before is opened for the games.
-            bool next = made != null && Same(made, Where) && kept.Handhelds && found.Address != null; Guide g = new Guide { Title = "Server ready", Leads = next, Says = next ? "I\u2019ll wait here." : "Now, your games.", Lights = 4, Wired = true }.Foot("Transfer games", !next, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
+            // The path ends here: nothing on the page leads into another one. "Done" goes to the first page.
+            bool next = made != null && Same(made, Where) && kept.Handhelds && found.Address != null; Guide g = new Guide { Title = "Server ready", Leads = next, Says = "I\u2019ll wait here.", Lights = 4, Wired = true }.Foot("Done", !next, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
             if (!kept.Handhelds) { g.Under = "Access: this PC only"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else if (found.Address == null) { g.Under = "No network connection"; g.Label("Server address on this PC").Field(found.Here, copy); }
-            else { g.Under = next ? "Next: continue in the PixelRelay app" : "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("If the server is not found, enter this address in PixelRelay"); }
+            else { g.Under = next ? "Server setup complete" : "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("If the server is not found, enter this address in PixelRelay"); }
             if (kept.Handhelds && found.Address != null && found.Guard != null) g.Hint("If still not found: allow port " + found.Address.Substring(found.Address.LastIndexOf(':') + 1) + " in " + found.Guard);
-            if (!kept.StartWithWindows) g.Hint("After a restart: start in Set up server"); g.Hint(next ? "Server setup complete \u00B7 You can switch to your handheld" : "Server setup complete"); return kept.Handhelds ? g.Note("Keep PC on and signed in \u00B7 Required for save sync") : g;
+            if (!kept.StartWithWindows) g.Hint("After a restart: start in Set up server"); g.Hint(next ? "You can switch to your handheld" : "Server setup complete"); return kept.Handhelds ? g.Note("Keep PC on and signed in \u00B7 Required for save sync") : g;
         }
 
         Guide Problem()

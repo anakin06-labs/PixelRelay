@@ -181,7 +181,7 @@ namespace PixelRelayHelper
                         break;
                     case At.Away: if (what == "Back") after = Leaves; else if (what == "Other server") Other(); else if (what == "Try again") Look(); break;
                     default:
-                        if (what == "Back") after = Leaves; else if (what == "Other server") Other(); else if (what == "Transfer games") after = Transfers;
+                        if (what == "Back") after = Leaves; else if (what == "Other server") Other(); else if (what == "Done") after = Leaves;
                         else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Shown(memory.Server.Address); after = delegate { Clip(text); }; } else if (what == "Open folder") { string its = memory.Server.Library; after = delegate { bool there = Opens(its); lock (gate) noFolder = !there; }; }
                         break;
                 }
@@ -213,8 +213,8 @@ namespace PixelRelayHelper
                 if (at == At.Away) return new Guide { Title = "Server not reached", Under = its.Called, Says = "Hm, no answer." }.Reach("Network", "Server address", Shown(its.Address), reachedAddress).Reach("Folder", "Games folder", its.Library, reachedFolder).Foot("Try again", true, "Back", "Other server");
                 if (at == At.Ready)
                 {
-                    Guide r = new Guide { Title = "Server ready", Under = its.Called, Says = "Now, your games.", Lights = 4, Wired = true }.Label("Server address").Field(Shown(its.Address), (DateTime.UtcNow - copied).TotalSeconds < 2 ? "Copied" : "Copy").Hint("If the server is not found, enter this address in PixelRelay").Label("Games folder").Field(its.Library, "Open folder");
-                    if (noFolder) r.Warn("Folder not found"); return r.Note((its.Here ? "Keep PC on and signed in" : "Keep server on") + " \u00B7 Required for save sync").Foot("Transfer games", true, "Back", "Other server");
+                    Guide r = new Guide { Title = "Server ready", Under = its.Called, Says = "Found it.", Lights = 4, Wired = true }.Label("Server address").Field(Shown(its.Address), (DateTime.UtcNow - copied).TotalSeconds < 2 ? "Copied" : "Copy").Hint("If the server is not found, enter this address in PixelRelay").Label("Games folder").Field(its.Library, "Open folder");
+                    if (noFolder) r.Warn("Folder not found"); return r.Note((its.Here ? "Keep PC on and signed in" : "Keep server on") + " \u00B7 Required for save sync").Foot("Done", true, "Back", "Other server");
                 }
                 Guide g = new Guide { Live = "connect", Title = "Connect server", Under = "NAS or another PC", Says = address.Line == null && folder.Line == null ? "Where does it live?" : address.Mark == Mark.Works || folder.Mark == Mark.Works ? "One moment." : address.Bad ? address.Line.StartsWith("Not reached") ? "Hm, no answer." : "Not that one." : folder.Bad ? "Not that one." : "Found it.", Can = Fits }.Foot("Connect", true, "Back");
                 g.Label("Server address"); g.Bits.Add(new Bit { Kind = BitKind.Entry, Text = typed, Under = "Address used in the browser", Buttons = new[] { "Check" } }); g.Bits.Add(Found("address", address)); g.Label("Games folder"); g.Bits.Add(new Bit { Kind = BitKind.Place, Text = chosen, Under = "RomM library folder", Buttons = new[] { "Browse" } }); g.Bits.Add(Found("folder", folder));

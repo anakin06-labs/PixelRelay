@@ -395,6 +395,13 @@ Any other emulator can be added by [pull request](https://github.com/anakin06-la
 </table>
 </div>
 
+## Good to know
+
+- **Sync happens on your home network.** Away from home, saves wait on the handheld and sync
+  when you are back.
+- **The server has to be on.** If the PC is off or asleep, nothing syncs until it is on again.
+- **The app is made for a handheld held sideways.**
+
 ## Privacy
 
 PixelRelay has no account of its own, no analytics and no ads.

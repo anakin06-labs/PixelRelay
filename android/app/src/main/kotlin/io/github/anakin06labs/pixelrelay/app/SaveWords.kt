@@ -2,8 +2,8 @@ package io.github.anakin06labs.pixelrelay.app
 
 /**
  * How a save is said, the same on every page and at Disko (PR-SCREEN-3): first what it is and when, such as
- * "Save · Today, 6:50 AM", under it the device it came from and its size, such as "This device · 79 KB". The name of its
- * file stands on a game's page alone.
+ * "Save · Today, 6:50 AM", under it the device it came from and its size, such as "This device · 79 KB", and last the name of
+ * its file, which is what a player knows it by. What is not known is left out.
  */
 internal object SaveWords {
     const val SAVE = "Save"

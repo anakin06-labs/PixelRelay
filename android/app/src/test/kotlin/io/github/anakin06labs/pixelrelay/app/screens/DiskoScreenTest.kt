@@ -58,7 +58,8 @@ class DiskoScreenTest {
         State("downloading", Facts(retroArch, game(Stand.DOWN), moving = true), moving = false),
         State("not reached", Facts(retroArch, game(Stand.AWAY))),
         State("two saves", Facts(retroArch, game(Stand.TWO, listOf(here, there)))),
-        State("list", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "Nova", false)))),
+        State("list", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "Nova", false, file = "Burnout Revenge (USA).srm")))),
+        State("list, a save state", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "This device", true, file = "Burnout Revenge (USA).state1")))),
         State("list, at work", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "Nova", false)), found = true)),
     )
     /** The longest name of an emulator, in every line of his that has it. */
@@ -127,11 +128,14 @@ class DiskoScreenTest {
         assertEquals(Duration.ZERO, looper.nextScheduledTaskTime); assertFalse(looper.isIdle.not())
     }
 
+    /** The lines that name a save's file. */
+    private fun named(view: View): List<TextView> = texts(view).filter { it.text.endsWith(".srm") || it.text.endsWith(".state1") || it.text.endsWith(".gci") || it.text.endsWith(".s01") }
+
     /** The list as it stands on a screen, with the longest names there are, and as many cards that need the player as told. */
     private fun fits(name: String) {
         val screen = activity.resources.displayMetrics
         val games = listOf("Dragon Quest Monsters - Tara no Fushigi na Kagi - Masters of the Lost Continent", "EEPROMFS Test 16k", "The Legend of Zelda - Majora's Mask - Collector's Edition Bonus Disc")
-        val saves = games.mapIndexed { at, game -> DiskoBubbles.Synced("n64/$at", game, now - at * 90_000_000L, if (at == 2) "This device" else "Retroid Pocket Duo of the living room upstairs", at == 1) }
+        val saves = games.mapIndexed { at, game -> DiskoBubbles.Synced("n64/$at", game, now - at * 90_000_000L, if (at == 2) "This device" else "Retroid Pocket Duo of the living room upstairs", at == 1, file = "$game (USA) (Rev 1)" + if (at == 1) ".state1" else ".srm") }
         for (needing in 0..3) {
             val needs = games.take(needing).mapIndexed { at, game -> GameFacts("n64/x$at", game, "$game (USA) (Rev 1).srm", Stand.TWO, now, tiles = listOf(here, there)) }
             val bubble = OpenDisko.drawn(activity, Facts(DiskoBubbles.Emulator("gopher64", "Gopher64"), needs = needs, synced = saves), null, false).third
@@ -140,6 +144,8 @@ class DiskoScreenTest {
             assertTrue(bubble.measuredHeight <= screen.heightPixels, "$name, $needing: the list is ${bubble.measuredHeight} high on a screen of ${screen.heightPixels}")
             shown(ground).let { picture -> save("list-$name-$needing", picture); File("../../private/qa/out/screens", "disko-list-$name-$needing-need-you.png").also { it.parentFile!!.mkdirs() }.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             assertTrue(texts(bubble).any { it.text == "Sync" }, "$name: no Sync")
+            // Every card names its save's file, whose end stays in sight where the name is too long.
+            assertEquals(3, named(bubble).size, "$name, $needing: files named: ${named(bubble).map { it.text }}"); for (file in named(bubble)) assertEquals(file.text.length, file.layout.getEllipsisStart(0).let { from -> if (file.layout.getEllipsisCount(0) == 0) file.text.length else maxOf(from + file.layout.getEllipsisCount(0) + 5, file.text.length) }, "the end of '${file.text}' is cut")
             // No line wraps but a name, nothing is cut at the top or bottom of its card, and the cards are as high as each other.
             val cards = (0 until (bubble as ViewGroup).childCount).map(bubble::getChildAt).filter { view -> games.any { view.contentDescription?.startsWith(it) == true } }
             assertEquals(3, cards.size, name); assertEquals(1, cards.map { it.height }.toSet().size, "$name: cards of ${cards.map { it.height }}")
@@ -156,9 +162,10 @@ class DiskoScreenTest {
         val app = org.robolectric.RuntimeEnvironment.getApplication(); org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
         val store = io.github.anakin06labs.pixelrelay.app.Engine.forTest(app).store; val screen = app.resources.displayMetrics; val bar = (24 * screen.density).toInt(); val least = (4 * screen.density).toInt()
         val games = listOf("The Legend of Zelda - The Wind Waker", "Paper Mario - The Thousand-Year Door", "Teenage Mutant Ninja Turtles - Danger of the Ooze")
-        val dolphin = DiskoBubbles.Emulator("dolphin", "Dolphin Emulator"); val saves = games.mapIndexed { at, game -> DiskoBubbles.Synced("ngc/$at", game, now - at * 90_000_000L, if (at == 1) "Retroid Pocket Duo" else "This device", false) }
+        val dolphin = DiskoBubbles.Emulator("dolphin", "Dolphin Emulator"); val saves = games.mapIndexed { at, game -> DiskoBubbles.Synced("ngc/$at", game, now - at * 90_000_000L, if (at == 1) "Retroid Pocket Duo" else "This device", at == 1, file = if (at == 1) "G8ME01.s01" else "01-GZLE-gczelda$at.gci") }
         fun needing(many: Int) = games.take(many).mapIndexed { at, game -> GameFacts("ngc/x$at", game, "$game.gci", Stand.TWO, now, tiles = listOf(here, there)) }
         val bubbles = listOf("list" to Facts(dolphin, synced = saves), "list-1-needs" to Facts(dolphin, needs = needing(1), synced = saves), "list-3-need" to Facts(dolphin, needs = needing(3), synced = saves),
+            "list-short-names" to Facts(dolphin, synced = saves.mapIndexed { at, save -> save.copy(name = listOf("Burnout Revenge", "Okami", "Paper Mario")[at]) }),
             "game" to Facts(dolphin, game(Stand.SYNCED).copy(name = games[2])), "two-saves" to Facts(dolphin, game(Stand.TWO, listOf(here, there)).copy(name = games[2])), "older-save" to Facts(dolphin, game(Stand.HELD, listOf(here, there.copy(from = "Last synced"))).copy(name = games[2], matter = "Older save")),
             "newer-save" to Facts(dolphin, game(Stand.NEWER, listOf(there)).copy(name = games[2])))
         val most = screen.heightPixels / 2 - (40 * screen.density).toInt(); val faults = mutableListOf<String>()
@@ -181,6 +188,7 @@ class DiskoScreenTest {
                 // Measured with all the room it wants: a bubble pressed into less has lost something.
                 val wants = bubble.let { it.measure(View.MeasureSpec.makeMeasureSpec(dp(OpenDisko.BUBBLE_WIDE).coerceAtLeast(it.width), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.measuredHeight }
                 if (top < least || top + wants > high - least) faults += "$name, $what, ${if (bars) "bars" else "game"}, $where${if (left) ", left" else ""}: from ${top.toInt()} to ${(top + wants).toInt()} in $high"
+                val files = if (what == "game") 0 else if (what.startsWith("list")) 3 else if (what == "newer-save") 2 else 3; if (named(bubble).size != files) faults += "$name, $what: files named: ${named(bubble).map { it.text }}"
                 if (what.startsWith("list") && texts(bubble).none { it.text == "Sync" }) faults += "$name, $what: no Sync"
                 for (text in texts(bubble)) if (text.text.toString() in games && (0 until text.layout.lineCount).any { text.layout.getEllipsisCount(it) > 0 }) faults += "$name, $what: '${text.text}' is cut"
             }

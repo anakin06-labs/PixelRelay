@@ -151,6 +151,22 @@ class ActivityScreenTest {
     }
 
     @Test
+    fun `a save and a save state that moved are named by their files, on both screens`() {
+        stage.library(); val wrong = mutableListOf<String>(); val long = "The Extraordinary Adventures of Captain Bartholomew"
+        stage.play(long, stage.server.games.first { it.name == long }.id, 61)
+        File(stage.saves, "slots/mGBA/$long.state1").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(900) { 7 }); setLastModified(System.currentTimeMillis() - 600_000) }
+        stage.engine.giveStates(File(stage.saves, "slots").path); stage.until("the state goes up") { stage.engine.sync(); stage.server.states.isNotEmpty() && !stage.engine.snapshot.value.running }
+        for (size in Size.entries) {
+            stage.open("history", size); stage.settle(1_500); stage.picture("file-names")
+            // One that travels as a package of the app's is named by the file in it.
+            for (one in listOf("$long, Save state · This device · $long.state1, Uploaded", "$long, Save · This device · $long.srm, Uploaded", "Game, Save · This device · Game.srm, Uploaded", "Game, Save · This device · Game.sav, Uploaded"))
+                if (rows().none { it.name.startsWith(one) }) wrong += "$size: no row '$one' in " + rows().map { it.name }
+            wrong += LayoutChecks.laidOut(stage).map { "$size: $it" }
+        }
+        none(wrong)
+    }
+
+    @Test
     fun `on both screens a long record is walked to its last row and back to its first, with no word cut and the bottom card up`() {
         val wrong = mutableListOf<String>()
         record(); val at = listOf("The Extraordinary Adventures of Captain Bartholomew") + Stage.HERE.take(10)

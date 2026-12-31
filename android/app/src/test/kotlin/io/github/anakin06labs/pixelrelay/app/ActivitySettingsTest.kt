@@ -63,8 +63,11 @@ class ActivitySettingsTest {
     }
 
     @Test
-    fun `a save that moved is told by Save or Save state and the device it came from`() {
-        fun line(said: String, from: String = "") = ActivityRows.line(told(said)!!.let { it.copy(about = it.about.copy(from = from)) })
+    fun `a save that moved is told by Save or Save state, the device it came from and the name of its file`() {
+        fun line(said: String, from: String = "", file: String = "") = ActivityRows.line(told(said)!!.let { it.copy(about = it.about.copy(from = from)) }, file)
+        assertEquals("Save · This device · The Minish Cap (USA).srm", line("The Minish Cap (USA): uploaded", file = "The Minish Cap (USA).srm")); assertEquals("Save state · Nova · Pokemon - LeafGreen Version (USA).state1", line("Pokemon - LeafGreen Version (USA): state 1 downloaded", "Nova", "Pokemon - LeafGreen Version (USA).state1"))
+        assertEquals("Save · Other.srm", line("Other: earlier save restored", file = "Other.srm"))
+        // Where the file is not known its name is left out.
         assertEquals("Save · This device", line("The Minish Cap (USA): uploaded")); assertEquals("Save state · This device", line("Pokemon - LeafGreen Version (USA): state 1 uploaded"))
         assertEquals("Save · Nova", line("Other: newer save downloaded", "Nova"))
         // Where nothing says which device it came from, the type stands alone.

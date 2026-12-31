@@ -76,12 +76,15 @@ object LayoutChecks {
         return faults
     }
 
-    /** What the bottom card says is whole. Its name, and the saves on their tiles, have one line and may run; nothing else on it may. */
+    /** What the bottom card says is whole. Its name, the name of a save's file, and the saves on their tiles, have one line and may run; nothing else on it may. */
     fun cardWords(stage: Stage, mayBeCut: (Words) -> Boolean = { false }): List<String> {
         val card = stage.card() ?: return emptyList()
         val on = stage.wordsIn(card); val title = on.firstOrNull { card.name.startsWith(it.text) }
         val tiles = stage.things(merged = false).filter { card.id in it.within && (it.described.contains(", ") || it.pressable) }.map { it.bounds }
-        return on.filter { it !== title && it.runs && it.layout != null && !mayBeCut(it) && tiles.none { tile -> tile.contains(it.bounds.center) } }.mapNotNull { words ->
+        // A file's name that is too long is in two parts, the last of which is always whole.
+        val file = on.firstOrNull { it.runs && Regex(".*\\.(srm|sav|state\\d*)").matches(it.text) }
+        fun ofFile(words: Words) = file != null && words !== file && words.text + file.text in card.name
+        return on.filter { it !== title && !ofFile(it) && it.runs && it.layout != null && !mayBeCut(it) && tiles.none { tile -> tile.contains(it.bounds.center) } }.mapNotNull { words ->
             val wider = words.layout!!.size.width - words.seen.width
             if (wider > SLACK) "'" + words.text.take(60) + "' on the bottom card: " + wider.roundToInt() + " px of it are cut" else null
         }

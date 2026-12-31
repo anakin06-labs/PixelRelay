@@ -156,12 +156,12 @@ object ActivityRows {
     }
 
     /**
-     * The line under a row's name. A save that moved or was put back: "Save" or "Save state", and the device it came from; that
-     * is left out where it is not known. Its time stands at the right of the row. Every other row says what the log kept for it; an
+     * The line under a row's name. A save that moved or was put back: "Save" or "Save state", the device it came from and the name of
+     * its [file]; each is left out where it is not known. Its time stands at the right of the row. Every other row says what the log kept for it; an
      * emulator turned off or on has no second line.
      */
-    fun line(told: Told): String = when (told.kind) {
-        Kind.UPLOADED, Kind.DOWNLOADED, Kind.RESTORED -> SaveWords.second(SaveWords.kind(told.state != null), if (told.kind == Kind.UPLOADED) THIS_DEVICE else told.about.from)
+    fun line(told: Told, file: String = ""): String = when (told.kind) {
+        Kind.UPLOADED, Kind.DOWNLOADED, Kind.RESTORED -> SaveWords.second(SaveWords.second(SaveWords.kind(told.state != null), if (told.kind == Kind.UPLOADED) THIS_DEVICE else told.about.from), file)
         else -> told.line
     }
 

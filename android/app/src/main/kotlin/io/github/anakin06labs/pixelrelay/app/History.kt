@@ -107,6 +107,32 @@ private fun madeBy(version: ServerVersion): String {
 /** The name of a save this app packed, read from what is in the package; null when it is not one. */
 internal fun packedName(data: ByteArray): String? = runCatching { saveNameOf(SaveBundle.unpack(data).keys) }.getOrNull()
 
+/**
+ * The name of a save's file, as its emulator wrote it, for wherever a save is shown (PR-SCREEN-3.8). One that travels as a package of
+ * this app's is named by what is in the package, as on its game's page. Empty where it is not known, and for a save on a memory card,
+ * which has no file of its own. May read the package: not for the screen's thread.
+ */
+internal fun Engine.saveFileOf(status: GameStatus): String = when {
+    Engine.onCard(status.platform) -> ""
+    status.source == null -> status.path?.substringAfterLast('/').orEmpty()
+    else -> runCatching {
+        fileOf(status)?.takeIf { it.isFile }?.let { file ->
+            val stamp = file.lastModified() to file.length()
+            packages[file.path]?.takeIf { it.first == stamp }?.second ?: packedName(file.readBytes()).orEmpty().also { packages[file.path] = stamp to it }
+        }
+    }.getOrNull().orEmpty()
+}
+/** What each package was read to hold, with its time and size then: it is read again only once it has changed. */
+private val packages = java.util.concurrent.ConcurrentHashMap<String, Pair<Pair<Long, Long>, String>>()
+
+/** What a save that moves is known by where only its emulator and its game's number are said. */
+internal fun movedKey(emulator: String, romId: Long): String = "$emulator/$romId"
+
+/** The names of the saves' files here, by [movedKey]. A game with several of different names in one emulator has none: which is meant is not known. */
+internal fun Engine.saveFiles(): Map<String, String> = snapshot.value.statuses.filter { it.path != null }
+    .flatMap { status -> val rom = romIdOf(status) ?: return@flatMap emptyList(); val owner = ownedBy(status); setOf(owner, Emulators.familyOf(owner)).map { movedKey(it, rom) to saveFileOf(status) } }
+    .groupBy({ it.first }, { it.second }).mapNotNull { (key, names) -> names.distinct().singleOrNull()?.takeIf { it.isNotEmpty() }?.let { key to it } }.toMap()
+
 /** The save in use here: one waiting on a decision or waiting to be sent, else the last one synced. */
 private fun inUseOf(record: io.github.anakin06labs.pixelrelay.core.SaveRecord?, status: GameStatus): String? = record?.held?.hash ?: record?.conflict?.localHash ?: record?.pending
     // A save that is only kept here, or waits to be sent: the newest version seen is the one in use, not the last one the server had.

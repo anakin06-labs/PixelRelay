@@ -71,7 +71,7 @@ object BottomCards {
 
     data class Card(
         val kind: Kind, val picture: Picture,
-        /** Left: what it is about. The name, and under it what is so of it. */
+        /** Left: what it is about. The name, and under it the name of the save's file, or what is so of it. */
         val name: String, val file: String, val sign: Sign,
         /** Middle: two short lines, or one line and a bar. */
         val first: String, val second: String = "", val bar: Boolean = false,
@@ -94,10 +94,12 @@ object BottomCards {
     ) {
         /** Something on it can be pressed. */
         val pressable: Boolean get() = button != null || saves.isNotEmpty()
+        /** What stands under the name is the name of a save's file. */
+        val namesFile: Boolean get() = kind in ABOUT_A_SAVE
     }
 
     /** A save that waits for the player's choice, with the two saves to pick from. [emulator] is whose save it is. */
-    data class Decision(val status: GameStatus, val tiles: List<SaveTile>, val emulator: String? = null, /** What speaks against a save that is held, as its record has it. */ val doubt: io.github.anakin06labs.pixelrelay.core.Doubt? = null)
+    data class Decision(val status: GameStatus, val tiles: List<SaveTile>, val emulator: String? = null, /** What speaks against a save that is held, as its record has it. */ val doubt: io.github.anakin06labs.pixelrelay.core.Doubt? = null, val file: String = fileOf(status))
 
     /** The games ticked under "On server": how many, their size together, the room left, and where they go. */
     data class Ticked(val count: Int, val bytes: Long, val free: Long?, val goesTo: String)
@@ -118,10 +120,18 @@ object BottomCards {
     data class Download(val game: GameFile, val place: Int, val of: Int, val fraction: Float)
 
     /** A newer save that waits for its emulator to be closed. [tile] is that save, when the server could be asked; [restart] whether the app can restart the emulator. */
-    data class Newer(val status: GameStatus, val tile: SaveTile?, val emulator: String, val restart: Boolean)
+    data class Newer(val status: GameStatus, val tile: SaveTile?, val emulator: String, val restart: Boolean, val file: String = fileOf(status))
 
     /** A save whose sync did not go through. */
-    data class Failed(val status: GameStatus, val emulator: String)
+    data class Failed(val status: GameStatus, val emulator: String, val file: String = fileOf(status))
+
+    /** The name of a save's file where its path says it: a save on a memory card has none of its own, and a package of this app's is named by what is in it. */
+    private fun fileOf(status: GameStatus): String = if (status.source == null && !Engine.onCard(status.platform)) status.path?.substringAfterLast('/').orEmpty() else ""
+
+    /** "Save · Zelda.srm": a save that moves, or just did, with the name of its file. Its package has a name of this app's: then what [files] has of it, else none. */
+    private fun moved(save: Engine.MovingSave, files: Map<String, String>): String =
+        SaveWords.second(SaveWords.SAVE, save.file.takeUnless { name -> PACKAGES.any(name::endsWith) }?.ifEmpty { null } ?: files[movedKey(save.emulator, save.romId)].orEmpty())
+    private val PACKAGES = listOf(io.github.anakin06labs.pixelrelay.core.SaveRules.EXTENSION, io.github.anakin06labs.pixelrelay.core.PspStaging.EXTENSION)
 
     /** An emulator that needs something, by its id and the name it is installed under. [reason] is what is so of its saves. */
     data class Emulator(val id: String, val name: String, val reason: String = "", /** The folder to choose is that of its save states. */ val states: Boolean = false, /** Its folder cannot be got at now. */ val unreachable: Boolean = false, /** The folder is the right one, and is waited for: nothing is chosen. */ val waits: Boolean = false, /** What it waits for, where that is known. */ val then: String = "")
@@ -166,6 +176,8 @@ object BottomCards {
         val paused: Boolean = false,
         /** A newer version of the app, once it is due on the page shown, or on its way (PR-PROJECT-4). */
         val update: UpdateState = UpdateState.None,
+        /** The names of the saves' files, by [movedKey], for a save that moves. */
+        val files: Map<String, String> = emptyMap(),
     ) {
         /** Whether an emulator's saves cannot be got at now, behind the lock or in a folder that is not there: how its games stood says nothing (PR-SYNC-5.2). */
         fun unread(emulatorId: String): Boolean = locked.any { it.id == emulatorId } || choose.any { it.id == emulatorId && !it.states && it.unreachable }
@@ -204,7 +216,7 @@ object BottomCards {
      * Every card there is to show now, the most pressing first (PR-SCREEN-2). On an emulator's page ([emulator], by its id) the
      * cards are kept to that emulator and its games; a download is shown on every page. "Sync off" comes up on the
      * emulator's own page only, and last. On a game's page ([game]) they are kept to that game and its emulator, and the
-     * card shows the game where it would show the server. A save's file name stands on the game's page alone (PR-SCREEN-3).
+     * card shows the game and its save's file name where it would show the server.
      */
     fun all(facts: Facts, emulator: String? = null, game: OneGame? = null): List<Card> = listed(facts, emulator, game).let { cards ->
         // While everything is paused, what answers the player's own press and goes again comes before that it is: a restore, an update (PR-SYNC-1.4).
@@ -212,6 +224,7 @@ object BottomCards {
         val (own, rest) = cards.partition { facts.paused && it.kind in OWN }; val at = rest.indexOfFirst { it.kind == Kind.PAUSED }
         if (own.isEmpty()) cards else rest.take(at) + own + rest.drop(at)
     }
+    private val ABOUT_A_SAVE = setOf(Kind.NOT_RESTORED, Kind.CHOICE, Kind.HELD, Kind.NEWER, Kind.GAME_OPEN, Kind.SERVER_AWAY, Kind.SYNC_FAILED, Kind.MOVING, Kind.SYNCED)
     private val OWN = setOf(Kind.GAME_OPEN, Kind.UPDATE_FAILED, Kind.UPDATING)
 
     private fun listed(facts: Facts, emulator: String?, game: OneGame?): List<Card> = buildList {
@@ -219,7 +232,7 @@ object BottomCards {
         fun mine(id: String?) = emulator == null || id == null || id == emulator
         fun ofGame(status: GameStatus) = game == null || GamePage.saveId(status) in game.saves
         facts.notDeleted?.let { add(Card(Kind.NOT_DELETED, Picture.GAME, shortTitle(it.title), consoleAndSize(it.system, it.bytes), Sign.NOT_DELETED, "Not deleted", it.kept?.words.orEmpty(), game = it.key)) }
-        facts.notRestored?.let { add(Card(Kind.NOT_RESTORED, Picture.GAME, shortTitle(it.title), "", Sign.NOT_RESTORED, "Not restored", restoreReason(it.why), status = it.status)) }
+        facts.notRestored?.let { add(Card(Kind.NOT_RESTORED, Picture.GAME, shortTitle(it.title), it.file, Sign.NOT_RESTORED, "Not restored", restoreReason(it.why), status = it.status)) }
         if (emulator != null && game == null) facts.ticked?.takeIf { it.count > 0 }?.let {
             add(Card(
                 Kind.TICKED, Picture.DOWNLOAD, if (it.count == 1) "1 game chosen" else "${it.count} games chosen",
@@ -231,13 +244,13 @@ object BottomCards {
             val held = one.status.state == GameState.HELD
             // Neither is lost: the one that is not played stays among the game's earlier saves (PR-SAFE-2.2).
             add(Card(
-                if (held) Kind.HELD else Kind.CHOICE, Picture.GAME, shortTitle(one.status.title), "", Sign.NEEDS,
+                if (held) Kind.HELD else Kind.CHOICE, Picture.GAME, shortTitle(one.status.title), one.file, Sign.NEEDS,
                 if (held) heldReason(one.doubt) else "Two different saves", "Pick the one to play · Both are kept", saves = one.tiles, status = one.status,
             ))
         }
         // A newer save waits for its emulator to be closed and opened again: the save itself is shown, and Restart does both.
         for (one in facts.newer.filter { mine(it.emulator) && ofGame(it.status) }) add(Card(
-            Kind.NEWER, Picture.GAME, shortTitle(one.status.title), "", Sign.NEWER, "Newer save found", if (one.restart) closesToLoad(Emulators.nameOf(one.emulator)) else closeToLoad(Emulators.nameOf(one.emulator)),
+            Kind.NEWER, Picture.GAME, shortTitle(one.status.title), one.file, Sign.NEWER, "Newer save found", if (one.restart) closesToLoad(Emulators.nameOf(one.emulator)) else closeToLoad(Emulators.nameOf(one.emulator)),
             button = "Restart".takeIf { one.restart }, emulator = one.emulator, status = one.status, shown = one.tile,
         ))
         if (!facts.server) add(Card(Kind.NO_SERVER, Picture.SERVER, "Server", "Not connected", Sign.NEEDS, NOT_SYNCED, "Connect your server", button = "Connect"))
@@ -254,18 +267,18 @@ object BottomCards {
         if (facts.stops && facts.locked.isEmpty()) add(Card(Kind.STOPPED, Picture.DEVICE, "This device", "", Sign.NEEDS, "Sync stops when closed", "Unlock to keep it on", button = "Unlock"))
         if (facts.emulators == 0) add(Card(Kind.NO_EMULATORS, Picture.DEVICE, "This device", "", Sign.NONE, "No emulators found"))
         // A restore that cannot start because the game is running: nothing to press, and it goes when the game is closed (PR-SAFE-5).
-        facts.gameOpen?.let { add(Card(Kind.GAME_OPEN, Picture.GAME, shortTitle(it.title), "", Sign.GAME_OPEN, "Game still open", "Close it to restore", status = it.status)) }
+        facts.gameOpen?.let { add(Card(Kind.GAME_OPEN, Picture.GAME, shortTitle(it.title), it.file, Sign.GAME_OPEN, "Game still open", "Close it to restore", status = it.status)) }
         // One that failed stays, says why, and is tried again when the player asks (PR-GAME-4).
         for (one in facts.failedDownloads) add(Card(Kind.DOWNLOAD_FAILED, Picture.GAME, shortTitle(one.title), consoleAndSize(one.system, one.bytes), Sign.NOT_DOWNLOADED, "Not downloaded", downloadReason(one.why, one.noRoom), button = "Retry", game = one.key))
         (facts.update as? UpdateState.Failed)?.let { add(Card(Kind.UPDATE_FAILED, Picture.APP, APP, "Version ${it.release.version}", Sign.NEEDS, "Not updated", it.why, button = "Retry".takeIf { _ -> it.again })) }
         // Nothing was held against the server in the last look: one card, with what stood in the way. A device that is refused has its own card.
         if (facts.standing in STOPS) (if (facts.standing.away) "Saves sync when it is back" else "Trying again by itself").let { then ->
-            // On a game's page a stop shows the game on the left.
-            if (game != null) add(Card(Kind.SERVER_AWAY, Picture.GAME, game.title, "", Sign.AWAY, facts.standing.words, then, game = game.key))
+            // On a game's page a stop shows the game and its save's file name on the left.
+            if (game != null) add(Card(Kind.SERVER_AWAY, Picture.GAME, game.title, game.file, Sign.AWAY, facts.standing.words, then, game = game.key))
             else if (facts.standing == LookEnd.FAILED) add(Card(Kind.SERVER_AWAY, Picture.DEVICE, "This device", "", Sign.AWAY, facts.standing.words, then))
             else add(Card(Kind.SERVER_AWAY, Picture.SERVER, "Server", "", Sign.AWAY, facts.standing.words, then))
         }
-        for (one in facts.failedSyncs.filter { mine(it.emulator) && ofGame(it.status) }) add(Card(Kind.SYNC_FAILED, Picture.GAME, shortTitle(one.status.title), "", Sign.AWAY, "Sync failed", "Trying again by itself", emulator = one.emulator, status = one.status))
+        for (one in facts.failedSyncs.filter { mine(it.emulator) && ofGame(it.status) }) add(Card(Kind.SYNC_FAILED, Picture.GAME, shortTitle(one.status.title), one.file, Sign.AWAY, "Sync failed", "Trying again by itself", emulator = one.emulator, status = one.status))
         // The game that is downloading, how far the queue is, and the bar. Its one button cancels that game (PR-GAME-4).
         facts.download?.let {
             // A disc of the game whose page this is: the game, the disc and its size, "Downloading" with the bar, and Cancel.
@@ -284,7 +297,7 @@ object BottomCards {
             is UpdateState.Installing -> add(Card(Kind.UPDATING, Picture.APP, APP, "Version ${update.release.version}", Sign.DOWN, "Installing", bar = true))
             else -> Unit
         }
-        facts.moving?.takeIf { mine(it.emulator) && (game == null || it.romId in game.romIds) }?.let { add(Card(Kind.MOVING, Picture.GAME, it.title, SaveWords.SAVE, if (it.up) Sign.UP else Sign.DOWN, if (it.up) "Uploading" else "Downloading", bar = true, emulator = it.emulator, romId = it.romId)) }
+        facts.moving?.takeIf { mine(it.emulator) && (game == null || it.romId in game.romIds) }?.let { add(Card(Kind.MOVING, Picture.GAME, it.title, moved(it, facts.files), if (it.up) Sign.UP else Sign.DOWN, if (it.up) "Uploading" else "Downloading", bar = true, emulator = it.emulator, romId = it.romId)) }
         // The emulator's sync is switched off: said on its own page, last, for as long as it is off (PR-FIND-6).
         if (emulator != null && game == null) facts.off.firstOrNull { it.id == emulator }?.let { add(Card(Kind.SYNC_OFF, Picture.EMULATOR, it.name, "Saves stay on this device", Sign.PAUSED, "Sync off", "Turn on to sync its saves", button = "Turn on", emulator = it.id)) }
         // After everything else there is to say.
@@ -347,8 +360,8 @@ object BottomCards {
     }
 
     /** The card of a save whose move ended well, for a moment, before it goes: on Home, and on the pages of its emulator and of its game. */
-    fun synced(ended: Engine.Ended, emulator: String? = null, game: OneGame? = null): Card? = ended.save.takeIf { (emulator == null || Emulators.familyOf(it.emulator) == Emulators.familyOf(emulator)) && (game == null || it.romId in game.romIds) }
-        ?.let { Card(Kind.SYNCED, Picture.GAME, it.title, SaveWords.SAVE, Sign.SYNCED, "Synced", "Just now", emulator = it.emulator, romId = it.romId) }
+    fun synced(ended: Engine.Ended, emulator: String? = null, game: OneGame? = null, files: Map<String, String> = emptyMap()): Card? = ended.save.takeIf { (emulator == null || Emulators.familyOf(it.emulator) == Emulators.familyOf(emulator)) && (game == null || it.romId in game.romIds) }
+        ?.let { Card(Kind.SYNCED, Picture.GAME, it.title, moved(it, files), Sign.SYNCED, "Synced", "Just now", emulator = it.emulator, romId = it.romId) }
 
     /** How long "Synced" stays at the end of a move. */
     const val SYNCED_MILLIS = 2_500L
@@ -438,10 +451,10 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
     val away = snapshot.standing.away
     return BottomCards.Facts(
-        decisions = snapshot.needUser.filterNot(::decided).map { BottomCards.Decision(it, kept[tilesKey(it)] ?: saveTiles(it), ownerOf(it), doubtOf(it)) },
+        decisions = snapshot.needUser.filterNot(::decided).map { BottomCards.Decision(it, kept[tilesKey(it)] ?: saveTiles(it), ownerOf(it), doubtOf(it), saveFileOf(it)) },
         // The save that waits is asked for once, and not while the server is out of reach.
-        newer = snapshot.statuses.filter { it.state == GameState.WAITING_FOR_EMULATOR }.map { BottomCards.Newer(it, (kept[tilesKey(it)] ?: if (away) emptyList() else listOfNotNull(newerTile(it))).firstOrNull(), ownerOf(it), canRestart()) },
-        failedSyncs = snapshot.statuses.filter { standOf(it)?.because == io.github.anakin06labs.pixelrelay.core.Because.FAILED }.map { BottomCards.Failed(it, ownerOf(it)) },
+        newer = snapshot.statuses.filter { it.state == GameState.WAITING_FOR_EMULATOR }.map { BottomCards.Newer(it, (kept[tilesKey(it)] ?: if (away) emptyList() else listOfNotNull(newerTile(it))).firstOrNull(), ownerOf(it), canRestart(), saveFileOf(it)) },
+        failedSyncs = snapshot.statuses.filter { standOf(it)?.because == io.github.anakin06labs.pixelrelay.core.Because.FAILED }.map { BottomCards.Failed(it, ownerOf(it), saveFileOf(it)) },
         off = installed.filter { skipped(it.emulator.id) && Emulators.synced(it.emulator.id) }.map { BottomCards.Emulator(it.emulator.id, it.label) },
         server = store.paired && !refused,
         locked = locked.map { BottomCards.Emulator(it.emulator.id, it.label) },
@@ -450,6 +463,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
         background = backgroundAllowed(context),
         stops = runCatching { StayRunning.stopsWhenClosed(context) }.getOrDefault(false),
         emulators = (installed.map { it.emulator.id } + store.chosenIds()).distinct().count { Emulators.synced(it) && !gone(it) },
+        files = saveFiles(),
         // While everything is paused by the player, nothing goes on by itself.
         standing = if (store.pausedAll) LookEnd.FINE else snapshot.standing,
     )
@@ -575,6 +589,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
         // What is said is never cut: it first takes room from the name, and then goes on in a further line (UX-ALL-43).
         if (stacked) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             OneLine(card.name, false, size = Look.Name)
+            CardFile(card, Look.Small)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp, spoken = null); Words(card.first, 12.sp, bold = true) }
             if (card.second.isNotEmpty()) Words(card.second, Look.Small, color = Px.Dim)
         } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
@@ -590,7 +605,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 OneLine(card.name, false, size = Look.Name)
-                if (card.file.isNotEmpty()) Words(card.file, 12.sp, color = Px.Dim)
+                CardFile(card, 12.sp)
             }
             // Its mark, and what is said of it.
             Row(Modifier.weight(share), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -613,6 +628,17 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
         if (right != null) SaveSlot(right, Modifier) { pick(right.choice) }
         else if (card.button != null) CardButton(card.button, press)
     }
+}
+
+/** So many letters of a file's name always stay: the last of the name itself, and its ending. */
+private const val FILE_END = 9
+
+/** What stands under the name. The name of a save's file has one line, so that a long one makes no card higher: its middle gives way, as at Disko, and its end stays in sight. */
+@Composable
+private fun CardFile(card: BottomCards.Card, size: androidx.compose.ui.unit.TextUnit) {
+    if (card.file.isEmpty()) return
+    if (card.namesFile) OneLine(card.file, false, size = size, color = Px.Dim, bold = false, keeps = card.file.takeLast(FILE_END))
+    else Words(card.file, size, color = Px.Dim)
 }
 
 /** One of the two saves to pick from: "Save" and its time, the device it came from and its size. Pressing it keeps that save. */

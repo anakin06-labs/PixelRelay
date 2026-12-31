@@ -633,14 +633,14 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
     }
 }
 
-/** So many letters of a file's name always stay: the last of the name itself, and its ending. */
-private const val FILE_END = 9
+/** What of a file's name always stays in sight, wherever it stands on one line: the last letters of the name itself, and its ending. */
+internal fun fileEnd(file: String): String = file.takeLast(5 + file.substringAfterLast('.', "").let { if (it.isEmpty()) 0 else it.length + 1 }.coerceAtMost(8))
 
 /** What stands under the name. The name of a save's file has one line, so that a long one makes no card higher: its middle gives way, as at Disko, and its end stays in sight. */
 @Composable
 private fun CardFile(card: BottomCards.Card, size: androidx.compose.ui.unit.TextUnit) {
     if (card.file.isEmpty()) return
-    if (card.namesFile) OneLine(card.file, false, size = size, color = Px.Dim, bold = false, keeps = card.file.takeLast(FILE_END))
+    if (card.namesFile) OneLine(card.file, false, size = size, color = Px.Dim, bold = false, keeps = fileEnd(card.file))
     else Words(card.file, size, color = Px.Dim)
 }
 

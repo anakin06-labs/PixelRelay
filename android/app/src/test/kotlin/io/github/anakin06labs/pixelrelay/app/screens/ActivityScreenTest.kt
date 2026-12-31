@@ -161,6 +161,8 @@ class ActivityScreenTest {
             // One that travels as a package of the app's is named by the file in it.
             for (one in listOf("$long, Save state · This device · $long.state1, Uploaded", "$long, Save · This device · $long.srm, Uploaded", "Game, Save · This device · Game.srm, Uploaded", "Game, Save · This device · Game.sav, Uploaded"))
                 if (rows().none { it.name.startsWith(one) }) wrong += "$size: no row '$one' in " + rows().map { it.name }
+            // Whatever gives way, the end of the name is in sight: it says which of the two kinds the file is.
+            for (end in listOf(".state1", ".srm")) if (stage.words().none { it.text.endsWith(end) && long.takeLast(4) in it.text && it.seen.width >= it.layout!!.getLineRight(0) - 1.5f && it.layout!!.size.width - it.seen.width < 2f }) wrong += "$size: the end of the file's name '$end' is not to be seen"
             wrong += LayoutChecks.laidOut(stage).map { "$size: $it" }
         }
         none(wrong)

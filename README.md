@@ -249,20 +249,20 @@ and sync carries on in the background.
 
 ## Supported emulators
 
-| Emulator | Version tested | Game files | Save states | Not supported |
+| Emulator | Version tested | Supported | Save states | Not supported |
 | --- | --- | --- | :---: | --- |
-| **RetroArch** | 1.22.2 | Any file type<br>**Supported systems:**<br>NES, SNES, GB, GBC, GBA, N64, NDS, Mega Drive, PS1, PSP, GameCube<br>**Saves:** one save file per game | ✓ | **Files:** `.gcz` `.ciso` (GameCube)<br>• Multi-disc game opened one disc at a time<br>• GBA save state with and without BIOS |
-| **ARMSX2** | 3.0.2, 3.0.3 | `.iso` `.chd` `.cso`<br>**Memory cards:** card files (`.ps2`) in slots 1 and 2 | ✓ | **Files:** `.chd` with Zstandard |
-| **NetherSX2** | v2.1-4248 | `.iso` `.chd`<br>**Memory cards:** card files (`.ps2`) in slots 1 and 2 | ✓ | **Files:** `.cso` · `.chd` as DVD image · `.chd` with Zstandard |
-| **PPSSPP** | 2.0.2 | `.iso` `.chd` `.cso`<br>**Saves:** the game's save folders | ✓ | **Files:** `.pbp` · `.chd` with Zstandard |
-| **Dolphin** | 2612 | **GameCube:** `.iso` `.gcm` `.rvz` `.wia`<br>**Saves:** one file per save (`.gci`) | ✓ | **Files:** `.gcz` `.ciso` |
-| **Azahar** | 2127.1.1 | `.3ds` `.cci`<br>**Saves:** the game's save data and extra data | ✓ | **Files:** `.cia` `.cxi` `.zcci` `.zcxi` `.zcia` |
-| **Azahar RF** | 333d9c782 | `.3ds` `.cci`<br>**Saves:** the game's save data and extra data | ✓ | **Files:** `.cia` `.cxi` `.zcci` `.zcxi` `.zcia` |
-| **melonDS** | 2.0.1 | Any<br>**Saves:** `.sav` files | ✓ | |
-| **WatermelonDS** | 0.8.1 | Any<br>**Saves:** `.sav` files | ✓ | |
-| **Gopher64** | 1.2.4 | `.z64` `.n64` `.v64`<br>**Saves:** the game's save files | ✓ | **Files:** zipped games |
-| **PokeDaisy** | 1.7.2 | GB, GBC, GBA, NDS games<br>**Saves:** one save per game | ✓ | |
-| **Peanuts Native** | 0.2.3 | `.nup`<br>**Saves:** the game's save folder, first user profile | | • Multiple user profiles<br>• Custom save folder for one game |
+| **RetroArch** | 1.22.2 | **Systems:** NES, SNES, GB, GBC, GBA, N64, NDS, Mega Drive, PS1, PSP, GameCube<br>**Saves:** one save file per game | ✓ | **Files:** `.gcz` `.ciso` (GameCube)<br>• Multi-disc game opened one disc at a time<br>• GBA save state with and without BIOS |
+| **ARMSX2** | 3.0.2, 3.0.3 | **Games:** `.iso` `.chd` `.cso`<br>**Saves:** memory card files (`.ps2`) in slots 1 and 2 | ✓ | **Files:** `.chd` with Zstandard |
+| **NetherSX2** | v2.1-4248 | **Games:** `.iso` `.chd`<br>**Saves:** memory card files (`.ps2`) in slots 1 and 2 | ✓ | **Files:** `.cso` · `.chd` as DVD image · `.chd` with Zstandard |
+| **PPSSPP** | 2.0.2 | **Games:** `.iso` `.chd` `.cso`<br>**Saves:** the game's save folders | ✓ | **Files:** `.pbp` · `.chd` with Zstandard |
+| **Dolphin** | 2612 | **Games:** GameCube, `.iso` `.gcm` `.rvz` `.wia`<br>**Saves:** one file per save (`.gci`) | ✓ | **Files:** `.gcz` `.ciso` |
+| **Azahar** | 2127.1.1 | **Games:** `.3ds` `.cci`<br>**Saves:** the game's save data and extra data | ✓ | **Files:** `.cia` `.cxi` `.zcci` `.zcxi` `.zcia` |
+| **Azahar RF** | 333d9c782 | **Games:** `.3ds` `.cci`<br>**Saves:** the game's save data and extra data | ✓ | **Files:** `.cia` `.cxi` `.zcci` `.zcxi` `.zcia` |
+| **melonDS** | 2.0.1 | **Games:** any file type<br>**Saves:** `.sav` files | ✓ |  |
+| **WatermelonDS** | 0.8.1 | **Games:** any file type<br>**Saves:** `.sav` files | ✓ |  |
+| **Gopher64** | 1.2.4 | **Games:** `.z64` `.n64` `.v64`<br>**Saves:** the game's save files | ✓ | **Files:** zipped games |
+| **PokeDaisy** | 1.7.2 | **Games:** GB, GBC, GBA, NDS<br>**Saves:** one save per game | ✓ |  |
+| **Peanuts Native** | 0.2.3 | **Games:** `.nup`<br>**Saves:** the game's save folder, first user profile |  | • Multiple user profiles<br>• Custom save folder for one game |
 
 <a name="protected-saves"></a>
 **Unlock**

@@ -33,8 +33,8 @@ namespace PixelRelayHelper
         }
 
         public static string Free(long bytes) { return bytes == long.MaxValue ? "" : Size(bytes) + " free"; }
-        /// <summary>The line of "Wi-Fi" for the time in which Windows' own question may be open. Without words the page stays as it is while it searches.</summary>
-        public static readonly string WindowsAsks = null;
+        /// <summary>The line of "Wi-Fi" for the time in which Windows' own question may be open.</summary>
+        public static readonly string WindowsAsks = "Waiting for permission";
         public static string Stopped(int arrived, int total) { return "Stopped \u00B7 " + Number(arrived) + " of " + Number(total); }
         public static string Moved(int moved, int total) { return moved == total ? Number(total) + " moved" : Number(moved) + " of " + Number(total) + " moved"; }
         public static string Copied(int arrived, int total) { return arrived == total ? Number(total) + " copied" : Number(arrived) + " of " + Number(total) + " copied"; }

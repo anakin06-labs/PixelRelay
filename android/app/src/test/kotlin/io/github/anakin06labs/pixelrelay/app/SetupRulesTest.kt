@@ -366,7 +366,7 @@ class SetupRulesTest {
         // While an address is typed the keyboard has the field: the highlight is not taken from it.
         assertFalse(SetupSteps.fallsToBack(held = false, back = true, lit = true, field = true))
         val page = part("Setup.kt", "internal fun SetupPage(")
-        assertTrue("if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in page && "FootButton(\"Back\", back, enabled = backLit, main = false, back = true, focus = toBack)" in page)
+        assertTrue("if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in page && "FootButton(\"Back\", back, enabled = backLit, main = false, back = true, focus = toBack, requester = first)" in page)
         assertTrue("onFocusChanged { held = it.hasFocus }" in page)
         assertTrue("field = page == ServerStep.Page.TYPING" in part("Setup.kt", "private fun ServerPage("))
     }

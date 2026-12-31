@@ -408,7 +408,7 @@ object OpenDisko {
             super.onLayout(changed, left, top, right, bottom)
             val row = line?.takeIf { open && it.parent === this } ?: return
             val most = ((bottom - top - row.height) / 2 - dp(DiskoBubbles.CLEAR)).coerceAtLeast(0)
-            row.translationY = height.coerceIn(-most, most).toFloat()
+            row.translationY = OpenDisko.height.coerceIn(-most, most).toFloat()
         }
     }
 

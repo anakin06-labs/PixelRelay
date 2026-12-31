@@ -175,6 +175,9 @@ class DiskoScreenTest {
                     on.save(); on.translate(0f, if (bars) bar.toFloat() else 0f); on.clipRect(0, 0, screen.widthPixels, high); frame.draw(on); on.restore()
                     File("../../private/qa/out/screens", "disko-clears-$name-$what-${if (bars) "bars" else "game"}-$where${if (left) "-left" else ""}.png").also { it.parentFile!!.mkdirs() }.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
+                // It opens where he stands: beside him in the middle, and only as far from there as keeps it whole.
+                val goes = row.translationY.toInt(); val far = (high - row.height) / 2 - (8 * screen.density).toInt()
+                if (goes != at.coerceIn(-far, far)) faults += "$name, $what, ${if (bars) "bars" else "game"}, $where${if (left) ", left" else ""}: moved by $goes, and he stands at $at"
                 // Measured with all the room it wants: a bubble pressed into less has lost something.
                 val wants = bubble.let { it.measure(View.MeasureSpec.makeMeasureSpec(dp(OpenDisko.BUBBLE_WIDE).coerceAtLeast(it.width), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.measuredHeight }
                 if (top < least || top + wants > high - least) faults += "$name, $what, ${if (bars) "bars" else "game"}, $where${if (left) ", left" else ""}: from ${top.toInt()} to ${(top + wants).toInt()} in $high"

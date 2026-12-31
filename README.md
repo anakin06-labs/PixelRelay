@@ -383,7 +383,9 @@ and sync carries on in the background.
 **Planned**
 
 - **New emulators:** DraStic, SeedlessDS, Joey64, Eden, ARMSX1, hakuX
-- **More RetroArch systems:** Dreamcast, arcade, Sega Saturn, Sega CD, PC Engine
+- **More RetroArch systems:** Dreamcast, arcade, Neo Geo, Sega Saturn, Sega CD, 32X,
+  Master System, Game Gear, PC Engine, Atari 2600, Atari 7800, Lynx, Neo Geo Pocket,
+  WonderSwan, Virtual Boy
 - **Wii games in Dolphin**
 - **Regular updates** for new versions of the emulators above
 

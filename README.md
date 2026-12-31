@@ -427,16 +427,19 @@ doing, with your server's address and sign-in taken out. Attach it to
 
 ## About the author
 
-I am a software quality engineer, and I play retro games on several Android handhelds. Moving saves
-between them by hand was slow and easy to get wrong. The tools I tried either left that work to me or
-required one particular launcher. PixelRelay is what I was looking for: saves that follow the player,
-with the emulators and the front end they already use.
+I love retro handhelds, and I own more of them than I can justify. Keeping my saves in step
+between them became a project of its own.
 
-I design PixelRelay, decide what goes into it, and test each release on my own handhelds. The code is
-written with Claude, an AI model by Anthropic, as my coding partner.
+I tried folder-sync tools first, but they move folders, not saves: all the matching is left to
+you. I also tried front ends with sync built in, but they only cover what is started inside them.
 
-I maintain the project in my spare time. A fault that can cost somebody a save comes before
-everything else. Other fixes and improvements are collected into regular updates.
+Nothing handled all of it, so I made PixelRelay.
+
+I am a software QA engineer and work with Android every day. I design PixelRelay around how it
+feels to use, and I test every release on my own handhelds. It is built with Claude as my coding
+partner.
+
+I maintain the project in my spare time, on weekends.
 
 ## Contributing
 

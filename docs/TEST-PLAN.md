@@ -6251,7 +6251,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SET-13 | manual | UX-SET-42 | Scrolling |
 | TC-UX-SET-14 | manual | UX-SET-43 to UX-SET-50 | What a press does |
 | TC-UX-SET-15 | manual | UX-SET-51 to UX-SET-52 | What needs the player |
-| TC-UX-SET-16 | manual | UX-SET-53, UX-SET-92, UX-SET-63, UX-SET-54 | Empty and first moments |
+| TC-UX-SET-16 | manual | UX-SET-53, UX-SET-92 to UX-SET-93, UX-SET-63, UX-SET-54 | Empty and first moments |
 
 ### Disko in a game
 

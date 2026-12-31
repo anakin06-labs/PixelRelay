@@ -79,8 +79,8 @@ Four steps, in this order.
   <tr>
     <td align="center" colspan="4"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe"><img alt="Download PixelRelay Helper" height="44" src="docs/img/button-server.svg"></a>&nbsp;&nbsp;<a href="https://github.com/anakin06-labs/PixelRelay/releases/latest"><img alt="Download the APK" height="44" src="docs/img/button-download.svg"></a>&nbsp;&nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><img alt="Get it on Obtainium" height="44" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a></td>
   </tr>
-</table>
-</div>
+  <tr>
+    <td colspan="4" align="left">
 
 **Already have a RomM server?** Skip step 1. In step 2, choose **Connect server** first.
 
@@ -133,8 +133,7 @@ PixelRelay Helper on a Windows PC and choose **Connect server**. RomM on that PC
 press **This PC**. For RomM on a NAS or another PC give the address you use in the browser, and RomM's
 library folder. Nothing on that server is set up or changed.
 
-> [!NOTE]
-> PixelRelay was tried with RomM on a Windows PC. It was not tried with RomM on a NAS.
+**Note:** PixelRelay was tried with RomM on a Windows PC. It was not tried with RomM on a NAS.
 
 </details>
 
@@ -231,6 +230,11 @@ Setup is the same on your first device and on every one you add. After it the ap
 and sync carries on in the background.
 
 </details>
+
+</td>
+</tr>
+</table>
+</div>
 
 ## Supported emulators
 

@@ -141,11 +141,14 @@ class HelperTalkTest {
         engine.library.useFolder(games.path); engine.library.refreshNow()
     }
 
+    /** Every mover a test has made: one that is left running asks the server of whatever test comes next. */
+    private val movers = java.util.concurrent.CopyOnWriteArrayList<HelperMover>()
+
     @After
-    fun tearDown() { helper?.close(); LibraryStep.mover = null; Engine.installedForTest = null; Engine.transport = null; Engine.filesAllowed = null }
+    fun tearDown() { movers.forEach { it.leave() }; movers.clear(); helper?.close(); LibraryStep.mover = null; Engine.installedForTest = null; Engine.transport = null; Engine.filesAllowed = null }
 
     private fun helper(): StandInHelper = StandInHelper(pc, server).also { helper = it }
-    private fun mover(helper: StandInHelper) = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 0)
+    private fun mover(helper: StandInHelper) = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 0).also(movers::add)
 
     @Test
     fun `with Upload or Download pressed on the PC the games go that way, and before it nothing moves`() {
@@ -259,13 +262,13 @@ class HelperTalkTest {
 
     @Test
     fun `games copied from the PC to the server are said by their own number once no more are coming, never those that were there before, and the helper then has the new lists`() {
-        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 100)
+        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 100).also(movers::add)
         mover.open(mover.prepare()!!); until("it is connected") { mover.state.value.stage == MoveState.Stage.CONNECTED }; until("the server has looked") { server.asked.any { it == "POST /api/tasks/scan" } }
         Thread.sleep(600); assertNull(mover.state.value.newGames, "games are said to be new that were there before")
         // While games are being copied every look finds more, and nothing is said. Once one look has found no more, they are, by their own number.
         val said = java.util.concurrent.CopyOnWriteArrayList<Int>(); val watch = CoroutineScope(Dispatchers.IO).launch { mover.state.collect { it.newGames?.let(said::add) } }
         for (n in 1..60) { server.copiedOnPc("gba", "From the PC $n.gba"); Thread.sleep(25); assertNull(mover.state.value.newGames, "said in the middle of the copy, after $n") }
-        until("the new games are said") { mover.state.value.newGames != null }; assertEquals(listOf(60), said.toList()); watch.cancel()
+        until("the new games are said") { mover.state.value.newGames != null }; until("they are said once, by their own number") { said.toList() == listOf(60) }; watch.cancel()
         // Read, and back at the steps: the next ones are counted from here.
         mover.again(); assertNull(mover.state.value.newGames); assertEquals(MoveState.Stage.CONNECTED, mover.state.value.stage); server.copiedOnPc("gba", "One more.gba"); until("the next one is said") { mover.state.value.newGames == 1 }
         until("the helper has the new list") { helper.hello!!.getJSONArray("down").toString().contains("From the PC 60.gba") }; mover.leave(); Thread.sleep(500); val asked = server.asked.size; Thread.sleep(400); assertEquals(asked, server.asked.size, "the server is asked on without the page")
@@ -273,7 +276,7 @@ class HelperTalkTest {
 
     @Test
     fun `games copied just before the page was opened, and not listed by the server yet, are new`() {
-        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 60)
+        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 60).also(movers::add)
         server.copiedOnPc("snes", "Unlisted.sfc"); mover.open(mover.prepare()!!); until("it is said") { mover.state.value.newGames == 1 }
         // Behind another app the server is not asked.
         fun scans() = server.asked.count { it == "POST /api/tasks/scan" }
@@ -282,7 +285,7 @@ class HelperTalkTest {
 
     @Test
     fun `while the server looks through its library already it is not counted and is asked again, and one that takes no order is counted all the same`() {
-        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 60)
+        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 60).also(movers::add)
         fun answer(code: Int) { server.trouble = { if (it == "POST /api/tasks/scan") io.github.anakin06labs.pixelrelay.core.HttpResponse(code, ByteArray(0)) else null } }
         answer(409); mover.open(mover.prepare()!!); Thread.sleep(300); there(31, "gba", "Half Way", "Half Way.gba", bytes(31)); Thread.sleep(500)
         assertNull(mover.state.value.newGames, "counted in the middle of a look"); assertTrue(server.asked.count { it == "POST /api/tasks/scan" } > 2, "it is not asked again")

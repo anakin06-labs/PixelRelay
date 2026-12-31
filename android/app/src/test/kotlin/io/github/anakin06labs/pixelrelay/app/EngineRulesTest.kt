@@ -5079,9 +5079,9 @@ class EngineRulesTest {
         assertEquals(7, File(other, "gba/Second.srm").readBytes().first().toInt())
         assertEquals(9.toByte().toInt() % 250 + 1, File(card, "gba/Here.sav").readBytes()[1].toInt(), "the other emulator's save is as it was")
         // A card that is out is not a device without saves.
-        val sent = server.uploads; val away = File(other.parentFile, other.name + "-out"); assertTrue(other.renameTo(away))
+        val sent = server.uploads; val away = File(other.parentFile, other.name + "-out"); until("the folder can be renamed") { other.renameTo(away) }
         engine.sync(); assertEquals(sent, server.uploads)
-        assertTrue(away.renameTo(other)); engine.sync()
+        until("the folder is back") { away.renameTo(other) }; engine.sync()
         assertEquals(sent, server.uploads); assertEquals(7, File(other, "gba/Second.srm").readBytes().first().toInt())
     }
 

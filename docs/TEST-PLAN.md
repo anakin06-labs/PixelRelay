@@ -7256,7 +7256,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on another console: It is ticked too, and the storage adds it up.
 3. When "Room for what is ticked?" is answered "yes": Download is lit.
 4. When "Room for what is ticked?" is answered "no": The storage says "Not enough storage", and Download is dim. The screen is then "Set up game library: not enough storage".
-5. Presses Download: The games of the ticked consoles are fetched in the app, over the network. Each tile fills as its games arrive. The screen is then "Set up game library: downloading".
+5. Presses Download: The games of the ticked consoles are fetched in the app, over the network. Each tile fills by how much has come. The screen is then "Set up game library: downloading".
 6. Presses Skip: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
 7. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
 
@@ -7278,7 +7278,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses A on a console that is downloading: Its downloads stop, and its tick is gone. The other consoles go on.
 2. When "Every game of a console arrived?" is answered "yes": Its tile turns green, with its tick, and cannot be pressed. The screen is then "Set up game library: a console has arrived".
-3. When "Every game of a console arrived?" is answered "not yet": The tile says how many have arrived, as in "88 of 212 games", and fills.
+3. When "Every game of a console arrived?" is answered "not yet": The tile says how many have arrived, as in "88 of 212 games", and fills by how much has come, also within one game.
 4. Presses Use helper: The helper's page opens, for more games. What is on its way goes on. The screen is then "Use helper: the three steps".
 5. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
 6. Presses Back: Games folder. The downloads go on. The screen is then "Games folder: one is picked".

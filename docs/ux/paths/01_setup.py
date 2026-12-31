@@ -155,7 +155,7 @@ SET = ('Setup', [
   ('Nintendo DS', 0, 'Presses A on a ticked console', 'Its tick is taken away. With nothing ticked Use helper stands there again', None),
   ('PlayStation', 0, 'Presses A on another console', 'It is ticked too, and the storage adds it up', None),
   ('?', 'Room for what is ticked?', [('yes', 'Download is lit', None), ('no', 'The storage says "Not enough storage", and Download is dim', 's4.7')]),
-  ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network. Each tile fills as its games arrive', 's4.8'),
+  ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network. Each tile fills by how much has come', 's4.8'),
   ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
   ('Back', 0, 'Presses Back', 'Games folder, with the pick ticked', 's4.30')]),
  ('s4.7', 'Set up game library: not enough storage', 'setup', '4.7', [
@@ -164,7 +164,7 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'Games folder. A folder with more room can be picked there', 's4.30')]),
  ('s4.8', 'Set up game library: downloading', 'setup', '4.8', [
   ('Game Boy Advance', 0, 'Presses A on a console that is downloading', 'Its downloads stop, and its tick is gone. The other consoles go on', None),
-  ('?', 'Every game of a console arrived?', [('yes', 'Its tile turns green, with its tick, and cannot be pressed', 's4.9'), ('not yet', 'The tile says how many have arrived, as in "88 of 212 games", and fills', None)]),
+  ('?', 'Every game of a console arrived?', [('yes', 'Its tile turns green, with its tick, and cannot be pressed', 's4.9'), ('not yet', 'The tile says how many have arrived, as in "88 of 212 games", and fills by how much has come, also within one game', None)]),
   ('Use helper', 0, 'Presses Use helper', 'The helper\'s page opens, for more games. What is on its way goes on', 's4.14'),
   ('Next', 0, 'Presses Next', 'Appearance. The downloads go on', 's5'),
   ('Back', 0, 'Presses Back', 'Games folder. The downloads go on', 's4.30')]),

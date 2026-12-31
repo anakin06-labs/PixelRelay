@@ -7862,6 +7862,23 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a new game goes into the main games folder, however many games of its console lie in another one, and nowhere while that is away`() {
+        val (main, other) = listOf("main", "other").map { File(Files.createTempDirectory(it).toFile(), "ROMs") }
+        fun put(root: File, path: String) = File(root, path).apply { parentFile.mkdirs(); writeBytes(contents(nameWithoutExtension)) }
+        for (n in 1..5) put(main, "Game Boy Advance/Mine $n.gba"); for (n in 1..40) put(other, "gba/Apart $n.gba"); put(other, "snes/Apart.sfc")
+        for ((at, one) in listOf("gba" to "Far", "snes" to "Farther", "gba" to "Later").withIndex()) server.games += FakeServer.Game(80L + at, one.first, one.second)
+        addGames(main.path); engine.library.addFolder(other.path); engine.library.refreshNow()
+        fun get(name: String) { engine.library.refreshNow(); engine.library.download(engine.library.flow.value.games.filter { it.title == name }) }
+        fun lies(name: String) = listOf(main, other).flatMap { it.walkTopDown().filter { file -> file.isFile && file.name.startsWith("$name.") }.toList() }.map { it.parentFile }
+        get("Far"); until("it is here") { engine.library.comingDown().isEmpty() && lies("Far").isNotEmpty() }; assertEquals(listOf(File(main, "Game Boy Advance")), lies("Far"))
+        // A console the main folder has none of gets its folder there.
+        get("Farther"); until("it is here") { engine.library.comingDown().isEmpty() && lies("Farther").isNotEmpty() }; assertEquals(listOf(File(main, "snes")), lies("Farther"))
+        // A file of it may still be read, which holds a folder on a PC.
+        val out = File(main.parentFile, "out"); until("the card is out") { main.renameTo(out) }; assertEquals(null, engine.library.placeOf("gba")); get("Later"); Thread.sleep(1_000); assertEquals(emptyList(), lies("Later")); assertFalse(main.exists())
+        assertEquals(1, engine.library.comingDown().size); assertTrue(out.renameTo(main)); engine.library.refreshNow(); engine.library.kickDownloads(); until("it is here") { engine.library.comingDown().isEmpty() && lies("Later").isNotEmpty() }; assertEquals(listOf(File(main, "Game Boy Advance")), lies("Later"))
+    }
+
+    @Test
     fun `with no games folder one is offered on each storage, the card first, and a download goes into it`() {
         val home = Files.createTempDirectory("home").toFile(); val card = Files.createTempDirectory("card").toFile()
         Storage.rootsForTest = listOf(home, card)

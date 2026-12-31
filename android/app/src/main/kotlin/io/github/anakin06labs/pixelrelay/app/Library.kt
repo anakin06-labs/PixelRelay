@@ -216,6 +216,13 @@ class Library(private val context: Context, private val engine: Engine) {
         refresh()
     }
 
+    /** "Change" on the main games folder: [path] is the main one in its place. The others stay as they are. */
+    fun changeMain(path: String) {
+        synchronized(folders) { store.romsFolder = path; store.moreRoms = store.moreRoms - path; store.romsAsked = true }
+        state.update { it.copy(folderNew = true) }
+        refresh()
+    }
+
     fun removeFolder(path: String) {
         synchronized(folders) {
             if (store.romsFolder == path) { store.romsFolder = store.moreRoms.sorted().firstOrNull(); store.moreRoms = store.moreRoms - store.romsFolder.orEmpty() }
@@ -302,8 +309,8 @@ class Library(private val context: Context, private val engine: Engine) {
     /** Where a games folder can be made (PR-GAME-1): on each storage, a card before the device's own. */
     fun newFolders(): List<File> = roots().let { it.drop(1) + it.take(1) }.map { File(it, "ROMs") }
 
-    /** Makes a games folder and links it. False when the storage would not take one. */
-    fun createFolder(folder: File): Boolean = (folder.isDirectory || folder.mkdirs()).also { if (it) addFolder(folder.path) }
+    /** Makes a games folder, which is the main one from then on, also while the card of the one before is out. False when the storage would not take one. */
+    fun createFolder(folder: File): Boolean = (folder.isDirectory || folder.mkdirs()).also { if (it) { if (store.romsFolder == null) addFolder(folder.path) else mainFolder(folder.path) } }
 
     /** How many games the server holds (PR-SETUP-3), or null when it cannot be asked. Not for the main thread. */
     fun serverGames(): Long? = runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()
@@ -677,7 +684,8 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /** Fetches games from the server into the games folder, in the system's own folder. */
     fun download(games: List<LibraryGame>) {
-        if (romsRoots.isEmpty()) run { state.value = state.value.copy(message = "Choose a games folder first."); return }
+        // With its card out the main folder is chosen all the same: the games wait for it (PR-GAME-4.4).
+        if (store.romsFolder == null) run { state.value = state.value.copy(message = "Choose a games folder first."); return }
         val turn = queue(games.filter { it.canFetch })
         val wanted = turn.keys.toList()
         if (wanted.isEmpty()) return
@@ -695,13 +703,15 @@ class Library(private val context: Context, private val engine: Engine) {
                 if (off()) continue
                 if (store.pausedAll) { setAside(game.key); continue }
                 val rom = game.rom!!
-                // The folder this device already uses for the system, whatever it is called and whichever linked folder it is in.
-                // What came down of it before is gone on with where it is.
-                val begun = comingDown()[game.key]?.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.exists() }
-                val roots = romsRoots
+                // Its console's folder in the main games folder. What came down of it before is gone on with where it is there.
+                val main = romsRoot; val place = placeOf(game.system)
                 // The card with the games is out: none of them can go on now, and each keeps its place (PR-GAME-4).
-                if (begun == null && roots.isEmpty()) { wanted.filter { turns[it.key] == turn[it] }.forEach { setAside(it.key) }; break }
-                val folder = begun?.parentFile ?: RomFolders.folderFor(roots, game.system)
+                if (main == null || place == null) { wanted.filter { turns[it.key] == turn[it] }.forEach { setAside(it.key) }; break }
+                val begun = comingDown()[game.key]?.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.exists() }
+                val goesOn = begun?.parentFile?.takeIf { it == place || it.startsWith(main) }
+                // Begun in another folder, before this one was the main one: it begins anew, and no part of it stays there.
+                if (begun != null && goesOn == null) begun.deleteRecursively()
+                val folder = goesOn ?: place
                 // A game of several files is put together out of sight, in a folder of its own.
                 val part = File(folder, (if (rom.singleFile) "" else ".") + rom.fileName + ".part")
                 try {
@@ -797,8 +807,8 @@ class Library(private val context: Context, private val engine: Engine) {
 
     // ---- games PixelRelay Helper brings (PR-SETUP-3.8) ----
 
-    /** Where a game of this system goes, or null without a games folder. */
-    fun placeOf(system: String): File? = romsRoots.takeIf { it.isNotEmpty() }?.let { RomFolders.folderFor(it, system) }
+    /** Where a new game of this system goes, from wherever it comes: in the main games folder (PR-GAME-1.4). Null without one, or while its card is out. */
+    fun placeOf(system: String): File? = romsRoot?.let { RomFolders.folderFor(it, system) }
 
     /** It may be here already, under another name (PR-MATCH-1). */
     fun hasAlready(rom: RemoteRom): Boolean = ties.here(rom) is io.github.anakin06labs.pixelrelay.core.Presence.Here

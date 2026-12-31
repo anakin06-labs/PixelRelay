@@ -321,17 +321,16 @@ object RomFolders {
         storageRoots.mapNotNull { root -> best(listOf(root), score)?.let { it to score(it) } }.distinctBy { it.first.path }.sortedByDescending { it.second }.map { it.first }
 
     /**
-     * Where a game of a system goes (PR-GAME-1): the folder with the most of its games, in any linked folder; with none, the one
-     * of the common name; else any that is the system's; else a new one in the main folder, the first of [roots].
+     * Where a game of a system goes (PR-GAME-1.4): into the [main] games folder, the one the player picked, however many of its games lie in another.
+     * There it is the folder with the most of its games; with none, the one of the common name; else any that is the system's; else a new one.
      */
-    fun folderFor(roots: List<File>, system: String): File {
+    fun folderFor(main: File, system: String): File {
         val common = Systems.folderName(system)
-        val there = roots.flatMap { linked -> if (Systems.of(linked.name) != null) listOf(linked) else linked.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name } }
-            .filter { Systems.canon(it.name) == system }
+        val there = (if (Systems.of(main.name) != null) listOf(main) else main.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }).filter { Systems.canon(it.name) == system }
         val games = there.associateWith { folder -> folder.listFiles().orEmpty().count { isGame(system, it) || (it.isDirectory && holdsGame(system, it)) } }
-        // The first of the best: in a tie, the order the folders were linked in.
+        // The first of the best, by name.
         return there.maxWithOrNull(compareBy<File> { games[it] }.thenBy { it.name.equals(common, ignoreCase = true) }.thenByDescending { there.indexOf(it) })
-            ?: roots.first().let { main -> File(if (Systems.of(main.name) != null) main.parentFile ?: main else main, common) }
+            ?: File(if (Systems.of(main.name) != null) main.parentFile ?: main else main, common)
     }
 
     /** A folder beside or below a system's own that holds a game, and is not an emulator's or a front end's. */

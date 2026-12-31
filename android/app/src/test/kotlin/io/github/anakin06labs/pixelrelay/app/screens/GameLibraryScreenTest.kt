@@ -138,6 +138,16 @@ class GameLibraryScreenTest {
     }
 
     @Test
+    fun `Change on the main games folder makes the picked one the main one, in its place, and leaves the others as they are`() {
+        val (alpha, beta, gamma) = folders(); val library = stage.engine.library
+        // By name another folder stands before the picked one: it is not made the main one.
+        library.addFolder(beta); library.addFolder(alpha); library.refreshNow(); assertEquals(File(beta), library.romsRoot)
+        stage.open("settings"); downTo("Games"); stage.press(Key.A); downTo("Beta"); stage.press(Key.A); stage.settle(1_500)
+        stage.press(Key.B); stage.settle(800); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
+        assertEquals(File(gamma), library.romsRoot); assertEquals(listOf(alpha, gamma), roots())
+    }
+
+    @Test
     fun `B in a games folder that Change opened goes up onto that folder`() {
         val (alpha, beta, _) = folders(); stage.engine.library.addFolder(alpha); stage.engine.library.addFolder(beta); stage.engine.library.refreshNow()
         stage.open("settings"); downTo("Games"); stage.press(Key.A); val to = stage.things().single { it.pressable && it.name.startsWith("Beta") }.name

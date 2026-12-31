@@ -965,6 +965,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val move = LibraryStep.mover?.state?.collectAsState()?.value ?: MoveState()
     val server = engine.store.serverUrl
     val roots = remember(library) { engine.library.romsRoots.map { it.path } }
+    // Where games go: the main one alone (PR-GAME-1.4).
+    val main = remember(library) { engine.library.romsRoot?.path }
     val compared = library.read && server != null && library.comparedWith == server
     // Compared once, that it is not any more means that the server has not answered since: it is said, and not that the games are being read.
     LaunchedEffect(compared) { if (compared) { session.tried = true; session.note() } }
@@ -995,8 +997,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val going = remember(library.transfers, asked, byKey) { LibraryTiles.going(byKey, library.transfers, asked) }
     val counts = going.mapValues { (_, one) -> one.copy(left = 0) }
     val tiles = remember(library.games, counts, move.moving, move.expected, move.here) { LibraryTiles.tiles(library.games, counts, move) }
-    val free = remember(library.games, roots, going.values.sumOf { it.arrived }, move.arrived) { engine.library.freeBytes() }
-    val page = LibraryTiles.Page(tiles, missing, roots.isNotEmpty(), session.ticked, free, going.values.sumOf { it.left } + (if (move.moving) move.coming else 0), move)
+    val free = remember(library.games, main, going.values.sumOf { it.arrived }, move.arrived) { engine.library.freeBytes() }
+    val page = LibraryTiles.Page(tiles, missing, main != null, session.ticked, free, going.values.sumOf { it.left } + (if (move.moving) move.coming else 0), move)
 
     // A console that came whole while the page is open is said once, until something else is ticked.
     LaunchedEffect(tiles) {
@@ -1040,7 +1042,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (LocalTight.current) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (!page.nothing) Tabs(listOf(Tab(LibraryStep.ON_SERVER), Tab(LibraryStep.ONLY_HERE)), side, keys = true, close = true) { session.side = it }
                 if (side == 0) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    val root = roots.firstOrNull()
+                    val root = main
                     if (root == null) StorageButton(LibraryStep.CREATE, LibraryStep.CREATE, PxIcon.Folder, over = false, next = true, focus = if (start == LibraryStep.At.CREATE) key else null) { session.create() }
                     // In setup it is plain text: the folder is picked on the page before (PR-SETUP-3.6). By itself, from Settings, a press chooses another.
                     else if (inSetup) StorageLine(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits)

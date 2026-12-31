@@ -3764,11 +3764,14 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-003 | app | PR-GAME-1.1 | a games folder added while the app is still looking for one is kept |
 | TC-GAME-004 | app | PR-GAME-1.1 | a games folder added while the app is looking for one is never lost |
 | TC-GAME-006 | pc | PR-GAME-1 | a playlist of discs is one game, and a games folder is found on each storage |
-| TC-GAME-007 | pc | PR-GAME-1.4 | a game goes to the folder that holds its system's games, then to the common name, then to a new one |
+| TC-GAME-007 | pc | PR-GAME-1.4 | a game goes to the main folder's one that holds its system's games, then to the common name, then to a new one |
 | TC-GAME-008 | pc | PR-GAME-1.3 | a system's folder is known however its name is written, and no name stands for two systems |
 | TC-GAME-009 | pc | PR-GAME-1.4 | a new system folder has the short name in widest use, and the app reads it back as that system |
 | TC-GAME-010 | pc | PR-GAME-1 | system folders are found while still empty, and only when there are no games |
 | TC-GAME-011 | app | PR-GAME-1.4 | with no games folder one is offered on each storage, the card first, and a download goes into it |
+| TC-GAME-2162 | app | PR-GAME-1.4 | where a game goes is the main games folder in the list and on the card, also when another folder has more of that console |
+| TC-GAME-2161 | app | PR-GAME-1.4 | what the helper brings goes into the main games folder, also when another one has more of that console |
+| TC-GAME-2160 | app | PR-GAME-1.4 | a new game goes into the main games folder, however many games of its console lie in another one, and nowhere while that is away |
 | TC-GAME-012 | pc | PR-GAME-1.2 | every system says which files are its games, and any other file is none |
 | TC-GAME-013 | pc | PR-GAME-1 | a playlist and a disc sheet are read through to the first disc |
 | TC-GAME-014 | pc | PR-GAME-1 | a compressed disc says which game it is, as a plain one does |
@@ -3785,6 +3788,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1100 | app | PR-GAME-1 | Games holds a row named by the games folder with its games, then Add folder and Set up game library, and no button removes |
 | TC-GAME-1101 | app | PR-GAME-1 | with several games folders Games holds a row for each, and its row among the seven counts the folders and all their games |
 | TC-GAME-1715 | app | PR-GAME-1.1 | Change on the second of two games folders puts another in its place and leaves the first |
+| TC-GAME-2163 | app | PR-GAME-1.1, PR-GAME-1.4 | Change on the main games folder makes the picked one the main one, in its place, and leaves the others as they are |
 | TC-GAME-1102 | app | PR-GAME-1.1 | Change opens the folder browser in that folder and under its name, Choose opens it as Add folder, and Set up game library opens by itself and leads back to Games |
 | TC-GAME-1604 | app | PR-GAME-1.1 | a games folder the user gave an emulator is a games folder here too, once |
 | TC-GAME-1700 | app | PR-GAME-1 | a games folder nobody named is found and taken in once, its games are known, and the same file in two folders is one game |

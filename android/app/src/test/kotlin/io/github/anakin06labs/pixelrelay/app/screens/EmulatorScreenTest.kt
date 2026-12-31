@@ -220,6 +220,15 @@ class EmulatorScreenTest {
     private fun came() = Stage.THERE.filter { File(stage.games, "gba/$it.gba").isFile }
 
     @Test
+    fun `where a game goes is the main games folder in the list and on the card, also when another folder has more of that console`() {
+        library(); val other = File(stage.sdCard, "Other"); for (n in 1..60) File(other, "gba/Apart $n.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { n.toByte() }) }
+        stage.engine.library.addFolder(other.path); stage.engine.library.refreshNow(); stage.open("emu|retroarch", Size.DUO); stage.press(Key.RB, 2)
+        stage.press(Key.A); stage.settle(); assertTrue(stage.words().any { it.text.endsWith("To " + stage.games.name) }, stage.describe()); stage.picture("main-folder-ticked")
+        asList(true, Size.DUO); stage.press(Key.RB, 2); stage.settle(1_500); stage.picture("main-folder-list"); val said = stage.words().map { it.text }
+        assertTrue(said.windowed(2).any { it == listOf(stage.games.name, "gba") }, "$said")
+    }
+
+    @Test
     fun `a tick under On server is gone with its card once the player leaves the tab, the grid or the emulator, and in the list X does nothing of its own`() {
         val wrong = mutableListOf<String>()
         library(); stage.open("emu|retroarch"); stage.press(Key.RB, 2)

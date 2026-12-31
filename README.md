@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/banner.svg" alt="PixelRelay: Disko, a small save disk, carrying a parcel. Your save follows you." width="680">
+  <img src="docs/img/top.png" alt="PixelRelay. Your save follows you. Three pictures: you save on one handheld, Disko keeps the save safe on your server, and it is ready on the other handheld." width="680">
 </p>
 
 <p align="center">
@@ -16,7 +16,9 @@
 </p>
 
 <div align="center">
-<details><summary>Dark theme</summary>
+<details><summary>Swap light and dark</summary>
+
+<p align="center"><img src="docs/img/top-light.png" alt="The same first picture in the light theme" width="680"></p>
 
 <p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="560"></p>
 
@@ -58,8 +60,6 @@ by, affiliated with or endorsed by the RomM project.
 <a name="key-features"></a>
 **Key features**
 
-- **No command line to set up the server.** [PixelRelay Helper](#add-your-games) installs
-  RomM on a Windows PC.
 - **No library to sort first.** Games scattered across a PC and several handhelds are
   gathered on the server, and each handheld gets the ones it is missing.
 - **Handhelds don't have to match.** Each can have its own folders and its own emulator
@@ -80,6 +80,21 @@ by, affiliated with or endorsed by the RomM project.
   changed.
 
 <a name="meet-disko"></a>
+<a name="pixelrelay-helper"></a>
+**PixelRelay Helper**
+
+A small program for a Windows PC that does the PC side for you. It is one file, with nothing to install.
+
+| | |
+| --- | --- |
+| **Set up server** | Installs RomM on your PC. No command line, no configuration files |
+| **Connect server** | Already have RomM, on a PC or a NAS? The helper finds it and connects it |
+| **Transfer games** | Brings games from a PC, a NAS, a USB drive or a handheld onto the server, sorted by console, and sends each handheld the ones it is missing |
+
+<p align="center"><img src="docs/img/helper.png" alt="PixelRelay Helper's first page: Disko beside three choices, Set up server, Connect server and Transfer games" width="520"></p>
+
+<p align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe">Download PixelRelay Helper</a> · <a href="#set-up-the-server">How to use it</a></p>
+
 **Meet Disko**
 
 Disko is the save disk with a face and two feet. **Whatever Disko is doing, the app is doing.**

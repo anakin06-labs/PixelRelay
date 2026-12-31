@@ -97,6 +97,7 @@ namespace PixelRelayHelper
         {
             List<string> all = s.View.Sources; string where = all.Count == 1 ? all[0] : all.Count + " folders"; string[][] rows = { new[] { SourceCell(all).Icon, where, "Games deleted after verified copy" }, new[] { "Save", "Saves and other files", "Remain in " + where } }; float y = Top0;
             foreach (string[] one in rows) { Put(new Site(one[0], one[1], one[2], false), Margin0, y, Inner, 56).Name = "site " + one[1]; y += 66; }
+            Put(new Line(16, true, -1), Margin0, y + 4, Inner, 26).Show("This cannot be undone", Style.Ask, false).Name = "final"; Put(new Line(15, false, -1), Margin0, y + 30, Inner, 24).Show("Games and emptied folders are deleted permanently", Style.Soft, false).Name = "deleted";
             back = Button("Cancel", false, false, Margin0, Foot, delegate { Go(Page.Work); }); MoveButton(Margin0 + Inner, 124, delegate { Move0(); });
         }
 

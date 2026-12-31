@@ -94,7 +94,7 @@ static class SetupTests
         Case("Another Docker, and an old server's data", p => p.There.OtherDocker = true, delegate
         {
             Open(); Press("Next"); Check("which one is asked", Title("Existing Docker found") && Can("Use existing Docker")); Press("Use existing Docker"); Check("the one that is there", Title(Next)); Press("Back"); Press("Next"); Press("Install Docker Desktop"); Check("or Docker Desktop beside it", Title(Next)); Press(Terms); Press("Install"); Title(Account); Check("what was chosen was handed over", pc.Remembered.OwnDocker);
-            Shut(); pc = new MadeUpPc(); pc.There.OldData = true; Window0(); Open(); Press("Next"); Check("the old one cannot be used, and nothing of it is deleted", Title("Previous server data found") && Row("Use existing server") == "Use existing server. Select server location" && Row("Install new server").Contains("Previous data kept")); Press("Install new server"); Check("another one", Title(Next) && pc.All == "");
+            Shut(); pc = new MadeUpPc(); pc.There.OldData = true; Window0(); Open(); Press("Next"); Check("the old one cannot be used, and nothing of it is deleted", Title("Previous server data found") && Row("Use existing server") == "Use existing server. Select server location" && Row("Install new server").Contains("Starts empty \u00B7 Previous data is kept but not used")); Press("Install new server"); Check("another one", Title(Next) && pc.All == "");
         });
 
         Case("What is written down has no name of the Windows user in it", null, delegate
@@ -204,7 +204,7 @@ static class SetupTests
 
         Case("Virtualization is off in the PC itself", p => p.Says[Work.Virtualization] = Answer.Bios, delegate
         {
-            Install(); Check("what to look for", Title("Virtualization disabled") && Row("Enable virtualization") != null && Row("Take a photo of this page") != null && Row("Select Restart") == "Select Restart. Opens BIOS settings" && Text("hint") == "Encrypted PC: recovery key may be required"); Press("Back"); Check("Back", Title(Next)); Press("Install"); Title("Virtualization disabled"); Press("Restart"); Check("it restarts into it", Soon(() => pc.All.EndsWith("RestartIntoBios")));
+            Install(); Check("what to look for", Title("Virtualization disabled") && Row("Enable virtualization") != null && Row("Take a photo of this page") != null && Row("Select Restart") == "Select Restart. Opens BIOS settings" && Text("hint") == "Save open work \u00B7 Restart closes all programs" && window.Every().Any(e => e.AccessibleName == "Have the BitLocker recovery key ready before restarting")); Press("Back"); Check("Back", Title(Next)); Press("Install"); Title("Virtualization disabled"); Press("Restart"); Check("it restarts into it", Soon(() => pc.All.EndsWith("RestartIntoBios")));
             Kept kept = pc.Remembered; Shut(); pc = new MadeUpPc { Remembered = kept }; pc.There.OpensBios = false; pc.Says[Work.Virtualization] = Answer.Bios; Window0(); Press("Set up server"); Check("back from it and still off, that is said, and the keys where no restart leads there", Title("Virtualization still disabled") && Row("Select Restart").Contains("Often F2, F10 or Del"));
         });
 

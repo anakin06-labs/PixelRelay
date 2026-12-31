@@ -347,7 +347,7 @@ namespace PixelRelayHelper
 
             if (stage == Stage.Copying)
             {
-                ButtonTo("Stop", false, false, right, Foot, delegate { stopping = true; if (Air) helper.Stop(); else desk.Stop(); Refresh0(); }); string keep = Air ? null : s.View.Way == Way.PcToServer ? "Keep this window open" : "Keep cable connected";
+                ButtonTo("Stop", false, false, right, Foot, delegate { stopping = true; if (Air) helper.Stop(); else desk.Stop(); Refresh0(); }); string keep = Air ? "Keep this window and the PixelRelay app open" : s.View.Way == Way.PcToServer ? "Keep this window open" : "Keep cable connected";
                 Put(new Line(16, false, -1), left, Foot, keep == null ? right - left - Press.Wide("Stop", false) - 24 : 200, 48).Name = "now"; if (keep != null) Put(new Line(16, false, 0), 240, Foot, 400, 48).Show(keep, Style.Soft, false).Name = "keep"; return;
             }
             if (stage == Stage.Done)
@@ -357,6 +357,7 @@ namespace PixelRelayHelper
             }
             // A move that was broken off goes on as one, and by a press of its own.
             if (stage == Stage.Stopped && s.View.Moves && s.View.All > 0) { MoveButton(right, 124, delegate { Move0(); }); back = Button("Back", false, false, left, Foot, delegate { BackToSource(); }); return; }
+            if (stage == Stage.Stopped && s.View.Gone && !s.View.ServerGone && !s.View.FromPc && !Air) Put(new Line(16, false, 0), 240, Foot, 340, 48).Show("Reconnect the cable to continue", Style.Soft, false).Name = "reconnect";
             back = Button("Back", false, false, left, Foot, delegate { if (adding) BackToSource(); else { Halfway(); seen = DateTime.UtcNow; Go(Page.Compared); } }); if (stage == Stage.Looking && toServer) return; left += Press.Wide("Back", false) + 12;
             bool halfway = stage == Stage.Stopped && s.View.All > 0; if (s.View.FromPc && !halfway) Button("Add folder", false, false, left, Foot, delegate { AddFolders(); });
             if (ticks) Button("Select all", false, false, left, Foot, delegate { if (Air) helper.TickAll(); else desk.TickAll(); Refresh0(); });
@@ -389,7 +390,7 @@ namespace PixelRelayHelper
             }
             foreach (Stay one in s.Stays.Take(Math.Max(0, MostRows - n))) { bool many = one.Files.Count > 1; Middle(new Row(one.Name, many ? Words.Files(one.Files.Count) + " \u00B7 " + Few(one.Files) : null, one.Reason, ++n == all), 0, y, Inner, many ? 64 : 52); y += many ? 64 : 52; }
             if (n < all) { Middle(new Row(Words.Number(all - n) + " more", null, "", true), 0, y, Inner, 52); y += 52; }
-            middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { if (changed) desk.Look(); Go(listOf); });
+            middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { if (changed) desk.Look(); Go(listOf); }); if (s.Asks.Count > 0) Put(new Line(16, false, 0), 192, Foot, 400, 48).Show("Folders without a console are not copied", Style.Soft, false).Name = "unanswered";
         }
         static string Few(List<string> files) { return string.Join(", ", files.Take(4).ToArray()); }
 

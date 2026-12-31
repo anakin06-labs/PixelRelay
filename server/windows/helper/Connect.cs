@@ -223,7 +223,7 @@ namespace PixelRelayHelper
         /// <summary>The page of a server whose RomM the app would refuse: what is needed, what is there, and where it is updated.</summary>
         internal static Guide TooOld(string version, string label, string folder, bool noFolder)
         {
-            Guide g = new Guide { Title = Needed, Under = "RomM " + version + " found", Says = "I can wait.", Lights = 4 }.Label(label).Field(folder, "Open folder"); if (noFolder) g.Warn("Folder not found"); return g.Foot("Try again", true, "Back", "RomM guide");
+            Guide g = new Guide { Title = Needed, Under = "RomM " + version + " found", Says = "I can wait.", Lights = 4 }.Label(label).Field(folder, "Open folder").Hint("Update RomM, then select Try again"); if (noFolder) g.Warn("Folder not found"); return g.Foot("Try again", true, "Back", "RomM guide");
         }
         /// <summary>A page as it stands with this in it, for a picture. Nothing is asked.</summary>
         internal static Guide Sample(Server its, string page, string typed, string chosen, string address, string folder)

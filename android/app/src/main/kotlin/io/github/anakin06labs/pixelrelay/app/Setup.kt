@@ -987,18 +987,15 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val compared = library.read && server != null && library.comparedWith == server
     // Compared once, that it is not any more means that the server has not answered since: it is said, and not that the games are being read.
     LaunchedEffect(compared) { if (compared) { session.tried = true; session.note() } }
-    LaunchedEffect(Unit) {
-        // Also when the games are being read this moment, as after another folder was chosen: the page waits for that, and shows it.
-        // While games move their rows are shown as they come, and the library is read at the end of the run.
-        val afterHelper = session.readAfter != LibraryStep.helped && !move.moving
-        if (LibraryStep.looksAgain(compared, roots, session.comparedFolders) || library.loading || afterHelper) session.compare()
-        else if (session.comparedFolders == null) session.comparedFolders = roots
-    }
+    // Also when the games are being read this moment, as after another folder was chosen: the page waits for that, and shows it.
+    // While games move their rows are shown as they come, and the library is read at the end of the run.
+    var opens by remember { mutableStateOf(LibraryStep.looksAgain(compared, roots, session.comparedFolders) || library.loading || library.folderNew || (session.readAfter != LibraryStep.helped && !move.moving)) }
+    LaunchedEffect(Unit) { if (opens) { session.compare(); opens = false } else if (session.comparedFolders == null) session.comparedFolders = roots }
     val inSetup = next != null
-    val read = if (session.reading) null else library.hereRead
+    val read = if (session.reading || opens) null else library.hereRead
     // In setup a folder whose console is not known is asked about before the rows, and can be left as it is with "Next".
     val unknown = library.unknown
-    val first = LibraryStep.phase(session.asked, read, compared, session.tried, unknown = inSetup && unknown.isNotEmpty() && !session.passedUnknown)
+    val first = LibraryStep.phase(session.asked || opens, read, compared, session.tried, unknown = inSetup && unknown.isNotEmpty() && !session.passedUnknown)
     // The server did not say what the helper is to move: said as it is when comparing.
     val phase = if (session.notPrepared && first == LibraryStep.Phase.TILES) LibraryStep.Phase.NOT_REACHED else first
 
@@ -1043,8 +1040,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val start = remember(key) { at }
     val scroll = androidx.compose.foundation.rememberScrollState()
     val scope = rememberCoroutineScope()
-    // The consoles that had games to get since the page was opened.
-    val seen = remember { mutableSetOf<String>() }
+    // The consoles that had games to get since the rows are shown: what was known before the games were read and compared does not count.
+    val seen = remember(phase == LibraryStep.Phase.TILES) { mutableSetOf<String>() }
     val (pending, complete) = page.rows(seen)
     // Where the list stood before down went on past the last row that can be pressed. With that row out of sight, up or a press goes back there first: nothing is ticked unseen.
     var before by remember(key, on) { mutableStateOf<Int?>(null) }

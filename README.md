@@ -454,14 +454,15 @@ Made for Pokémon games. Other games played in it are synced as well, and are li
 | --- | --- |
 | **System** | Nintendo Switch |
 | **Game files** | .nup |
-| **Saves** | Each game's save folder, of the first user. A folder picked for one game is followed |
+| **Saves** | Each game's saves, for the first user |
 | **Save states** | It has none |
 | **Unlock** | Needed |
 
 **Not supported**
 
+- **A custom save folder for one game.** Only saves in the emulator's standard save folder are synced.
 - **More than one user.** Only the first user's saves are synced.
-- **Other kinds of game file.**
+- **Other kinds of game file.** Only `.nup` files are recognized.
 
 ### In every emulator
 

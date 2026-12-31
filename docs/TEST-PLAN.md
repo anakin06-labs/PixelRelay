@@ -2683,6 +2683,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2093 | app | PR-SYNC-4.4 | away from the server a locked emulator is left alone, and home again its newest save goes up by itself |
 | TC-SYNC-2094 | app | PR-SYNC-4.4 | a locked emulator played on both handhelds while this one was away is asked about at home |
 | TC-SYNC-2095 | app | PR-SYNC-4.4 | a locked emulator is asked about while it is open and its save goes up during the game, and not while the server is away |
+| TC-SYNC-2096 | app | PR-MATCH-5 | an emulator that was left alone while away and is taken off before it was looked at is never said to be on the server |
 | TC-SYNC-057 | pc | PR-SYNC-4.3 | an answer that is not a list is trouble, never an empty server |
 | TC-SYNC-1000 | pc | PR-SYNC-4 | a call that needs a paired device is not made without one |
 | TC-SYNC-1001 | pc | PR-SYNC-4.3 | a refused question is an error with the server's number and reason, and never the token |

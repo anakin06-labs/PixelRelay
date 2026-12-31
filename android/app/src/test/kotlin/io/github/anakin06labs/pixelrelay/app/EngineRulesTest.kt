@@ -1752,6 +1752,15 @@ class EngineRulesTest {
         server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); lookNow(); assertEquals(GameState.CONFLICT, ofPoke().single().state, soFar()); assertEquals(81, pokeFile.readBytes()[0].toInt()); assertEquals(0, pokeThere(ByteArray(400) { 81 }))
     }
 
+    @Test
+    fun `an emulator that was left alone while away and is taken off before it was looked at is never said to be on the server`() {
+        twoEmulators(); inAppStorage { pokeFile.parentFile.takeIf { it.isDirectory } }; engine.pairedForTest = true; repeat(2) { lookNow() }
+        server.down = true; saidAway(); pokeFile.writeBytes(ByteArray(400) { 81 }); pokeFile.setLastModified(System.currentTimeMillis() - 90_000); lookNow()
+        // Home: the server has just answered, and before the look comes to it the emulator is taken off, and its storage with it.
+        var off = false; server.trouble = { asked -> if (!off && asked.startsWith("GET /api/saves")) { off = true; assertFalse(engine.away); pokeFile.parentFile.deleteRecursively(); uninstall("pokedaisy") }; null }
+        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); repeat(3) { lookNow() }; assertTrue(off); assertEquals("Some saves may not be on server", note()); mayBeHidden("left alone")
+    }
+
     /** PokeDaisy is taken off with its own storage, and with a last save of [last] in it that was read and has not gone up. */
     private fun goneUnsent(last: ByteArray = ByteArray(400) { 99 }) {
         // The server has just stopped answering, and that is not said yet: the save is still read.

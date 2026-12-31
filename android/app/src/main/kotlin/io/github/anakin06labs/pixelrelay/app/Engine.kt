@@ -402,10 +402,10 @@ class Engine private constructor(private val context: Context) {
         store.setText("goneGames:$id", games.distinct().size.toString())
         // What had not reached the server as it went, so that nothing is said to be there that did not get there: "?" where that was not known.
         // What counts is what the last look could see: its folder may have been deleted with it a moment ago, and that look still holds.
-        val unknown = away || writePending(id) || id == RETROARCH && retroArchHeld != null || needsUnlock(id) || waiting(id) || trouble.containsKey(id)
+        val unknown = away || store.flag("passed:$id") || writePending(id) || id == RETROARCH && retroArchHeld != null || needsUnlock(id) || waiting(id) || trouble.containsKey(id)
         store.setText("owed:$id", (saves.filter { it.state !in THERE && it.state != GameState.WAITING_FOR_EMULATOR }.map { it.key } + listOfNotNull("?".takeIf { unknown })).joinToString("\n"))
         // Whether every last save of it was read: a file seen to be written since, or one that could not be read, is not among what the app kept.
-        store.setFlag("owedRead:$id", !(writePending(id) || id == RETROARCH && retroArchHeld != null || needsUnlock(id) || given(id)?.let { locked(it) && !reachable(it) } == true ||
+        store.setFlag("owedRead:$id", !(store.flag("passed:$id") || writePending(id) || id == RETROARCH && retroArchHeld != null || needsUnlock(id) || given(id)?.let { locked(it) && !reachable(it) } == true ||
             waiting(id) || trouble.containsKey(id) || saves.any { it.state == GameState.WRITING }))
         store.setText("owedSent:$id", "")
         store.setText("owedStates:$id", stateList.value.filter { stateOwner(it) == id && it.path != null && it.romId != null && it.outcome in STATE_OWED && !it.waitsForEmulator }.joinToString("\n") { "${it.romId}/${it.slot}" })
@@ -484,7 +484,7 @@ class Engine private constructor(private val context: Context) {
             val held = id == RETROARCH && (statesHeld || statesLost)
             val going = !held && mine.any { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING && it.waits == io.github.anakin06labs.pixelrelay.core.StateWait.WRITING }
             val owed = if (statesOn) store.text("owedStates:$id").orEmpty().split('\n').filter { it.isNotEmpty() } else emptyList()
-            val part = mine.any { it.outcome in STATE_OWED && !it.waitsForEmulator } || owed.any { one -> mine.none { "${it.romId}/${it.slot}" == one && it.outcome !in STATE_OWED } }
+            val part = statesOn && store.flag("passedStates:$id") || mine.any { it.outcome in STATE_OWED && !it.waitsForEmulator } || owed.any { one -> mine.none { "${it.romId}/${it.slot}" == one && it.outcome !in STATE_OWED } }
             val now = if (going || saves == Left.GOING) Left.GOING else if (part || saves == Left.PART) Left.PART else Left.SERVER
             store.setText("left:$id", now.name)
             if (now == Left.SERVER && store.flag("leftRead:$id")) store.setFlag("settled:$id", true)
@@ -2198,9 +2198,10 @@ class Engine private constructor(private val context: Context) {
      */
     fun leftAlone(id: String): Boolean = saidAway && (homesOf(id) + gameHomes(id).values).any(::locked)
     /** The same for its save states, which may be in another place than its saves. */
-    private fun statesLeftAlone(id: String): Boolean = saidAway && statesFolderOf(id)?.let(::locked) == true
-    /** The emulators the last look left alone: it says nothing of them. */
+    private fun statesLeftAlone(id: String): Boolean = (saidAway && statesFolderOf(id)?.let(::locked) == true).also { if (it) store.setFlag("passedStates:$id", true) }
+    /** The emulators the last look left alone: it says nothing of them. Which were left alone since they were last looked at is kept over a restart ("passed:", "passedStates:"). */
     @Volatile private var passedBy: Set<String> = emptySet()
+    private fun seenAgain(family: String) = store.chosenIds().filter { Emulators.familyOf(it) == family && store.flag("passed:$it") }.forEach { store.setFlag("passed:$it", false) }
 
     /** Whether an open emulator is one whose saves have to be asked about, as Android cannot tell the app of them. Not while the server is away, where that goes through the unlock. */
     fun peeks(id: String): Boolean = !leftAlone(id) && !(saidAway && (store.chosen(id) == null || store.flag("again:$id")) && ProtectedAccess.paired(context)) && store.paired && !skipped(id) && (store.chosen(id) == null || store.flag("again:$id") || chosen(id) && unwatched(id).isNotEmpty())
@@ -3706,7 +3707,7 @@ class Engine private constructor(private val context: Context) {
         }
         // One behind the unlock is left alone while the server is away. Asked only once the server was, in this look: it may just be back.
         passedBy = emptySet()
-        fun left(emulatorId: String): Boolean = leftAlone(emulatorId).also { if (it) passedBy = passedBy + Emulators.familyOf(emulatorId) }
+        fun left(emulatorId: String): Boolean = leftAlone(emulatorId).also { if (it) { passedBy = passedBy + Emulators.familyOf(emulatorId); store.setFlag("passed:$emulatorId", true) } }
         // The save states of the emulators asked about are seen to at the same time as their saves, not after them: a state
         // is large, and a memory card takes a while to read (PR-STATE-1: as fast as saves).
         val statesBegun = only != null && store.paired && store.firstSyncDone
@@ -3897,7 +3898,7 @@ class Engine private constructor(private val context: Context) {
         Diag.detail("pass done: " + statuses.groupingBy { it.state.name }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" } + (problem?.let { "; problem: $it" } ?: ""))
         // What was seen to in this look has been seen to as of its start: a write after that is still owed one.
         // A look at one game has not seen to its emulator's other saves: a write there is still owed one (PR-SYNC-5).
-        if (!cutShort && onlyGame == null) asked.forEach { (family, seenTo) -> if (seenTo && family !in passedBy) lookedAtFor[family] = lookBegan }
+        if (!cutShort && onlyGame == null) asked.forEach { (family, seenTo) -> if (seenTo && family !in passedBy) { lookedAtFor[family] = lookBegan; seenAgain(family) } }
         if (!cutShort && onlyGame == null) writtenSeen(asked.filterValues { it }.keys - passedBy - statuses.filter { it.state == GameState.WRITING }.map { Emulators.familyOf(ownedBy(it)) }.toSet() - writing.map(Emulators::familyOf).toSet(), lookBegan)
         if (!cutShort && only == null && !away && !paused) gamesSeen?.let { sendOwed(it, statuses) }
         if (!cutShort && onlyGame == null && !away && !paused) lastSavesOf(statuses, readNow + CARD_EMULATORS.filter { !trouble.containsKey(it) } + listOfNotNull(RETROARCH.takeIf { root != null && !raFailed })) { id -> only == null || Emulators.familyOf(id) in only }
@@ -4572,7 +4573,7 @@ class Engine private constructor(private val context: Context) {
         statesListed = null
         statesOnly = statesGame.takeIf { only?.size == 1 }; statesGame = null
         fun wanted(emulatorId: String) = only == null || Emulators.familyOf(emulatorId) in only
-        if (wanted(RETROARCH) && !statesLeftAlone(RETROARCH)) syncRetroArchStates(moved)
+        if (wanted(RETROARCH) && !statesLeftAlone(RETROARCH)) { syncRetroArchStates(moved); if (!away && !statesHeld) store.setFlag("passedStates:$RETROARCH", false) }
         // Every other emulator whose states are synced (PR-STATE-2). Its trouble is its own: RetroArch's states have been seen to.
         val others = StateLines.all.flatMap { line ->
             // Not asked about in this look: what the last one found of it stands.
@@ -4724,6 +4725,8 @@ class Engine private constructor(private val context: Context) {
         val never = !stateBook(line).isFile
         val folder = stateFolderAt(path) ?: (if (never && !locked(path) && File(path).parentFile?.isDirectory == true) io.github.anakin06labs.pixelrelay.core.PlainStateFolder(File(path)) else return emptyList())
         val files = try { folder.files() } catch (_: NoFolderYet) { if (never) emptyMap() else return emptyList() }
+        // Read, whoever was left alone before: what was not seen of them is seen now.
+        if (!away) store.setFlag("passedStates:${line.emulator}", false)
         val local = io.github.anakin06labs.pixelrelay.core.StateScanner.scan(files, kind.parse, kind.sentAs)
         val byFileName = line.kind.byFileName
         val byCodeHere = if (byFileName) emptyMap() else filesOf(line, local.map { it.gameStem }.toSet())

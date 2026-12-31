@@ -25,7 +25,7 @@ sealed class MadeUpMachine : IMachine
 
     public Facts Facts() { return Is; } public Net Net() { return Way; } public Drive Drive(string path) { return Drives.Where(d => path.StartsWith(d.Key, StringComparison.OrdinalIgnoreCase)).Select(d => d.Value).FirstOrDefault() ?? Any; }
     public bool Locked; /// <summary>How long the Desktop takes to answer, as one on a network folder that is far away does.</summary>
-    public int Slow; public string DesktopFolder { get { return Path.Combine(home, "desk"); } } public string Link { get { string at = Path.Combine(DesktopFolder, "RomM.url"); return File.Exists(at) ? File.ReadAllText(at) : null; } }
+    public int Slow = 0; public string DesktopFolder { get { return Path.Combine(home, "desk"); } } public string Link { get { string at = Path.Combine(DesktopFolder, "RomM.url"); return File.Exists(at) ? File.ReadAllText(at) : null; } }
     public string Own { get { return Path.Combine(home, "own"); } } public string Programs { get { return Path.Combine(home, "programs"); } }
     public bool Exists(string file) { return file.EndsWith("docker.exe") ? Desktop && file.StartsWith(Own) : File.Exists(file); }
     public string OnPath(string program) { return program == "winget.exe" ? Winget : program == "docker.exe" ? Other : null; }

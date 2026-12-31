@@ -90,7 +90,9 @@ Four steps, in this order.
 - An Android handheld on Android 13 or newer
 - Both on the same network
 
-## Set up the server
+<a name="set-up-the-server"></a>
+<details>
+<summary><b>1 · Set up the server</b></summary>
 
 PixelRelay keeps your saves and games on [RomM](https://romm.app), a server you run
 on a computer at home. If you have none, PixelRelay Helper, a small
@@ -123,7 +125,8 @@ where it was. The same goes for when you closed it.
 The handhelds find the server by themselves. **Set up server** shows its address whenever you
 need it. For your handhelds to sync, the PC has to be on and you have to be signed in to Windows.
 
-### If you have a RomM server already
+<a name="if-you-have-a-romm-server-already"></a>
+**If you have a RomM server already**
 
 PixelRelay connects to it in the same way. It needs RomM 5.5 or newer. For your games, open
 PixelRelay Helper on a Windows PC and choose **Connect server**. RomM on that PC is found by itself:
@@ -133,7 +136,11 @@ library folder. Nothing on that server is set up or changed.
 > [!NOTE]
 > PixelRelay was tried with RomM on a Windows PC. It was not tried with RomM on a NAS.
 
-## Add your games
+</details>
+
+<a name="add-your-games"></a>
+<details>
+<summary><b>2 · Add your games</b></summary>
 
 A save syncs once your server has its game. The app itself sends no game to the server, so
 the games come from a PC: with **Transfer games** in PixelRelay Helper, or by your own copy into
@@ -168,7 +175,11 @@ games under an emulator's tab **On server**. No game is ever downloaded by itsel
 A game your server lacks is gray in the app, with the badge **Missing on server**. It stays on the
 handheld as it is, and its saves are not synced until the server has the same file.
 
-## Install the app
+</details>
+
+<a name="install-the-app"></a>
+<details>
+<summary><b>3 · Install the app</b></summary>
 
 1. On your handheld, download the `.apk` file from the
    [newest release](https://github.com/anakin06-labs/PixelRelay/releases/latest). With [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D)
@@ -186,7 +197,11 @@ over the one you have, as in step 1.
 
 The app is in English.
 
-## Connect the app
+</details>
+
+<a name="connect-the-app"></a>
+<details>
+<summary><b>4 · Connect the app</b></summary>
 
 Open PixelRelay on the handheld. Disko, the mascot, takes you through six
 steps:
@@ -214,6 +229,8 @@ steps:
 
 Setup is the same on your first device and on every one you add. After it the app opens on Home,
 and sync carries on in the background.
+
+</details>
 
 ## Supported emulators
 

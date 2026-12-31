@@ -110,6 +110,14 @@ jobs:
             android/core/build/reports/tests
             android/app/build/reports
 
+  # The program that looks for new versions of the emulators, with answers that are made up: nothing is asked of anybody.
+  tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/emulator_watch_test.py
+
   report:
     needs: run
     if: always()

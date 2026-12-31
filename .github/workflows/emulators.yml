@@ -1,0 +1,58 @@
+# Once a day: has an emulator that PixelRelay syncs, or RomM, a newer version than the one that was tested?
+# Each such version opens one issue, with what its notes say about saves and a list of what to test. What was tested stands in
+# android/app/src/main/resources/emulators.json and server/romm-version.txt. How it goes on: docs/RELEASING.md.
+# A run that fails means that a source did not answer or could not be read: GitHub tells the owner. The others were seen to all the same.
+name: New versions of emulators
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# Two runs at once could both open the same issue.
+concurrency:
+  group: emulators
+  cancel-in-progress: false
+
+jobs:
+  look:
+    if: github.repository == 'anakin06-labs/PixelRelay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ask where they are published
+        id: ask
+        env:
+          # GitHub turns away many who ask from one address without a token. It goes to api.github.com alone.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          python3 tools/emulator_watch.py --out watch > said.txt || code=$?
+          { echo '````text'; cat said.txt; echo '````'; } >> "$GITHUB_STEP_SUMMARY"
+          cat said.txt
+          # 0: nothing newer. 10: something is. 20: a source did not answer. Anything else is a fault of the program.
+          case $code in 0|10|20) ;; *) exit "$code" ;; esac
+      - name: Open an issue for each newer version, once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d watch/issues ] || exit 0
+          # Said once for each version, also when the issue was closed since.
+          gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 5000 --json title --jq '.[].title' > there.txt
+          gh label create emulator --repo "$GITHUB_REPOSITORY" --description "An emulator, or a version of one" --color 5319e7 2>/dev/null || true
+          gh label create romm --repo "$GITHUB_REPOSITORY" --description "A version of RomM" --color 0e8a16 2>/dev/null || true
+          for one in watch/issues/*/; do
+            title=$(cat "$one/title")
+            if grep -Fxq -- "$title" there.txt; then echo "there already: $title"; continue; fi
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label "$(cat "$one/label")" --body-file "$one/body.md"
+          done
+      - name: A source did not answer
+        run: |
+          if grep '^UNREAD' said.txt; then exit 1; fi

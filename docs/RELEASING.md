@@ -22,6 +22,27 @@ emulator, a new version of RomM, or an idea of the project's own. The list is lo
 A new version of an emulator often needs no version of PixelRelay: it is tested, and the table
 **Tested versions** in the README changes.
 
+## When an emulator has a new version
+
+Every emulator the app syncs stands in `android/app/src/main/resources/emulators.json` with its
+`builds`: itself, and each fork that is tested apart. A build names where its versions are published
+and which one was tested. A check refuses a synced emulator without them, and a README that names
+other tested versions.
+
+1. Once a day GitHub runs `tools/emulator_watch.py`. For each version that is newer than the tested one it
+   opens one issue, with the label `emulator`: what the version's notes say about saves and folders, how they
+   begin, and a list of what to test. Pre-releases and nightly builds are passed by. RomM is asked about
+   the same way, with the label `romm`. A run that fails means that a source did not answer.
+2. Read the notes first. A change of where or how it saves is tested before anything else.
+3. Go through the list on a handheld whose saves were copied before.
+4. **It passes:** add the version to `tested`, last in its line, and to the README's list; where the release
+   has another name than the version, that is its `tag`. Close the issue. This needs no version of PixelRelay.
+5. **It does not:** each fault becomes an issue of its own, and goes the way of every other. A save that is lost
+   or replaced is a hotfix.
+
+To look at any time: `python tools/emulator_watch.py` says the same on a PC. An emulator with no public
+page has `"none"` with the reason in place of a source, and is looked up by hand.
+
 ## How a change gets in
 
 1. `main` is what the next version is made from, and its checks are green at all times.
@@ -41,7 +62,8 @@ A new version of an emulator often needs no version of PixelRelay: it is tested,
    build from being READY.
 2. A bug gets a check that fails because of it, then the fix.
 3. An emulator added to the app is added to `android/qa/emulators.txt`, and is
-   proven with a real save of its own.
+   proven with a real save of its own. It gets its `builds` in the list of emulators, so that its new
+   versions are noticed.
 
 That is all that has to be done for old features to be checked again in every
 later version.

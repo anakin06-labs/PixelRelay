@@ -2523,6 +2523,32 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `every emulator that is synced says where its versions are published and which one was tested, as the README does`() {
+        val text = Emulators::class.java.getResourceAsStream("/emulators.json")!!.readBytes().decodeToString(); val list = org.json.JSONObject(text).getJSONArray("emulators")
+        val entries = (0 until list.length()).map(list::getJSONObject); fun words(array: org.json.JSONArray) = (0 until array.length()).map(array::getString)
+        val table = File("../../README.md").readText().replace("\r\n", "\n").substringAfter("### Tested on").substringBefore("\n## ").lines().map { row -> row.trim().trim('|').split('|').map { it.trim() } }.dropWhile { it.first() != "Emulator" }.drop(2).takeWhile { it.size > 1 }.associate { it.first() to it.drop(1).joinToString(", ") }
+        val synced = entries.filter { Emulators.synced(it.getString("id")) }; assertTrue(synced.size >= 10)
+        for (entry in synced) {
+            val name = entry.getString("name"); val builds = entry.optJSONArray("builds")?.let { all -> (0 until all.length()).map(all::getJSONObject) }.orEmpty()
+            assertTrue(builds.isNotEmpty(), "$name: add \"builds\" in emulators.json: where its versions are published, and the version it was tested with (docs/RELEASING.md)")
+            assertEquals(name, builds.first().getString("name"), "the emulator itself comes first, and its forks after it")
+            val said = table[name] ?: throw AssertionError("$name is not in the README's list of tested versions")
+            val expected = builds.flatMap { build ->
+                val from = build.getJSONObject("releases"); val tested = words(build.getJSONArray("tested"))
+                assertTrue(tested.isNotEmpty() && tested.all { it.isNotBlank() }, "$name: no version tested")
+                assertEquals(1, listOf("github", "gitlab", "none").count { from.optString(it).isNotBlank() }, "$name: one place its versions are published at, or \"none\" with the reason")
+                tested.map { if (build === builds.first()) it else build.getString("name") + " " + it }
+            }
+            assertEquals(expected.toSet(), said.split(", ").toSet(), "$name: the README and emulators.json name other tested versions")
+        }
+        assertEquals(synced.map { it.getString("name") }.toSet(), table.keys, "the README's list of tested versions has other emulators")
+        // The app itself takes no notice of it: it reads the same with and without.
+        for (entry in entries) entry.remove("builds"); val without = org.json.JSONObject(text).put("emulators", org.json.JSONArray(entries)).toString()
+        fun read(of: String) = Emulators.parse(of)!!.let { (version, all) -> version to all.map { listOf(it.id, it.name, it.packages, it.systems, it.plays) } }
+        assertEquals(read(without), read(text)); assertTrue("builds" in text && "builds" !in without)
+    }
+
+    @Test
     fun `an older list does not bring back an emulator that was taken out`() {
         val own = org.json.JSONObject(Emulators::class.java.getResourceAsStream("/emulators.json")!!.readBytes().decodeToString()).getInt("version")
         val kept = File(app.filesDir, "emulators.json")

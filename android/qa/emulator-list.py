@@ -25,6 +25,20 @@ PLAYS = {"PlayStation 1": ["psx"], "PlayStation 2": ["ps2"], "Nintendo Switch": 
 PACKAGE = re.compile(r"[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){1,9}")
 
 
+def written(listed):
+    """The list as its file has it: an emulator on lines of its own, with whatever else stands in its entry (the builds that are watched) kept."""
+    lines = ["{", f'  "version": {listed["version"]},', '  "emulators": [']
+    for at, e in enumerate(listed["emulators"]):
+        head = ("id", "name", "systems", "plays")
+        lines.append("    " + json.dumps({k: e[k] for k in head}, ensure_ascii=False)[:-1] + ",")
+        rest = ['"packages": ' + json.dumps(e["packages"])]
+        if "builds" in e:
+            rest.append('"builds": [' + ",\n                ".join(json.dumps(one, ensure_ascii=False) for one in e["builds"]) + "]")
+        rest += [json.dumps(k) + ": " + json.dumps(v, ensure_ascii=False) for k, v in e.items() if k not in head + ("packages", "builds")]
+        lines.append("     " + ",\n     ".join(rest) + "}" + ("," if at < len(listed["emulators"]) - 1 else ""))
+    return "\n".join(lines + ["  ]", "}", ""])
+
+
 def main():
     with urllib.request.urlopen(urllib.request.Request(PACK, headers={"User-Agent": "emulator-list"}), timeout=30) as reply:
         apps = json.load(reply)["apps"]
@@ -52,12 +66,7 @@ def main():
     print("\n".join(added) if added else "The list already has every emulator in the pack.")
     if added and "--write" in sys.argv:
         listed["version"] += 1
-        lines = ["{", f'  "version": {listed["version"]},', '  "emulators": [']
-        for at, e in enumerate(emulators):
-            comma = "," if at < len(emulators) - 1 else ""
-            lines.append("    " + json.dumps({k: e[k] for k in ("id", "name", "systems", "plays")}, ensure_ascii=False)[:-1] + ",")
-            lines.append('     "packages": ' + json.dumps(e["packages"]) + "}" + comma)
-        open(LIST, "w", encoding="utf-8", newline="\n").write("\n".join(lines + ["  ]", "}", ""]))
+        open(LIST, "w", encoding="utf-8", newline="\n").write(written(listed))
         print(f"\nWritten: {len(added)} added, list version {listed['version']}.")
 
 

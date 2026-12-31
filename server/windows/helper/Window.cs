@@ -440,7 +440,7 @@ namespace PixelRelayHelper
             if (s.Page != Page.Work && s.Page != Page.Check && !(s.Page >= Page.Source && s.Page <= Page.Compared)) return;
             View v = s.View; Cell server = new Cell { Kind = "Server", Icon = s.Far ? "Network" : "Server", Name = s.Named, Whole = s.Far ? s.Named + ", " + s.Server : s.Server }, pocket = new Cell { Kind = "Handheld", Icon = "Handheld", Name = v.Handheld == null ? "" : v.Handheld.Name }, pc = SourceCell(v.Sources); pocket.Whole = pocket.Name;
             if (s.Page >= Page.Handhelds && s.Page <= Page.Compared) { SaySync(s, server); return; }
-            if (s.Page == Page.Source) { server.Under = s.Far ? Words.Free(s.ServerFree) : Lies(s.Server); bar.Show(new Cell { Kind = "Games from", Name = "Not selected" }, server, 0, "Where are your games?", false); return; }
+            if (s.Page == Page.Source) { server.Under = s.Far ? Words.Free(s.ServerFree) : Lies(s.Server); server.UnderIsPath = !s.Far; bar.Show(new Cell { Kind = "Games from", Name = "Not selected" }, server, 0, "Where are your games?", false); return; }
             if (s.Refused != null) pc = SourceCell(new List<string> { s.Folder }); pc.Under = v.Moves && v.Stage == Stage.Done && v.Arrived - v.Kept == v.Games ? "Games moved" : v.Size > 0 ? Words.Size(v.Size) : "";
             pocket.Under = v.ToHandheld ? Words.Free(v.Free) : Words.Free(v.FreeFrom); server.Under = v.ToHandheld ? v.OnServer < 0 ? "" : Words.Games(v.OnServer) : Words.Free(v.Stage == Stage.Looking ? s.ServerFree : v.Free);
             // With a handheld each side says how many games it has, and the handheld its room where games go to it.

@@ -12,15 +12,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/home-dark.png" alt="Home: a row of emulator cards, each with its console's pixel picture and how its saves stand; ARMSX2 is highlighted" width="560">
+  <img src="docs/img/home.png" alt="Home: a row of emulator cards, each with its console's pixel picture and how its saves stand; ARMSX2 is highlighted" width="560">
 </p>
 
 <div align="center">
-<details><summary>Light theme</summary>
+<details><summary>Swap light and dark</summary>
 
 <p align="center"><img src="docs/img/top-light.png" alt="The same first picture in the light theme" width="680"></p>
 
-<p align="center"><img src="docs/img/home.png" alt="Home in the light theme: the same row of emulator cards, ARMSX2 highlighted" width="560"></p>
+<p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="560"></p>
 
 </details>
 </div>

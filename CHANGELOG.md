@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases are tagged
 `vX.Y.Z`.
 
-## [0.2.1] - 2026-12-30
+## [0.2.1] - 2026-12-31
 
 The first public release: an app for Android handhelds, and PixelRelay Helper for a
 Windows PC.

@@ -1,5 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -30,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -40,6 +43,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -47,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * The parts of Set up game library, drawn (PR-SETUP-3): the consoles as tiles, the room where games go, a console's
+ * The parts of Set up game library, drawn (PR-SETUP-3): the consoles as rows, the room where games go, a console's
  * games that the server lacks, a folder's list of consoles, and the helper's page. What each says is worked out in
  * SetupSteps.kt and GameMove.kt.
  */
@@ -85,12 +89,12 @@ object CableLink {
     internal const val LOOKS_ALREADY = 409
 }
 
-/** A tick box in a tile: filled with its tick, or green for a console whose games are all here. */
+/** The tick box of a row: filled with its tick, or gray with one for a console whose games are all here. */
 @Composable
 private fun TickBox(on: Boolean, here: Boolean = false) {
-    val (fill, ink) = if (here) SignTone.FINE.colors() else if (on) Px.Accent to Px.OnAccent else Px.Card to Px.Dim
-    Box(Modifier.size(16.dp).pixelPanel(fill, border = if (on || here) Color.Transparent else Px.Dim, shadow = false, borderWidth = 1.5.dp, corner = Look.Little), contentAlignment = Alignment.Center) {
-        if (on || here) PixelIcon(PxIcon.Check, 11.dp, ink)
+    val (fill, ink) = if (here) Px.Dim to Px.Edge else if (on) Px.Accent to Px.OnAccent else Px.Card to Px.Dim
+    Box(Modifier.size(15.dp).pixelPanel(fill, border = if (on || here) Color.Transparent else Px.Dim, shadow = false, borderWidth = 1.5.dp, corner = 4.dp), contentAlignment = Alignment.Center) {
+        if (on || here) PixelIcon(PxIcon.Check, 10.dp, ink)
     }
 }
 
@@ -100,69 +104,81 @@ private fun Modifier.outlined(): Modifier = drawBehind {
     drawRoundRect(Px.Dim.copy(alpha = 0.7f), Offset(b / 2, b / 2), Size(size.width - b, size.height - b), CornerRadius(r), style = Stroke(b, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
 }
 
-/** The tiles of one group: three in a row, and two on a nearly square screen, so that a console's name has one line. */
+/** The rows of one group, close together. */
 @Composable
-internal fun <T> TileRows(all: List<T>, tile: @Composable (Int, T, Modifier) -> Unit) {
-    val across = if (LocalTight.current) 2 else 3
-    for ((row, line) in all.chunked(across).withIndex()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Look.RowGap)) {
-        for ((at, one) in line.withIndex()) tile(row * across + at, one, Modifier.weight(1f))
-        repeat(across - line.size) { Spacer(Modifier.weight(1f)) }
-    }
-}
+internal fun ConsoleRows(modifier: Modifier = Modifier, rows: @Composable () -> Unit) = Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.5.dp)) { rows() }
 
-/** One console the server has games for (PR-SETUP-3.5): a press ticks it, another unticks it, and one that is downloading is stopped. */
+private val ROW = 24.dp
+
+/** What a console's row says: its name, and at the right end its games. */
 @Composable
-internal fun ConsoleTile(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, modifier: Modifier, focus: Any?, onFocus: (Boolean) -> Unit, onClick: () -> Unit) {
+private fun ConsoleWords(name: String, line: String, modifier: Modifier, tick: (@Composable () -> Unit)? = null) =
+    Row(modifier.heightIn(min = ROW).padding(horizontal = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        tick?.invoke()
+        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 15.sp, modifier = Modifier.weight(1f))
+        Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 11.5.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false)
+    }
+
+/**
+ * One console the server has games for (PR-SETUP-3.5): a press ticks it, another unticks it, and one that is downloading is stopped. While its
+ * games arrive it has no tick box and fills from the left. One whose games are all here is translucent, and is neither pressed nor highlighted.
+ */
+@Composable
+internal fun ConsoleRow(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, focus: Any?, onFocus: (Boolean) -> Unit, /** The list was moved on from under the highlight: it is drawn only while the row is in sight. */ past: Boolean = false, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val kind = tile.kind
-    val going = kind == LibraryTiles.Kind.DOWNLOADING || kind == LibraryTiles.Kind.HELPER
-    val here = kind == LibraryTiles.Kind.HERE
+    var whole by remember { mutableStateOf(true) }
+    val going = tile.kind == LibraryTiles.Kind.DOWNLOADING || tile.kind == LibraryTiles.Kind.HELPER
+    val here = tile.kind == LibraryTiles.Kind.HERE
     val on = ticked || going
     val live = tile.pressable && !dim
-    val green = SignTone.FINE.colors().first
-    Box(
-        modifier.takesHighlight(focus).onFocusChanged { onFocus(it.isFocused) }.semantics { if (live) selected = on }.highlight(focused, Look.RowCorner).alpha(if (dim) 0.55f else 1f)
-            .pixelPanel(if (here) androidx.compose.ui.graphics.lerp(Px.Card, green, if (Px.dark) 0.24f else 0.14f) else if (on) androidx.compose.ui.graphics.lerp(Px.Card, Px.Accent, if (Px.dark) 0.18f else 0.11f) else Px.Card, border = if (on) Px.Accent else if (here) green.copy(alpha = 0.7f) else Px.Rim, shadow = false, borderWidth = 1.5.dp, corner = Look.RowCorner)
-            // One that arrives whole while the highlight is on it keeps the highlight, and does nothing when pressed.
-            .clickable(interactionSource = source, indication = null, enabled = live || focused, role = Role.Checkbox) { if (live) onClick() }
-            .height(TILE),
-    ) {
-        ConsoleWords(tile.name, tile.line, Modifier.fillMaxWidth().height(TILE)) { TickBox(on, here) }
-        if (going) PixelBar(tile.share, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 9.dp, vertical = 3.dp).height(3.dp))
-    }
+    val fill = Px.Accent.copy(alpha = if (Px.dark) 0.30f else 0.22f)
+    ConsoleWords(
+        tile.name, tile.line,
+        Modifier.fillMaxWidth().takesHighlight(focus).onFocusChanged { onFocus(it.isFocused) }.semantics(mergeDescendants = true) { if (live) selected = on }.onGloballyPositioned { whole = it.boundsInRoot().height >= it.size.height - 1f }.highlight(focused && (whole || !past), Look.RowCorner).alpha(if (here) 0.4f else if (dim) 0.55f else 1f)
+            .pixelPanel(Px.Card, border = if (on) Px.Accent else Px.Rim, shadow = false, borderWidth = 1.5.dp, corner = Look.RowCorner)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(Look.RowCorner)).drawBehind { if (going) drawRect(fill, size = Size(size.width * tile.share.coerceIn(0f, 1f), size.height)) }
+            // One that becomes complete under the highlight keeps it until the player moves on, and does nothing when pressed.
+            .then(if (here && !focused) Modifier else Modifier.clickable(interactionSource = source, indication = null, enabled = live || focused, role = Role.Checkbox) { if (live || past) onClick() }),
+        tick = if (going) null else ({ TickBox(on, here) }),
+    )
 }
 
-private val TILE = 50.dp
-
-/** A console and its games, close together: the name may take two lines beside its tick box, and the games have the whole width. */
+/** One console with games the server lacks (UX-SLIB-86): with nothing to tick. A press lists its games. */
 @Composable
-private fun ConsoleWords(name: String, line: String, modifier: Modifier, tick: (@Composable () -> Unit)? = null) = Column(modifier.padding(horizontal = 9.dp), verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-        tick?.invoke()
-        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp, maxLines = 2)
-    }
-    Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 11.5.sp, lineHeight = 14.sp, maxLines = 1)
-}
-
-/** One console with games the server lacks (UX-SLIB-86): outlined, with nothing to tick. A press lists its games. */
-@Composable
-internal fun MissingConsole(line: MoveChoice.Line, modifier: Modifier, onClick: () -> Unit) {
+internal fun MissingConsole(line: MoveChoice.Line, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     ConsoleWords(
         line.name, LibraryStep.games(line.games),
-        modifier.highlight(focused, Look.RowCorner).outlined().clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).height(TILE),
+        Modifier.fillMaxWidth().highlight(focused, Look.RowCorner).pixelPanel(Color.Transparent, border = Px.Border, shadow = false, borderWidth = 1.5.dp, corner = Look.RowCorner)
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
     )
 }
 
-/** One outlined line in the place of the tiles, for a server with no games. */
+/** The two sides of the page, in the line of its heading: two words, the open one with a thin line under it. LB and RB, whose letters stand beside them, and a tap go from one to the other. */
+@Composable
+internal fun SideSwitch(words: List<String>, on: Int, pick: (Int) -> Unit) {
+    OnPad(PadKey.LB) { tabBeside(on, -1, words.size)?.let(pick) }
+    OnPad(PadKey.RB) { tabBeside(on, 1, words.size)?.let(pick) }
+    Row(horizontalArrangement = Arrangement.spacedBy(if (LocalTight.current) 2.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.alpha(0.5f)) { KeyCap(PadKey.LB) }
+        for ((at, word) in words.withIndex()) Box(
+            Modifier.byButton().semantics { contentDescription = word; selected = at == on }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { pick(at) }
+                .heightIn(min = 26.dp).padding(horizontal = if (LocalTight.current) 3.dp else 4.dp).drawBehind { if (at == on) drawRect(Px.Accent, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 1.5.dp.toPx())) },
+            contentAlignment = Alignment.Center,
+        ) { Text(word, color = if (at == on) Px.Ink else Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, maxLines = 1, softWrap = false) }
+        Box(Modifier.alpha(0.5f)) { KeyCap(PadKey.RB) }
+    }
+}
+
+/** One outlined line in the place of the rows, for a server with no games. */
 @Composable
 internal fun OutlinedLine(text: String) {
     Box(Modifier.fillMaxWidth().outlined().padding(horizontal = 12.dp, vertical = 14.dp)) { Text(text, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp) }
 }
 
-/** The label over a group of tiles, with what stands at its right. */
+/** The label over a group of rows, with what stands at its right. */
 @Composable
 internal fun GroupLabel(text: String, right: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -179,7 +195,7 @@ internal fun MissingMark(none: Boolean) {
 }
 
 /**
- * Where downloads go and the room there (PR-SETUP-3.6), in the row of the tabs: quiet words with an icon, and a press chooses another folder.
+ * Where downloads go and the room there (PR-SETUP-3.6), at the foot: quiet words with an icon, and a press chooses another folder.
  * Without a games folder it is a button that makes one, and that is what comes next. Where [said] has too little room, it says what is [short].
  */
 @Composable
@@ -203,13 +219,12 @@ internal fun StorageButton(said: String, short: String, icon: PxIcon, over: Bool
  * The same in setup: plain text. Another folder is picked on the page Games folder.
  */
 @Composable
-internal fun StorageLine(said: String, short: String, icon: PxIcon, over: Boolean) {
+internal fun StorageLine(said: String, short: String, over: Boolean) {
     val ink = if (over) Px.Need else Px.Dim
     Row(
         Modifier.heightIn(min = 26.dp).padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(icon, 13.dp, ink)
         // The room is said on one line: where all of it does not fit, without the storage's name. Only what is too long even so takes two, and a number keeps its unit.
         val style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp)
         val measure = androidx.compose.ui.text.rememberTextMeasurer()

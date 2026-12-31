@@ -173,7 +173,7 @@ class SetupScreenTest {
     @Test
     fun `Set up game library stays on the screen once the ticked console is downloaded, and Next is there to press`() {
         stage.library(); step(4)
-        stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.tap("Download")
+        stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle(); stage.tap(stage.things().single { it.name == "Download" && it.selected == null })
         stage.until("the games are here") { Stage.THERE.all { title -> java.io.File(stage.games, "gba/$title.gba").isFile } }
         stays("SET UP GAME LIBRARY", "Next")
     }

@@ -44,26 +44,26 @@ handheld, pick up another, and carry on where you left off.
 
 ## Key features
 
-- **Syncs however you play.** Open a game from any front end, or straight from
-  the emulator. PixelRelay works quietly in the background.
-- **Pick up where you left off.** Play on one handheld, carry on with another.
-  They never have to be on at the same time.
-- **Play from any folder,** with any launcher or none: PixelRelay recognizes the game and syncs its save.
-  A folder it does not find by itself is added in **Settings**, **Games**, with **Add folder**.
-- **Go back to an earlier save.** Several earlier versions of each save are kept. If two
-  saves differ, you choose, and the other one is kept.
-- **Save states too,** for nine of the ten [supported emulators](#supported-emulators).
-  A save state opens in the same version of the emulator that made it; the save itself
-  has no such limit. Peanuts Native has no save states.
-- **Finds your saves by itself.** You are asked for a folder only when they cannot be found. Even when two handhelds use different
-  RetroArch cores, each save goes where the game will look for it.
-- **Reaches hidden saves, without root.** Some emulators keep them where other
-  apps cannot see. [Unlock](#protected-saves) them once.
-- **PS2 memory cards, game by game.** One game's save moves, and the rest of
-  the card is untouched.
-- **Manages your games.** Download a game from your server, or delete one from
-  your handheld to make room. [PixelRelay Helper](#add-your-games), on the PC,
-  puts games into the right folders of your server, and of your handheld.
+- **No command line to set up the server.** [PixelRelay Helper](#add-your-games) installs
+  RomM on a Windows PC.
+- **No library to sort first.** Games scattered across a PC and several handhelds are
+  gathered on the server, and each handheld gets the ones it is missing.
+- **Handhelds don't have to match.** Each can have its own folders and its own emulator
+  settings. A save is put where that handheld's game will look for it.
+- **The save's status is shown over the game,** not in an app that has to be opened.
+  Disko, the mascot, shows when the save is synced.
+- **A sync never replaces a save.** Earlier versions stay, and any of them can be restored.
+- **Nothing is decided behind your back.** When two handhelds have different saves, you
+  choose, and the other one stays.
+- **No save folders to enter.** The app locates each emulator's saves.
+- **Not only RetroArch.** Standalone emulators are synced too. See the
+  [supported emulators](#supported-emulators).
+- **No root.** Emulators that lock their saves away are [unlocked](#protected-saves) once,
+  on a stock handheld.
+- **Save states, not only saves.** A save state opens in the same version of the emulator
+  that made it.
+- **Your RomM stays as it is.** Nothing is installed on the server, and nothing in it is
+  changed.
 
 ## Start here
 

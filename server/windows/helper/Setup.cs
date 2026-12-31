@@ -523,7 +523,7 @@ namespace PixelRelayHelper
         internal static Guide Looks0() { return new Guide { Live = "looking", Title = "Set up server", Says = "One moment." }.Row(Mark.Works, "Checking this PC", "").Foot(null, false, "Back"); }
 
         /// <summary>The page the program opens with.</summary>
-        /// <summary>The first page. A door whose job is done has a tick: a server on this PC that is ready, a connected server that is in use and answers. The games' door never has one.</summary>
+        /// <summary>The first page. A door whose job is done has a tick: a server on this PC that is ready, a connected server that answers. The games' door never has one.</summary>
         public static Guide First(bool setUp = false, bool connected = false) { Guide g = new Guide { Title = "PixelRelay Helper", Says = "Hi, I\u2019m Disko." }.Card("Server", "Set up server", "On this PC").Card("Network", "Connect server", "Existing RomM server").Card("Cartridge", "Transfer games", "PC, handheld and server"); g.Bits[0].Ticked = setUp; g.Bits[1].Ticked = connected; return g; }
 
         Guide Already()

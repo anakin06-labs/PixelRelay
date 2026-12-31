@@ -469,6 +469,24 @@ class GameLibraryScreenTest {
         }
     }
 
+    // UX-SLIB-09
+    @Test
+    fun `Create folder is said whole beside every pair of buttons, and no word of it is broken`() {
+        LibraryStep.mover = Mover(); stage.library(); stage.server.games += FakeServer.Game(700, "gb", "Lost Game", "Lost Game.gb"); stage.engine.library.refreshNow(); val root = stage.engine.store.romsFolder; val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.engine.library.useFolder(root); stage.engine.library.refreshNow(); setup(size); stage.tap(stage.begins("Game Boy 1 game")!!); stage.settle(); stage.server.trouble = { if ("/api/roms/700/content/" in it) HttpResponse(404, ByteArray(0)) else null }; stage.tap(foot("Download")!!); stage.until("it is over") { stage.settle(200); stage.words().any { it.text == "Not downloaded · Try again" } }; stage.server.trouble = { null }
+            fun look(beside: String) {
+                stage.engine.library.useFolder(null); stage.engine.library.refreshNow(); stage.until("there is no folder") { stage.settle(200); foot("Create folder") != null }; stage.settle(600); assertTrue(foot(beside) != null, stage.describe())
+                val said = stage.words().single { it.text == "Create folder" }; val broken = brokenWords(); stage.picture("rows-create-folder-beside-$beside")
+                if (broken.isNotEmpty() || said.seen.height < said.bounds.height - 1.5f || said.dots) wrong += "$size, beside $beside: $broken, ${said.lines} lines, seen ${said.seen.height} of ${said.bounds.height}"
+            }
+            look("Next"); stage.engine.library.useFolder(root); stage.engine.library.refreshNow(); setup(size); look("Skip")
+        }
+        assertEquals(emptyList(), wrong)
+    }
+    /** Lines that end inside a word, or inside a number. */
+    private fun brokenWords(): List<String> = stage.words().mapNotNull { word -> word.layout?.let { lines -> (0 until lines.lineCount - 1).firstOrNull { n -> val end = lines.getLineEnd(n); val text = lines.layoutInput.text.text; end in 1 until text.length && text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit() } }?.let { "'${word.text}' is broken after line ${it + 1}" } }
+
     // UX-SLIB-25, UX-SLIB-30, UX-SLIB-35, UX-SLIB-77
     @Test
     fun `a download that fails is said on its console's row until that is ticked again, and is not said when the page is opened anew`() {

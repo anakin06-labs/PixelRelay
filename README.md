@@ -32,17 +32,15 @@
 
 ## What it is
 
-PixelRelay is an Android app for people who play retro games on more than one
-handheld. It does two things:
+**PixelRelay syncs your saves without changing how you play.**
 
-- **It syncs your saves.** Save on one handheld, and carry on with that save on
-  the next. Save states go along.
-- **It manages your games.** Your collection is kept in one place, and each
-  handheld downloads what you want on it.
+Keep your launcher, your folders and your emulators just as they are. Play on one
+handheld, pick up another, and carry on where you left off.
 
-Both go through [RomM](https://romm.app), a free server for your own games. It runs
-on a computer at your home, and nobody else has your saves and games. You keep the front
-end and the emulators you already use.
+- **It works with any setup.** Use any front end or none, and sort your games however
+  you like.
+- **It knows a game by its file.** Rename a game or move it, and its save still finds it.
+- **It runs by itself.** Set it up once, and you won't need to open it again.
 
 > [!NOTE]
 > PixelRelay is an independent, unofficial companion to RomM. It is not made
@@ -59,7 +57,8 @@ end and the emulators you already use.
 - **Go back to an earlier save.** Several earlier versions of each save are kept. If two
   saves differ, you choose, and the other one is kept.
 - **Save states too,** for nine of the ten [supported emulators](#supported-emulators).
-  Peanuts Native has none.
+  A save state opens in the same version of the emulator that made it; the save itself
+  has no such limit. Peanuts Native has no save states.
 - **Finds your saves by itself.** You are asked for a folder only when they cannot be found. Even when two handhelds use different
   RetroArch cores, each save goes where the game will look for it.
 - **Reaches hidden saves, without root.** Some emulators keep them where other

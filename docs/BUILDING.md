@@ -58,6 +58,7 @@ cd android
 | `docs/TEST-PLAN.md` | The test register: for each requirement, the test cases that prove it. |
 | `docs/DESIGN.md` | How each requirement is built, and why that way. |
 | `docs/HELP.md` | Questions and answers for users. The app's Help opens it. |
+| `docs/GUIDE.md` | The user guide: every page of the app, its marks, and Disko. |
 | `docs/ux` | The UX flow and the UXR guide: every page, drawn and described. |
 
 The app's version lives in one place: `versionName` in

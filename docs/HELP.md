@@ -1,42 +1,62 @@
-# Questions and answers
+# FAQ
 
-What PixelRelay is and how to set it up is in the [README](../README.md). What is supported for each
-emulator, and what is not, is under [Supported emulators](../README.md#supported-emulators).
+What PixelRelay is and how to set it up is in the [README](../README.md). Every page of the app, with
+its marks, is in the [User guide](GUIDE.md). What is supported for each emulator is under
+[Supported emulators](../README.md#supported-emulators).
 
-**[Quick answers](#quick-answers)**
+**[Something looks wrong](#something-looks-wrong)**
 
 - [My save did not arrive on the other handheld](#my-save-did-not-arrive-on-the-other-handheld)
 - [What does "Not synced" mean?](#what-does-not-synced-mean)
+- [I just saved, and the app asks about an "Older save"](#i-just-saved-and-the-app-asks-about-an-older-save)
+- [The card says "Blank save", "Smaller save" or the like](#the-card-says-blank-save-smaller-save-or-the-like)
+- [A newer save was found, but it did not go in](#a-newer-save-was-found-but-it-did-not-go-in)
+- [After Restart the emulator opens at its start page](#after-restart-the-emulator-opens-at-its-start-page)
 - [A game says "Not supported"](#a-game-says-not-supported)
-- [Which folder do I pick in setup?](#which-folder-do-i-pick-in-setup)
 - [My game is not listed](#my-game-is-not-listed)
-- [How do I report a problem?](#how-do-i-report-a-problem)
-
-**[Start](#start)**
-
-- [What do I need?](#what-do-i-need)
-- [What is RomM?](#what-is-romm)
-- [Do I need a PC?](#do-i-need-a-pc)
-- [What does it cost?](#what-does-it-cost)
-- [Windows warns me about PixelRelay Helper](#windows-warns-me-about-pixelrelay-helper)
-- [How do I add a second handheld?](#how-do-i-add-a-second-handheld)
-
-**[Server](#server)**
-
 - [The app says "Server not reached"](#the-app-says-server-not-reached)
+- [A game says "Not downloaded"](#a-game-says-not-downloaded)
+- ["On server" says "No games found"](#on-server-says-no-games-found)
+- [Disko has a gray or a red mark](#disko-has-a-gray-or-a-red-mark)
+- [How do I report a problem?](#how-do-i-report-a-problem)
+- [What does a shared log contain?](#what-does-a-shared-log-contain)
+
+**[Setup](#setup)**
+
+- [Windows warns me about PixelRelay Helper](#windows-warns-me-about-pixelrelay-helper)
+- [What does PixelRelay Helper change on my PC?](#what-does-pixelrelay-helper-change-on-my-pc)
+- [The helper asks me to restart the PC](#the-helper-asks-me-to-restart-the-pc)
+- [Docker asks me something during setup](#docker-asks-me-something-during-setup)
+- [I had a server before, and the new one is empty](#i-had-a-server-before-and-the-new-one-is-empty)
 - [Does the PC have to stay on?](#does-the-pc-have-to-stay-on)
-- [What happens away from home?](#what-happens-away-from-home)
 - [How do I update the server?](#how-do-i-update-the-server)
-- [The code is not accepted](#the-code-is-not-accepted)
+- [The app says "Server not found"](#the-app-says-server-not-found)
+- [The server's code is not accepted](#the-servers-code-is-not-accepted)
+- [Which folder do I pick in setup?](#which-folder-do-i-pick-in-setup)
+- [A console is gray with a check](#a-console-is-gray-with-a-check)
+- [I pressed a console that was downloading, and it stopped](#i-pressed-a-console-that-was-downloading-and-it-stopped)
+- [What does the last step of setup tell me?](#what-does-the-last-step-of-setup-tell-me)
+- [Why are some emulators locked by Android?](#why-are-some-emulators-locked-by-android)
+- [How do I unlock protected saves?](#how-do-i-unlock-protected-saves)
+- [The pairing code is not accepted](#the-pairing-code-is-not-accepted)
+- [Android says "Paired." What now?](#android-says-paired-what-now)
+- [After a restart some emulators wait](#after-a-restart-some-emulators-wait)
+- [Is it safe to leave wireless debugging on?](#is-it-safe-to-leave-wireless-debugging-on)
+- [How do I add a second handheld?](#how-do-i-add-a-second-handheld)
+- [How do I update the app?](#how-do-i-update-the-app)
 
 **[Saves](#saves)**
 
 - [When is a save sent?](#when-is-a-save-sent)
 - [Why does a save go up late?](#why-does-a-save-go-up-late)
 - [When does it arrive on my other handheld?](#when-does-it-arrive-on-my-other-handheld)
+- [What happens away from home?](#what-happens-away-from-home)
 - [There are two different saves. Which one do I choose?](#there-are-two-different-saves-which-one-do-i-choose)
+- [One of the two saves says "Last synced"](#one-of-the-two-saves-says-last-synced)
 - [How do I get an earlier save back?](#how-do-i-get-an-earlier-save-back)
+- [I began a new game over my old save](#i-began-a-new-game-over-my-old-save)
 - [Do save states sync?](#do-save-states-sync)
+- [I moved the save states folder of an emulator](#i-moved-the-save-states-folder-of-an-emulator)
 - [What happens when no save is found?](#what-happens-when-no-save-is-found)
 - [Do two emulators share a save?](#do-two-emulators-share-a-save)
 - [Can the app delete a save?](#can-the-app-delete-a-save)
@@ -45,6 +65,12 @@ emulator, and what is not, is under [Supported emulators](../README.md#supported
 
 - [How do games get onto the server?](#how-do-games-get-onto-the-server)
 - [What does PixelRelay Helper do with my files?](#what-does-pixelrelay-helper-do-with-my-files)
+- [Can Move be undone?](#can-move-be-undone)
+- [The helper says folders are "without a console"](#the-helper-says-folders-are-without-a-console)
+- [The helper does not find my handheld by cable](#the-helper-does-not-find-my-handheld-by-cable)
+- [Windows asks about the network when I choose Wi-Fi](#windows-asks-about-the-network-when-i-choose-wi-fi)
+- [The app says "Helper in use"](#the-app-says-helper-in-use)
+- [Copying stopped before it was done](#copying-stopped-before-it-was-done)
 - [Where do I download a game?](#where-do-i-download-a-game)
 - [Where do downloaded games go?](#where-do-downloaded-games-go)
 - [Why are two copies of a game two games?](#why-are-two-copies-of-a-game-two-games)
@@ -53,38 +79,18 @@ emulator, and what is not, is under [Supported emulators](../README.md#supported
 
 **[Emulators](#emulators)**
 
-- [Why does an emulator need Unlock?](#why-does-an-emulator-need-unlock)
-- [My emulators are locked after a restart](#my-emulators-are-locked-after-a-restart)
 - [I moved the saves folder of an emulator](#i-moved-the-saves-folder-of-an-emulator)
 - [I uninstalled an emulator](#i-uninstalled-an-emulator)
 - [How do I stop syncing an emulator?](#how-do-i-stop-syncing-an-emulator)
+- [RetroArch](#retroarch)
+- [ARMSX2 and NetherSX2](#armsx2-and-nethersx2)
+- [PPSSPP](#ppsspp)
+- [Dolphin](#dolphin)
+- [Azahar and Azahar RF](#azahar-and-azahar-rf)
+- [Gopher64](#gopher64)
+- [Peanuts Native](#peanuts-native)
 
-**[Disko](#disko)**
-
-- [What do his looks mean?](#what-do-his-looks-mean)
-- [How do I move or hide him?](#how-do-i-move-or-hide-him)
-
-**[The app](#the-app)**
-
-- [What is each permission for?](#what-is-each-permission-for)
-- [Why does the app keep running?](#why-does-the-app-keep-running)
-- [How do I update the app?](#how-do-i-update-the-app)
-- [What does a shared log contain?](#what-does-a-shared-log-contain)
-- [What do Sign out and Reset app remove?](#what-do-sign-out-and-reset-app-remove)
-
-**[The pages of the app](#the-pages-of-the-app)**
-
-- [Home](#home)
-- [An emulator](#an-emulator)
-- [A game](#a-game)
-- [The bottom card](#the-bottom-card)
-- [Activity](#activity)
-- [Settings](#settings)
-- [Set up game library](#set-up-game-library)
-- [Disko while an emulator is open](#disko-while-an-emulator-is-open)
-- [Notifications](#notifications)
-
-## Quick answers
+## Something looks wrong
 
 ### My save did not arrive on the other handheld
 
@@ -104,34 +110,107 @@ Go through these in order:
 
 ### What does "Not synced" mean?
 
-A save on this handheld is not on your server. Where the mark is a gray cloud, struck through,
-the app tries again by itself, and you need to do nothing. Where it is red, open the emulator or
-press the card at the foot of the page: it has one button, such as **Unlock**, **Choose** or
-**Connect**. A gray hourglass waits for something of the handheld: Wi-Fi once after a restart, or the SD card.
+A save on this handheld is not on your server. The mark says what to do:
+
+- **A gray cloud, struck through:** nothing. The app tries again by itself.
+- **A red mark:** open the emulator, or press the card at the foot of the page. It has one button,
+  such as **Unlock**, **Choose** or **Connect**.
+- **A gray hourglass:** the app waits for something of the handheld: Wi-Fi once after a restart, or
+  the SD card.
+
+### I just saved, and the app asks about an "Older save"
+
+The save the game has now is the same as one from before your last synced save. PixelRelay holds it
+and asks, so that an earlier state does not replace a later one.
+
+- **This device** goes on with what the game has now.
+- **Last synced** puts back the save this handheld and your server last agreed on.
+- Both are kept, whichever you pick.
+
+### The card says "Blank save", "Smaller save" or the like
+
+PixelRelay holds a save that looks wrong and asks before it replaces the good one. The card shows
+both saves: pick the one to play. Both are kept.
+
+| The card says | What happened to the save |
+| --- | --- |
+| **Blank save** | It holds nothing any more |
+| **Smaller save** | It is much smaller than before |
+| **Missing files** | A part of it is gone |
+| **Major change** | Nearly all of it changed at once |
+| **Different format** | Another emulator's save was added to it |
+| **Older save** | It went back to an earlier one |
+
+### A newer save was found, but it did not go in
+
+A newer save goes in once the emulator is closed. An emulator you left with Home is still open.
+
+1. Tap Disko and press **Restart**. It closes the emulator and loads the save.
+2. Without **Restart**, close the emulator yourself. The save goes in then.
+
+**Restart** needs [protected saves](#how-do-i-unlock-protected-saves) to be unlocked.
+
+### After Restart the emulator opens at its start page
+
+**Restart** closes the emulator, puts the newer save in place and opens the emulator again, as from
+the home screen. Start your game from there.
+
+- Disko says "Restarting" meanwhile.
+- The same happens when you pick the other handheld's save at Disko while the game is open. Disko
+  says before the press that it closes the emulator.
 
 ### A game says "Not supported"
 
 PixelRelay cannot sync the saves of that game. You can play, download and delete it as always, and
-its saves stay on this handheld. The README names the reason in the block of
-[your emulator](../README.md#supported-emulators).
+its saves stay on this handheld.
 
-### Which folder do I pick in setup?
-
-The one that has most of your games. It is the main games folder: every game you download goes there. After setup you play from any folder, with any launcher or none:
-PixelRelay recognizes the game and syncs its save. When a folder is not found by itself, see
-[My game is not listed](#my-game-is-not-listed).
+- The usual reason is the game's file type: see [your emulator](#emulators) below.
+- Every limit is in the table of [Supported emulators](../README.md#supported-emulators).
 
 ### My game is not listed
 
 - **Is its folder in the app?** **Settings**, **Games** has a row for each folder. PixelRelay finds most by
   itself: those near the top of the SD card or the internal storage, and the one RetroArch starts a game
-  from. With [Unlock](../README.md#protected-saves) it also finds those that your emulators and your
-  launcher use. A folder that lies deep inside others can stay unseen without Unlock. Press **Choose**
-  beside **Add folder**, open that folder and press **Select**. A folder you took out with **Remove** comes
-  back only this way.
+  from. With [protected saves unlocked](#how-do-i-unlock-protected-saves) it also finds those that your
+  emulators and your front end use. A folder that lies deep inside others can stay unseen without it.
+  Press **Choose** beside **Add folder**, open that folder and press **Select**. A folder you took out
+  with **Remove** comes back only this way.
 - **Does the folder's name say the system,** such as `gba` or `Game Boy Advance`? Disc images like
   `.iso` or `.chd` are left out where it does not.
 - **Is an emulator for it installed?** A game is listed with the emulators that open it.
+- **In setup,** **Rescan** on the page **Games folder** reads the folders anew.
+
+### The app says "Server not reached"
+
+1. Is the PC on, and are you signed in to Windows?
+2. Is the handheld on the same network as the server?
+3. On the PC, open PixelRelay Helper and choose **Set up server**. **Server ready** shows the
+   server's address. **Server stopped** has the button **Start server**.
+4. In the app, open **Settings**, then **Server**. If the address is another one, press **Change**.
+
+Saves you make meanwhile are kept, and go up when the server is back.
+
+### A game says "Not downloaded"
+
+The download did not go through. The game is not on this handheld, and nothing else changed.
+
+- **Under an emulator's tab On server,** the game stays in the list and says why. Press **Retry**.
+- **In Set up game library,** the console's row says "Not downloaded · Try again". Tick the console
+  again.
+
+### "On server" says "No games found"
+
+Your server has no game for this emulator that is not on this handheld already. There is nothing
+to download.
+
+### Disko has a gray or a red mark
+
+- **A gray mark:** the game you are playing cannot be synced, or its save is not on the server yet.
+  Tap him to read why.
+- **A red mark:** a newer save, two different saves, a save held back, or an emulator whose saves
+  cannot be reached. Tap him: the bubble has what to press.
+
+All of his marks are in the [User guide](GUIDE.md#disko-while-an-emulator-is-open).
 
 ### How do I report a problem?
 
@@ -142,74 +221,186 @@ PixelRelay recognizes the game and syncs its save. When a folder is not found by
 
 An issue is public. See [What does a shared log contain?](#what-does-a-shared-log-contain) first.
 
-## Start
+### What does a shared log contain?
 
-### What do I need?
+What the app did: which saves it noticed, sent and received, and what went wrong.
 
-- An Android handheld, on Android 13 or newer.
-- A [supported emulator](../README.md#supported-emulators).
-- A RomM server, version 5.5 or newer, on your home network. PixelRelay Helper can set one up on a
-  Windows PC.
+- The names of your games and saves are in it.
+- The address of your server, your sign-in and what identifies your handheld are taken out.
+- Nothing leaves the handheld before you press **Share**.
 
-### What is RomM?
-
-[RomM](https://romm.app) is a free server for your own game collection. PixelRelay keeps your saves
-and games on it. It is made by other people than PixelRelay.
-
-### Do I need a PC?
-
-You need a server that runs at home, and games on it. PixelRelay Helper sets the server up on a
-Windows PC and puts your games on it. If you have a RomM server already, the app connects to it.
-
-### What does it cost?
-
-PixelRelay is free and open source, and so is RomM. There are no ads and nothing to buy in the app.
-Docker, which runs the server, has terms of its own: PixelRelay Helper leads to them before it installs
-anything.
+## Setup
 
 ### Windows warns me about PixelRelay Helper
 
-The program is not signed, so Windows may show **Windows protected your PC**. Choose **More info**, then
-**Run anyway**. Download it only from
+The program is not signed, so Windows may show **Windows protected your PC**.
+
+1. Choose **More info**.
+2. Choose **Run anyway**.
+
+Download it only from
 [this project's page](https://github.com/anakin06-labs/PixelRelay/releases/latest).
 
-### How do I add a second handheld?
+### What does PixelRelay Helper change on my PC?
 
-Install the app on it and go through the same setup. It finds the same server, and you approve a new
-code. The saves of the games on that handheld then arrive by themselves. Games come when you
-download them.
+Only what the server needs.
 
-## Server
+- It installs Docker Desktop, unless you choose **Use existing Docker**, and the parts of Windows
+  that Docker needs.
+- It installs RomM into the folder you pick as **Server location**.
+- The server starts when you sign in to Windows. **Options**, **Start with Windows** turns that off.
+- For your handhelds to reach the server, it adds a rule to Windows' firewall. Where Windows has
+  the network as public, **Allow** sets it to private.
+- It never changes the settings or the database of a RomM that is there.
 
-### The app says "Server not reached"
+### The helper asks me to restart the PC
 
-1. Is the PC on, and are you signed in to Windows?
-2. Is the handheld on the same network as the server?
-3. On the PC, open PixelRelay Helper and choose **Set up server**. It says whether the server runs,
-   and shows its address.
-4. In the app, open **Settings**, then **Server**. If the address is another one, press **Change**.
+Docker needs virtualization, and Windows completes it with a restart.
 
-Saves you make meanwhile are kept, and go up when the server is back.
+1. Save your open work. A restart closes all programs.
+2. Press **Restart**. Do not shut down instead.
+3. Open PixelRelay Helper again and choose **Set up server**.
+
+If the page says **Virtualization disabled**, it is turned on in the PC's BIOS:
+
+1. Take a photo of the page. It is not on screen during the restart.
+2. Have your BitLocker recovery key at hand if the PC is encrypted.
+3. Follow the four steps on the page.
+
+### Docker asks me something during setup
+
+Answer it in Docker's own window. The helper waits, and goes on by itself.
+
+- **Show Docker** brings Docker's window to the front.
+- Docker's terms are accepted there.
+- Docker's sign-in can be skipped.
+
+### I had a server before, and the new one is empty
+
+**Install new server** makes a new server that starts empty. The data of the earlier one stays where
+it is and is not used.
+
+To go on with the server you had, choose **Use existing server** on the same page, or
+**Connect server** on the helper's first page.
 
 ### Does the PC have to stay on?
 
-Only while your handhelds are to sync. A save made while it is off waits on the handheld.
-
-### What happens away from home?
-
-You play as always. What you save is kept on the handheld and goes up when the server is in reach
-again.
+Only while your handhelds are to sync. You also have to be signed in to Windows. A save made while
+the PC is off waits on the handheld.
 
 ### How do I update the server?
 
 PixelRelay Helper sets RomM up and does not change a server that is there. Updating is done as
 [RomM's own guide](https://docs.romm.app/latest/) describes.
 
-### The code is not accepted
+### The app says "Server not found"
 
-Press **Try again** in the app: it shows a new code. **Open here** leads to RomM in the browser, and
-the QR code to the same page on your phone, on the same Wi-Fi. Sign in
-there with your RomM account and approve the code. PixelRelay never asks for your RomM password.
+No RomM server answered at the address you typed.
+
+1. On the PC, open PixelRelay Helper and choose **Set up server**.
+2. On **Server ready**, read the address under "Address, if PixelRelay asks".
+3. Type that address in the app.
+
+- An address with `localhost` works on the PC alone.
+- If the page says "Address on this PC", open **Options** and turn **Handheld access** on.
+
+### The server's code is not accepted
+
+Press **Try again** in the app: it shows a new code.
+
+1. Press **Open here** for RomM in the browser, or scan the QR code with your phone on the same
+   Wi-Fi.
+2. Sign in there with your RomM account.
+3. Approve the code.
+
+PixelRelay never asks for your RomM password.
+
+### Which folder do I pick in setup?
+
+The one that has most of your games. It is the main games folder: every game you download goes there.
+
+- After setup you play from any folder, with any front end or none. PixelRelay recognizes the game
+  and syncs its save.
+- When a folder is not found by itself, see [My game is not listed](#my-game-is-not-listed).
+
+### A console is gray with a check
+
+It is complete: every game your server has for it is on this handheld. It cannot be pressed.
+
+### I pressed a console that was downloading, and it stopped
+
+A press on a console that is downloading stops it. Tick it again to go on.
+
+### What does the last step of setup tell me?
+
+**Sync** finds the saves of each emulator and syncs them with your server. Then the page says how
+they stand:
+
+- **"emulators locked by Android":** their saves cannot be read yet. Press **Unlock**: see
+  [How do I unlock protected saves?](#how-do-i-unlock-protected-saves)
+- **"saves need you":** the save on this handheld and the one on your server differ. Home asks about
+  each, one after the other. Nothing is replaced before you answer.
+- **"missing on server":** your server lacks these games, so their saves are not synced. **Use helper**
+  brings the games there.
+
+### Why are some emulators locked by Android?
+
+ARMSX2, NetherSX2, Dolphin, Gopher64, PokeDaisy and Peanuts Native keep their saves where Android
+lets no other app look. The README calls these [protected saves](../README.md#protected-saves).
+
+- **Unlock** lets PixelRelay reach them through Android's own wireless debugging.
+- It is done once, for all of them, without a cable and without root.
+
+### How do I unlock protected saves?
+
+Press **Unlock**: on the last step of setup, on the card at the foot of a page, or under
+**Settings**, **Emulators**. The page has four rows, and each gets a check when it is done.
+
+1. **Enable Developer options:** press **Open**, and tap "Build number" 7 times.
+2. **Allow notifications:** press **Allow**. The pairing code is typed into a notification.
+3. **Enable Wireless debugging:** press **Open**. Wi-Fi has to be on.
+4. **Enter the pairing code:** press **Open**. Tap the words "Wireless debugging", then "Pair device
+   with pairing code", and type the six digits into the PixelRelay notification.
+
+### The pairing code is not accepted
+
+The app says "Wrong code · Try again", and the code is asked for once more.
+
+- Type the six digits Android shows now. Each time its page is opened, the code is a new one.
+- If the app says "Open the pairing code, then try again", Android shows no code at the moment:
+  tap "Pair device with pairing code" again.
+
+### Android says "Paired." What now?
+
+1. Go back to PixelRelay. All four rows of the page have a check.
+2. Press **Done**.
+
+The locked emulators sync from then on.
+
+### After a restart some emulators wait
+
+Turn Wi-Fi on once. PixelRelay needs it after each restart of the handheld to reach the locked
+emulators again. You do not have to unlock anew.
+
+### Is it safe to leave wireless debugging on?
+
+Use **Unlock** on networks you trust. While an emulator with protected saves is open, Android's
+wireless debugging is on.
+
+### How do I add a second handheld?
+
+Install the app on it and go through the same setup.
+
+- It finds the same server, and you approve a new code.
+- The saves of the games on that handheld then arrive by themselves.
+- Games come when you download them.
+
+### How do I update the app?
+
+When a newer version is there, Home says **Update ready**. Press **Update**.
+
+- **Settings**, **More**, **About** has it too.
+- Your folders, saves and sign-in stay.
 
 ## Saves
 
@@ -223,45 +414,80 @@ sent too. Without **Usage access** it can go up later: see
 
 - **Usage access is not allowed.** PixelRelay is then not told that you left a game. Saves of every emulator
   but RetroArch go up within a few minutes while the screen is on, or up to 15 minutes later. Those of
-  emulators that need [Unlock](../README.md#protected-saves) take longest. Open PixelRelay, and it looks at
-  once. To allow it, open **Settings**, then **Permissions**.
+  emulators with [protected saves](#why-are-some-emulators-locked-by-android) take longest. Open
+  PixelRelay, and it looks at once. To allow it, open **Settings**, then **Permissions**.
 - **The server was not in reach.** The save waits on the handheld, and goes up when the server is back.
 - **The handheld was asleep, or had no Wi-Fi.** The save goes up when it is awake and connected.
 
 ### When does it arrive on my other handheld?
 
-While that handheld is awake and reaches the server, it is put in place by itself. A handheld that
-was asleep or away gets it when it is back. If the emulator is open there, the save waits until it is
-closed, and Disko offers **Restart**.
+While that handheld is awake and reaches the server, the save is put in place by itself.
+
+- A handheld that was asleep or away gets it when it is back.
+- If the emulator is open there, the save waits until it is closed, and Disko offers **Restart**.
+
+### What happens away from home?
+
+You play as always. What you save is kept on the handheld and goes up when the server is in reach
+again.
 
 ### There are two different saves. Which one do I choose?
 
-This comes up when you played the same game on two handhelds before they could sync. Each save shows
-when it was made, on which device, and its size. Choose the one you want to go on with. The other one
-is kept: you find it on the game's page, among the earlier saves.
+Choose the one you want to go on with. This comes up when you played the same game on two handhelds
+before they could sync.
+
+- Each save shows when it was made, on which device, and its size.
+- The other one is kept: you find it on the game's page, among the earlier saves.
+
+### One of the two saves says "Last synced"
+
+When a save is held back, the second tile is the save this handheld and your server last agreed on.
+Its time is when this handheld got it, so the same save can show another time on your other
+handheld.
 
 ### How do I get an earlier save back?
 
-Close the game. Open its page in PixelRelay, and press **Restore** at the save you want. The save that
-is in use now is kept first, so you can go back again.
+1. Close the game.
+2. Open its page in PixelRelay.
+3. Press **Restore** at the save you want.
+
+The save that is in use now is kept first, so you can go back again.
+
+### I began a new game over my old save
+
+The old save is kept among the earlier saves on the game's page. Press **Restore** beside it.
+
+How many earlier saves are kept (5, 10, 20 or 50) is set under **Settings**, **Emulators**.
 
 ### Do save states sync?
 
-Yes, for every synced emulator that has them. A state opens only in the emulator that made it, and in
-RetroArch only in the same core. One that was made in another version of the emulator may not open. The
-newest state of a slot goes to every handheld, and nothing is asked.
+Yes, for every synced emulator that has them. The newest state of a slot goes to every handheld, and
+nothing is asked.
 
-A state holds the game as it was then. If you load an old one, the game goes back to its older save as
-well.
+- A state opens only in the emulator that made it, and in RetroArch only in the same core.
+- One that was made in another version of the emulator may not open.
+- A state larger than 128 MB stays on the handheld. The game's saves sync all the same.
+- A state holds the game as it was then. If you load an old one, the game goes back to its older
+  save as well.
+
+### I moved the save states folder of an emulator
+
+RetroArch's folder is followed by itself. For every other emulator:
+
+1. Open the emulator in PixelRelay.
+2. Open its settings with the gear.
+3. Press **Change** beside **Save states**, and pick the folder.
 
 ### What happens when no save is found?
 
 An emulator whose saves are not found yet waits. Play and save once in it, and it is picked up then.
-It is the same after you chose its folder: the app says **Save once in the game** until it has seen a save there.
 
-Saves found in two folders are not guessed at: the emulator's settings in the app say so, and **Choose**
-opens the folder browser. When an emulator was opened five times, at least twelve hours apart, and no
-save changed, the app says **Not synced** for it, and **Choose** leads to the folder browser.
+- It is the same after you chose its folder: the app says **Save once in the game** until it has
+  seen a save there.
+- Saves found in two folders are not guessed at: the emulator's settings in the app say so, and
+  **Choose** opens the folder browser.
+- When an emulator was opened five times, at least twelve hours apart, and no save changed, the app
+  says **Not synced** for it, and **Choose** leads to the folder browser.
 
 ### Do two emulators share a save?
 
@@ -292,16 +518,60 @@ folders. The helper can also bring games from a handheld. The app itself uploads
 - Over Wi-Fi a game that is several files on a handheld is not taken to the server. Use the cable for it.
 - It never changes the settings or the database of a RomM that is there.
 
+### Can Move be undone?
+
+No. The helper asks once before it moves, and says what goes and what stays.
+
+- Each game is deleted from its old folder once its copy on the server was compared and is the
+  same. Folders that are empty afterward are deleted too.
+- Saves and other files stay in the old folder.
+- **Copy** leaves your files where they are.
+
+### The helper says folders are "without a console"
+
+It could not tell the console of the games in those folders.
+
+1. Press **Show**.
+2. Select the console for each folder.
+
+A folder left without a console is not copied.
+
+### The helper does not find my handheld by cable
+
+1. Connect the handheld and unlock its screen.
+2. On the handheld, set USB to **File transfer**.
+
+### Windows asks about the network when I choose Wi-Fi
+
+Allow it. Until you answer, the helper says "Waiting for permission".
+
+- If it says "Blocked by Windows Firewall", allow PixelRelay Helper in Windows Security.
+- The cable works without it.
+- Wi-Fi works on the PC your server runs on. With a server on a NAS or another PC, use the cable.
+
+### The app says "Helper in use"
+
+Another handheld is connected. PixelRelay Helper works with one handheld at a time.
+
+### Copying stopped before it was done
+
+The games that arrived whole stay. Start the same run again, and it goes on with the rest.
+
 ### Where do I download a game?
 
-Open an emulator and choose the tab **On server**. Tick the games you want and press **Download**. For
-whole consoles, open **Settings**, **Games**, **Set up game library**.
+1. Open an emulator and choose the tab **On server**.
+2. Tick the games you want.
+3. Press **Download**.
+
+For whole consoles, open **Settings**, **Games**, **Set up game library**.
 
 ### Where do downloaded games go?
 
-Into the games folder you picked in setup, each into the folder of its console. A console that has no
-folder there yet gets one. Games in your other folders stay where they are: PixelRelay knows them there
-and syncs their saves while your server has the same game.
+Into the games folder you picked in setup, each into the folder of its console.
+
+- A console that has no folder there yet gets one.
+- Games in your other folders stay where they are: PixelRelay knows them there and syncs their saves
+  while your server has the same game.
 
 ### Why are two copies of a game two games?
 
@@ -320,16 +590,8 @@ one. The save stays, and nothing on the server is touched.
 
 ## Emulators
 
-### Why does an emulator need Unlock?
-
-Some emulators keep their saves where Android lets no other app look. Unlock lets PixelRelay reach them
-through Android's own Wireless debugging. It is done once, for all of them, without a cable and without
-root. The [steps are in the README](../README.md#protected-saves).
-
-### My emulators are locked after a restart
-
-Turn Wi-Fi on once. PixelRelay needs it after each restart of the handheld to reach those emulators
-again. You do not have to unlock anew.
+What is synced for each emulator, with the versions that were tested, is in the table of
+[Supported emulators](../README.md#supported-emulators).
 
 ### I moved the saves folder of an emulator
 
@@ -338,254 +600,71 @@ press **Choose** and pick the folder.
 
 ### I uninstalled an emulator
 
-Its card on Home turns gray and says **Not installed**. Its saves stay on your server. Install it again,
-and they come back. The minus on the card hides it.
+Its card on Home turns gray and says **Not installed**.
+
+- Its saves stay on your server. Install it again, and they come back.
+- The minus on the card hides it.
 
 ### How do I stop syncing an emulator?
 
-Open the emulator in PixelRelay, open its settings with the gear, and turn **Sync** off.
+1. Open the emulator in PixelRelay.
+2. Open its settings with the gear.
+3. Turn **Sync** off.
 
-## Disko
+### RetroArch
 
-### What do his looks mean?
+- Games of the systems the [table](../README.md#supported-emulators) names are synced, in cores that
+  keep one save file for each game.
+- GameCube games in `.gcz` or `.ciso` say "Not supported".
+- A game of several discs is synced when it is opened as one game. Opened one disc at a time, it
+  is not.
+- A save state opens only in the core that made it. A GBA save state is not synced between a setup
+  with a BIOS and one without.
 
-Disko is the small disk at the edge of the screen while an emulator is open. There is
-[a table of his marks](#disko-while-an-emulator-is-open). In short: with no mark, nothing needs
-you. With a red one, tap him.
+### ARMSX2 and NetherSX2
 
-### How do I move or hide him?
+- The memory card files (`.ps2`) in slots 1 and 2 are synced.
+- A `.chd` packed with Zstandard says "Not supported".
+- In NetherSX2, a `.cso` and a `.chd` made as a DVD image say "Not supported" too.
+- Both need [Unlock](#how-do-i-unlock-protected-saves).
 
-Drag him. Pushed to the edge he becomes a thin strip, and a touch brings him back. His side, his size
-and how see-through he is are in **Settings**, **Emulators**, **Disko**. **Show Disko** turns him off
-there, and syncing goes on.
+See the [table](../README.md#supported-emulators).
 
-## The app
+### PPSSPP
 
-### What is each permission for?
+- Games in `.iso`, `.chd` and `.cso` are synced.
+- A `.pbp`, and a `.chd` packed with Zstandard, say "Not supported".
 
-| Permission | What it is for |
-| --- | --- |
-| **Files** | To read and write saves and games. Required |
-| **Background** | To sync while you play. Required |
-| **Notifications** | To tell you when a save needs you |
-| **Over other apps** | To show Disko while an emulator is open |
-| **Usage access** | To see that you left a game, so that its save goes at once. Without it, saves of every emulator but RetroArch go up later, up to 15 minutes, unless you open PixelRelay |
+See the [table](../README.md#supported-emulators).
 
-### Why does the app keep running?
+### Dolphin
 
-It has to notice when you save. **Pause** in its notification stops syncing until you press
-**Resume**, there or on the card at the foot of every page.
+- GameCube games in `.iso`, `.gcm`, `.rvz` and `.wia` are synced. Those in `.gcz` or `.ciso` say
+  "Not supported".
+- Saves are synced as one file for each save (`.gci`).
+- It needs [Unlock](#how-do-i-unlock-protected-saves).
 
-### How do I update the app?
+See the [table](../README.md#supported-emulators).
 
-When a newer version is there, Home says **Update ready**. Press **Update**. **Settings**, **More**,
-**About** has it too. Your folders, saves and sign-in stay.
+### Azahar and Azahar RF
 
-### What does a shared log contain?
+- Games in `.3ds` and `.cci` are synced.
+- Games in `.cia`, `.cxi`, `.zcci`, `.zcxi` and `.zcia` say "Not supported".
 
-What the app did: which saves it noticed, sent and received, and what went wrong. The names of your games
-and saves are in it. The address of your server, your sign-in and what identifies your handheld are taken
-out. Nothing leaves the handheld before you press **Share**.
+See the [table](../README.md#supported-emulators).
 
-### What do Sign out and Reset app remove?
+### Gopher64
 
-| | Forgotten | Stays |
-| --- | --- | --- |
-| **Sign out** | The server | Your saves, your games and the earlier saves on this handheld |
-| **Reset app** | The server, the folders, Unlock and the earlier saves the app kept on this handheld | Your saves and games |
+- Games in `.z64`, `.n64` and `.v64` are synced. A zipped game says "Not supported".
+- It needs [Unlock](#how-do-i-unlock-protected-saves).
 
-Neither deletes anything on your server.
+See the [table](../README.md#supported-emulators).
 
-## The pages of the app
+### Peanuts Native
 
-### Home
+- Games in `.nup` are synced, with the saves of the first user profile.
+- The saves of other user profiles, and a save folder set for one game alone, are not synced.
+- Save states are not synced.
+- It needs [Unlock](#how-do-i-unlock-protected-saves).
 
-The marks are in the [README](../README.md#the-marks-on-home).
-
-- **Last played**: one wide card with the cover and the name of the game you
-  played last, its mark, and when that was.
-- **One card for each emulator**: its logo, its name and one mark.
-- **View** switches between a grid and a carousel.
-- **Search** looks through the games of every emulator, played games first.
-
-### An emulator
-
-An emulator's page lists that emulator's games under three tabs:
-
-| Tab | Lists |
-| --- | --- |
-| **Played** | The games you played in this emulator, last played first |
-| **On device** | Every game on this handheld that this emulator opens |
-| **On server** | The games your server has for it that are not on this handheld |
-
-- **Download** is under **On server**. Tick one game or several; the card at
-  the foot of the page says how many, their size and the room left, and has
-  the **Download** button.
-- A download that is cut off carries on from where it stopped. One that failed
-  stays, says why, and has **Retry**. The one that is running has **Cancel**.
-- **Search** and **View** are in the bar. View switches between a list, with the
-  game's details beside it, and a grid, for every emulator at once.
-- The gear opens the emulator's settings: the **Sync** switch, its saves
-  folder, its save states folder, and **Access**.
-- A game your server lacks is gray, with the badge **Missing on server**. It
-  has nothing to press. See [What does "Missing on server" mean?](#what-does-missing-on-server-mean).
-- A game whose saves cannot be synced says **Not supported**. It is played,
-  downloaded and deleted like any other. See
-  [Supported emulators](../README.md#supported-emulators).
-
-### A game
-
-A game's page is one game in one emulator.
-
-- On top: its cover, its name with its mark, when it was last saved, its
-  console and size, and the folders its file, its saves and its save states
-  are in, each on the SD card or on the device.
-- Under it: one list of its saves and save states in this emulator, the
-  newest first. Each says when it was made, on which device, its size, and
-  the file's own name.
-- The save in use says **In use**. An earlier save has **Restore**. The save
-  that a restore replaces is kept first.
-- **Delete** takes the game off this handheld to make room. The app warns
-  first, then checks that the server holds the same contents. If it does not,
-  the game stays and the reason is said. The save stays in every case, and
-  nothing on the server is touched. The game can be downloaded again.
-- A game in several discs says how many are here, and has **Download** for
-  the rest.
-- When another emulator on this handheld saved the same game, one line,
-  **Also in**, leads to the game there.
-
-### The bottom card
-
-When there is something to show, one card comes up at the foot of the page. It
-says the one thing that needs you, and has one button at most.
-
-Some of what it says:
-
-| The card says | Its button |
-| --- | --- |
-| Two different saves, or a save that looks wrong | The two saves: pick the one to play. Both are kept |
-| Newer save found | **Restart**, which closes the emulator to load it. Without [Unlock](../README.md#protected-saves) there is no button: close the emulator yourself |
-| Paused | **Resume** |
-| Not synced: no server connected | **Connect** |
-| Not synced: saves locked by Android | **Unlock** |
-| Not synced: the save folder is to be chosen | **Choose** |
-| Not synced: turn Wi-Fi on once, after a restart of the handheld | None |
-| Not synced: SD card not found | None |
-| Games chosen under On server | **Download** |
-| Downloading | **Cancel** |
-| Not downloaded | **Retry** |
-| Server not reached, or a save uploading or downloading | None |
-| Update ready: a newer version of PixelRelay | **Update** |
-
-When several things wait, the most pressing one is shown first. The card never
-comes up to say that everything is synced; after a save has moved it says
-**Synced** for a moment and goes.
-
-### Activity
-
-Activity is what the app did, by day, newest first. A row is one thing: a save
-uploaded, downloaded or restored, a game downloaded or deleted, a folder
-chosen, followed or added, or a problem. A press on a row opens what it is
-about. **Filter** narrows it to **Saves**
-or **Games**. Rows are kept for thirty days.
-
-### Settings
-
-| Part | Holds |
-| --- | --- |
-| **Server** | The server's address, its website, and the devices that sync with it |
-| **Emulators** | Unlock for app storage, save states on or off, how Disko looks and whether he shows, and how many earlier saves are kept (5, 10, 20 or 50) |
-| **Games** | The games folders, and **Set up game library** |
-| **Appearance** | The theme and the accent color |
-| **Permissions** | What Android allows, and what is still to allow |
-| **Help** | Questions and answers, which open in the browser, and the logs with **Share** |
-| **More** | Setup again, Sign out, Reset app, and About |
-
-**Sign out** and **Reset app** each say what goes and what stays before
-anything is done. Your saves and games stay in both cases. To move to another
-server, press **Change** beside the address, then **Use another**.
-
-### Set up game library
-
-This page is a step of setup, and opens later from **Settings**,
-**Games**. It has two sides, by console:
-
-- **Download:** the games this handheld lacks. Tick the consoles you want.
-  The storage at the foot shows where downloads go and the room there. Opened from **Settings**, press
-  it to choose another folder, on the SD card or on the handheld. What does not fit cannot be
-  downloaded.
-- **Upload:** the games only this handheld has. **Use helper** brings them to the server. Their saves do not sync
-  until the server has them.
-
-**Download** brings the ticked consoles over your network. Go on with setup
-meanwhile. Untick a console to stop it.
-
-**Use helper** has [PixelRelay Helper](../README.md#add-your-games) on your PC bring games from this
-handheld to the server and back. You choose the way, and the consoles, in the helper. The ticks on this page are for
-**Download** alone.
-
-A folder of games whose console the app cannot tell is asked about in this
-step, and can be left as it is.
-
-### Disko while an emulator is open
-
-While an emulator is open, Disko is at the edge of the screen. He shows how the
-save of the game you are playing stands. He never opens by himself, and nothing
-pops up over your game.
-
-| What you see | What it means | What you do |
-| --- | --- | --- |
-| Disko, gray and see-through | Nothing needs you | Play |
-| Disko with a turning mark | A save was found, and goes in a moment | Nothing |
-| Disko with an arrow | A save of this emulator is uploading or downloading | Nothing |
-| Disko with a check | A save has just arrived | Nothing |
-| Disko with a gray mark | The game you are playing cannot be synced, or its save is not on the server yet | Tap him to read why |
-| Disko with a red mark | A newer save, two different saves, a save held back, or an emulator whose saves cannot be reached | Tap him |
-
-**Tap him** and one bubble opens.
-
-- **While a game is played**: the game's cover and name, and how its save
-  stands, such as "Synced" and the time. Its **Sync** button is for this game
-  only.
-- **A game that cannot be synced** is said to be so: it is not on your server,
-  it is not supported, its folder was taken out of the app, or Disko cannot tell which game it is.
-- **In the emulator's menu**: up to three cards for the emulator. What needs you is on top;
-  under it are the saves synced last. Its **Sync** button is for the whole
-  emulator.
-- **A newer save** is shown with **Restart**, which closes the emulator to load it. Without Unlock he
-  asks you to close it.
-- **Two different saves** are shown as two tiles: tap the one to play. Both are kept. When the
-  emulator has to be closed for it, he says so.
-- **An emulator that needs you** has one button, **Unlock** or **Choose**.
-
-A tap anywhere else closes the bubble. It is the same whether you start a game
-in the emulator or from a front end.
-
-**Restart.** A newer save cannot go in while the emulator is open, because the
-emulator would write its own copy back over it. With one press of **Restart**,
-PixelRelay closes the emulator, puts the save in place and opens the emulator
-again. Restart needs the Unlock (see [Protected saves](../README.md#protected-saves));
-without it, close the emulator and the save goes in.
-
-**Move him** by dragging. Pushed to the edge, a see-through strip stays, red
-when something needs you; touch it and he is back. He leaves a few seconds
-after you leave the emulator, or once its save is synced. His side, his size,
-how see-through he is, and whether he starts at the edge are in **Settings**,
-**Emulators**, **Disko**, where he can be turned off too. Sync goes on either way.
-
-**What he needs.** "Usage access", so PixelRelay can see an emulator open, and
-"Over other apps", so Disko can be shown over it. Without "Over other apps",
-what needs you is a notification. Disko over an emulator is for the
-touchscreen.
-
-### Notifications
-
-Outside the app and an open emulator, PixelRelay shows notifications and
-nothing else. All are silent.
-
-| Notification | When |
-| --- | --- |
-| The last save that moved, by its game, with **Pause** or **Resume** | Always, while the app runs |
-| A game's name and what the matter is | A save needs your decision |
-| "Saves sync from now on" | Once for each emulator, when the app starts syncing it |
-| An emulator's name and what stands in the way | An emulator needs you and Disko cannot be shown |
+See the [table](../README.md#supported-emulators).

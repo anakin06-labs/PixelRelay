@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
@@ -74,10 +75,11 @@ class FolderList(private val engine: Engine) {
     }
 
     /** The folder this visit to the page put in the first place, and that the app did not have before: picked and replaced, it does not stay in the app's list (PR-SETUP-1.4). */
-    private var passing: String? = null
+    @Volatile private var passing: String? = null
 
     private fun main(path: String) = engine.changeFolders {
-        if (passing?.let { GamesFolderPage.same(it, path) } == true) return@changeFolders
+        // Picked once more, and still the main one: nothing changes.
+        if (passing?.let { GamesFolderPage.same(it, path) } == true && engine.store.romsFolder?.let { GamesFolderPage.same(it, path) } == true) return@changeFolders
         val had = library.linkedRoots.any { GamesFolderPage.same(it.path, path) }
         // Games on their way may land in it: it stays then.
         val calm = library.comingDown().isEmpty() && LibraryStep.mover?.state?.value?.moving != true
@@ -171,6 +173,8 @@ internal fun GamesFolderPage(engine: Engine, list: FolderList, step: Int, back: 
     val scope = rememberCoroutineScope()
     var going by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (list.rows == null) list.search() }
+    // The button B is Back, and does the same.
+    BackHandler { list.left(); back() }
     val shown = GamesFolderPage.shown(list.rows, picked, list.searching, list.asks, list.said)
 
     val to = GamesFolderPage.highlight(shown)
@@ -180,7 +184,7 @@ internal fun GamesFolderPage(engine: Engine, list: FolderList, step: Int, back: 
         GamesFolderPage.disko(shown), Prop.BOOKS, GamesFolderPage.HEADING, GamesFolderPage.line(shown), step,
         { list.left(); back() }, GamesFolderPage.main(shown), key.takeIf { to == GamesFolderPage.At.MAIN },
         onMain = {
-            if (!going) { going = true; scope.launch { if (shown.ticked != null) withContext(Dispatchers.IO) { list.yes(shown.rows[shown.ticked].takeIf { picked == null }) }; next() } }
+            if (!going) { going = true; scope.launch { if (shown.ticked != null) withContext(Dispatchers.IO) { list.yes(shown.rows[shown.ticked].takeIf { picked == null }) } else list.left(); next() } }
         },
         busy = shown.searching,
         aside = {

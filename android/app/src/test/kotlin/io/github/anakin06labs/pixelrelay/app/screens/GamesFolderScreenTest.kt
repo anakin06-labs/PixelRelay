@@ -147,7 +147,7 @@ class GamesFolderScreenTest {
     // UX-GFOL-03, UX-GFOL-41
     @Test
     fun `a folder picked with Browse takes the row of the one picked with Browse before, and Rescan keeps the row of the one that is ticked`() {
-        step("Emulation/ROMs"); empty("One", "Two", "Three"); assertTrue(stage.has("Pick your games folder"), stage.describe()); val found = folders(); assertEquals(2, found.size)
+        step("Emulation/ROMs"); empty("One", "Two", "Three"); val found = folders(); assertEquals(2, found.size)
         for (name in listOf("One", "Two", "Three")) { browse("Deep", "down", name); assertEquals(found + name, folders()); assertEquals("Next", on()) }; stage.picture("browsed-row")
         // One the search found keeps its row, and gets no second one.
         browse("ROMs"); assertEquals(found, folders()); browse("Deep", "down", "Two"); assertEquals(found + "Two", folders())
@@ -155,6 +155,7 @@ class GamesFolderScreenTest {
         rescan(); assertEquals(found + "Two", folders()); assertEquals("Next", on())
         // Not ticked any more, it is gone with the next search.
         while (!row(File(stage.sdCard, "ROMs")).highlighted) stage.press(Key.UP); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == stage.games }; stage.settle(); assertEquals(found + "Two", folders()); rescan(); assertEquals(found, folders())
+        assertTrue(stage.has("Pick your games folder"), stage.describe())
     }
 
     // PR-SETUP-1.4
@@ -166,5 +167,32 @@ class GamesFolderScreenTest {
         // Gone on with, it was the pick: come back to, another one does not take it out.
         stage.press(Key.A); stage.until("the next page is there") { stage.settle(200); stage.has("SET UP GAME LIBRARY") }; stage.press(Key.B); stage.settle(); browse("Deep", "down", "One")
         assertEquals(setOf(stage.games, last, File(stage.sdCard, "Deep/down/One")), library.linkedRoots.toSet())
+    }
+
+    @Test
+    fun `the button B leaves the page as Back does - the folder picked before it stays in the list of a device that was set up`() {
+        for (button in listOf(true, false)) {
+            step("Emulation/ROMs"); empty("One", "Two"); stage.engine.store.setupDone = true; library.linkedRoots.forEach { library.removeFolder(it.path) }; library.addFolder(stage.games.path); library.refreshNow(); open()
+            browse("Deep", "down", "One"); if (button) stage.press(Key.B) else { stage.press(Key.LEFT); assertEquals("B Back", on()); stage.press(Key.A) }; stage.settle(); assertTrue(stage.has("ROMM SERVER"), stage.describe())
+            stage.until("Next is lit") { stage.settle(200); stage.things().any { it.name == "Next" && !it.dimmed } }; stage.tap("Next"); stage.settle(); stage.press(Key.UP); browse("Deep", "down", "Two")
+            assertEquals(listOf("ROMs", "One", "Two").toSet(), library.linkedRoots.map { it.name }.toSet(), "by the button: $button")
+        }
+    }
+
+    @Test
+    fun `a folder picked while games come down or the helper moves some stays in the list, whatever is picked after it`() {
+        val go = java.util.concurrent.CountDownLatch(1)
+        try {
+            step("Emulation/ROMs"); empty("One", "Two", "Three", "Four"); stage.engine.store.setupDone = true; library.addFolder(stage.games.path); stage.server.games += io.github.anakin06labs.pixelrelay.app.FakeServer.Game(41, "gba", "Far"); library.refreshNow(); open()
+            val mover = object : io.github.anakin06labs.pixelrelay.app.GameMover {
+                override val state = kotlinx.coroutines.flow.MutableStateFlow(io.github.anakin06labs.pixelrelay.app.MoveState()); override val name = "Made-up Handheld"
+                override fun prepare() = null; override fun open(run: io.github.anakin06labs.pixelrelay.app.GamePackage.Run) = Unit; override fun front(on: Boolean) = Unit; override fun again() = Unit; override fun leave() = Unit
+            }
+            io.github.anakin06labs.pixelrelay.app.LibraryStep.mover = mover; mover.state.value = mover.state.value.copy(stage = io.github.anakin06labs.pixelrelay.app.MoveState.Stage.MOVING)
+            browse("Deep", "down", "One"); mover.state.value = io.github.anakin06labs.pixelrelay.app.MoveState(); browse("Deep", "down", "Two"); assertTrue(library.linkedRoots.any { it.name == "One" }, "the helper's: ${library.linkedRoots}")
+            // "Two" was picked with nothing on its way. A game comes down as it is replaced.
+            stage.server.trouble = { if ("/content/" in it) go.await(60, java.util.concurrent.TimeUnit.SECONDS); null }; library.download(library.flow.value.games.filter { it.title == "Far" }); stage.until("it is on its way") { library.comingDown().isNotEmpty() }
+            browse("Deep", "down", "Three"); assertTrue(library.linkedRoots.any { it.name == "Two" }, "a download's: ${library.linkedRoots}")
+        } finally { go.countDown(); io.github.anakin06labs.pixelrelay.app.LibraryStep.mover = null }
     }
 }

@@ -370,10 +370,14 @@ class GameLibraryScreenTest {
         for (size in Size.entries) {
             setup(size); repeat(18) { stage.press(Key.UP) }; val rows = stage.words().single { it.text == "Virtual Boy" }.scroll!!; assertTrue(rows.most > 0f, "the list fits: this check needs it not to")
             var most = 12; while (!on().startsWith("Saturn") && most-- > 0) stage.press(Key.DOWN); val last = stage.highlighted()!!; assertTrue(last.name.startsWith("Saturn"), on()); assertTrue(last.bounds.bottom + 40 <= last.scroll!!.seen.bottom || last.scroll.at >= last.scroll.most, "$size: under the fade: ${last.bounds} in ${last.scroll.seen}"); stage.picture("rows-last-open")
-            most = 6; while (stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600); assertTrue(on().startsWith("Saturn"), on()) }
-            assertTrue(most > 0); stage.picture("rows-end-of-list"); // Up, or A, brings the row back first, and ticks nothing out of sight.
-            for (key in listOf(Key.UP, Key.A)) { assertTrue(stage.highlighted()!!.let { it.name.startsWith("Saturn") && it.bounds.bottom <= it.scroll!!.seen.top }, "$size: still in sight: " + stage.highlighted()); stage.press(key); stage.settle(600); assertTrue(stage.highlighted()!!.let { it.name.startsWith("Saturn") && it.selected == false && it.bounds.top >= it.scroll!!.seen.top }, "$size: " + stage.highlighted()); most = 6; while (stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600) } }
-            stage.settle(); val end = stage.words().single { it.text == "Virtual Boy" }; assertTrue(end.seen.height >= end.bounds.height - 1.5f, "the last one is not in sight"); stage.press(Key.DOWN); assertTrue(on() in atFoot(), "down does not lead to the foot: ${on()}")
+            // Down after down shows the rest, and the highlight is on one thing in sight at every step: the row, and once that has gone the button with the accent.
+            fun end() = stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at >= it.most - 1 }
+            fun whole() = stage.highlighted()?.let { it.bounds.top >= 0f && (it.scroll == null || it.bounds.top >= it.scroll.seen.top - 1f && it.bounds.bottom <= it.scroll.seen.bottom + 1f) } == true
+            fun toEnd() { most = 6; while (!end() && most-- > 0) { stage.press(Key.DOWN); stage.settle(600); assertTrue(whole(), "$size: no highlight in sight:\n" + stage.describe()) }; assertTrue(end(), "$size: the end is not reached") }
+            toEnd(); assertEquals("Use helper", on(), "$size"); stage.picture("rows-end-of-list"); assertEquals(emptyList(), faults(1)); val last0 = stage.words().single { it.text == "Virtual Boy" }; assertTrue(last0.seen.height >= last0.bounds.height - 1.5f, "the last one is not in sight")
+            stage.press(Key.DOWN); assertEquals("Use helper", on())
+            // Up goes the same way back to the last console that can be pressed, and A ticks it.
+            most = 8; while (!on().startsWith("Saturn") && most-- > 0) { stage.press(Key.UP); stage.settle(600); assertTrue(whole(), "$size: no highlight in sight:\n" + stage.describe()) }; assertTrue(on().startsWith("Saturn"), on()); assertEquals(false, stage.highlighted()!!.selected); stage.press(Key.A); stage.settle(); assertEquals(true, stage.highlighted()!!.selected); toEnd(); assertEquals("Download", on(), "$size: with one ticked"); most = 8; while (!on().startsWith("Saturn") && most-- > 0) { stage.press(Key.UP); stage.settle(600) }; stage.press(Key.A); stage.settle(); assertEquals(false, stage.highlighted()!!.selected)
         }
     }
 

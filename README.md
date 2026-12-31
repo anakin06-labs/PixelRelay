@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/banner.svg" alt="PixelRelay: Disko, a small save disk, carrying a parcel. Your save follows you." width="680">
+  <img src="docs/img/top.png" alt="PixelRelay. Your save follows you. Three pictures: you save on one handheld, Disko keeps the save safe on your server, and it is ready on the other handheld." width="680">
 </p>
 
 <p align="center">

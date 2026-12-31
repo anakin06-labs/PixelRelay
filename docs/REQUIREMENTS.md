@@ -110,7 +110,8 @@ something that cannot work.
 
 **Details.**
 - **PR-SETUP-2.1** Saves that an emulator keeps in its own app storage are read and written
-  through Unlock. It is done once and opens all of them together.
+  through Unlock. It is done once and opens all of them together. A wrong pairing
+  code is told, and the field for it is offered again by itself.
 - **PR-SETUP-2.2** Until it is done, such an emulator says that it needs Unlock, never that
   the user should save once.
 - **PR-SETUP-2.3** The app says everything it uses Unlock for.

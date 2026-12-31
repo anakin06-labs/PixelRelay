@@ -55,6 +55,7 @@ CHAPTERS = [
   ('UX-SUP-39', 'Whatever Disko says is also said on the right, by a row, a card or the strip. The page can be read without him.', 'PR-DISKO-3.2', ''),
   ('UX-SUP-40', 'Disko speaks informally. Every other word on the page is formal (UX-ALL-46).', 'PR-SCREEN-4.1', ''),
   ('UX-SUP-42', 'Disko\'s scene shows one object beside him. It is the step\'s own picture and does not change within a step: a battery on Access, a server on Server, a row of books on Games folder and Set up game library, a palette on Appearance, a floppy disk on Your saves, a padlock on the Unlock page.', '', ''),
+  ('UX-SUP-48', 'The pictures beside Disko and on Welcome, such as the handhelds and the server, are pixel pictures like him: a black outline as his, a dark gray body that is told from it, and dark gray screens. They look the same in the dark and in the light theme.', 'PR-SCREEN-6.2', ''),
   ('UX-SUP-43', 'Pressing Disko does nothing in setup. The highlight never stands on him.', 'PR-DISKO-3', ''),
  ]),
  ('What is not in setup', [

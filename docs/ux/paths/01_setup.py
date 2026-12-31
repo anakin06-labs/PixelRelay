@@ -278,6 +278,7 @@ SET = ('Setup', [
   ('Done', 0, 'Presses Done', 'Home. The saves of those games sync once the server has the games', None),
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('sU', 'The Unlock page', 'setup', 'Ua', [
+  ('?', 'Is the code the one Android shows?', [('yes', 'Row 4 ticks itself', None), ('no', 'Row 4 and the notification say so', 'sUe')]),
   ('Open', 0, 'Presses Open, on Enter the pairing code', 'Android\'s own page opens and PixelRelay waits for the code. Wireless debugging is tapped there, then "Pair device with pairing code", and the code is typed into the PixelRelay notification', None),
   ('?', 'Every step done?', [('yes', 'Every row has its tick and the main button Done stands beside Back', 'sUb'), ('not yet', 'Each row ticks by itself as Android reports it', None), ('no Wi-Fi', 'Row 3 says "Turn Wi-Fi on" and has no button until it is on', 'sUc')]),
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
@@ -290,6 +291,10 @@ SET = ('Setup', [
  ('sUd', 'The Unlock page: what Unlock is used for', 'setup', 'Ud', [
   ('Open', 0, 'Presses Open, on Enter the pairing code', 'Android\'s own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed', None),
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
+ ('sUe', 'The Unlock page: a wrong code', 'setup', 'Ue', [
+  ('Open', 0, 'Presses A on Open in row 4', 'Android\'s own page for Wireless debugging, where its next code is opened', None),
+  ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3'),
+  ('?', 'Is the right code typed now?', [('yes', 'Row 4 has its tick, and Done is there', 'sUb'), ('not yet', 'The notification comes up again by itself with its field', None)])]),
  ('s3.14', 'The server page, opened from Settings', 'setup', '3.14', [
   ('Use another', 0, 'Presses Use another', 'The warning of Sign out comes up, with Cancel highlighted', None),
   ('Back', 0, 'Presses Back', 'Settings, at "Server". Nothing is changed', None),
@@ -763,6 +768,7 @@ HANDS = {
  'sU': (H, 'that Android locks the saves of some emulators, and that this is done once'),
  'sUb': (H, 'that all four steps are done'),
  'sUc': (H, 'that Wi-Fi is needed for the third step'),
+ 'sUe': (H, 'that the code was not the one Android showed'),
  'sUd': (H, 'what the app uses Unlock for'),
  'hw1': (P, 'that the program is about a server and about games. The name RomM is on the second card'),
  'hw2': (P, 'that the PC is looked at first, and that nothing is changed'),

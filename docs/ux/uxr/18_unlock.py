@@ -7,9 +7,9 @@ CHAPTERS = [
   ('UX-UNL-03', 'Row 1: "Enable Developer options". Each row is named for what is to be done.', '', ''),
   ('UX-UNL-04', 'Row 2: "Allow notifications", "To type the pairing code", with the button "Allow".', '', ''),
   ('UX-UNL-05', 'Row 3: "Enable Wireless debugging", "Needs Wi-Fi", with the button "Open".', '', ''),
-  ('UX-UNL-07', 'Row 4: "Enter the pairing code", with the button "Open" once rows 1 to 3 are ticked, and with the line: Tap Wireless debugging, then "Pair device with pairing code", and type the code in the PixelRelay notification.', '', ''),
+  ('UX-UNL-07', 'Row 4: "Enter the pairing code", with the button "Open" once rows 1 to 3 are ticked, and with the line: Tap Wireless debugging, then "Pair device with pairing code", and type the code in the PixelRelay notification. After a code that was not the one Android showed, "Wrong code · Try again" stands there in red in place of that line, and after a code that was typed when Android showed none any more, "Open the pairing code, then try again".', 'PR-SETUP-2.1', ''),
   ('UX-UNL-08', 'The page has no step counter. Bottom right stands Back, with the letter B, and no main button. Once every row is ticked "Done" stands there alone (UX-UNL-14).', 'PR-SCREEN-7.2', ''),
- ], [('setup', 'Ua', 'The Unlock page')]),
+ ], [('setup', 'Ua', 'The Unlock page'), ('setup', 'Ue', 'After a wrong code')]),
  ('The states of a row', [
   ('UX-UNL-09', 'A row that is still to do shows its number.', '', ''),
   ('UX-UNL-10', 'A row ticks itself as Android reports it: a tick stands in place of its number, and its button is gone.', 'PR-SCREEN-2', ''),
@@ -22,7 +22,7 @@ CHAPTERS = [
  ('What a press does', [
   ('UX-UNL-15', 'A on "Open" in row 3: opens Android\'s own page for Wireless debugging. With notifications allowed PixelRelay waits for the code from then on, so that whoever goes straight on to the code can type it.', '', ''),
   ('UX-UNL-16', 'A on "Allow" in row 2: Android asks for the permission to show notifications.', '', ''),
-  ('UX-UNL-17', 'The pairing code is typed in the PixelRelay notification, not on this page.', '', ''),
+  ('UX-UNL-17', 'The pairing code is typed in the PixelRelay notification, not on this page. After a wrong code the notification says "Wrong code · Try again", and it comes up again by itself with its field, at once and when Android shows its next code.', 'PR-SETUP-2.1', ''),
   ('UX-UNL-18', 'B: back to the page Unlock was opened from.', 'PR-SCREEN-7', ''),
   ('UX-UNL-19', 'Coming back from Android\'s pages, the page is as it was left, with the rows that are done ticked (UX-ALL-23).', 'PR-SCREEN-7.3', ''),
   ('UX-UNL-20', 'When the handheld has no Wi-Fi, row 3 says "Turn Wi-Fi on" and has no button until Wi-Fi is on.', '', ''),

@@ -57,7 +57,7 @@ class GameLibraryTest {
             return LibraryTiles.tiles(games, LibraryTiles.going(games.associateBy { it.key }, named, emptySet()), MoveState()).single()
         }
         val half = Transfer("", "", 50, 100); val whole = Transfer("", "", 100, 100, done = true); val waits = Transfer("", "", 0, 100)
-        assertEquals(0.5f, tile(half).share); assertEquals("0 of 1", tile(half).line)
+        assertEquals(0.5f, tile(half).share); assertEquals("0 of 1 games", tile(half).line)
         assertEquals(0.5f, tile(whole, half, waits).share, 0.006f); assertEquals(1, tile(whole, half, waits).arrived)
         assertEquals(0f, tile(waits).share); assertEquals("Waiting", tile(waits).line)
         // One whose size the server does not say counts once it is whole, and more bytes than were said fill no more than its part.

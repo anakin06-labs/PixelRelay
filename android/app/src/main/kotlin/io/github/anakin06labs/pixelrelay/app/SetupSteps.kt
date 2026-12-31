@@ -243,9 +243,11 @@ object HelperPage {
 /** Set up game library (PR-SETUP-3): the games on this handheld against the server, by console. */
 object LibraryStep {
     const val HEADING = "SET UP GAME LIBRARY"
-    /** The two tabs: what the server has for each console, and what only this handheld has. */
-    const val ON_SERVER = "On server"
-    const val ONLY_HERE = "Only on device"
+    /** The two sides: what the server has for this handheld, and what this handheld has for the server. Each with the line under the heading that says so. */
+    const val DOWN = "Download"
+    const val UP = "Upload"
+    const val DOWN_LINE = "Download games from your current server"
+    const val UP_LINE = "Upload games to your current server"
     const val MISSING_SAYS = "These aren't on your server."
     const val NOT_SYNCED = "Saves not synced"
     const val NONE = "None"
@@ -409,7 +411,7 @@ object LibraryTiles {
         val line: String get() = when (kind) {
             Kind.OPEN -> LibraryStep.games(games) + " · " + MoveChoice.size(bytes)
             Kind.HERE -> LibraryStep.games(games)
-            else -> if (waiting) "Waiting" else "%,d of %,d".format(arrived, games)
+            else -> if (waiting) "Waiting" else "%,d of %,d games".format(arrived, games)
         }
     }
 
@@ -449,6 +451,9 @@ object LibraryTiles {
     /** Everything the page shows, worked out at once. [free]: the room now, null when it is not known; [left]: what is still to come of what is on its way. */
     data class Page(val tiles: List<Tile>, val missing: List<MoveChoice.Line>, val folder: Boolean, val picked: Set<String>, val free: Long?, val left: Long, val move: MoveState) {
         val open: List<Tile> get() = tiles.filter { it.kind == Kind.OPEN }
+        /** The rows, in two groups: the consoles with games still to get or on their way, and below them those that are complete. Each in the order of the names. */
+        val pending: List<Tile> get() = tiles.filter { it.kind != Kind.HERE }
+        val complete: List<Tile> get() = tiles.filter { it.kind == Kind.HERE }
         /** A console that came whole, or is on its way, is ticked no longer. */
         val ticked: Set<String> = if (!folder) emptySet() else open.map { it.system }.toSet().intersect(picked)
         val bytes: Long = open.filter { it.system in ticked }.sumOf { it.bytes }

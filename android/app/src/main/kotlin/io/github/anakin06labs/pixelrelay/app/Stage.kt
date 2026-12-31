@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -334,6 +336,10 @@ fun StagePage(
     aside: (@Composable () -> Unit)? = null,
     /** The line under the heading says that work goes on: the bar moves beside it. */
     busy: Boolean = false,
+    /** In the line of the heading itself, at its right end: the line under it has the whole width. */
+    beside: (@Composable () -> Unit)? = null,
+    /** A list that goes on under the foot fades out there. */
+    fades: Boolean = false,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -357,7 +363,8 @@ fun StagePage(
                 val head: @Composable () -> Unit = {
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                         icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(22.5.dp)) }
-                        Text(title, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(title, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = if (beside == null) Modifier else Modifier.weight(1f))
+                        beside?.invoke()
                     }
                     if (sub.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(sub, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
@@ -371,7 +378,7 @@ fun StagePage(
                 pinned?.invoke()
                 val scroll = rememberScrollState()
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {
-                    Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+                    Column((if (fades) Modifier.fadesOut { scroll.canScrollForward } else Modifier).fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
                     // More below than fits: said, so nothing under the fold is missed.
                     if (scroll.canScrollForward && !setup) Row(
                         Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp, corner = ChipCorner).padding(horizontal = 6.dp, vertical = 2.5.dp),
@@ -439,3 +446,9 @@ fun StageLabel(text: String, color: Color = Px.Dim) {
 
 /** The floor line a scene stands on, for scenes drawn outside [Stage]. */
 fun DrawScope.floor(color: Color, thickness: Float) = drawRect(color, Offset(0f, size.height - thickness), Size(size.width, thickness))
+
+/** The last bit of what goes [on] below is drawn weaker and weaker. */
+private fun Modifier.fadesOut(on: () -> Boolean): Modifier = graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    if (on()) { val high = 22.dp.toPx(); drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - high, size.height), Offset(0f, size.height - high), Size(size.width, high), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }
+}

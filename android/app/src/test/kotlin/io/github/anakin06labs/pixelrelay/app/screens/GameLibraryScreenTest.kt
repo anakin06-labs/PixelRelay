@@ -53,7 +53,7 @@ class GameLibraryScreenTest {
         stage.open("library")
         stage.picture("opened"); val found = faults(1).toMutableList()
         stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle()
-        assertTrue(stage.has("Download"), stage.describe()); stage.picture("ticked"); found += faults()
+        assertTrue(foot("Download") != null, stage.describe()); stage.picture("ticked"); found += faults()
         // Two tabs, and never both at once: what the server has, and what only this handheld has.
         assertTrue(stage.begins("Game Boy Advance 1 game") == null, "both tabs at once: " + stage.describe())
         stage.press(Key.RB); stage.settle(); stage.picture("only-here"); found += faults(1); assertTrue(stage.begins("Game Boy Advance 6 games") == null, "both tabs at once: " + stage.describe()); assertTrue(stage.words().any { it.text == "These aren't on your server." } && stage.words().any { it.text == "Saves not synced" } && stage.things().none { it.name.endsWith(" free") }, stage.describe()); assertEquals("Use helper", on())
@@ -67,27 +67,27 @@ class GameLibraryScreenTest {
         stage.picture("helper"); found += faults()
         mover.state.value = mover.state.value.copy(stage = MoveState.Stage.MOVING, arrived = 3, total = 7); stage.settle(); stage.picture("helper-moving"); found += faults()
         mover.state.value = mover.state.value.copy(stage = MoveState.Stage.STOPPED); stage.settle(); stage.tap("Continue"); stage.settle(1_500)
-        stage.press(Key.LB); stage.settle(); stage.tap("Download"); stage.until("the games are here") { Stage.THERE.all { title -> File(stage.games, "gba/$title.gba").isFile } }
+        stage.press(Key.LB); stage.settle(); stage.tap(foot("Download")!!); stage.until("the games are here") { Stage.THERE.all { title -> File(stage.games, "gba/$title.gba").isFile } }
         stage.settle(); stage.picture("arrived"); found += faults()
         assertEquals(emptyList(), found.distinct())
     }
 
     @Test
-    fun `the bar of a console fills while its one game arrives, on both screens`() {
+    fun `the row of a console fills while its one game arrives, on both screens`() {
         for (size in Size.entries) {
             val title = "Far Disc for ${size.word}"
             stage.server.games.clear(); stage.library(); stage.server.games += FakeServer.Game(300L + size.ordinal, "psx", title, "$title.chd"); stage.server.gameData[title] = ByteArray(40_000) { (it * 7).toByte() }; stage.engine.library.refreshNow()
             val half = java.util.concurrent.CountDownLatch(1); stage.server.halfway = half
             try {
-                stage.open("library", size); stage.settle(); stage.tap(stage.begins("PlayStation 1 game") ?: error(stage.describe())); stage.settle(); stage.tap("Download")
+                stage.open("library", size); stage.settle(); stage.tap(stage.begins("PlayStation 1 game") ?: error(stage.describe())); stage.settle(); stage.tap(foot("Download")!!)
                 stage.until("half of it is here") { stage.settle(200); stage.engine.library.flow.value.transfers.any { it.doneBytes == 20_000L } }; stage.settle()
-                val tile = stage.begins("PlayStation 0 of 1") ?: error(stage.describe()); val shot = stage.drawn(); stage.picture("arriving")
-                // The bar lies at the foot of the tile. Its middle line, from left to right: the accent, and then the empty track.
-                val dp = tile.bounds.height / 50f; val y = (tile.bounds.bottom - 4.5f * dp).toInt(); val from = (tile.bounds.left + 9 * dp).toInt(); val to = (tile.bounds.right - 9 * dp).toInt()
-                val lit = (from until to).count { x -> shot.getPixel(x, y).let { android.graphics.Color.red(it) > 200 && android.graphics.Color.blue(it) < 60 } }
+                val row = stage.begins("PlayStation 0 of 1 games") ?: error(stage.describe()); val shot = stage.drawn(); stage.picture("arriving")
+                // The row fills from the left. Along its lower edge, under the words: the accent, and then the card.
+                val y = (row.bounds.bottom - row.bounds.height * 0.12f).toInt(); val from = (row.bounds.left + row.bounds.height / 2).toInt(); val to = (row.bounds.right - row.bounds.height / 2).toInt()
+                val card = shot.getPixel(to - 2, y).let { android.graphics.Color.red(it) }; val lit = (from until to).count { x -> android.graphics.Color.red(shot.getPixel(x, y)) > card + 25 }
                 assertTrue(lit.toFloat() / (to - from) in 0.45f..0.55f, "$size: $lit of ${to - from} are lit")
             } finally { stage.server.halfway = null; half.countDown() }
-            stage.until("the game is here") { File(stage.games, "psx/$title.chd").isFile }; stage.until("the tile is green") { stage.settle(200); stage.begins("PlayStation 1 game") != null && stage.begins("PlayStation 0 of 1") == null }
+            stage.until("the game is here") { File(stage.games, "psx/$title.chd").isFile }; stage.until("the row is complete") { stage.settle(200); stage.begins("PlayStation 1 game") != null && stage.begins("PlayStation 0 of 1 games") == null }
             stage.close()
         }
     }
@@ -100,7 +100,7 @@ class GameLibraryScreenTest {
         stage.picture("no-folder"); val found = faults(1).toMutableList()
         assertEquals("Create folder", stage.highlighted()?.name, stage.describe())
         stage.press(Key.A); stage.until("the folder is made") { File(card, "ROMs").isDirectory }; stage.settle(2_000)
-        assertEquals("Use helper", on(), stage.describe()); stage.press(Key.LEFT, 2); var most = 8; while (most-- > 0 && !on().startsWith("Game Boy Advance")) stage.press(Key.UP); assertTrue(on().startsWith("Game Boy Advance"), on()); stage.press(Key.A); assertTrue(stage.has("Download"), stage.describe())
+        assertEquals("Use helper", on(), stage.describe()); stage.press(Key.LEFT, 2); var most = 8; while (most-- > 0 && !on().startsWith("Game Boy Advance")) stage.press(Key.UP); assertTrue(on().startsWith("Game Boy Advance"), on()); stage.press(Key.A); assertTrue(foot("Download") != null, stage.describe())
         stage.picture("folder-made"); found += faults(1)
         assertEquals(emptyList(), found.distinct())
     }
@@ -122,7 +122,7 @@ class GameLibraryScreenTest {
     private fun downTo(name: String) { var most = 14; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "down never led to '$name', but to '${on()}':\n" + stage.describe()) }
 
     @Test
-    fun `the storage beside the tabs is pressed by finger and by controller, and another folder takes the place of the first`() {
+    fun `opened from Settings the storage at the foot is pressed by finger and by controller, and another folder takes the place of the first`() {
         LibraryStep.mover = Mover(); stage.library()
         val (alpha, gamma) = listOf("Alpha", "Gamma").map { File(stage.sdCard, "$it/gba").mkdirs(); File(stage.sdCard, it).path }
         Storage.rootsForTest = listOf(android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }, stage.sdCard)
@@ -131,7 +131,7 @@ class GameLibraryScreenTest {
         for (finger in listOf(false, true)) {
             library.useFolder(alpha); library.refreshNow(); assertEquals(listOf(alpha), roots())
             stage.open("library"); stage.until("the storage is there") { stage.settle(200); storage() != null }
-            if (finger) stage.tap(storage()!!) else { var most = 14; while (most-- > 0 && storage()?.highlighted != true) stage.press(Key.UP); assertTrue(storage()?.highlighted == true, "the controller does not reach it: " + stage.describe()); stage.press(Key.A) }
+            if (finger) stage.tap(storage()!!) else { var most = 6; while (most-- > 0 && storage()?.highlighted != true) stage.press(Key.LEFT); assertTrue(storage()?.highlighted == true, "the controller does not reach it: " + stage.describe()); stage.press(Key.A) }
             stage.settle(1_500); assertTrue(stage.words().any { it.text == "Select" }, "no folder browser: " + stage.describe())
             stage.press(Key.B); stage.settle(800); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
             assertEquals(listOf(gamma), roots(), "finger $finger"); assertTrue(stage.words().any { it.text == "SET UP GAME LIBRARY" }, "it does not come back to the page: " + stage.describe())
@@ -176,7 +176,7 @@ class GameLibraryScreenTest {
     }
 
     /** A button at the foot. */
-    private fun foot(name: String) = stage.things().firstOrNull { it.name == name }
+    private fun foot(name: String) = stage.things().firstOrNull { it.name == name && it.selected == null }
     /** Goes to "Use helper" with the controller and presses it. */
     private fun useHelper() {
         stage.until("Use helper is there") { stage.settle(200); foot("Use helper") != null }
@@ -246,12 +246,12 @@ class GameLibraryScreenTest {
     fun `Use helper is there until a console is ticked, on the second tab always, and with an empty server it has the highlight and Disko says what it is for`() {
         val mover = Mover(); LibraryStep.mover = mover; stage.library(); stage.open("library")
         fun lit() { stage.until("the library is read") { stage.settle(200); foot("Use helper") != null }; assertTrue(foot("Use helper")!!.let { it.pressable && !it.dimmed }, stage.describe()) }
-        lit(); stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle(); assertTrue(foot("Use helper") == null && stage.has("Download"), stage.describe())
+        lit(); stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle(); assertTrue(foot("Use helper") == null && foot("Download") != null, stage.describe())
         // What is ticked on the first tab takes nothing away on the second.
         stage.press(Key.RB); lit(); stage.press(Key.LB)
         // Nothing on either side.
         stage.server.games.clear(); stage.games.walkTopDown().filter { it.isFile }.forEach { it.delete() }; stage.engine.library.refreshNow(); stage.open("home"); stage.open("library"); stage.settle(1_500); lit(); stage.picture("empty-server")
-        val said = stage.words().map { it.text }; assertEquals("Use helper", on()); assertTrue("Games on your PC? My helper copies them." in said, "$said"); assertFalse(stage.has("Only on device"), "tabs with nothing in them")
+        val said = stage.words().map { it.text }; assertEquals("Use helper", on()); assertTrue("Games on your PC? My helper copies them." in said, "$said"); assertFalse(stage.has("Upload"), "a switch with nothing on either side")
         assertEquals(emptyList(), faults(1))
     }
 
@@ -277,8 +277,8 @@ class GameLibraryScreenTest {
     @Test
     fun `in setup LB and RB go from tab to tab wherever the highlight is`() {
         LibraryStep.mover = Mover(); stage.library(); setup()
-        fun open() = stage.things().single { it.selected == true && it.name.startsWith("On") }.name.substringBefore(" ·")
-        fun both(from: String) { stage.press(Key.RB); assertEquals("Only on device", open(), "RB, with the highlight on $from"); stage.press(Key.LB); assertEquals("On server", open(), "LB, with the highlight on $from") }
+        fun open() = stage.things().single { it.selected == true && it.name in setOf("Download", "Upload") }.name
+        fun both(from: String) { stage.press(Key.RB); assertEquals("Upload", open(), "RB, with the highlight on $from"); stage.press(Key.LB); assertEquals("Download", open(), "LB, with the highlight on $from") }
         both(on()); var most = 6; while (on() != "B Back" && most-- > 0) stage.press(Key.LEFT); if (on() != "B Back") { stage.press(Key.DOWN, 4); most = 6; while (on() != "B Back" && most-- > 0) stage.press(Key.LEFT) }; assertEquals("B Back", on()); both("Back")
         most = 6; while (!on().startsWith("Game Boy Advance") && most-- > 0) stage.press(Key.UP); assertTrue(on().startsWith("Game Boy Advance"), on()); both("a console")
     }
@@ -286,7 +286,7 @@ class GameLibraryScreenTest {
     /** The buttons at the foot, from the left. */
     private fun atFoot() = stage.things().filter { it.pressable && it.bounds.top > stage.screen.height * 0.8f }.sortedBy { it.bounds.left }.map { it.name }
     /** Whether a button has the orange of what comes next. */
-    private fun orange(name: String) = stage.colorIn(stage.thing(name).bounds, across = 0.12f, down = 0.25f).let { (red, green, blue) -> red > 200 && green in 80..170 && blue < 80 }
+    private fun orange(name: String) = stage.colorIn(foot(name)!!.bounds, across = 0.12f, down = 0.25f).let { (red, green, blue) -> red > 200 && green in 80..170 && blue < 80 }
 
     @Test
     fun `in setup the foot has Skip and one orange button, Use helper or Download, and once games are on their way Next with Use helper beside it`() {
@@ -294,19 +294,73 @@ class GameLibraryScreenTest {
         for (size in Size.entries) {
             setup(size); stage.picture("skip"); val found = faults(1).toMutableList()
             assertEquals(listOf("B Back", "Skip", "Use helper"), atFoot()); assertEquals("Use helper", on()); assertTrue(orange("Use helper") && !orange("Skip"))
-            // The header: the heading alone, and under it one row with the two tabs and the storage. No line explains, and no tab counts.
-            val said = stage.words().map { it.text }; assertTrue(said.none { "later" in it.lowercase() || "optional" in it.lowercase() || " · 1" in it && it.startsWith("O") } && "Missing games? My helper copies them." in said, "$said")
-            val heading = stage.words().single { it.text == "SET UP GAME LIBRARY" }.bounds; val tab = stage.thing("On server").bounds; val room = stage.words().single { it.text.endsWith(" free") }.bounds
-            assertTrue(tab.top >= heading.bottom - 24 && kotlin.math.abs(tab.center.y - room.center.y) <= 3 && room.left > stage.thing("Only on device").bounds.right, "heading $heading, tab $tab, storage $room")
-            stage.press(Key.RB); stage.settle(); stage.picture("skip-only-here"); found += faults(1); assertEquals(listOf("B Back", "Skip", "Use helper"), atFoot()); assertTrue(orange("Use helper")); stage.press(Key.LB)
+            // The header: the heading with the switch at the right end of its line, and one line that says what the page does. The storage stands at the foot, before "Skip".
+            val said = stage.words().map { it.text }; assertTrue("Download games from your current server" in said && "Missing games? My helper copies them." in said, "$said")
+            val heading = stage.words().single { it.text == "SET UP GAME LIBRARY" }.bounds; val up = stage.thing("Upload").bounds; val room = stage.words().single { it.text.endsWith(" free") }.bounds
+            assertTrue(kotlin.math.abs(up.center.y - heading.center.y) <= 6 && up.left > stage.things().single { it.name == "Download" && it.selected == true }.bounds.right - 1 && heading.right < up.left, "heading $heading, switch $up")
+            assertTrue(room.left > foot("B Back")!!.bounds.right && room.right < foot("Skip")!!.bounds.left && room.center.y > foot("Skip")!!.bounds.top, "storage $room")
+            stage.press(Key.RB); stage.settle(); stage.picture("skip-only-here"); found += faults(1); assertTrue(stage.words().none { it.text.endsWith(" free") } && stage.words().any { it.text == "Upload games to your current server" }, stage.describe()); assertEquals(listOf("B Back", "Skip", "Use helper"), atFoot()); assertTrue(orange("Use helper")); stage.press(Key.LB)
             stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle(); stage.picture("skip-ticked"); found += faults(); assertEquals(listOf("B Back", "Skip", "Download"), atFoot()); assertTrue(orange("Download") && !orange("Skip")); assertTrue(stage.words().any { Regex("(Internal storage · )?17\\u00a0KB of \\d+\\u00a0[GT]B").matches(it.text) }, "what is ticked is not held against the room: " + stage.describe()); assertTrue(stage.words().any { it.text == "Good pick." })
             stage.press(Key.RB); assertEquals(listOf("B Back", "Skip", "Use helper"), atFoot(), "what is ticked on the other tab is downloaded from here"); stage.press(Key.LB)
             assertEquals(emptyList(), found.distinct())
         }
-        stage.tap("Download"); stage.until("the games are here") { Stage.THERE.all { title -> File(stage.games, "gba/$title.gba").isFile } }; stage.settle(); stage.picture("skip-next")
+        stage.tap(foot("Download")!!); stage.until("the games are here") { Stage.THERE.all { title -> File(stage.games, "gba/$title.gba").isFile } }; stage.settle(); stage.picture("skip-next")
         assertEquals(listOf("B Back", "Use helper", "Next"), atFoot()); assertTrue(orange("Next") && !orange("Use helper")); assertEquals(emptyList(), faults())
         // Opened from Settings there is nothing to pass by.
-        stage.engine.store.setupDone = true; stage.open("library"); stage.settle(1_500); assertEquals(listOf("B Back", "Use helper"), atFoot())
+        stage.engine.store.setupDone = true; stage.open("library"); stage.settle(1_500); assertEquals(listOf("B Back", "free", "Use helper"), atFoot().map { if (it.endsWith(" free")) "free" else it })
+    }
+
+    @Test
+    fun `the consoles with games to get stand first and can be ticked, and the complete ones last, which the highlight passes by`() {
+        LibraryStep.mover = Mover(); stage.library(); stage.server.games += FakeServer.Game(300, "psx", "Far Disc", "Far Disc.chd"); stage.server.games += FakeServer.Game(301, "nds", "Far Card", "Far Card.nds")
+        File(stage.games, "nds/Mine alone.nds").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 3 }) }; stage.engine.library.refreshNow()
+        for (size in Size.entries) {
+            setup(size); stage.picture("rows"); val found = faults(1).toMutableList()
+            fun row(name: String) = stage.words().single { it.text == name }.bounds
+            val order = listOf("Game Boy Advance", "Nintendo DS", "PlayStation", "Super Nintendo").map(::row); assertEquals(order.map { it.top }.sorted(), order.map { it.top })
+            assertTrue(order[3].top - order[2].top > (order[1].top - order[0].top) * 1.05f, "no gap before the complete ones: $order"); assertTrue(stage.words().any { it.text == "1 game" })
+            assertTrue(stage.begins("PlayStation 1 game · ")!!.pressable); assertTrue(stage.things().none { it.pressable && it.words.startsWith("Super Nintendo") }, stage.describe())
+            // By the controller from the foot up through the rows: never on a complete one.
+            val met = mutableListOf<String>(); repeat(5) { stage.press(Key.UP); met += on().substringBefore(" 1 ").substringBefore(" 6 ") }; assertEquals(listOf("PlayStation", "Nintendo DS", "Game Boy Advance"), met.distinct())
+            // The switch by a tap, there and back.
+            stage.tap("Upload"); stage.settle(); assertTrue(stage.words().any { it.text == "Upload games to your current server" }, stage.describe()); assertTrue(stage.begins("Nintendo DS 1 game") != null, stage.describe()); stage.picture("rows-upload"); found += faults()
+            stage.tap(stage.things().single { it.name == "Download" && it.selected == false }); stage.settle(); assertTrue(stage.words().any { it.text == "Download games from your current server" })
+            assertEquals(emptyList(), found.distinct())
+            // The other states, for the eye.
+            stage.engine.store.setupDone = true; stage.open("library", size); stage.settle(1_500); stage.picture("rows-settings"); assertEquals(emptyList(), faults(1))
+        }
+    }
+
+    @Test
+    fun `with more consoles than the page has room for the list scrolls with the highlight and goes on under the foot`() {
+        LibraryStep.mover = Mover(); stage.library(); for ((at, one) in listOf("psx" to "chd", "ps2" to "iso", "nds" to "nds", "3ds" to "3ds", "n64" to "z64", "ngc" to "iso", "wii" to "iso", "dc" to "chd", "genesis" to "md", "psp" to "iso", "gb" to "gb", "gbc" to "gbc", "saturn" to "chd").withIndex()) stage.server.games += FakeServer.Game(400L + at, one.first, "Far ${one.first}", "Far ${one.first}.${one.second}")
+        stage.engine.library.refreshNow()
+        for (size in Size.entries) {
+            setup(size); stage.picture("rows-many"); val found = faults(1).toMutableList(); val tops = mutableSetOf<String>(); repeat(18) { stage.press(Key.UP) }; assertTrue(on().startsWith("Dreamcast"), on()); repeat(18) { tops += on(); stage.press(Key.DOWN) }; assertEquals(14, tops.count { " · " in it }, "$tops")
+            stage.picture("rows-many-end"); found += faults(1); assertEquals(emptyList(), found.distinct())
+        }
+    }
+
+    @Test
+    fun `the server away, no games folder and every game in place are whole on both screens, and a second console waits for its turn`() {
+        for (size in Size.entries) {
+            LibraryStep.mover = Mover(); stage.server.games.clear(); stage.library(); val found = mutableListOf<String>()
+            for ((at, disc) in listOf("psx" to "Far Disc", "ps2" to "Farther Disc").withIndex()) { stage.server.games += FakeServer.Game(300L + at, disc.first, disc.second, "${disc.second}.chd"); stage.server.gameData[disc.second] = ByteArray(40_000) { (it * 7 + at).toByte() } }; stage.engine.library.refreshNow()
+            // Two consoles: the first arrives, the other waits. A on one of them stops it, and it can be ticked again.
+            val half = java.util.concurrent.CountDownLatch(1); stage.server.halfway = half
+            try {
+                setup(size); stage.tap(stage.begins("PlayStation 1 game")!!); stage.tap(stage.begins("PlayStation 2 1 game")!!); stage.settle(); stage.tap(foot("Download")!!)
+                stage.until("half of it is here") { stage.settle(200); stage.engine.library.flow.value.transfers.any { it.doneBytes == 20_000L } }; stage.settle(); stage.picture("rows-arriving"); found += faults()
+                assertTrue(stage.words().any { it.text == "0 of 1 games" } && stage.words().any { it.text == "Waiting" }, stage.describe()); assertEquals(listOf("B Back", "Use helper", "Next"), atFoot())
+                val waits = stage.things().single { it.pressable && it.words.endsWith("Waiting") }; val name = waits.words.removeSuffix(" Waiting"); stage.tap(waits); stage.until("it can be ticked again") { stage.settle(200); stage.begins("$name 1 game · ") != null }
+            } finally { stage.server.halfway = null; half.countDown() }
+            stage.until("it is over") { stage.settle(200); stage.engine.library.comingDown().isEmpty() }
+            // Every game of the server is here, and none is missing there.
+            stage.server.games.removeAll { game -> stage.engine.library.flow.value.games.any { it.rom?.id == game.id && !it.here } }; File(stage.games, "gba/${Stage.MISSING}.gba").delete(); stage.engine.library.refreshNow(); setup(size); stage.picture("rows-all-here"); found += faults(1); assertEquals(listOf("B Back", "Next"), atFoot())
+            stage.server.down = true; stage.engine.library.refreshNow(); stage.open("home", size); setup(size); stage.settle(2_000); stage.picture("rows-away"); found += faults(1); assertTrue(stage.words().any { it.text == "Server not reached" }, stage.describe()); stage.server.down = false
+            stage.server.games += FakeServer.Game(310, "psx", "Another", "Another.chd"); stage.engine.library.romsRoots.map { it.path }.forEach(stage.engine.library::removeFolder); stage.engine.library.refreshNow(); setup(size); stage.picture("rows-no-folder"); found += faults(1); assertTrue("Create folder" in atFoot(), atFoot().toString())
+            assertEquals(emptyList(), found.distinct(), "$size"); stage.close()
+        }
     }
 
     @Test

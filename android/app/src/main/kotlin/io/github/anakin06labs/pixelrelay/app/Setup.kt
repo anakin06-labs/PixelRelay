@@ -420,6 +420,10 @@ internal fun SetupPage(
     pinned: (@Composable () -> Unit)? = null,
     /** At the right of the heading: what can be done with the whole page. */
     aside: (@Composable () -> Unit)? = null, /** The bar moves beside the line under the heading. */ busy: Boolean = false,
+    /** In the line of the heading, at its right end. */
+    beside: (@Composable () -> Unit)? = null,
+    /** At the foot, before the buttons at the right: what they are about. */
+    about: (@Composable () -> Unit)? = null, /** A list that goes on under the foot fades out there. */ fades: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The highlight is always on one thing (PR-SCREEN-7.1): where no row and no main button has it, as while a page searches,
@@ -436,10 +440,11 @@ internal fun SetupPage(
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides (LocalHighlightPage.current to heading)) {
     Box(Modifier.fillMaxSize().then(if (LocalFramed.current) Modifier.padding(top = 6.dp, bottom = 12.dp) else Modifier).onFocusChanged { held = it.hasFocus }) {
         StagePage(
-            disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, pinned = pinned, under = under, aside = aside, busy = busy,
+            disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, pinned = pinned, under = under, aside = aside, busy = busy, beside = beside, fades = fades,
             footer = {
                 if (back != null) FootButton("Back", back, enabled = backLit, main = false, back = true, focus = toBack) else Spacer(Modifier.width(1.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(if (about == null) Modifier else Modifier.weight(1f).padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (about != null) Box(Modifier.weight(1f).padding(end = 4.dp), contentAlignment = Alignment.CenterEnd) { about() }
                     if (second != null) FootButton(second.text, onSecond, enabled = second.lit, main = false)
                     if (main != null) FootButton(main.text, onMain, enabled = main.lit, main = main.next, focus = mainFocus) else if (second == null) Spacer(Modifier.width(1.dp))
                 }
@@ -1029,8 +1034,12 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     var began by remember { mutableIntStateOf(0) }
     val key = phase.name + page.folder + began + side
     val start = remember(key) { at }
+    // A console that is complete is highlighted no longer: the highlight goes to what comes next.
+    val was = remember { arrayOfNulls<String>(1) }
+    androidx.compose.runtime.SideEffect { if (on != null) was[0] = on else if (tiles.none { it.system == was[0] && it.kind == LibraryTiles.Kind.HERE }) was[0] = null }
+    LaunchedEffect(tiles) { was[0]?.let { system -> if (tiles.any { it.system == system && it.kind == LibraryTiles.Kind.HERE }) { was[0] = null; began++ } } }
     SetupPage(
-        LibraryStep.disko(phase, page, side, session.arrived, onTile = on != null, inSetup = inSetup), Prop.BOOKS, LibraryStep.HEADING, "", step,
+        LibraryStep.disko(phase, page, side, session.arrived, onTile = on != null, inSetup = inSetup), Prop.BOOKS, LibraryStep.HEADING, if (side == 1) LibraryStep.UP_LINE else LibraryStep.DOWN_LINE, step,
         back, foot.main, if (start == LibraryStep.At.MAIN) key else null,
         onMain = {
             when {
@@ -1042,19 +1051,16 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
         },
         // "Skip" and "Next" go on, "Use helper" opens its page, also while it is at work.
         second = foot.second, onSecond = { if (foot.second?.text == LibraryStep.HELPER) session.useHelper() else next?.invoke() },
-        // One row under the heading: the two tabs, and at its right where downloads go, which is about the first tab alone.
-        pinned = if (phase != LibraryStep.Phase.TILES) null else ({
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (LocalTight.current) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!page.nothing) Tabs(listOf(Tab(LibraryStep.ON_SERVER), Tab(LibraryStep.ONLY_HERE)), side, keys = true, close = true) { session.side = it }
-                if (side == 0) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    val root = main
-                    if (root == null) StorageButton(LibraryStep.CREATE, LibraryStep.CREATE, PxIcon.Folder, over = false, next = true, focus = if (start == LibraryStep.At.CREATE) key else null) { session.create() }
-                    // In setup it is plain text: the folder is picked on the page before (PR-SETUP-3.6). By itself, from Settings, a press chooses another.
-                    else if (inSetup) StorageLine(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits)
-                    else StorageButton(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, next = false, focus = null, whole = page.ticked.isNotEmpty()) { folders(root) }
-                }
-            }
+        beside = if (phase != LibraryStep.Phase.TILES || page.nothing) null else ({ SideSwitch(listOf(LibraryStep.DOWN, LibraryStep.UP), side) { session.side = it } }),
+        // Where downloads go stands beside the buttons it is about, on the side of the downloads alone.
+        about = if (phase != LibraryStep.Phase.TILES || side == 1) null else ({
+            val root = main
+            if (root == null) StorageButton(LibraryStep.CREATE, LibraryStep.CREATE, PxIcon.Folder, over = false, next = true, focus = if (start == LibraryStep.At.CREATE) key else null, /** Its two words stand under each other beside three buttons. */ whole = LocalTight.current) { session.create() }
+            // In setup it is plain text: the folder is picked on the page before (PR-SETUP-3.6). By itself, from Settings, a press chooses another.
+            else if (inSetup) StorageLine(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), over = !page.fits)
+            else StorageButton(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, next = false, focus = null, whole = page.ticked.isNotEmpty()) { folders(root) }
         }),
+        fades = phase == LibraryStep.Phase.TILES,
     ) {
         val here = remember(library.games) { library.games.count { it.here } }
         val strip = if (phase == LibraryStep.Phase.UNKNOWN) LibraryStep.found(here, unknown.size)
@@ -1079,14 +1085,19 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                 unknownRows()
             }
             LibraryStep.Phase.TILES -> {
-                if (side == 1) { if (missing.isEmpty()) OutlinedLine(LibraryStep.NONE) else { TileRows(missing) { _, line, place -> MissingConsole(line, place) { session.missing = line.system } }; Row(Modifier.padding(start = 2.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) { MissingMark(false) } } }
+                if (side == 1) { if (missing.isEmpty()) OutlinedLine(LibraryStep.NONE) else { ConsoleRows { for (line in missing) androidx.compose.runtime.key(line.system) { MissingConsole(line) { session.missing = line.system } } }; Row(Modifier.padding(start = 2.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) { MissingMark(false) } } }
                 else if (tiles.isEmpty()) OutlinedLine(LibraryStep.EMPTY_SERVER)
-                else TileRows(tiles) { n, tile, place ->
-                    ConsoleTile(tile, tile.system in page.ticked, dim = !page.folder, place, focus = if (on == tile.system) n else null, onFocus = { has -> if (has) on = tile.system else if (on == tile.system) on = null }) {
-                        session.arrived = null
-                        if (tile.kind == LibraryTiles.Kind.DOWNLOADING) session.stop(tile.system)
-                        else session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system
+                else {
+                    if (page.pending.isNotEmpty()) ConsoleRows {
+                        for ((n, tile) in page.pending.withIndex()) androidx.compose.runtime.key(tile.system) {
+                            ConsoleRow(tile, tile.system in page.ticked, dim = !page.folder, focus = if (on == tile.system) n else null, onFocus = { has -> if (has) on = tile.system else if (on == tile.system) on = null }) {
+                                session.arrived = null
+                                if (tile.kind == LibraryTiles.Kind.DOWNLOADING) session.stop(tile.system)
+                                else session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system
+                            }
+                        }
                     }
+                    if (page.complete.isNotEmpty()) ConsoleRows { for (tile in page.complete) androidx.compose.runtime.key(tile.system) { ConsoleRow(tile, ticked = false, dim = false, focus = null, onFocus = { }) { } } }
                 }
                 // A folder that was left as it is can still be answered here: its games are on this handheld.
                 unknownRows()

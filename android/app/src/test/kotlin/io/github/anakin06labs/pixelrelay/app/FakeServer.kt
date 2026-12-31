@@ -55,6 +55,8 @@ class FakeServer : HttpTransport {
     @Volatile var givesPieces = true
     /** A game's file is cut off after this many bytes, as a lost connection does. Negative: it arrives whole. */
     @Volatile var cutAfter = -1
+    /** Set: a game file stops at its half until this is let go. */
+    @Volatile var halfway: java.util.concurrent.CountDownLatch? = null
     /** The byte each game file was asked for from. */
     val askedFrom = java.util.concurrent.CopyOnWriteArrayList<Long>()
     override fun download(url: String, headers: Map<String, String>, from: Long, into: (Boolean) -> java.io.OutputStream, progress: (Long) -> Unit): Int {
@@ -63,6 +65,7 @@ class FakeServer : HttpTransport {
         val whole = send("GET", url, headers, null)
         if (whole.code != 200) return whole.code
         if (piece != null && givesPieces) { into(true).use { it.write(whole.body.copyOfRange(piece[0], minOf(piece[1] + 1, whole.body.size))) }; return 206 }
+        halfway?.let { progress(whole.body.size / 2L); it.await(60, java.util.concurrent.TimeUnit.SECONDS) }
         val rest = whole.body.drop(from.toInt()).toByteArray(); val cut = cutAfter
         into(from > 0).use { it.write(if (cut in 0 until rest.size) rest.copyOf(cut) else rest) }
         if (cut in 0 until rest.size) throw IOException("the connection was lost")

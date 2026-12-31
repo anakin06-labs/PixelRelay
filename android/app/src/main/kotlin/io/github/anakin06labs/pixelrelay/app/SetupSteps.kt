@@ -400,8 +400,11 @@ object LibraryTiles {
         HELPER,
     }
 
-    /** [games]: this handheld lacks for [Kind.OPEN], are here for [Kind.HERE], and come in all while they are on their way, [arrived] of them already. */
-    data class Tile(val system: String, val name: String, val kind: Kind, val games: Int, val bytes: Long = 0, val arrived: Int = 0, val waiting: Boolean = false) {
+    /** [games]: this handheld lacks for [Kind.OPEN], are here for [Kind.HERE], and come in all while they are on their way, [arrived] of them already. [share]: how much of them has arrived, for the bar. */
+    data class Tile(
+        val system: String, val name: String, val kind: Kind, val games: Int, val bytes: Long = 0, val arrived: Int = 0, val waiting: Boolean = false,
+        val share: Float = if (games == 0) 0f else arrived.toFloat() / games,
+    ) {
         val pressable: Boolean get() = kind == Kind.OPEN || kind == Kind.DOWNLOADING
         val line: String get() = when (kind) {
             Kind.OPEN -> LibraryStep.games(games) + " · " + MoveChoice.size(bytes)
@@ -411,14 +414,19 @@ object LibraryTiles {
     }
 
     /** The games on their way down of one console, as the queue has them. */
-    data class Going(val games: Int, val arrived: Int, val begun: Boolean, val left: Long)
+    data class Going(val games: Int, val arrived: Int, val begun: Boolean, val left: Long, /** How much has arrived: a game that is whole counts as one, the one on its way by its bytes. */ val share: Float = if (games == 0) 0f else arrived.toFloat() / games)
+
+    /** The bar moves in steps of this many to its whole length: the tiles are worked out anew for each, and bytes arrive many times a second. */
+    private const val STEPS = 200
+    private fun share(ones: List<Transfer?>): Float =
+        (ones.sumOf { one -> if (one == null) 0.0 else if (one.done) 1.0 else if (one.totalBytes <= 0) 0.0 else (one.doneBytes.toDouble() / one.totalBytes).coerceIn(0.0, 1.0) } / ones.size * STEPS).toInt() / STEPS.toFloat()
 
     /** What is on its way, by console. [asked]: the games the queue keeps over a restart; [transfers]: those of the batch at work. */
     fun going(games: Map<String, LibraryGame>, transfers: List<Transfer>, asked: Set<String>): Map<String, Going> {
         val batch = transfers.filter { it.error == null || it.error == WAITING }.associateBy { it.key }
         return (batch.keys + asked).mapNotNull(games::get).groupBy { it.system }.mapValues { (_, all) ->
             val ones = all.map { it to batch[it.key] }
-            Going(all.size, ones.count { it.second?.done == true }, ones.any { (_, one) -> one != null && (one.done || one.doneBytes > 0) }, ones.sumOf { (game, one) -> if (one?.done == true) 0L else (game.rom?.sizeBytes ?: 0L) - (one?.doneBytes ?: 0L) })
+            Going(all.size, ones.count { it.second?.done == true }, ones.any { (_, one) -> one != null && (one.done || one.doneBytes > 0) }, ones.sumOf { (game, one) -> if (one?.done == true) 0L else (game.rom?.sizeBytes ?: 0L) - (one?.doneBytes ?: 0L) }, share(ones.map { it.second }))
         }.filterValues { it.arrived < it.games }
     }
 
@@ -429,7 +437,7 @@ object LibraryTiles {
         val down = going[system]; val helped = move.takeIf { it.moving }?.expected?.get(system) ?: 0
         when {
             helped > 0 -> Tile(system, name, Kind.HELPER, helped, arrived = move.here[system] ?: 0, waiting = (move.here[system] ?: 0) == 0)
-            down != null -> Tile(system, name, Kind.DOWNLOADING, down.games, arrived = down.arrived, waiting = !down.begun)
+            down != null -> Tile(system, name, Kind.DOWNLOADING, down.games, arrived = down.arrived, waiting = !down.begun, share = down.share)
             lacks.isEmpty() -> Tile(system, name, Kind.HERE, all.count { it.here })
             else -> Tile(system, name, Kind.OPEN, lacks.size, lacks.sumOf { it.rom?.sizeBytes ?: 0L })
         }

@@ -50,6 +50,25 @@ class GameLibraryTest {
     // ---- PR-PROJECT-2.2: a folder whose console is not known ----
 
     @Test
+    fun `the bar of a console counts the games that are whole and the bytes of the one on its way`() {
+        fun tile(vararg transfers: Transfer): LibraryTiles.Tile {
+            val games = listOf(there("gba", "One.gba"), there("gba", "Two.gba"), there("gba", "Three.gba")).take(transfers.size)
+            val named = transfers.zip(games).map { (one, game) -> one.copy(key = game.key) }
+            return LibraryTiles.tiles(games, LibraryTiles.going(games.associateBy { it.key }, named, emptySet()), MoveState()).single()
+        }
+        val half = Transfer("", "", 50, 100); val whole = Transfer("", "", 100, 100, done = true); val waits = Transfer("", "", 0, 100)
+        assertEquals(0.5f, tile(half).share); assertEquals("0 of 1", tile(half).line)
+        assertEquals(0.5f, tile(whole, half, waits).share, 0.006f); assertEquals(1, tile(whole, half, waits).arrived)
+        assertEquals(0f, tile(waits).share); assertEquals("Waiting", tile(waits).line)
+        // One whose size the server does not say counts once it is whole, and more bytes than were said fill no more than its part.
+        assertEquals(0f, tile(Transfer("", "", 50, 0)).share); assertEquals(0.5f, tile(Transfer("", "", 300, 100), waits).share)
+        // What the helper brings is counted by its games, as nothing here sees its bytes.
+        val move = MoveState(MoveState.Stage.MOVING, GamePackage.run(GamePackage.build(emptyList(), { it }, { emptyList() }), emptyList()))
+        assertEquals(LibraryTiles.Kind.OPEN, LibraryTiles.tiles(listOf(there("gba", "One.gba")), emptyMap(), move).single().kind)
+        assertEquals(0.25f, LibraryTiles.Tile("gba", "Game Boy Advance", LibraryTiles.Kind.HELPER, 4, arrived = 1).share)
+    }
+
+    @Test
     fun `a folder whose console the app cannot tell has a row of its own with Choose, and one press on the list of consoles answers it`() {
         // In setup it is asked about before the tiles, once the games were read and compared, and can be left as it is: "Next" is lit.
         assertEquals(LibraryStep.Phase.UNKNOWN, LibraryStep.phase(asked = false, read = 2214, compared = true, tried = true, unknown = true))

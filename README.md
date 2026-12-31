@@ -76,6 +76,30 @@ by, affiliated with or endorsed by the RomM project.
 - **Your RomM stays as it is.** Nothing is installed on the server, and nothing in it is
   changed.
 
+<a name="meet-disko"></a>
+**Meet Disko**
+
+Disko is the save disk with a face and two feet. **Whatever Disko is doing, the app is doing.**
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/img/mascot-happy.svg" width="84" alt="Disko, blinking"></td>
+    <td align="center"><img src="docs/img/mascot-working.svg" width="84" alt="Disko, trotting"></td>
+    <td align="center"><img src="docs/img/mascot-carry.svg" width="84" alt="Disko, carrying a parcel"></td>
+    <td align="center"><img src="docs/img/mascot-done.svg" width="84" alt="Disko, cheering"></td>
+    <td align="center"><img src="docs/img/mascot-alert.svg" width="84" alt="Disko, hopping under an exclamation mark"></td>
+    <td align="center"><img src="docs/img/mascot-asleep.svg" width="84" alt="Disko, asleep"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Happy</b></td>
+    <td align="center"><b>Syncing</b></td>
+    <td align="center"><b>Carrying</b></td>
+    <td align="center"><b>Done</b></td>
+    <td align="center"><b>Decision needed</b></td>
+    <td align="center"><b>Asleep</b></td>
+  </tr>
+</table>
+
 </td>
 </tr>
 </table>
@@ -288,35 +312,6 @@ and sync carries on in the background.
 - A save state larger than 128 MB is not synced. The game's saves are.
 
 Missing yours? [Ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).
-
-## Meet Disko
-
-Disko is the save disk with a face and two feet.
-**Whatever Disko is doing, the app is doing.**
-
-He stands at the top left of every page, and at the edge of the screen while
-an emulator is open. In the app his mood shows how things stand, and he says
-nothing: what is asked of you is on the bottom card. Every page is understood
-without him.
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/img/mascot-happy.svg" width="84" alt="Disko, blinking"></td>
-    <td align="center"><img src="docs/img/mascot-working.svg" width="84" alt="Disko, trotting"></td>
-    <td align="center"><img src="docs/img/mascot-carry.svg" width="84" alt="Disko, carrying a parcel"></td>
-    <td align="center"><img src="docs/img/mascot-done.svg" width="84" alt="Disko, cheering"></td>
-    <td align="center"><img src="docs/img/mascot-alert.svg" width="84" alt="Disko, hopping under an exclamation mark"></td>
-    <td align="center"><img src="docs/img/mascot-asleep.svg" width="84" alt="Disko, asleep"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Happy</b></td>
-    <td align="center"><b>Syncing</b></td>
-    <td align="center"><b>Carrying</b></td>
-    <td align="center"><b>Done</b></td>
-    <td align="center"><b>Decision needed</b></td>
-    <td align="center"><b>Asleep</b></td>
-  </tr>
-</table>
 
 ## Privacy
 

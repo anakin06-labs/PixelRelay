@@ -113,6 +113,14 @@ static class ConnectTests
             Check("ready means: it answers, is new enough, and has its account", window.Connecting.Ready("http://" + Address)); account = false; Check("without an account it is not ready", !window.Connecting.Ready("http://" + Address)); account = true; version = "5.4.1"; Check("too old it is not ready", !window.Connecting.Ready("http://" + Address)); version = "5.5.2"; answers = false; Check("silent it is not ready", !window.Connecting.Ready("http://" + Address) && !window.Connecting.Answers("http://" + Address));
         });
 
+        Case("Set up server has its tick only where its page would say Server ready: not while handhelds are kept out", delegate
+        {
+            File.WriteAllText(Path.Combine(home, "romm", "docker-compose.yml"), "services:\n  romm:\n    image: rommapp/romm:5.5.2\n    ports:\n      - \"8080:8080\"\n"); GamesFolder its = GamesFolder.Of(roms); bool shut = false; string asked0 = null;
+            window.Connecting.Asks = (address, seconds) => address == "http://localhost:8080/api/heartbeat" && answers ? new Said { Text = Beat(), Address = address } : new Said(); window.Shut = settings => { asked0 = settings; return shut; };
+            Check("it answers on this PC, and handhelds get in: ready", window.ReadyHere(its) && asked0 != null && asked0.Contains("8080:8080")); shut = true; Check("handhelds are kept out: not ready, so no tick", !window.ReadyHere(its)); shut = false; answers = false; Check("it does not answer: not ready", !window.ReadyHere(its)); answers = true; Check("no server found: not ready", !window.ReadyHere(null));
+            window.LooksEvery = 0.05; shut = false; window.ServerHere = () => window.ReadyHere(its); Check("on the first page: the tick", Soon(() => Text("Set up server") == "Set up server. On this PC Done.")); shut = true; Check("handhelds are kept out: it goes", Soon(() => Text("Set up server") == "Set up server. On this PC")); shut = false; Check("allowed: it is back", Soon(() => Text("Set up server") == "Set up server. On this PC Done."));
+        });
+
         Case("A server on this PC is offered first, and nothing is typed for it", delegate
         {
             MadeUpPc pc = new MadeUpPc { Has = true, There = new Standing { Address = "192.0.2.20:8080", Server = "C:\\RomM", Runs = true, Account = true, Docker = true, Virtualization = true } }; Shut(); Window0(pc); Press("Connect server");

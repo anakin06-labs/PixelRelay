@@ -228,10 +228,15 @@ namespace PixelRelayHelper
         /// <summary>Where RomM is opened in the browser on this PC, by the settings file beside the library, or null where that does not say it. The file is only read.</summary>
         public string Address()
         {
+            string all = Settings(); if (all == null) return null; Match port = Regex.Match(all, @"^\s*-\s*[""']?(?:[0-9.]+:)?(\d{1,5}):8080[""']?\s*$", RegexOptions.Multiline); return all.Contains("rommapp/romm") && port.Success ? "http://localhost:" + port.Groups[1].Value : null;
+        }
+        /// <summary>What the settings file beside the library says, or null where there is none or it cannot be read. The file is only read.</summary>
+        public string Settings()
+        {
             for (string at = Library; at != null; at = Path.GetDirectoryName(at))
             {
                 string settings = Path.Combine(at, "docker-compose.yml");
-                try { if (File.Exists(settings)) { string all = File.ReadAllText(settings); Match port = Regex.Match(all, @"^\s*-\s*[""']?(?:[0-9.]+:)?(\d{1,5}):8080[""']?\s*$", RegexOptions.Multiline); return all.Contains("rommapp/romm") && port.Success ? "http://localhost:" + port.Groups[1].Value : null; } }
+                try { if (File.Exists(settings)) return File.ReadAllText(settings); }
                 catch (IOException) { return null; }
                 catch (UnauthorizedAccessException) { return null; }
             }

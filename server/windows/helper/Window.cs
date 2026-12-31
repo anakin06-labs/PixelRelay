@@ -86,6 +86,10 @@ namespace PixelRelayHelper
         int saidNo;
         // The ticks of the first page. Whether a server on this PC is there and ready, and whether a connected server answers, in use or not: 0 not
         // looked at yet, 1 no, 2 yes. Looked at beside the window, when the first page opens and then now and then, for a server can be stopped meanwhile.
+        /// <summary>For a server on this PC, by its settings file: whether handhelds are kept out of it though it is meant for them.</summary>
+        internal Func<string, bool> Shut = settings => false;
+        /// <summary>Whether "Set up server" would say "Server ready" for this server: RomM answers at its address with an account, and no handheld is kept out that is meant to get in.</summary>
+        internal bool ReadyHere(GamesFolder its) { string at = its == null ? null : its.Address(); return at != null && connect.Ready(at) && !Shut(its.Settings()); }
         internal Func<bool> ServerHere, ServerThere; internal double LooksEvery = 10; int setUp, connected, ticking; DateTime tickedAt;
         // The question is over when the player is back from it: Windows puts it in front of this window and gives the place back with the
         // answer. One who presses "Wi-Fi" once more is back as well. What keeps the program out after that is the answer, and is said.
@@ -114,7 +118,7 @@ namespace PixelRelayHelper
             timer.Tick += delegate { Refresh0(); }; timer.Start();
             // Everything that moves is moved from here, by the time that has really passed. After a longer wait it goes on from where it was seen last.
             moves.Tick += delegate { double passed = Math.Min(0.1, since.Elapsed.TotalSeconds); since.Restart(); if (WindowState != FormWindowState.Minimized) foreach (Drawn one in Every().ToList()) one.Pass(passed); }; since.Start(); moves.Start();
-            ServerThere = delegate { Server its = this.memory.Server; return its != null && connect.Answers(its.Address); }; if (find && setup != null) ServerHere = delegate { GamesFolder its = GamesFolder.Find(); string at = its == null ? null : its.Address(); return at != null && connect.Ready(at); };
+            ServerThere = delegate { Server its = this.memory.Server; return its != null && connect.Answers(its.Address); }; if (find && setup != null) ServerHere = delegate { return ReadyHere(GamesFolder.Find()); };
             if (find) new System.Threading.Thread(delegate() { Server found = GamesFolder.Find(); if (desk.Server == null && found != null) Serve(found); }) { IsBackground = true }.Start();
             Refresh0();
         }

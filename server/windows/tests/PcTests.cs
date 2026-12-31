@@ -143,6 +143,17 @@ static class PcTests
             try { written = write("four"); } finally { PixelRelayHelper.Files.Replaces = replaces; } Check("where the file itself went, what was written beside it stays: it is the only copy", !written && !File.Exists(at) && File.Exists(at + ".new") && File.ReadAllText(at + ".new") == "four");
         });
 
+        Case("Whether handhelds are kept out of a server that is meant for them, by its settings file, the network and the firewall", delegate
+        {
+            Func<string, string> file = port => "services:\n  romm:\n    image: rommapp/romm:5.5.2\n    ports:\n      - \"" + port + "\"\n"; Net home = new Net { Address = "192.0.2.20", Name = "Home" }, cafe = new Net { Address = "192.0.2.20", Name = "Cafe", Public = true };
+            Func<Rule[], Firewall> wall = rules => { Firewall one = new Firewall(); one.Rules.AddRange(rules); return one; }; Rule lets = new Rule { Ports = "8080", Allows = true, Networks = 2 };
+            Check("a home network, and the firewall lets them in: not kept out", !PcSetup.KeepsHandheldsOut(file("8080:8080"), home, wall(new[] { lets })));
+            Check("the firewall has no rule for them: kept out", PcSetup.KeepsHandheldsOut(file("8080:8080"), home, wall(new Rule[0])));
+            Check("a public network, which the rule does not reach: kept out", PcSetup.KeepsHandheldsOut(file("8080:8080"), cafe, wall(new[] { lets })));
+            Check("a server for this PC alone, by the player's choice: nobody is kept out of it", !PcSetup.KeepsHandheldsOut(file("127.0.0.1:8080:8080"), cafe, wall(new Rule[0])));
+            Check("no network, or no settings file that says the port: nothing is said", !PcSetup.KeepsHandheldsOut(file("8080:8080"), null, wall(new Rule[0])) && !PcSetup.KeepsHandheldsOut(null, home, wall(new Rule[0])) && !PcSetup.KeepsHandheldsOut(file("${PORT}:8080"), home, wall(new Rule[0])));
+        });
+
         // ---- the firewall ----
 
         Case("Who is let in, by the rules of Windows' firewall", delegate

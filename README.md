@@ -302,17 +302,17 @@ handheld.
 
 **Not supported**
 
-- **Dreamcast games.** The Flycast core keeps the saves of all games on shared memory cards, and an entry on them does not say for certain which game it is from. In the app such a game says **Not supported**.
-- **Sega CD games played with the Genesis Plus GX core,** for the same reason: one memory for all games. In the app such a game says **Not supported**. Played with a core that keeps a save for each game, it is synced.
-- **Saturn games played with the YabaSanshiro core,** for the same reason. Beetle Saturn keeps a save for each game, and that is synced.
-- **Arcade games.** Their cores keep scores and progress in kinds of file the app does not read. In the app such a game says **Not supported**.
-- **Wii games.** In the app such a game says **Not supported**.
-- **PlayStation 2 and Nintendo 3DS games.** These cores are whole emulators with folders of their own, which the app does not read.
-- **GameCube games in `.gcz` or `.ciso`.** In the app such a game says **Not supported**.
-- **Folders set for one core or one game.** The app reads RetroArch's main settings alone.
-- **A second RetroArch** on the same handheld. One of the two is synced.
-- **One disc of a game opened by itself.** Open a game of several discs from its playlist (`.m3u`): a disc opened alone keeps a save of its own.
-- **A Game Boy Advance save state between two setups of the console's BIOS.** One made without the BIOS file does not open where the file is there, and the other way around. The save itself does.
+- **Dreamcast games.** Not synced. The Flycast core keeps every game's saves on shared memory cards, and the app cannot tell which save belongs to which game.
+- **Sega CD games with the Genesis Plus GX core.** Not synced: this core keeps one memory for all games. With a core that keeps a save for each game, they are synced.
+- **Saturn games with the YabaSanshiro core.** Not synced, for the same reason. With Beetle Saturn they are synced.
+- **Arcade games.** Not synced.
+- **Wii games.** Not synced.
+- **PlayStation 2 and Nintendo 3DS games.** Not synced in RetroArch. They are synced in ARMSX2, NetherSX2 and Azahar.
+- **GameCube games in `.gcz` or `.ciso`.** Not synced. Games in `.iso`, `.gcm`, `.rvz` and `.wia` are.
+- **A save folder set for one core or one game.** Only RetroArch's main save folder setting is used.
+- **Two RetroArch apps on one handheld.** Only one of them is synced.
+- **A multi-disc game opened one disc at a time.** Open it from its playlist (`.m3u`). A disc opened by itself keeps a separate save.
+- **A Game Boy Advance save state, between a handheld that has the GBA BIOS file and one that does not.** It does not open on the other. The save itself does.
 
 ### ARMSX2
 
@@ -326,11 +326,11 @@ handheld.
 
 **Not supported**
 
-- **Folder cards.** Only card files (`.ps2`) are read.
-- **One card for each game,** named after its disc.
-- **A card your emulator's settings do not name.** The cards in its two slots are synced. Where the settings cannot be read, the standard ones are.
-- **A `.chd` packed with Zstandard.** The app cannot read the game's code out of it.
-- **A second version of ARMSX2** on the same handheld. One of them is synced.
+- **Folder memory cards.** Not synced. Only memory card files (`.ps2`) are.
+- **A separate memory card for each game.** Not synced. Only the cards in the two slots are.
+- **Memory cards that are not in slot 1 or 2.** Not synced.
+- **Games in `.chd` compressed with Zstandard.** Not synced.
+- **Two versions of ARMSX2 on one handheld.** Only one of them is synced.
 
 ### NetherSX2
 
@@ -344,13 +344,13 @@ handheld.
 
 **Not supported**
 
-- **`.cso` files.** NetherSX2 v2.1-4248 closes when it opens one.
-- **A `.chd` made as a DVD image** (`chdman createdvd`). NetherSX2 v2.1-4248 closes when it opens one. One made with `chdman createcd` works.
-- **Folder cards.** Only card files (`.ps2`) are read.
-- **One card for each game,** named after its disc.
-- **A card your emulator's settings do not name.** The cards in its two slots are synced. Where the settings cannot be read, the standard ones are.
-- **A `.chd` packed with Zstandard.** The app cannot read the game's code out of it.
-- **A second version of NetherSX2** on the same handheld. One of them is synced.
+- **Games in `.cso`.** NetherSX2 v2.1-4248 itself closes when it opens one.
+- **Games in `.chd` made as a DVD image** (`chdman createdvd`). NetherSX2 v2.1-4248 itself closes when it opens one. A `.chd` made with `chdman createcd` works.
+- **Folder memory cards.** Not synced. Only memory card files (`.ps2`) are.
+- **A separate memory card for each game.** Not synced. Only the cards in the two slots are.
+- **Memory cards that are not in slot 1 or 2.** Not synced.
+- **Games in `.chd` compressed with Zstandard.** Not synced.
+- **Two versions of NetherSX2 on one handheld.** Only one of them is synced.
 
 ### PPSSPP
 
@@ -364,9 +364,9 @@ handheld.
 
 **Not supported**
 
-- **Other kinds of game file,** such as `.pbp`. The app cannot read the game's code out of them.
-- **A `.chd` packed with Zstandard,** for the same reason.
-- **A copy of its folder as the only one there.** Without Unlock, a backup copy of PPSSPP's folder can be taken for the one in use when no other is on the handheld.
+- **Games in `.pbp`.** Not synced. Games in `.iso`, `.chd` and `.cso` are.
+- **Games in `.chd` compressed with Zstandard.** Not synced.
+- **A backup copy of PPSSPP's folder kept on the handheld.** Without Unlock, the app can take the copy for the folder PPSSPP uses.
 
 ### Dolphin
 
@@ -380,9 +380,9 @@ handheld.
 
 **Not supported**
 
-- **Wii games.** The app reads the GameCube saves alone. In the app such a game says **Not supported**.
-- **`.gcz` and `.ciso` files.** The app cannot read the game's code out of them. In the app such a game says **Not supported**.
-- **One memory card file for all games.** Leave Dolphin on its default, a folder of single files.
+- **Wii games.** Not synced. Only GameCube games are.
+- **GameCube games in `.gcz` or `.ciso`.** Not synced.
+- **One memory card file for all games.** Not synced. Keep Dolphin's default, where every save is a file of its own.
 
 ### Azahar
 
@@ -398,8 +398,8 @@ Azahar RF is synced as well.
 
 **Not supported**
 
-- **`.cia`, `.cxi`, `.zcci`, `.zcxi` and `.zcia` files.** The app cannot read the game's number out of them. In the app such a game says **Not supported**.
-- **A copy of its folder as the only one there.** Without Unlock, a backup copy of Azahar's folder can be taken for the one in use when no other is on the handheld.
+- **Games in `.cia`, `.cxi`, `.zcci`, `.zcxi` or `.zcia`.** Not synced. Games in `.3ds` and `.cci` are.
+- **A backup copy of Azahar's folder kept on the handheld.** Without Unlock, the app can take the copy for the folder Azahar uses.
 
 ### melonDS
 
@@ -415,7 +415,7 @@ WatermelonDS is synced as well.
 
 **Not supported**
 
-- **A save state between two versions.** One made in WatermelonDS does not open in melonDS. The save itself does.
+- **A save state made in WatermelonDS, opened in melonDS.** It does not open. The save itself does.
 
 ### Gopher64
 
@@ -429,7 +429,7 @@ WatermelonDS is synced as well.
 
 **Not supported**
 
-- **Zipped games.** The app cannot tie a save to them. Unpack them first.
+- **Zipped games.** Not synced. Unzip them first.
 
 ### PokeDaisy
 
@@ -445,8 +445,8 @@ Made for Pokémon games. Other games played in it are synced as well, and are li
 
 **Not supported**
 
-- **3DS games.** How PokeDaisy keeps their saves is not known to the app. In the app such a game says **Not supported**.
-- **The Vault.** The saves of your games are synced, and the Vault is not: a Pokémon put into it stays on that handheld.
+- **3DS games.** Not synced.
+- **The Vault.** Not synced. A Pokémon moved into the Vault stays on that handheld.
 
 ### Peanuts Native
 

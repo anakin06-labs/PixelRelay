@@ -5,8 +5,6 @@
 <h3 align="center">Your save follows you.</h3>
 
 <p align="center">
-  PixelRelay keeps your saves and your games in step across your Android handhelds,<br>
-  through your own RomM server.<br>
   <b>Open source. No ads. No account. No analytics.</b>
 </p>
 

@@ -138,17 +138,18 @@ unless the player asked for it.
   order to start, setup does itself.
 - **PR-SETUP-3.2** The game library step finds the games on the handheld, compares them with
   the server and states, by console and one at a time: the games the server has and this
-  handheld lacks, and the games only this handheld has. The consoles and the numbers are those
+  handheld lacks, to download, and the games only this handheld has, to upload. The consoles and the numbers are those
   a count of the files gives, whatever a console's folder is called. A file that is no game is
   not counted.
-- **PR-SETUP-3.3** Games on both need nothing.
+- **PR-SETUP-3.3** Games on both need nothing: a console that is complete stands after the others
+  and cannot be pressed.
 - **PR-SETUP-3.4** The games the server alone has come to the handheld in two ways:
   downloaded in the app, over the network, or copied by PixelRelay Helper on the PC, over
   Wi-Fi or by cable. The games the server lacks go to the server with the helper.
 - **PR-SETUP-3.5** Games are chosen by whole consoles, and nothing is chosen to start with.
 - **PR-SETUP-3.6** What is chosen is shown with its count and its size, against the room
-  where the games go, and nothing is downloaded that does not fit. That room stands in the
-  row of the two tabs, and with consoles ticked it says what those take of it. In setup it
+  where the games go, and nothing is downloaded that does not fit. That room stands at the
+  foot of the page, and with consoles ticked it says what those take of it. In setup it
   is plain text, since the folder was picked on the page before. Opened from Settings, a
   press on it chooses another folder, on the SD card or on the device.
 - **PR-SETUP-3.7** No time is promised.

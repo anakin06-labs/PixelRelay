@@ -131,7 +131,7 @@ SET = ('Setup', [
   ('Change', 0, 'Presses Change', 'Games folder opens. With another folder picked, the page reads it', 's4.30'),
   ('Next', 0, 'Presses Next', 'The page goes on. Those games are left out until the console is chosen', 's4.3')]),
  ('s4.3', 'Set up game library: comparing', 'setup', '4.3', [
-  ('?', 'Comparing done?', [('yes', 'The consoles on the server stand as tiles under the first of two tabs', 's4.5'), ('yes, and the server has no games', 'The place of the tiles says "No games on your server yet", and the highlight is on Use helper', 's4.11'), ('yes, and every game is in both places', 'Every tile has its green tick, the other tab says "None", and the highlight is on Next', 's4.18'), ('server not reached', 'The strip says "Server not reached" and carries Retry. Next goes on without the comparison', 's4.4')])]),
+  ('?', 'Comparing done?', [('yes', 'The consoles on the server stand as rows, on the side Download', 's4.5'), ('yes, and the server has no games', 'The place of the rows says "No games on your server yet", and the highlight is on Use helper', 's4.11'), ('yes, and every game is in both places', 'Every row is complete, Upload says "None", and the highlight is on Next', 's4.18'), ('server not reached', 'The strip says "Server not reached" and carries Retry. Next goes on without the comparison', 's4.4')])]),
  ('s4.4', 'Set up game library: server not reached', 'setup', '4.4', [
   ('Retry', 0, 'Presses Retry', 'The page compares again', 's4.3'),
   ('Next', 0, 'Presses Next', 'Appearance. Nothing is compared and nothing is downloaded', 's5'),
@@ -140,14 +140,14 @@ SET = ('Setup', [
  ('s4.5', 'Set up game library: the consoles', 'setup', '4.5', [
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
-  ('Game Boy Advance', 0, 'Presses A on a console', 'Its tile is ticked, and Download stands where Use helper was', 's4.6'),
-  ('Only on device', 0, 'Presses RB, wherever the highlight is, or taps the tab', 'The other tab opens', 's4.28'),
+  ('Game Boy Advance', 0, 'Presses A on a console', 'Its row is ticked, and Download stands where Use helper was', 's4.6'),
+  ('Upload', 0, 'Presses RB, wherever the highlight is, or taps the word', 'The other side opens', 's4.28'),
   ('?', 'Do new games come to the server?', [('yes', 'They come onto the page by themselves', None), ('no', 'The page stays as it is', None)]),
   ('Back', 0, 'Presses Back', 'Games folder, with the pick ticked', 's4.30')]),
- ('s4.28', 'Set up game library: only on device', 'setup', '4.28', [
+ ('s4.28', 'Set up game library: Upload', 'setup', '4.28', [
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
-  ('On server', 0, 'Presses LB, wherever the highlight is, or taps the tab', 'The first tab is open again', 's4.5'),
+  ('Download', 0, 'Presses LB, wherever the highlight is, or taps the word', 'The first side is open again', 's4.5'),
   ('Game Boy Advance', 0, 'Presses A on a console', 'Its games that the server lacks, by name. Nothing is ticked there', 's4.12'),
   ('?', 'Is something on its way?', [('yes', 'Next stands there with the accent, and Use helper beside it as a plain button', None), ('no', 'Skip and Use helper', None)]),
   ('Back', 0, 'Presses Back', 'Games folder, with the pick ticked', 's4.30')]),
@@ -155,7 +155,7 @@ SET = ('Setup', [
   ('Nintendo DS', 0, 'Presses A on a ticked console', 'Its tick is taken away. With nothing ticked Use helper stands there again', None),
   ('PlayStation', 0, 'Presses A on another console', 'It is ticked too, and the storage adds it up', None),
   ('?', 'Room for what is ticked?', [('yes', 'Download is lit', None), ('no', 'The storage says "Not enough storage", and Download is dim', 's4.7')]),
-  ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network. Each tile fills by how much has come', 's4.8'),
+  ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network. Each row fills by how much has come', 's4.8'),
   ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
   ('Back', 0, 'Presses Back', 'Games folder, with the pick ticked', 's4.30')]),
  ('s4.7', 'Set up game library: not enough storage', 'setup', '4.7', [
@@ -164,30 +164,30 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'Games folder. A folder with more room can be picked there', 's4.30')]),
  ('s4.8', 'Set up game library: downloading', 'setup', '4.8', [
   ('Game Boy Advance', 0, 'Presses A on a console that is downloading', 'Its downloads stop, and its tick is gone. The other consoles go on', None),
-  ('?', 'Every game of a console arrived?', [('yes', 'Its tile turns green, with its tick, and cannot be pressed', 's4.9'), ('not yet', 'The tile says how many have arrived, as in "88 of 212 games", and fills by how much has come, also within one game', None)]),
+  ('?', 'Every game of a console arrived?', [('yes', 'Its row is translucent, with a gray tick, and cannot be pressed', 's4.9'), ('not yet', 'The row says how many have arrived, as in "88 of 212 games", and fills by how much has come, also within one game', None)]),
   ('Use helper', 0, 'Presses Use helper', 'The helper\'s page opens, for more games. What is on its way goes on', 's4.14'),
   ('Next', 0, 'Presses Next', 'Appearance. The downloads go on', 's5'),
   ('Back', 0, 'Presses Back', 'Games folder. The downloads go on', 's4.30')]),
  ('s4.9', 'Set up game library: a console has arrived', 'setup', '4.9', [
-  ('Game Boy Advance', 0, 'Presses A on the green tile', 'Nothing happens. It cannot be pressed', None),
+  ('Game Boy Advance', 0, 'Presses A on the complete row', 'Nothing happens. It cannot be pressed', None),
   ('Nintendo DS', 0, 'Presses A on the console that is still downloading', 'Its downloads stop, and its tick is gone', None),
   ('Use helper', 0, 'Presses Use helper', 'The helper\'s page opens, for more games. What is on its way goes on', 's4.14'),
   ('Next', 0, 'Presses Next', 'Appearance. The downloads go on', 's5'),
   ('Back', 0, 'Presses Back', 'Games folder. The downloads go on', 's4.30')]),
  ('s4.10', 'Set up game library: no games folder', 'setup', '4.10', [
-  ('Create folder', 0, 'Presses Create folder', 'A folder named ROMs is made on the SD card, or on internal storage when there is no card. The storage and the room there stand in its place, and the tiles can be ticked', 's4.5'),
+  ('Create folder', 0, 'Presses Create folder', 'A folder named ROMs is made on the SD card, or on internal storage when there is no card. The storage and the room there stand in its place, and the rows can be ticked', 's4.5'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens', 's4.14'),
   ('Skip', 0, 'Presses Skip', 'Appearance. No folder is made and nothing is downloaded', 's5'),
   ('Back', 0, 'Presses Back', 'Games folder, where none was found', 's4.33')]),
  ('s4.11', 'Set up game library: a server with no games', 'setup', '4.11', [
-  ('?', 'Has this handheld games to bring?', [('no', 'The page has no tabs', None), ('yes', 'The two tabs stand as always, and the first says that the server has none', None)]),
+  ('?', 'Has this handheld games to bring?', [('no', 'The page has no Download and Upload to switch', None), ('yes', 'Download and Upload stand as always, and Download says that the server has none', None)]),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Games on the PC are chosen there', 's4.14'),
-  ('?', 'Do new games come to the server?', [('yes', 'Their consoles stand there as tiles, by themselves', 's4.5'), ('not yet', 'The page stays as it is', None)]),
+  ('?', 'Do new games come to the server?', [('yes', 'Their consoles stand there as rows, by themselves', 's4.5'), ('not yet', 'The page stays as it is', None)]),
   ('Skip', 0, 'Presses Skip', 'Appearance. Nothing is copied', 's5'),
   ('Back', 0, 'Presses Back', 'Games folder, with the pick ticked', 's4.30')]),
  ('s4.12', 'Set up game library: the games of a console missing on the server', 'setup', '4.12', [
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
-  ('Back', 0, 'Presses Back', 'The tab "Only on device", as it was left', 's4.28')]),
+  ('Back', 0, 'Presses Back', 'The side Upload, as it was left', 's4.28')]),
  ('s4.14', 'Use helper: the three steps', 'setup', '4.14', [
   ('?', 'Is the helper opened on the PC?', [('yes', '"Transfer games" leads to the two ways', 'hw38'), ('not yet', 'The page stays as it is. Nothing has to be typed or pressed here', None)]),
   ('?', 'Does the helper see this handheld?', [('yes, over Wi-Fi', 'The page says what to press there next, and "Helper connected"', 's4.24'), ('it works with another handheld', 'The page says "Helper in use"', 's4.27'), ('no', 'The three steps stay. A handheld on a cable, or a server on another device, needs nothing here', None)]),
@@ -223,9 +223,9 @@ SET = ('Setup', [
   ('Next', 0, 'Presses Next', 'Appearance', 's5'),
   ('Back', 0, 'Presses Back', 'Games folder, with the pick ticked', 's4.30')]),
  ('s4.19', 'Set up game library, opened from Settings', 'setup', '4.19', [
-  ('Nintendo DS', 0, 'Presses A on a console', 'Its tile is ticked, and Download stands where Use helper was', 's4.6'),
+  ('Nintendo DS', 0, 'Presses A on a console', 'Its row is ticked, and Download stands where Use helper was', 's4.6'),
   ('SD card · 171 GB free', 0, 'Presses the storage', 'The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads and compares again', None),
-  ('Only on device', 0, 'Presses RB, wherever the highlight is, or taps the tab', 'The other tab opens', 's4.28'),
+  ('Upload', 0, 'Presses RB, wherever the highlight is, or taps the word', 'The other side opens', 's4.28'),
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Back', 0, 'Presses Back', 'Settings, at "Games"', None)]),
  ('s5', 'Appearance', 'setup', '5', [

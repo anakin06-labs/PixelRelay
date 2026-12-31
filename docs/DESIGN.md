@@ -176,10 +176,10 @@ replaced in the same visit is kept nowhere. Onboarding and everyday use
 are two workflows: this page is never opened outside setup.
 
 **The step.** "Set up game library" reads the games on the handheld, compares them with
-the server, and shows two tabs by console: what the server has and the handheld lacks,
+the server, and shows two sides by console, "Download" and "Upload": what the server has and the handheld lacks,
 and what only this handheld has. One is open at a time, so neither is taken for the other.
 The page goes by console and knows nothing of emulators: one console can have several, or none.
-Where downloads go stands at the right in the row of the tabs, with the room there. In setup it is
+Where downloads go stands at the foot, with the room there. In setup it is
 plain text (`StorageLine`), since the folder was picked on the page before. Opened from Settings it
 is a button that chooses the folder (`StorageButton`). With no folder, a button makes one. What stands at the foot is worked out in one
 place (`LibraryStep.foot`): one button is what comes next, and "Skip" is beside it while there is

@@ -221,7 +221,7 @@ for the build at hand. Results are not kept in this document.
 5. On Set up game library, wait until reading and comparing have ended and do not press anything for one minute.
 6. Go on to Your saves, press Sync, wait until the sync has ended and do not press anything for one minute.
 
-**Expected result.** Each time the page stays where it is. On Server the row says Connected and Next lights up; on Games folder the folders appear; on Set up game library the tiles appear, and Skip and Use helper are lit; on Your saves the strip says the result and Done is lit. The next page opens only when the button is pressed.
+**Expected result.** Each time the page stays where it is. On Server the row says Connected and Next lights up; on Games folder the folders appear; on Set up game library the rows appear, and Skip and Use helper are lit; on Your saves the strip says the result and Done is lit. The next page opens only when the button is pressed.
 
 **TC-SETUP-017.** Setup does not finish without a server.
 
@@ -244,7 +244,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Wait until comparing has ended.
-2. Read the tiles under "On server" and under "Only on device".
+2. Read the rows under "Download" and under "Upload".
 3. Tick nothing and press Skip.
 4. Finish setup.
 5. Count the game files on the handheld and the games on the server.
@@ -597,10 +597,10 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Wait until the strip has stopped comparing.
-2. Read the tiles under "On server".
-3. Press RB and read the tiles under "Only on device".
+2. Read the rows under "Download".
+3. Press RB and read the rows under "Upload".
 
-**Expected result.** Under "On server" each console the server has games for is one tile with its name, the number of games the handheld lacks and their size. Under "Only on device" each console with games the server lacks is one outlined tile with its name and the number of those games. The numbers equal the counts made by hand.
+**Expected result.** Under "Download" each console the server has games for is one row with its name, the number of games the handheld lacks and their size. Under "Upload" each console with games the server lacks is one outlined row with its name and the number of those games. The numbers equal the counts made by hand.
 
 **TC-SETUP-2031.** Somebody looks what is on the server and what only the handheld has, and brings the rest over.
 
@@ -616,7 +616,7 @@ for the build at hand. Results are not kept in this document.
 4. Press "Download" for the small console, and then "Use helper".
 5. Look at the page once more within setup.
 
-**Expected result.** Does it work: one tab is open at a time, and a tick is kept while the other is open. The storage and its room stand at the right of the tabs under "On server", and "Saves not synced" stands below the tiles of the other. "Use helper" has the accent with nothing ticked, "Download" with a console ticked, and in setup "Skip" stands beside it. Would a player complain: no. The person never takes the SD card for the server, sees at least nine consoles without scrolling, and does not look for the next button.
+**Expected result.** Does it work: one side is open at a time, and a tick is kept while the other is open. The storage and its room stand at the foot of "Download", and "Saves not synced" stands below the rows of "Upload". "Use helper" has the accent with nothing ticked, "Download" with a console ticked, and in setup "Skip" stands beside it. Would a player complain: no. The person never takes the SD card for the server, sees at least nine consoles without scrolling, and does not look for the next button.
 
 **TC-SETUP-2032.** The consoles and the numbers of games are those a count of the files gives.
 
@@ -638,11 +638,11 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Look at that console's tile under "On server".
+1. Look at that console's row under "Download".
 2. Move the highlight to it and press A.
-3. Tap the tile.
+3. Tap the row.
 
-**Expected result.** The tile is green, carries a green tick and says its number of games. Pressing it does nothing, and it cannot be ticked or unticked.
+**Expected result.** The row stands after the ones with games to get, is translucent, carries a gray tick and says its number of games. Pressing it does nothing, and it cannot be ticked or unticked.
 
 **TC-SETUP-049.** The games the server alone has are offered two ways, Download and the helper, and the ticks are for Download alone.
 
@@ -655,9 +655,9 @@ for the build at hand. Results are not kept in this document.
 3. Move the highlight to "Use helper" and read Disko's line.
 4. Press "Use helper", read the page, and press Back.
 5. Tick more than fits, and look at both buttons.
-6. Untick everything and look at the tab "Only on device".
+6. Untick everything and look at "Upload".
 
-**Expected result.** Each tile under "On server" can be ticked. The foot has "Use helper" beside "Download". Disko says "My helper copies games from your PC." The helper's page has no count and names no console, and nothing has moved. Back at the page the tick is as it was. With more than fits "Download" is dim and "Use helper" is lit, and with nothing ticked it is lit as well. The tab "Only on device" has no button of its own, and its tiles cannot be ticked.
+**Expected result.** Each row under "Download" with games to get can be ticked. The foot has "Use helper" beside "Download". Disko says "My helper copies games from your PC." The helper's page has no count and names no console, and nothing has moved. Back at the page the tick is as it was. With more than fits "Download" is dim and "Use helper" is lit, and with nothing ticked it is lit as well. The tab "Only on device" has no button of its own, and its tiles cannot be ticked.
 
 **TC-SETUP-050.** Games are chosen by whole consoles, and nothing is chosen to start with.
 
@@ -665,11 +665,11 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Look at the tick boxes of the tiles under "On server".
+1. Look at the tick boxes of the rows under "Download".
 2. Look for a way to choose a single game.
-3. Press A on one tile, then A again.
+3. Press A on one row, then A again.
 
-**Expected result.** No tile is ticked when the page opens. A ticks a whole console and A again unticks it. No single game can be chosen, and no list opens to choose from.
+**Expected result.** No row is ticked when the page opens. A ticks a whole console and A again unticks it. No single game can be chosen, and no list opens to choose from.
 
 **TC-SETUP-051.** What is ticked is shown with its count and its size against the room where the games go, and nothing is downloaded that does not fit.
 
@@ -677,14 +677,14 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Read the storage, at the right of the tabs, with nothing ticked.
+1. Read the storage, at the foot, with nothing ticked.
 2. Tick two consoles and read it again.
 3. Tick consoles until more is ticked than fits.
 4. Read the storage and the main button.
 5. Untick one console so that the rest fits.
 6. Press Back, pick a folder on the other storage on Games folder, and press Next.
 
-**Expected result.** With nothing ticked it says the storage and what is free, as in "SD card · 203 GB free", equal to Android's figure. With two ticked it says their size against the room, as in "SD card · 12.9 of 203 GB", equal to the sum of the two tiles. With more than fits it says "Not enough storage", in orange, and "Download" is dim. With the rest fitting again "Download" is lit. After another folder was picked the page reads and compares again, and says the storage of that folder and its room.
+**Expected result.** With nothing ticked it says the storage and what is free, as in "SD card · 203 GB free", equal to Android's figure. With two ticked it says their size against the room, as in "SD card · 12.9 of 203 GB", equal to the sum of the two rows. With more than fits it says "Not enough storage", in orange, and "Download" is dim. With the rest fitting again "Download" is lit. After another folder was picked the page reads and compares again, and says the storage of that folder and its room.
 
 **TC-SETUP-052.** No time is promised while games are ticked, downloaded and moved.
 
@@ -709,7 +709,7 @@ for the build at hand. Results are not kept in this document.
 2. In the helper choose "Transfer games", "Sync with handheld" and "Wi-Fi". Compare the name in the list with the name on the handheld's page, and select it.
 3. Press "Download", tick two other consoles there, and press "Download".
 4. Leave the handheld as it is. In the helper press "Upload".
-5. Press "Continue" on the handheld, and look at the tiles, at the server's games and at the games folder.
+5. Press "Continue" on the handheld, and look at the rows, at the server's games and at the games folder.
 
 **Expected result.** The list has the handheld under the very name its page says. All consoles the handheld lacks are offered, not only the one ticked in the app. Only the two consoles that were ticked on the PC came. The second run starts without a press on the handheld, and only the games the server lacked went. Each run has its own count on the handheld. Back at the page, the two tiles are green, "Only on device" says "None", and the console ticked in the app is still ticked. No setting of Android was asked for.
 
@@ -720,11 +720,11 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Tick two consoles and press "Download".
-2. Watch the two tiles.
-3. Compare the number on the first tile with the files appearing in the games folder.
+2. Watch the two rows.
+3. Compare the number on the first row with the files appearing in the games folder.
 4. Wait until the first console is complete.
 
-**Expected result.** The first tile says how many of its games have arrived, as in "88 of 212", and fills along its foot. The second says "Waiting" until its turn. When the last game of a console has arrived its tile is green, with a green tick and its number of games.
+**Expected result.** The first row says how many of its games have arrived, as in "88 of 212 games", and fills from the left, also within one game. The second says "Waiting" until its turn. When the last game of a console has arrived its row is translucent, with a gray tick and its number of games, and stays in its place.
 
 **TC-SETUP-055.** The game library step can be passed with nothing downloaded and nothing moved.
 
@@ -813,7 +813,7 @@ for the build at hand. Results are not kept in this document.
 2. In the helper download one console to the handheld by cable, and copy a folder of games with "Add to server".
 3. Read the page on the handheld for three minutes, then press "Continue".
 
-**Expected result.** The page counts nothing of the copy by cable. Once the server has looked through its library it says "Server library updated", with the number of games, and no step gets a tick. Back at the game library the console that came has its green tile, and the new games of the server stand there as consoles to tick, without a press.
+**Expected result.** The page counts nothing of the copy by cable. Once the server has looked through its library it says "Server library updated", with the number of games, and no step gets a tick. Back at the game library the console that came has its complete row, and the new games of the server stand there as consoles to tick, without a press.
 
 **TC-SETUP-2018.** The next run can be started on the PC while the handheld lies aside.
 
@@ -838,7 +838,7 @@ for the build at hand. Results are not kept in this document.
 3. On the PC open the helper, choose "Transfer games", "Add to server" and the folder, and press "Copy".
 4. Wait on the handheld until the page changes, up to three minutes after the helper is done, and press "Continue". Do not press Scan in RomM.
 
-**Expected result.** The highlight is on "Use helper" with "Skip" beside it, Disko says "Games on your PC? My helper copies them." and the page has no tabs. The helper's page has its three steps. Once the server has the games, and no more are coming, it says "Server library updated" with how many are new. The step then shows the three consoles as tiles.
+**Expected result.** The highlight is on "Use helper" with "Skip" beside it, Disko says "Games on your PC? My helper copies them." and "Download" and "Upload" are not there. The helper's page has its three steps. Once the server has the games, and no more are coming, it says "Server library updated" with how many are new. The step then shows the three consoles as rows.
 
 **TC-SETUP-057.** The same page opens from Settings afterward, by itself, to get more games.
 
@@ -911,11 +911,11 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Tick two consoles and press "Download".
-2. While the first console arrives, press A on the second tile.
+2. While the first console arrives, press A on the second row.
 3. Press "Next" and go on through Appearance to Your saves.
 4. Go back to Set up game library.
 
-**Expected result.** While games download the main button is "Next", lit. Unticking the second console stops its downloads, and the first goes on. The first console keeps arriving while the other steps are open, and its tile shows a higher count, or the green tick, on return.
+**Expected result.** While games download the main button is "Next", lit. Unticking the second console stops its downloads, and the first goes on. The first console keeps arriving while the other steps are open, and its row shows a higher count, or the gray tick, on return.
 
 **TC-SETUP-1113.** A console that no emulator on this handheld plays is a console like any other.
 
@@ -923,12 +923,12 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Look at that console's tile beside the others.
+1. Look at that console's row beside the others.
 2. Tick it and press "Download".
 3. Look at the games folder and at Home.
 4. In the helper open "Sync with handheld" and look for the console's games.
 
-**Expected result.** The tile looks like every other, with its tick box, its number of games and their size, and says nothing of emulators. Once ticked its games arrive whole in a folder for that console. Home gets no card for it, and nothing says that a save of it is synced. In the helper its games are counted like any other console's.
+**Expected result.** The row looks like every other, with its tick box, its number of games and their size, and says nothing of emulators. Once ticked its games arrive whole in a folder for that console. Home gets no card for it, and nothing says that a save of it is synced. In the helper its games are counted like any other console's.
 
 **TC-SETUP-1114.** On a handheld with no games folder the step offers to make one.
 
@@ -936,13 +936,13 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Read the button at the right of the tabs and look at the tiles.
-2. Try to tick a tile.
+1. Read the buttons at the foot and look at the rows.
+2. Try to tick a row.
 3. Press "Create folder".
 4. Look at the SD card in a file manager.
 5. Repeat on a handheld with no SD card.
 
-**Expected result.** The button is "Create folder", filled, with the highlight on it, and the tiles are dim and cannot be ticked. It makes a folder named ROMs on the SD card, then says the storage and its free room, and the tiles can be ticked. With no card the folder ROMs is made on internal storage.
+**Expected result.** The button is "Create folder", filled, with the highlight on it, and the rows are dim and cannot be ticked. It makes a folder named ROMs on the SD card, then says the storage and its free room, and the rows can be ticked. With no card the folder ROMs is made on internal storage.
 
 ### PR-SETUP-4 A server can be set up without knowing how
 
@@ -4045,11 +4045,11 @@ for the build at hand. Results are not kept in this document.
 
 1. Leave the handheld on Wi-Fi for 10 minutes, and check the server on the PC for the game.
 2. Open Settings, then "Games", and press "Open" on "Set up game library".
-3. Find the game's console under "Only on device" and press "Use helper".
+3. Find the game's console under "Upload" and press "Use helper".
 4. Open PixelRelay Helper, choose "Transfer games", "Sync with handheld" and "Wi-Fi", and select the handheld. Look for the game in the server's folder on the PC, then press "Upload".
 5. When the helper is done, look for the game on the server from the PC.
 
-**Expected result.** Before "Upload" the game never reaches the PC. After the run the server has the game, and its console is no longer under "Only on device". The app has no button that uploads a game.
+**Expected result.** Before "Upload" the game never reaches the PC. After the run the server has the game, and its console is no longer under "Upload". The app has no button that uploads a game.
 
 ### PR-GAME-4 A download that was started is finished
 
@@ -4164,7 +4164,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Open Settings, Games, and press "Open" on "Set up game library".
-2. Tick one console, press "Download" and wait until its tile is green.
+2. Tick one console, press "Download" and wait until its row is complete.
 3. Open the emulator of the other console and its tab "On server".
 4. Download one game there.
 
@@ -6539,12 +6539,12 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SLIB-02 | manual | UX-SLIB-05 to UX-SLIB-08 | Reading the games (drawing 4.1) |
 | TC-UX-SLIB-03 | manual | UX-SLIB-14 to UX-SLIB-16 | A folder whose console is not known (drawing 4.2) |
 | TC-UX-SLIB-04 | manual | UX-SLIB-17 to UX-SLIB-19 | Comparing with the server (drawings 4.3 and 4.4) |
-| TC-UX-SLIB-05 | manual | UX-SLIB-20, UX-SLIB-25, UX-SLIB-21 to UX-SLIB-22, UX-SLIB-128 to UX-SLIB-129, UX-SLIB-23, UX-SLIB-26, UX-SLIB-75, UX-SLIB-24, UX-SLIB-127, UX-SLIB-38 | The page: the consoles on your server (drawing 4.5) |
+| TC-UX-SLIB-05 | manual | UX-SLIB-20, UX-SLIB-130, UX-SLIB-25, UX-SLIB-131, UX-SLIB-21 to UX-SLIB-22, UX-SLIB-128 to UX-SLIB-129, UX-SLIB-23, UX-SLIB-26, UX-SLIB-75, UX-SLIB-24, UX-SLIB-127, UX-SLIB-38 | The page: the consoles on your server (drawing 4.5) |
 | TC-UX-SLIB-06 | manual | UX-SLIB-30 to UX-SLIB-32, UX-SLIB-34 to UX-SLIB-36, UX-SLIB-41 | Ticking consoles (drawings 4.6 and 4.7) |
 | TC-UX-SLIB-07 | manual | UX-SLIB-76 to UX-SLIB-82 | Downloading (drawings 4.8 and 4.9) |
 | TC-UX-SLIB-08 | manual | UX-SLIB-09 to UX-SLIB-10, UX-SLIB-83, UX-SLIB-11 to UX-SLIB-13 | A new handheld with no games folder (drawing 4.10) |
 | TC-UX-SLIB-09 | manual | UX-SLIB-84, UX-SLIB-117, UX-SLIB-85 | A server with no games (drawing 4.11) |
-| TC-UX-SLIB-10 | manual | UX-SLIB-86 to UX-SLIB-87, UX-SLIB-89 to UX-SLIB-90, UX-SLIB-27 | Only on device (drawings 4.28 and 4.12) |
+| TC-UX-SLIB-10 | manual | UX-SLIB-86 to UX-SLIB-87, UX-SLIB-89 to UX-SLIB-90, UX-SLIB-27 | The side Upload (drawings 4.28 and 4.12) |
 | TC-UX-SLIB-11 | manual | UX-SLIB-88, UX-SLIB-91, UX-SLIB-94, UX-SLIB-96 | Use helper |
 | TC-UX-SLIB-12 | manual | UX-SLIB-42 to UX-SLIB-43, UX-SLIB-101, UX-SLIB-116, UX-SLIB-102, UX-SLIB-48, UX-SLIB-103, UX-SLIB-123 to UX-SLIB-125, UX-SLIB-49, UX-SLIB-104 | The helper's page (drawings 4.14 and 4.24) |
 | TC-UX-SLIB-13 | manual | UX-SLIB-121 to UX-SLIB-122 | More games on the server (drawing 4.25) |
@@ -6750,7 +6750,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-029 | manual | setup 4.3 | Set up game library: comparing |
 | TC-FLOW-SETUP-030 | manual | setup 4.4 | Set up game library: server not reached |
 | TC-FLOW-SETUP-031 | manual | setup 4.5 | Set up game library: the consoles |
-| TC-FLOW-SETUP-032 | manual | setup 4.28 | Set up game library: only on device |
+| TC-FLOW-SETUP-032 | manual | setup 4.28 | Set up game library: Upload |
 | TC-FLOW-SETUP-033 | manual | setup 4.6 | Set up game library: consoles ticked |
 | TC-FLOW-SETUP-034 | manual | setup 4.7 | Set up game library: not enough storage |
 | TC-FLOW-SETUP-035 | manual | setup 4.8 | Set up game library: downloading |
@@ -7207,9 +7207,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Comparing done?" is answered "yes": The consoles on the server stand as tiles under the first of two tabs. The screen is then "Set up game library: the consoles".
-2. When "Comparing done?" is answered "yes, and the server has no games": The place of the tiles says "No games on your server yet", and the highlight is on Use helper. The screen is then "Set up game library: a server with no games".
-3. When "Comparing done?" is answered "yes, and every game is in both places": Every tile has its green tick, the other tab says "None", and the highlight is on Next. The screen is then "Set up game library: everything in place".
+1. When "Comparing done?" is answered "yes": The consoles on the server stand as rows, on the side Download. The screen is then "Set up game library: the consoles".
+2. When "Comparing done?" is answered "yes, and the server has no games": The place of the rows says "No games on your server yet", and the highlight is on Use helper. The screen is then "Set up game library: a server with no games".
+3. When "Comparing done?" is answered "yes, and every game is in both places": Every row is complete, Upload says "None", and the highlight is on Next. The screen is then "Set up game library: everything in place".
 4. When "Comparing done?" is answered "server not reached": The strip says "Server not reached" and carries Retry. Next goes on without the comparison. The screen is then "Set up game library: server not reached".
 
 **TC-FLOW-SETUP-030.** Set up game library: server not reached.
@@ -7232,13 +7232,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Use helper: the three steps".
 2. Presses Skip: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
-3. Presses A on a console: Its tile is ticked, and Download stands where Use helper was. The screen is then "Set up game library: consoles ticked".
-4. Presses RB, wherever the highlight is, or taps the tab: The other tab opens. The screen is then "Set up game library: only on device".
+3. Presses A on a console: Its row is ticked, and Download stands where Use helper was. The screen is then "Set up game library: consoles ticked".
+4. Presses RB, wherever the highlight is, or taps the word: The other side opens. The screen is then "Set up game library: Upload".
 5. When "Do new games come to the server?" is answered "yes": They come onto the page by themselves.
 6. When "Do new games come to the server?" is answered "no": The page stays as it is.
 7. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
 
-**TC-FLOW-SETUP-032.** Set up game library: only on device.
+**TC-FLOW-SETUP-032.** Set up game library: Upload.
 
 **Precondition.** The screen of drawing setup 4.28 is shown.
 
@@ -7246,7 +7246,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Use helper: the three steps".
 2. Presses Skip: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
-3. Presses LB, wherever the highlight is, or taps the tab: The first tab is open again. The screen is then "Set up game library: the consoles".
+3. Presses LB, wherever the highlight is, or taps the word: The first side is open again. The screen is then "Set up game library: the consoles".
 4. Presses A on a console: Its games that the server lacks, by name. Nothing is ticked there. The screen is then "Set up game library: the games of a console missing on the server".
 5. When "Is something on its way?" is answered "yes": Next stands there with the accent, and Use helper beside it as a plain button.
 6. When "Is something on its way?" is answered "no": Skip and Use helper.
@@ -7262,7 +7262,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on another console: It is ticked too, and the storage adds it up.
 3. When "Room for what is ticked?" is answered "yes": Download is lit.
 4. When "Room for what is ticked?" is answered "no": The storage says "Not enough storage", and Download is dim. The screen is then "Set up game library: not enough storage".
-5. Presses Download: The games of the ticked consoles are fetched in the app, over the network. Each tile fills by how much has come. The screen is then "Set up game library: downloading".
+5. Presses Download: The games of the ticked consoles are fetched in the app, over the network. Each row fills by how much has come. The screen is then "Set up game library: downloading".
 6. Presses Skip: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
 7. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
 
@@ -7283,8 +7283,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on a console that is downloading: Its downloads stop, and its tick is gone. The other consoles go on.
-2. When "Every game of a console arrived?" is answered "yes": Its tile turns green, with its tick, and cannot be pressed. The screen is then "Set up game library: a console has arrived".
-3. When "Every game of a console arrived?" is answered "not yet": The tile says how many have arrived, as in "88 of 212 games", and fills by how much has come, also within one game.
+2. When "Every game of a console arrived?" is answered "yes": Its row is translucent, with a gray tick, and cannot be pressed. The screen is then "Set up game library: a console has arrived".
+3. When "Every game of a console arrived?" is answered "not yet": The row says how many have arrived, as in "88 of 212 games", and fills by how much has come, also within one game.
 4. Presses Use helper: The helper's page opens, for more games. What is on its way goes on. The screen is then "Use helper: the three steps".
 5. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
 6. Presses Back: Games folder. The downloads go on. The screen is then "Games folder: one is picked".
@@ -7295,7 +7295,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on the green tile: Nothing happens. It cannot be pressed.
+1. Presses A on the complete row: Nothing happens. It cannot be pressed.
 2. Presses A on the console that is still downloading: Its downloads stop, and its tick is gone.
 3. Presses Use helper: The helper's page opens, for more games. What is on its way goes on. The screen is then "Use helper: the three steps".
 4. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
@@ -7307,7 +7307,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Create folder: A folder named ROMs is made on the SD card, or on internal storage when there is no card. The storage and the room there stand in its place, and the tiles can be ticked. The screen is then "Set up game library: the consoles".
+1. Presses Create folder: A folder named ROMs is made on the SD card, or on internal storage when there is no card. The storage and the room there stand in its place, and the rows can be ticked. The screen is then "Set up game library: the consoles".
 2. Presses Use helper: Nothing is copied yet. The helper's page opens. The screen is then "Use helper: the three steps".
 3. Presses Skip: Appearance. No folder is made and nothing is downloaded. The screen is then "Appearance".
 4. Presses Back: Games folder, where none was found. The screen is then "Games folder: none found".
@@ -7318,10 +7318,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Has this handheld games to bring?" is answered "no": The page has no tabs.
-2. When "Has this handheld games to bring?" is answered "yes": The two tabs stand as always, and the first says that the server has none.
+1. When "Has this handheld games to bring?" is answered "no": The page has no Download and Upload to switch.
+2. When "Has this handheld games to bring?" is answered "yes": Download and Upload stand as always, and Download says that the server has none.
 3. Presses Use helper: Nothing is copied yet. The helper's page opens. Games on the PC are chosen there. The screen is then "Use helper: the three steps".
-4. When "Do new games come to the server?" is answered "yes": Their consoles stand there as tiles, by themselves. The screen is then "Set up game library: the consoles".
+4. When "Do new games come to the server?" is answered "yes": Their consoles stand there as rows, by themselves. The screen is then "Set up game library: the consoles".
 5. When "Do new games come to the server?" is answered "not yet": The page stays as it is.
 6. Presses Skip: Appearance. Nothing is copied. The screen is then "Appearance".
 7. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
@@ -7333,7 +7333,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Use helper: the three steps".
-2. Presses Back: The tab "Only on device", as it was left. The screen is then "Set up game library: only on device".
+2. Presses Back: The side Upload, as it was left. The screen is then "Set up game library: Upload".
 
 **TC-FLOW-SETUP-040.** Use helper: the three steps.
 
@@ -7444,9 +7444,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on a console: Its tile is ticked, and Download stands where Use helper was. The screen is then "Set up game library: consoles ticked".
+1. Presses A on a console: Its row is ticked, and Download stands where Use helper was. The screen is then "Set up game library: consoles ticked".
 2. Presses the storage: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads and compares again.
-3. Presses RB, wherever the highlight is, or taps the tab: The other tab opens. The screen is then "Set up game library: only on device".
+3. Presses RB, wherever the highlight is, or taps the word: The other side opens. The screen is then "Set up game library: Upload".
 4. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Use helper: the three steps".
 5. Presses Back: Settings, at "Games".
 

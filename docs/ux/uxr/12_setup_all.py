@@ -14,7 +14,7 @@ CHAPTERS = [
   ('UX-SUP-08', 'The right column holds the step\'s heading in capitals, one line under it where the page has one, then the step\'s cards, rows or tiles.', 'PR-SCREEN-1', ''),
   ('UX-SUP-09', 'Bottom left stands the step counter. Bottom right stand Back and the main button.', '', ''),
   ('UX-SUP-10', 'Every page of a step carries the step\'s heading. Only the line under it changes from page to page. Step 4 begins with Games folder, which has a heading of its own (UX-GFOL-02), and the helper\'s page of that step has the helper\'s name (UX-SLIB-43).', '', ''),
-  ('UX-SUP-11', 'The line under the heading is there on Server, Games folder, Appearance, the helper\'s page and the Unlock page. Access, Set up game library and Your saves have none.', '', ''),
+  ('UX-SUP-11', 'The line under the heading is there on Server, Games folder, Set up game library, Appearance, the helper\'s page and the Unlock page. Access and Your saves have none.', '', ''),
   ('UX-SUP-12', 'Where a step reads, compares or waits, one strip on the right says where things stand, with a bar while work goes on. It is the same strip on Server, Set up game library and Your saves.', 'PR-SCREEN-2.5', ''),
   ('UX-SUP-13', 'Inside a step the layout stays as it is. What changes is Disko\'s line, the line under the heading, the strip, the marks and the buttons at the foot.', 'PR-SCREEN-2', ''),
   ('UX-SUP-14', 'The bar (UX-ALL-01) and the bottom card (UX-ALL-34) are not on a setup page. Nothing floats in setup.', '', ''),

@@ -508,13 +508,13 @@ server, press **Change** beside the address, then **Use another**.
 ### Set up game library
 
 This page is a step of setup, and opens later from **Settings**,
-**Games**. It has two tabs, by console:
+**Games**. It has two sides, by console:
 
-- **On server:** the games this handheld lacks. Tick the consoles you want.
-  The storage at the right of the tabs shows where downloads go and the room there. Press it to
-  choose another folder, on the SD card or on the handheld. What does not fit cannot be
+- **Download:** the games this handheld lacks. Tick the consoles you want.
+  The storage at the foot shows where downloads go and the room there. Opened from **Settings**, press
+  it to choose another folder, on the SD card or on the handheld. What does not fit cannot be
   downloaded.
-- **Only on device:** the games only this handheld has. Their saves do not sync
+- **Upload:** the games only this handheld has. **Use helper** brings them to the server. Their saves do not sync
   until the server has them.
 
 **Download** brings the ticked consoles over your network. Go on with setup

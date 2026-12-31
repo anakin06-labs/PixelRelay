@@ -232,10 +232,15 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     val games get() = engine.library.flow
     /** The games here that the server lacked since the last sync, by their files: at it, or as a step saw them after. */
     private var lacked by mutableStateOf<Set<String>?>(null)
+    /** The games the server had at that sync, by their numbers there: one of them that is recognized later, by its contents, was seen to already. */
+    private var had by mutableStateOf<Set<Long>?>(null)
     /** Notes them, once they were compared with the server. */
-    fun note(anew: Boolean = false) { games.value.let { now -> if (now.comparedWith != null) lacked = (if (anew) emptySet() else lacked.orEmpty()) + now.games.filter { it.here && !it.onServer }.mapNotNull { it.local?.path }.toSet() } }
+    fun note(anew: Boolean = false) { games.value.let { now -> if (now.comparedWith != null) {
+        lacked = (if (anew) emptySet() else lacked.orEmpty()) + now.games.filter { it.here && !it.onServer }.mapNotNull { it.local?.path }.toSet()
+        if (anew || had == null) had = now.games.mapNotNull { it.rom?.id }.toSet()
+    } } }
     /** Whether the server has one of them now: its saves can go, and "Sync" is offered again (PR-SETUP-1.11). */
-    fun more(now: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>): Boolean = lacked?.let { was -> now.any { it.onServer && it.local?.path in was } } == true
+    fun more(now: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>): Boolean = lacked?.let { was -> now.any { it.onServer && it.local?.path in was && it.rom?.id !in had.orEmpty() } } == true
     /** The emulator in hand, which one it is, and of how many. Two versions of one emulator are one to a look. */
     var inHand by mutableStateOf<Engine.Progress?>(null)
     var step by mutableStateOf<Int?>(null)

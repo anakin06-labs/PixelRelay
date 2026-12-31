@@ -128,6 +128,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2028 | app | PR-SETUP-1.11 | where saves were passed over, the last step does not say that all is set |
 | TC-SETUP-2058 | app | PR-SETUP-1.11 | where the server lacks games of this handheld, the last step names them and offers the helper, and never says that all is set |
 | TC-SETUP-2059 | app | PR-SETUP-1.11 | the last step names the games the server lacks, Use helper leads to the helper and back, and once they are there Sync ends it with all set |
+| TC-SETUP-2077 | app | PR-SETUP-1.11 | a game the server has under another name is recognized after the sync without a second Sync, and one copied there afterward brings Sync back |
 
 #### TS-SETUP-1.2 By hand
 

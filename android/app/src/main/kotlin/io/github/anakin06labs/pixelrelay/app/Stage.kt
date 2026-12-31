@@ -73,20 +73,23 @@ enum class Prop {
 }
 
 /**
- * What setup's pictures are made of, for each theme's own page: a body of a middle gray with an edge that is a step away from it, a soft shadow,
- * and nothing in black. Disko has his own, the same in both.
+ * What setup's pictures are made of, the same in both themes: the black outline Disko has, as they stand in one world with him, and inside it
+ * grays that are light enough to be told from it.
  */
 internal object Kit {
-    val body get() = if (Px.dark) Color(0xFF524E49) else Color(0xFFCFC8BC)
-    val edge get() = if (Px.dark) Color(0xFF857E75) else Color(0xFF8A8176)
-    val shadow get() = if (Px.dark) Color(0xFF2B2825) else Color(0xFFDDD7CD)
+    /** Two steps of gray were drawn. False: one step lighter than it was. True: two. */
+    private const val TWO_STEPS = false
+    private fun pick(one: Long, two: Long) = Color(if (TWO_STEPS) two else one)
+    val body = pick(0xFF4A4A52, 0xFF6A6A73)
+    /** Outline and shadow: Disko's own black. */
+    val edge = Color.Black
+    val shadow = Color.Black
     /** What is let into a body: a screen that is off, a slot, a pad. */
-    val slot get() = if (Px.dark) Color(0xFF2B2825) else Color(0xFF6B635A)
+    val slot = pick(0xFF26262B, 0xFF3A3A41)
     /** A light or a button that is off, and a book that is not in the accent. */
-    val off get() = if (Px.dark) Color(0xFF857E75) else Color(0xFFA39A8E)
-    /** A cable, a shackle, a leg. */
-    val metal get() = if (Px.dark) Color(0xFFD9D9E0) else Color(0xFFA39A8E)
-    val paper get() = if (Px.dark) Color(0xFFD9D9E0) else Color(0xFFFFFFFF)
+    val off = pick(0xFF72727B, 0xFF8E8E98)
+    /** A cable, a shackle, the label of a disk. */
+    val metal = Color(0xFFD9D9E0)
 }
 
 /** One thing from the kit, drawn to fill the space it is given. [tick] moves the parts that move. */
@@ -257,7 +260,7 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                 val x = (w - s) / 2
                 val y = h - s - h * 0.04f
                 box(x, y, s, s, body)
-                drawRect(Kit.paper, Offset(x + s * 0.24f, y + s * 0.06f), Size(s * 0.46f, s * 0.3f))
+                drawRect(Kit.metal, Offset(x + s * 0.24f, y + s * 0.06f), Size(s * 0.46f, s * 0.3f))
                 drawRect(Kit.slot, Offset(x + s * 0.52f, y + s * 0.1f), Size(s * 0.1f, s * 0.2f))
                 drawRect(accent, Offset(x + s * 0.16f, y + s * 0.52f), Size(s * 0.68f, s * 0.38f))
             }
@@ -279,8 +282,8 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
 /** What the mascot says on its stage: a box with a tail that points down at it. */
 @Composable
 fun StageSpeech(text: String, modifier: Modifier = Modifier, oneLine: Boolean = false) {
-    val fill = if (Px.dark) Color(0xFFEDEBE7) else Color(0xFFE0D9CE)
-    val ink = Color(0xFF111111)
+    val fill = if (Px.dark) Color(0xFFEDEBE7) else Px.Ink
+    val ink = if (Px.dark) Color(0xFF111111) else Color.White
     Box(modifier.padding(bottom = 7.5.dp).drawBehind {
         // Rounded like a card (PR-SCREEN-6).
         drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(Look.RowCorner.toPx()), size = Size(size.width, size.height))

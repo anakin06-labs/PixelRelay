@@ -1,6 +1,5 @@
 package io.github.anakin06labs.pixelrelay.app.screens
 
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import io.github.anakin06labs.pixelrelay.app.Discovery
 import io.github.anakin06labs.pixelrelay.app.FakeServer
@@ -331,15 +330,14 @@ class SetupScreenTest {
 
     private fun welcome(size: Size) {
         stage.setUp(); stage.engine.store.setupDone = false
-        // In the light look the outline of a picture and its shadow stand apart from the page behind it; Disko's own is black.
+        // In the light look the black outline of a picture stands apart from the page behind it.
         stage.open("home", size, light = true) { putExtra("setupPage", 0) }; stage.settle(1_500); stage.picture("columns")
         val shot = stage.drawn(); val words = stage.words(); val dp = stage.things().first().scale
         val labels = listOf("1" to "YOU SAVE", "2" to "IT'S KEPT SAFE", "3" to "READY WHEN YOU ARE").map { (number, label) -> (words.single { it.text == number }.bounds.left + words.single { it.text == label }.bounds.right) / 2 }
         val foot = (words.single { it.text == "YOU SAVE" }.bounds.top - 17 * dp).toInt()
-        val lines = listOf(io.github.anakin06labs.pixelrelay.app.Kit.edge, io.github.anakin06labs.pixelrelay.app.Kit.shadow).map { it.toArgb() }
-        // Each picture, by the first and the last point of an outline or a shadow in its third of the screen, just above the floor.
+        // Each picture, by the first and the last black point of its third of the screen, just above the floor.
         val pictures = (0..2).map { at ->
-            val third = shot.width / 3; val black = (at * third until (at + 1) * third).filter { x -> (foot - (45 * dp).toInt() until foot).any { y -> shot.getPixel(x, y).let { it in lines || android.graphics.Color.red(it) + android.graphics.Color.green(it) + android.graphics.Color.blue(it) < 40 } } }
+            val third = shot.width / 3; val black = (at * third until (at + 1) * third).filter { x -> (foot - (45 * dp).toInt() until foot).any { y -> shot.getPixel(x, y).let { android.graphics.Color.red(it) + android.graphics.Color.green(it) + android.graphics.Color.blue(it) < 40 } } }
             (black.first() + black.last()) / 2f
         }
         val said = "$size: labels at $labels, pictures at $pictures, the middle of the screen is ${shot.width / 2}"

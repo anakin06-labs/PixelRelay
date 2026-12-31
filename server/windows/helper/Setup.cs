@@ -622,9 +622,9 @@ namespace PixelRelayHelper
             bool next = made != null && Same(made, Where) && kept.Handhelds && found.Address != null; Guide g = new Guide { Title = "Server ready", Leads = next, Says = next ? "I\u2019ll wait here." : "Now, your games.", Lights = 4, Wired = true }.Foot("Transfer games", !next, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
             if (!kept.Handhelds) { g.Under = "Access: this PC only"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else if (found.Address == null) { g.Under = "No network connection"; g.Label("Server address on this PC").Field(found.Here, copy); }
-            else { g.Under = next ? "Next: open PixelRelay on your handheld" : "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("If the server is not found, enter this address in PixelRelay"); }
+            else { g.Under = next ? "Next: continue in the PixelRelay app" : "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("If the server is not found, enter this address in PixelRelay"); }
             if (kept.Handhelds && found.Address != null && found.Guard != null) g.Hint("If still not found: allow port " + found.Address.Substring(found.Address.LastIndexOf(':') + 1) + " in " + found.Guard);
-            if (!kept.StartWithWindows) g.Hint("After a restart: start in Set up server"); g.Hint("Setup complete \u00B7 This window can be closed"); return kept.Handhelds ? g.Note("Keep PC on and signed in \u00B7 Required for save sync") : g;
+            if (!kept.StartWithWindows) g.Hint("After a restart: start in Set up server"); g.Hint(next ? "Server setup complete \u00B7 You can switch to your handheld" : "Server setup complete"); return kept.Handhelds ? g.Note("Keep PC on and signed in \u00B7 Required for save sync") : g;
         }
 
         Guide Problem()

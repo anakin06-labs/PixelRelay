@@ -137,7 +137,7 @@ class FakeServer : HttpTransport {
                 json("{\"fs_path\":\"roms/${game.system}\",\"fs_name\":${quoted(if (game.files.isEmpty()) files[0].second else game.name)},\"files\":" + files.joinToString(",", "[", "]") { (id, path, data) ->
                     "{\"id\":$id,\"file_name\":${quoted(path.substringAfterLast('/'))},\"file_path\":${quoted(if (game.files.isEmpty()) "roms/${game.system}" else (own + "/" + path.substringBeforeLast('/', "")).trimEnd('/'))},\"file_size_bytes\":${data.size}${md5Of(path, data)}}" } + "}")
             } ?: HttpResponse(404, ByteArray(0))
-            method == "POST" && plain == "/api/tasks/scan" -> { games += unlisted; unlisted.clear(); json("{\"task_id\":\"scan\"}") }
+            method == "POST" && plain == "/api/tasks/scan" -> { val copied = unlisted.toList(); games += copied; unlisted.removeAll(copied); json("{\"task_id\":\"scan\"}") }
             method == "GET" && plain.startsWith("/api/tasks/") -> json("{\"status\":\"finished\"}")
             method == "GET" && Regex("/api/roms/\\d+/content/.*").matches(plain) -> games.firstOrNull { it.id == plain.split('/')[3].toLong() }
                 ?.let { game -> HttpResponse(200, query["file_ids"]?.let { id -> game.files.first { it.first == id.toLong() }.third } ?: dataOf(game)) } ?: HttpResponse(404, ByteArray(0))

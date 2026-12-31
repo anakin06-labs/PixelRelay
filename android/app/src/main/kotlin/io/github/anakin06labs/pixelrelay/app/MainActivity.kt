@@ -76,8 +76,6 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && engine.store.flag(Engine.OPEN_MORE)) wanted.value = "settings"
         // What fetches PixelRelay Helper, and what copies games with it (PR-SETUP-3.8, PR-SETUP-4.4).
         val given = switches(intent)
-        // `--es helperFrom http://127.0.0.1:PORT/PixelRelay-Helper.exe` fetches it from there, `--es helperFrom ""` from the project's page again.
-        given.getStringExtra("helperFrom")?.let { engine.store.setText(CableLink.TRIAL, it) }
         // `--es updateFrom http://127.0.0.1:PORT/latest.json` asks there for a newer version of the app, `--es updateFrom ""` the project's page again.
         given.getStringExtra("updateFrom")?.let { engine.store.setText(Updates.TRIAL, it) }
         CableLink.install(this, engine)
@@ -151,8 +149,6 @@ class MainActivity : ComponentActivity() {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) PageCards.pressed()
         if (super.dispatchKeyEvent(event)) return true
         val key = Pad.of(event.keyCode) ?: return false
-        // In setup these buttons do nothing (PR-SCREEN-7): none of them is read as A or B there either.
-        if (!Pad.framed) return true
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             // Pressed after a finger: the player holds the controller again, and the highlight comes back with this press.
             if (window.decorView.isInTouchMode) window.decorView.requestFocusFromTouch()
@@ -195,8 +191,6 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // server is connected, and its one button connects one (PR-SETUP-5).
     val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess()) }
     val inSetup = needsSetup || !skipSetup && MainActivity.setupOpen.value
-    // Setup has no frame: there a button of the controller means what Android takes it for.
-    androidx.compose.runtime.DisposableEffect(inSetup) { val me = Any(); Pad.frame(me, !inSetup); onDispose { Pad.unframe(me) } }
     if (inSetup) {
         Onboarding(engine, refresh, MainActivity.setupOpen.value, startPage) { refresh++ }
         return
@@ -339,7 +333,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     // The server step of setup, by itself: it shows the server that is connected, or connects one.
                     "server" -> SetupServerPage(engine, refresh, { up(); refresh++ }) { refresh++ }
                     // Set up game library, by itself (PR-SETUP-3.12).
-                    "library" -> SetupLibraryPage(engine, { go(FolderBrowser.gamesRoute(it)) }) { up() }
+                    "library" -> SetupLibraryPage(engine, { go(GamesFolderPage.ROUTE) }) { up() }
+                    // Games folder, by itself: from Settings, and from the card that says there is none.
+                    GamesFolderPage.ROUTE -> GamesFolderPage(engine, null, { up() }, null) { go(FolderBrowser.gamesRoute()) }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     // The app users get has no such pages, whoever asks for one (PR-PROJECT-1.4).
                     "developer", "mascots" -> if (!developmentBuild(androidx.compose.ui.platform.LocalContext.current)) androidx.compose.runtime.LaunchedEffect(Unit) { up() }

@@ -366,9 +366,9 @@ fun PixelCard(modifier: Modifier = Modifier, fill: Color = Px.Panel, content: @C
  * moment focus touched it and hold the gamepad there.
  */
 @Composable
-fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, address: Boolean = false, onDone: () -> Unit = {}) {
+fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, address: Boolean = false, /** It opens with the keyboard. */ open: Boolean = false, onDone: () -> Unit = {}) {
     val focus = LocalFocusManager.current
-    var editing by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(open) }
     if (!editing) {
         val source = remember { MutableInteractionSource() }
         val focused by source.collectIsFocusedAsState()
@@ -380,7 +380,6 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
             horizontalArrangement = Arrangement.spacedBy(7.5.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(value.ifBlank { hint }, style = TechText, color = if (value.isBlank()) Px.Dim else Px.Ink, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("EDIT", color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         return
     }

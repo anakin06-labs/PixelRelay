@@ -15,7 +15,7 @@ namespace PixelRelayHelper
         bool searching;
         /// <summary>The way to a handheld that was chosen. Until then the page has both, and nothing else.</summary>
         const string ByCable = "USB cable", OnWifi = "Wi-Fi"; string chosen;
-        /// <summary>What the last way came to, as in "23 uploaded", or null before one.</summary>
+        /// <summary>What the last way came to, as in "23 uploaded" or "22 of 23 copied", or null before one.</summary>
         string came;
         /// <summary>When the handheld was there last over Wi-Fi, and for how many seconds it may be away before that is said.</summary>
         DateTime seen; int rests = 8;
@@ -38,7 +38,7 @@ namespace PixelRelayHelper
                 List0(); float y = 0; if (!wired) Hand0(s.Air, "Wi-Fi", "Select air", ref y, delegate { ByAir(s.Air); }); else foreach (Device one in s.Cable) { Device device = one; Hand0(one.Name, "Cable", "Select " + one.Root, ref y, delegate { ByCable0(device); }); }
                 middle.Fits(y - 9); return;
             }
-            Todo todo = wired ? new Todo("", "USB mode: ", "File transfer", false, 20, 0) : s.NoAir ? new Todo("Port in use by another program", "", "", true, 20, 0) : s.Blocked ? new Todo("Blocked by Windows firewall", "Allow PixelRelay Helper there", "", true, 20, 0) : new Todo("In the PixelRelay app:", "Settings \u203A Games \u203A Set up game library \u203A ", "Use helper", false, 20, 0);
+            Todo todo = wired ? new Todo("", "USB mode: ", "File transfer", false, 20, 0) : s.NoAir ? new Todo("Port in use by another program", "", "", true, 20, 0) : s.Blocked ? new Todo("Blocked by Windows firewall", "Allow PixelRelay Helper there", "", true, 20, 0) : new Todo("In the PixelRelay app:", "Set up game library \u203A ", "Use helper", false, 20, 0);
             Put(todo, Margin0, 296, Inner, 64).Name = "ask"; if (wired) return;
             if (s.NoAir) { float wide = Press.Wide("Try again", true); Button("Try again", false, true, (Wide - wide) / 2, 376, delegate { Search(); }); } else if (!s.Blocked) Put(new Ring("Searching", false), Margin0, 372, Inner, 24).Name = "searching";
         }
@@ -50,8 +50,8 @@ namespace PixelRelayHelper
         /// <summary>Whether a handheld is there that way, or any way while none was chosen.</summary>
         static bool Any(Scene s) { return s.By != OnWifi && s.Cable.Count > 0 || s.By != ByCable && s.Air != null && !s.Far; }
 
-        void ByAir(string name) { hand = new Device { Name = name }; air = true; handFolder = null; came = null; seen = DateTime.UtcNow; rests = 8; Go(Page.Compared); }
-        void ByCable0(Device device) { hand = device; air = false; came = null; refused = null; desk.FindHomes(device); Go(Page.Homes); }
+        void ByAir(string name) { hand = new Device { Name = name }; air = true; handFolder = null; came = null; brought = false; seen = DateTime.UtcNow; rests = 8; Go(Page.Compared); }
+        void ByCable0(Device device) { hand = device; air = false; came = null; brought = false; refused = null; desk.FindHomes(device); Go(Page.Homes); }
 
         // ---- its games folder ----
 
@@ -63,7 +63,7 @@ namespace PixelRelayHelper
             if (s.Refused != null) { Middle(new Line(16, true, -1), 4, y + 6, Inner, 24).Show(s.Refused, Style.Ask, false).Name = "wrong"; y += 36; } middle.Fits(y - 9); back = Button("Back", false, false, Margin0, Foot, delegate { ToSync(); });
         }
 
-        void Compare0(string folder) { handFolder = folder; came = null; refused = null; desk.Compare(hand, folder); Go(Page.Compared); }
+        void Compare0(string folder) { handFolder = folder; came = null; brought = false; refused = null; desk.Compare(hand, folder); Go(Page.Compared); }
 
         // ---- what is missing where ----
 
@@ -73,33 +73,37 @@ namespace PixelRelayHelper
         void MakeCompared(Scene s)
         {
             float right = Margin0 + Inner, left = Margin0; back = Button("Back", false, false, left, Foot, delegate { if (!air) desk.Begin(Way.HandheldToServer, null); ToSync(); }); left += Press.Wide("Back", false) + 12; if (Compares(s)) { if (!s.View.Gone && s.HandFolder != null) Put(new Ring("", true), Margin0, 270, Inner, 90).Name = "comparing"; return; } Pair p = s.Pair; bool there = p.Connected, first = s.Came == null;
-            Press up = Between0("Right", "Missing on server", p.Up, p.UpSize, Top0, "Upload", p.Up > 0 && first, delegate { Upload(); }, !p.Fits), down = Between0("Left", "Missing on handheld", p.Down, p.DownSize, Top0 + 67, "Download", p.Up == 0 && p.Down > 0 && first, delegate { Download(); });
+            Press up = Between0("Right", "Missing on server", p.Up, p.UpSize, Top0, "Upload", p.Up > 0 && first, delegate { Upload(); }, !p.Fits, p.ByCable), down = Between0("Left", "Missing on handheld", p.Down, p.DownSize, Top0 + 67, "Download", p.Up == 0 && p.Down > 0 && first, delegate { Download(); });
             if (up != null) up.Enabled = there && p.Fits; if (down != null) down.Enabled = there; if (p.Both != null) Put(new Between("Equal", "On both", Words.Games(p.Both.Value), false), Margin0, Top0 + 134, Inner, 58).Name = "between On both";
-            if (p.NotIncluded > 0) Shows0("files", Out(p.NotIncluded), true, Margin0); if (!there && s.OnAir && s.Lost) Put(new Todo("In the PixelRelay app:", "Settings \u203A Games \u203A Set up game library \u203A ", "Use helper", false, 15, 1), right - 500, Notes - 20, 500, 48).Name = "ask"; else Put(new Line(15, false, 1), right - 360, Notes, 360, 28).Show(s.Scan ? "Next: Scan in RomM \u00B7 Games appear after scan" : "Games only \u00B7 Saves sync in PixelRelay", Style.Said, false).Name = "next";
+            float x = Margin0; if (p.ByCable > 0) x = Shows0("cable", "Several files", true, x) + 16; if (p.NotIncluded > 0) Shows0("files", Out(p.NotIncluded), true, x); if (!there && s.OnAir && s.Lost) Put(new Todo("In the PixelRelay app:", "Set up game library \u203A ", "Use helper", false, 15, 1), right - 500, Notes - 20, 500, 48).Name = "ask"; else Put(new Line(15, false, 1), right - 360, Notes, 360, 28).Show("Games only \u00B7 Saves sync in PixelRelay", Style.Said, false).Name = "next";
             // The first time the way that is there is Enter's. After one way what comes next is, and with nothing left to do the end.
             if (first && (p.Up > 0 || p.Down > 0)) { main = p.Up > 0 ? up : down; return; }
-            if (s.Scan && s.Opens != null) { Button("Close", false, false, left, Foot, delegate { Close(); }); main = ButtonTo("Open RomM", true, false, right, Foot, delegate { OpenRomm(); }); } else main = ButtonTo("Close", true, false, right, Foot, delegate { Close(); }, 130);
+            Ends(s);
         }
 
-        /// <summary>One row: what is missing, how much, and the way that brings it. With nothing missing it has its tick.</summary>
-        Press Between0(string arrow, string what, int games, long size, float y, string button, bool isMain, EventHandler does, bool noRoom = false)
+        /// <summary>One row: what is missing, how much, and the way that brings it. With nothing missing it has its tick. What only a cable brings is missing as well.</summary>
+        Press Between0(string arrow, string what, int games, long size, float y, string button, bool isMain, EventHandler does, bool noRoom = false, int byCable = 0)
         {
+            string says = Words.Games(games == 0 ? byCable : games) + (games > 0 ? " \u00B7 " + Words.Size(size) : ""), room = noRoom && games > 0 ? "Not enough storage" : null, cable = byCable == 0 ? null : games > 0 ? Words.Number(byCable) + " more: Use cable" : "Use cable", asks = room == null || cable == null ? room ?? cable : room + " \u00B7 " + cable;
             Press press = null; if (games > 0) { float wide = Math.Max(104, Press.Wide(button, true)); press = Put(new Press(button, isMain, true) { Letter = 15, On = Style.Card }, Margin0 + Inner - 22 - wide, y + 11, wide, 36); press.Name = button; press.Click += does; }
-            Put(new Between(arrow, what, Words.Games(games) + (games > 0 ? " \u00B7 " + Words.Size(size) : ""), games == 0, noRoom && games > 0 ? "Not enough storage" : null), Margin0, y, Inner, 58).Name = "between " + what; return press;
+            Put(new Between(arrow, what, says, games + byCable == 0, asks), Margin0, y, Inner, 58).Name = "between " + what; return press;
         }
 
         void Aim(bool up)
         {
-            opens = desk.Server.Scan; if (air) { helper.Folder = desk.Server.Folder; helper.Take(up); } else desk.Aim(up ? Way.HandheldToServer : Way.ServerToHandheld);
+            if (air) { helper.Folder = desk.Server.Folder; helper.Take(up); } else desk.Aim(up ? Way.HandheldToServer : Way.ServerToHandheld);
         }
-        void Upload() { Aim(true); if (air ? helper.Start(hand.Name) : desk.Copy()) scan |= !air; Go(Page.Work); }
+        void Upload() { Aim(true); if (air) helper.Start(hand.Name); else desk.Copy(); Go(Page.Work); }
         void Download() { Aim(false); Go(Page.Work); }
-        /// <summary>One way is over: back to what is missing where, with the new numbers. Over Wi-Fi the app has the server look through its library, so nothing is said of a scan.</summary>
+        /// <summary>One way is over: back to what is missing where, with the new numbers. By cable the app knows nothing of it, so from then on the page says that the player goes on there.</summary>
         bool Over(View v)
         {
             if (page != Page.Work || hand == null || adding || v.Stage != Stage.Done) return false;
-            string word = v.ToHandheld ? " downloaded" : " uploaded"; came = (v.Arrived == v.Games ? Words.Number(v.Games) : Words.Number(v.Arrived) + " of " + Words.Number(v.Games)) + word; seen = DateTime.UtcNow; rests = !air ? 8 : v.ToHandheld ? 60 : 180; if (v.Arrived == 0 && !v.ToHandheld) scan = false; page = Page.Compared; ended = null; return true;
+            string word = v.ToHandheld ? " downloaded" : " uploaded"; came = v.Arrived == v.Games ? Words.Number(v.Games) + word : Words.Copied(v.Arrived, v.Games); seen = DateTime.UtcNow; rests = !air ? 8 : v.ToHandheld ? 60 : 180; brought |= !air && v.Arrived > 0; page = Page.Compared; ended = null; return true;
         }
+
+        /// <summary>One way by cable was stopped, and the player goes back: what arrived until then is said, and where the player goes on, as after a whole one.</summary>
+        void Halfway() { View v = desk.View; if (air || v.Stage != Stage.Stopped || v.Arrived == 0) return; came = Words.Copied(v.Arrived, v.Games); brought = true; }
 
         /// <summary>How the two stand, or null while that is not known.</summary>
         Pair Compared0()
@@ -128,6 +132,6 @@ namespace PixelRelayHelper
         /// <summary>Where the games do not fit the room is said as too little, and nothing takes the place of the name.</summary>
         static string Only(long free) { return "Only " + Words.Free(free); }
         /// <summary>How many games each side has, as far as that is known.</summary>
-        static void Numbers(ref Cell pocket, ref Cell server, Scene s) { Pair p = s.Pair; if (s.OnAir) { pocket.Under = "Wi-Fi"; server.Under = Words.Free(s.ServerFree); return; } pocket.Under = p == null || p.Both == null ? "" : Words.Games(p.Both.Value + p.Up); server.Under = p == null || p.Both == null ? Words.Free(s.ServerFree) : Words.Games(p.Both.Value + p.Down); if (s.Scan) { server.Under = "Scan required"; server.UnderAsks = true; } }
+        static void Numbers(ref Cell pocket, ref Cell server, Scene s) { Pair p = s.Pair; if (s.OnAir) { pocket.Under = "Wi-Fi"; server.Under = Words.Free(s.ServerFree); return; } pocket.Under = p == null || p.Both == null ? "" : Words.Games(p.Both.Value + p.Up); server.Under = p == null || p.Both == null ? Words.Free(s.ServerFree) : Words.Games(p.Both.Value + p.Down); }
     }
 }

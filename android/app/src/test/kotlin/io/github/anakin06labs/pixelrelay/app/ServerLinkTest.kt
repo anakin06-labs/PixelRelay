@@ -276,7 +276,7 @@ class ServerLinkTest {
         assertEquals(null, ServerStep.button(link.found.single()))
         onNetwork = listOf(FoundServer("http://192.0.2.5:8080", "5.5.2", fresh = false))
         val clock = Skipping(stopAfter = 2)
-        val job = CoroutineScope(clock).launch { link.watch(searchOn = true) }
+        val job = CoroutineScope(clock).launch { link.watch() }
         assertTrue(clock.stopped.await(20, java.util.concurrent.TimeUnit.SECONDS)); job.cancel()
         assertEquals(listOf(FoundServer("http://192.0.2.5:8080", "5.5.2", fresh = false)), link.found)
         assertEquals(ServerStep.CONNECT, ServerStep.button(link.found.single()))
@@ -285,16 +285,11 @@ class ServerLinkTest {
     }
 
     @Test
-    fun `with no server known the network is searched again only where the page waits for one to appear`() {
+    fun `with no server known the network is searched again and again while a page is open, and one that is switched on later is listed`() {
         val searches = network()
-        // A page that only lists: nothing is searched by itself.
-        val listing = link()
-        Skipping(stopAfter = 3).let { clock -> val job = CoroutineScope(clock).launch { listing.watch(searchOn = false) }; assertTrue(clock.stopped.await(20, java.util.concurrent.TimeUnit.SECONDS)); job.cancel() }
-        assertEquals(0, searches.get()); assertFalse(listing.looked)
-        // The helper's page waits for the server it sets up: it appears there without a press.
         val waiting = link()
         val clock = Skipping()
-        val job = CoroutineScope(clock).launch { waiting.watch(searchOn = true) }
+        val job = CoroutineScope(clock).launch { waiting.watch() }
         until("searched with nothing there") { searches.get() >= 2 }
         assertTrue(waiting.found.isEmpty())
         onNetwork = listOf(FoundServer("http://192.0.2.5:8080", "5.5.2", fresh = true))
@@ -307,7 +302,7 @@ class ServerLinkTest {
     fun `while a code is shown or an address is being asked, the search stands still`() {
         val link = connected()
         val searches = network()
-        for (loop in listOf<suspend () -> Unit>({ link.watch(searchOn = true) })) {
+        for (loop in listOf<suspend () -> Unit>({ link.watch() })) {
             val clock = Skipping(stopAfter = 4)
             val job = CoroutineScope(clock).launch { loop() }
             assertTrue(clock.stopped.await(20, java.util.concurrent.TimeUnit.SECONDS)); job.cancel()

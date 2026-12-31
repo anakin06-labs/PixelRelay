@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
+/** Whether the handheld is on no network: its Wi-Fi is off, and nothing else, as a cable, is there in its place. */
+fun offline(context: Context): Boolean = !wifiOn(context) && runCatching { context.applicationContext.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork == null }.getOrDefault(false)
+
 /** Whether the handheld's Wi-Fi is on: Wireless debugging cannot be switched on without it. */
 fun wifiOn(context: Context): Boolean = runCatching { context.applicationContext.getSystemService(WifiManager::class.java).isWifiEnabled }.getOrDefault(true)
 
@@ -35,7 +38,7 @@ fun wifiOn(context: Context): Boolean = runCatching { context.applicationContext
  * rows, each ticked as Android reports it, with the highlight on the step to do next. The last is the pairing,
  * whole: it opens Android's page, and the code shown there is typed in the app's notification. Under the rows the page
  * says everything the app uses Unlock for. It lists no emulator, and it does not leave by itself: when every row is
- * ticked, "Done" stands beside Back.
+ * ticked, "Done" stands in the place of Back, and B does the same.
  */
 @Composable
 fun UnlockPage(engine: Engine, back: () -> Unit) {
@@ -72,7 +75,7 @@ fun UnlockPage(engine: Engine, back: () -> Unit) {
     }
     val done = UnlockRows.done(rows)
     val next = UnlockRows.highlight(rows)
-    SetupPage(UnlockRows.disko(rows), Prop.PADLOCK, UnlockRows.HEADING, UnlockRows.LINE, null, back, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back) {
+    SetupPage(UnlockRows.disko(rows), Prop.PADLOCK, UnlockRows.HEADING, UnlockRows.LINE, null, back.takeIf { !done }, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back) {
         // The rows are low, so that what Unlock is used for stands under them in full. A step's words stand under its name: beside it a sentence has no room.
         for (row in rows) SetupRow(
             null, row.name, row.line, low = true, under = true,

@@ -89,6 +89,7 @@ object BottomCards {
         val other: String? = null,
         /** The folder to choose is that of the emulator's save states. */
         val states: Boolean = false,
+        /** The line under the name is a full path, which is shown whole. */ val path: Boolean = false,
     ) {
         /** Something on it can be pressed. */
         val pressable: Boolean get() = button != null || saves.isNotEmpty()
@@ -334,12 +335,12 @@ object BottomCards {
         Kind.NO_SERVER -> "server"
         Kind.LOCKED, Kind.STOPPED -> "pairing"
         Kind.SAVE_FOLDER -> "browse|" + card.emulator + if (card.states) "/states" else ""
-        Kind.GAMES_FOLDER -> FolderBrowser.gamesRoute()
+        Kind.GAMES_FOLDER -> GamesFolderPage.ROUTE
         else -> null
     }
 
     /** The pages that settle what a card asks for, or stand apart from the app's own: no card comes up over them. */
-    private val WITHOUT = setOf("pairing", "server", "library", "mascots")
+    private val WITHOUT = setOf("pairing", "server", "library", GamesFolderPage.ROUTE, "mascots")
     fun onPage(route: String): Boolean = route.substringBefore('|') !in WITHOUT
 
     /** What Disko asks the player for, when the card is something to settle: said by himself, in the bar (PR-DISKO-3). */
@@ -419,7 +420,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
         server = store.paired && snapshot.standing != LookEnd.REFUSED,
         locked = locked.map { BottomCards.Emulator(it.emulator.id, it.label) },
         choose = choose,
-        gamesFolder = library.romsRoots.isNotEmpty(),
+        gamesFolder = library.gamesFolder != null,
         background = backgroundAllowed(context),
         stops = runCatching { StayRunning.stopsWhenClosed(context) }.getOrDefault(false),
         emulators = (installed.map { it.emulator.id } + store.chosenIds()).distinct().count { Emulators.synced(it) && !gone(it) },
@@ -544,15 +545,17 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
         } else {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 OneLine(card.name, false, size = Look.Name)
-                if (card.file.isNotEmpty()) OneLine(card.file, false, size = 12.sp, color = Px.Dim, bold = false)
+                // A full path is never cut: it goes on in a second line, and has the more room of the two.
+                if (card.path) Words(card.file, 12.sp, color = Px.Dim, lines = 2) else if (card.file.isNotEmpty()) OneLine(card.file, false, size = 12.sp, color = Px.Dim, bold = false)
             }
             // Its mark, and what is said of it.
-            Row(Modifier.weight(if (bare) 0.75f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(if (bare) 0.75f else if (card.path) 0.85f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SignMark(card.sign, 18.dp, spoken = null)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     OneLine(card.first, false)
                     if (card.bar && card.fraction != null) PixelBar(card.fraction, Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 5.dp))
                     else if (card.bar) WorkingBar(Modifier.fillMaxWidth().padding(vertical = 3.dp))
+                    else if (card.path) Words(card.second, 12.sp, color = Px.Dim, lines = 2)
                     else if (card.second.isNotEmpty()) OneLine(card.second, false, size = 12.sp, color = Px.Dim, bold = false)
                 }
             }
@@ -638,11 +641,10 @@ internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
     val place = remember { Place(stood) }
     val saves = remember { FocusRequester() }
     val card = FolderCards.card
-    androidx.compose.runtime.DisposableEffect(Unit) { val me = Any(); Pad.frame(me, true); onDispose { Pad.unframe(me) } }
     OnPad(PadKey.X, enabled = card?.pressable == true) { FolderCards.select?.invoke() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardFoot else 0.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-            BrowsePage(engine, which, "Setup", back)
+            BrowsePage(engine, which, back)
             BottomCardHost(engine, card, saves, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { FolderCards.select?.invoke() }, other = { FolderCards.remove?.invoke() }) { }
         }
     }

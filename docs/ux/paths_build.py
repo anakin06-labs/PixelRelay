@@ -1,15 +1,16 @@
 # Builds sections/paths-<name>.html: every screen as it is drawn, with a numbered ring on each thing that can be pressed,
 # and beside it every way on from that screen: a press, or something that happens.
 # A sheet is (key, title, section file, drawing number, [paths]).
+# HANDS, where a file has it, says for each sheet which device is in the player's hand and what they know by now.
 # A path is (ring text or None, which match, what the player does or what happens, what follows, key of the next sheet or None).
 import io, html, json, sys
 e = html.escape
-SETS = {}
+SETS = {}; HANDS = {}
 import glob, os
 for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'paths', '*.py'))):
     ns = {}
     exec(io.open(f, encoding='utf-8').read(), ns)
-    SETS[ns['NAME']] = ns['SET']
+    SETS[ns['NAME']] = ns['SET']; HANDS.update(ns.get('HANDS', {}))
 
 SCALE = 0.56
 THUMB = 0.27
@@ -50,11 +51,13 @@ def build(name):
                 proc += '<div class="pr"><span class="pb">%s<span>%s</span></span>%s%s</div>' % (badge, e(how), arrow(''), result(then, to))
         q = json.dumps({'d': d, 'm': marks}, separators=(',', ':'))
         out += '<div class="h3" id="%s">%s</div>' % (key, e(t))
+        if key in HANDS: out += '<p class="who"><b>In hand:</b> %s. <b>Known by now:</b> %s.</p>' % (e(HANDS[key][0]), e(HANDS[key][1]))
         out += '<div class="sh"><div class="scw"><iframe class="sc" scrolling="no" data-src="%s.html#d=%s"></iframe></div>%s</div>' % (sec, e(q), ('<table class="pt"><tr><th></th><th>Can be pressed</th></tr>%s</table>' % idx) if idx else '<p class="cap">Nothing to press on this screen.</p>')
         out += '<div class="proc"><div class="ph">What happens</div>%s</div>' % proc
     css = '''body{margin:0;width:700px;font-family:system-ui,sans-serif;color:#1a1a1a;background:#fcfcfc}
 .cap{font-size:13px;line-height:1.55;color:#5e5e5e;margin:6px 0 8px}
 .h3{font-size:15px;font-weight:600;margin:34px 0 6px;padding-top:14px;border-top:1px solid #0000001a}.dn{font:12px ui-monospace,Consolas,monospace;color:#185FA5;margin-left:4px;font-weight:400}
+.who{font-size:12.5px;line-height:1.5;color:#5e5e5e;margin:0 0 8px}.who b{font-weight:600;color:#1a1a1a}
 .sh{display:grid;grid-template-columns:%dpx minmax(0,1fr);column-gap:14px;align-items:start}
 .scw{width:%dpx;overflow:hidden;border-radius:10px}
 .sc{width:700px;height:400px;border:0;display:block;transform:scale(%s);transform-origin:0 0}

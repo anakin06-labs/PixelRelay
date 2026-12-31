@@ -105,7 +105,7 @@ Go through these in order:
 A save on this handheld is not on your server. Where the mark is a gray cloud, struck through,
 the app tries again by itself, and you need to do nothing. Where it is red, open the emulator or
 press the card at the foot of the page: it has one button, such as **Unlock**, **Choose** or
-**Connect**.
+**Connect**. A gray hourglass waits for something of the handheld: Wi-Fi once after a restart, or the SD card.
 
 ### A game says "Not supported"
 
@@ -115,7 +115,8 @@ its saves stay on this handheld. The README names the reason in the block of
 
 ### My game is not listed
 
-- **Is its folder in the app?** See **Settings**, **Games**. **Add folder** adds another.
+- **Is it in your games folder?** The app has one, and **Settings**, **Games** shows its path. Move the
+  game there, or press **Change** and pick the folder that has all your games.
 - **Does the folder's name say the system,** such as `gba` or `Game Boy Advance`? Disc images like
   `.iso` or `.chd` are left out where it does not.
 - **Is an emulator for it installed?** A game is listed with the emulators that open it.
@@ -133,7 +134,7 @@ An issue is public. See [What does a shared log contain?](#what-does-a-shared-lo
 
 ### What do I need?
 
-- An Android handheld or phone, on Android 13 or newer.
+- An Android handheld, on Android 13 or newer.
 - A [supported emulator](../README.md#supported-emulators).
 - A RomM server, version 5.5 or newer, on your home network. PixelRelay Helper can set one up on a
   Windows PC.
@@ -194,7 +195,8 @@ PixelRelay Helper sets RomM up and does not change a server that is there. Updat
 
 ### The code is not accepted
 
-Press **Try again** in the app: it shows a new code. **Open** leads to RomM in the browser. Sign in
+Press **Try again** in the app: it shows a new code. **Open here** leads to RomM in the browser, and
+the QR code to the same page on your phone, on the same Wi-Fi. Sign in
 there with your RomM account and approve the code. PixelRelay never asks for your RomM password.
 
 ## Saves
@@ -243,6 +245,7 @@ well.
 ### What happens when no save is found?
 
 An emulator whose saves are not found yet waits. Play and save once in it, and it is picked up then.
+It is the same after you chose its folder: the app says **Save once in the game** until it has seen a save there.
 
 Saves found in two folders are not guessed at: the emulator's settings in the app say so, and **Choose**
 opens the folder browser. When an emulator was opened five times, at least twelve hours apart, and no
@@ -353,7 +356,7 @@ there, and syncing goes on.
 ### Why does the app keep running?
 
 It has to notice when you save. **Pause** in its notification stops syncing until you press
-**Resume**.
+**Resume**, there or on the card at the foot of every page.
 
 ### How do I update the app?
 
@@ -442,11 +445,14 @@ Some of what it says:
 
 | The card says | Its button |
 | --- | --- |
-| Two different saves, or a save that looks wrong | The two saves: pick the one to keep |
-| Newer save found | **Restart** |
+| Two different saves, or a save that looks wrong | The two saves: pick the one to play. Both are kept |
+| Newer save found | **Restart**, which closes the emulator to load it. Without [Unlock](../README.md#protected-saves) there is no button: close the emulator yourself |
+| Paused | **Resume** |
 | Not synced: no server connected | **Connect** |
 | Not synced: saves locked by Android | **Unlock** |
 | Not synced: the save folder is to be chosen | **Choose** |
+| Not synced: turn Wi-Fi on once, after a restart of the handheld | None |
+| Not synced: SD card not found | None |
 | Games chosen under On server | **Download** |
 | Downloading | **Cancel** |
 | Not downloaded | **Retry** |
@@ -471,7 +477,7 @@ or **Games**. Rows are kept for thirty days.
 | --- | --- |
 | **Server** | The server's address, its website, and the devices that sync with it |
 | **Emulators** | Unlock for app storage, save states on or off, how Disko looks and whether he shows, and how many earlier saves are kept (5, 10, 20 or 50) |
-| **Games** | The games folders, and **Set up game library** |
+| **Games** | The games folder, and **Set up game library** |
 | **Appearance** | The theme and the accent color |
 | **Permissions** | What Android allows, and what is still to allow |
 | **Help** | Questions and answers, which open in the browser, and the logs with **Share** |
@@ -481,14 +487,21 @@ or **Games**. Rows are kept for thirty days.
 anything is done. Your saves and games stay in both cases. To move to another
 server, press **Change** beside the address, then **Use another**.
 
+### Games folder
+
+The app works with one games folder, the one you pick. It lists the folders with games it finds on the
+SD card and in the internal storage, each with its full path. **Select** picks one, **Browse** leads to
+any other, and **Rescan** searches again. Every game you download goes there. A game you start from
+another folder does not sync, and Disko says so. The page is a step of setup, and opens later from
+**Settings**, **Games**, **Change**.
+
 ### Set up game library
 
 This page is a step of setup, and opens later from **Settings**,
 **Games**. It has two tabs, by console:
 
 - **On server:** the games this handheld lacks. Tick the consoles you want.
-  The button beside the heading shows where downloads go and the room there. Press it to
-  choose another folder, on the SD card or on the handheld. What does not fit cannot be
+  Beside the tabs stands where downloads go and the room there. What does not fit cannot be
   downloaded.
 - **Only on device:** the games only this handheld has. Their saves do not sync
   until the server has them.
@@ -524,12 +537,14 @@ pops up over your game.
   stands, such as "Synced" and the time. Its **Sync** button is for this game
   only.
 - **A game that cannot be synced** is said to be so: it is not on your server,
-  it is not supported, its folder was taken out of the app, or Disko cannot tell which game it is.
+  it is not supported, it lies outside your games folder, or Disko cannot tell which game it is.
 - **In the emulator's menu**: up to three cards for the emulator. What needs you is on top;
   under it are the saves synced last. Its **Sync** button is for the whole
   emulator.
-- **A newer save** is shown with **Restart**.
-- **Two different saves** are shown as two tiles: tap the one to keep.
+- **A newer save** is shown with **Restart**, which closes the emulator to load it. Without Unlock he
+  asks you to close it.
+- **Two different saves** are shown as two tiles: tap the one to play. Both are kept. When the
+  emulator has to be closed for it, he says so.
 - **An emulator that needs you** has one button, **Unlock** or **Choose**.
 
 A tap anywhere else closes the bubble. It is the same whether you start a game

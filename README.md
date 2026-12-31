@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="docs/img/banner.svg" alt="PixelRelay: Disko, a small save disk, carrying a parcel" width="820">
+  <img src="docs/img/banner.svg" alt="PixelRelay: Disko, a small save disk, carrying a parcel. Your save follows you." width="820">
 </p>
-
-<h3 align="center">Your save follows you.</h3>
 
 <p align="center">
   <b>Open source. No ads. No account. No analytics.</b>

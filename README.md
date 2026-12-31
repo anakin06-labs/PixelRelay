@@ -27,6 +27,7 @@
   <a href="#start-here">Start here</a> ·
   <a href="#supported-emulators">Supported emulators</a> ·
   <a href="docs/HELP.md">FAQ</a> ·
+  <a href="docs/GUIDE.md">User guide</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
@@ -447,8 +448,9 @@ PixelRelay has no account of its own, no analytics and no ads.
 
 ## FAQ
 
-The [frequently asked questions](docs/HELP.md) have a page of their own, with every page of the app
-as well. **Settings**, **Help** in the app opens it too.
+The [frequently asked questions](docs/HELP.md) have a page of their own, and the
+[User guide](docs/GUIDE.md) has every page of the app. **Settings**, **Help** in the app opens the
+FAQ too.
 
 Found a problem? In the app, open **Settings, then Help**, and
 choose **Share** beside **Logs**. It makes one file with what the app was

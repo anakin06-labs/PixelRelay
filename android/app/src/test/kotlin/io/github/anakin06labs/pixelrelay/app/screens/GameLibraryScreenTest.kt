@@ -371,8 +371,26 @@ class GameLibraryScreenTest {
             var most = 12; while (!on().startsWith("Saturn") && most-- > 0) stage.press(Key.DOWN); val last = stage.highlighted()!!; assertTrue(last.name.startsWith("Saturn"), on()); assertTrue(last.bounds.bottom + 40 <= last.scroll!!.seen.bottom || last.scroll.at >= last.scroll.most, "$size: under the fade: ${last.bounds} in ${last.scroll.seen}"); stage.picture("rows-last-open")
             most = 6; while (stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600); assertTrue(on().startsWith("Saturn"), on()) }
             assertTrue(most > 0); stage.picture("rows-end-of-list"); // Up, or A, brings the row back first, and ticks nothing out of sight.
-            for (key in listOf(Key.UP, Key.A)) { stage.press(key); stage.settle(600); assertTrue(stage.highlighted()!!.let { it.name.startsWith("Saturn") && it.selected == false && it.bounds.top >= it.scroll!!.seen.top }, "$size: " + stage.highlighted()); most = 6; while (stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600) } }
+            for (key in listOf(Key.UP, Key.A)) { assertTrue(stage.highlighted()!!.let { it.name.startsWith("Saturn") && it.bounds.bottom <= it.scroll!!.seen.top }, "$size: still in sight: " + stage.highlighted()); stage.press(key); stage.settle(600); assertTrue(stage.highlighted()!!.let { it.name.startsWith("Saturn") && it.selected == false && it.bounds.top >= it.scroll!!.seen.top }, "$size: " + stage.highlighted()); most = 6; while (stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600) } }
             stage.settle(); val end = stage.words().single { it.text == "Virtual Boy" }; assertTrue(end.seen.height >= end.bounds.height - 1.5f, "the last one is not in sight"); stage.press(Key.DOWN); assertTrue(on() in atFoot(), "down does not lead to the foot: ${on()}")
+        }
+    }
+
+    @Test
+    fun `with a few complete consoles below, the last one that can be pressed is still in sight after down, is ticked at once, and up leads to the one above`() {
+        LibraryStep.mover = Mover(); stage.library()
+        for ((at, one) in listOf("gb" to "gb", "gbc" to "gbc", "virtualboy" to "vb").withIndex()) {
+            stage.server.games += FakeServer.Game(500L + at, one.first, "Own ${one.first}", "Own ${one.first}.${one.second}"); val data = ByteArray(64) { (at + 1).toByte() }; stage.server.gameData["Own ${one.first}"] = data; File(stage.games, "${one.first}/Own ${one.first}.${one.second}").apply { parentFile!!.mkdirs(); writeBytes(data) }
+        }
+        for ((at, one) in listOf("dc" to "chd", "ngc" to "iso", "psx" to "chd", "ps2" to "iso", "saturn" to "chd", "segacd" to "chd", "nds" to "nds", "psp" to "iso").withIndex()) stage.server.games += FakeServer.Game(600L + at, one.first, "Far ${one.first}", "Far ${one.first}.${one.second}"); stage.engine.library.refreshNow()
+        for (size in Size.entries) {
+            fun list() = stage.words().single { it.text == "Virtual Boy" }.scroll!!
+            fun inSight() = stage.highlighted()!!.let { it.name.startsWith("Saturn") && it.bounds.top >= it.scroll!!.seen.top - 1f && it.bounds.bottom <= it.scroll.seen.bottom + 1f }
+            fun toLast() { repeat(16) { stage.press(Key.UP) }; var most = 12; while (!on().startsWith("Saturn") && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith("Saturn"), on()); val was = list().at; stage.press(Key.DOWN); stage.settle(600); assertTrue(list().at > was, "$size: the list did not move: this check needs it to"); assertTrue(inSight(), "$size: " + stage.highlighted()) }
+            setup(size); toLast(); stage.picture("rows-few-complete"); val at = list().at
+            stage.press(Key.A); stage.settle(600); assertEquals(true, stage.highlighted()!!.selected, "$size: A ticks nothing"); assertEquals(at, list().at, "$size: the list jumped"); stage.press(Key.A); stage.settle(600); assertEquals(false, stage.highlighted()!!.selected)
+            toLast(); stage.press(Key.UP); stage.settle(600); assertTrue(on().startsWith("PlayStation Portable"), "$size: up leads to ${on()}")
+            toLast(); stage.tap(stage.begins("PlayStation 2 1 game")!!); stage.settle(600); assertEquals(true, stage.begins("PlayStation 2 1 game")!!.selected, "$size: a tap on another row ticks nothing"); stage.tap(stage.begins("PlayStation 2 1 game")!!); stage.settle()
         }
     }
 

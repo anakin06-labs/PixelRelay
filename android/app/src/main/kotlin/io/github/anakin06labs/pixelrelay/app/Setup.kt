@@ -1014,6 +1014,11 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val free = remember(library.games, main, going.values.sumOf { it.arrived }, move.arrived) { engine.library.freeBytes() }
     val page = LibraryTiles.Page(tiles, missing, main != null, session.ticked, free, going.values.sumOf { it.left } + (if (move.moving) move.coming else 0), move)
 
+    // The downloads that failed while the page is open are said on their consoles' rows. Not those from before, and none once its row is ticked again.
+    var known by remember { mutableStateOf(library.failed.map { it.key }.toSet()) }
+    val failed = remember(library.transfers, known, byKey) { library.failed.filter { it.key !in known }.mapNotNull { byKey[it.key] } }
+    val notDown = remember(failed, tiles) { val all = failed.map { it.system }.toSet(); tiles.filter { it.kind == LibraryTiles.Kind.OPEN && it.system in all }.map { it.system }.toSet() }
+
     // A console that came whole while the page is open is said once, until something else is ticked.
     LaunchedEffect(tiles) {
         for (tile in tiles) when (tile.kind) {
@@ -1053,7 +1058,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
         back, foot.main, if (start == LibraryStep.At.MAIN) key else null,
         onMain = {
             when {
-                foot.main?.text == LibraryStep.DOWNLOAD -> { session.download(page.ticked); began++ }
+                foot.main?.text == LibraryStep.DOWNLOAD -> { val asks = page.ticked; session.download(asks); known = known.filterNot { byKey[it]?.system in asks }.toSet(); began++ }
                 foot.main?.text == LibraryStep.HELPER -> session.useHelper()
                 phase == LibraryStep.Phase.UNKNOWN -> session.passedUnknown = true
                 else -> next?.invoke()
@@ -1109,10 +1114,10 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                         more || up
                     }) {
                         for ((n, tile) in pending.withIndex()) androidx.compose.runtime.key(tile.system) {
-                            ConsoleRow(tile, tile.system in page.ticked, dim = !page.folder, focus = if (on == tile.system) n else null, onFocus = { has -> if (has) on = tile.system else if (on == tile.system) on = null }, goBack = if (before != null && on == tile.system) goBack else null, onSight = { inSight[0] = it }) {
+                            ConsoleRow(tile, tile.system in page.ticked, dim = !page.folder, failed = tile.system in notDown, focus = if (on == tile.system) n else null, onFocus = { has -> if (has) on = tile.system else if (on == tile.system) on = null }, goBack = if (before != null && on == tile.system) goBack else null, onSight = { inSight[0] = it }) {
                                 session.arrived = null
                                 if (tile.kind == LibraryTiles.Kind.DOWNLOADING) session.stop(tile.system)
-                                else session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system
+                                else { known = known + failed.filter { it.system == tile.system }.map { it.key }; session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system }
                             }
                         }
                     }

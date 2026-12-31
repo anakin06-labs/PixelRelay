@@ -112,11 +112,11 @@ private val ROW = 24.dp
 
 /** What a console's row says: its name, and at the right end its games. */
 @Composable
-private fun ConsoleWords(name: String, line: String, modifier: Modifier, tick: (@Composable () -> Unit)? = null) =
+private fun ConsoleWords(name: String, line: String, modifier: Modifier, ink: Color = Px.Dim, tick: (@Composable () -> Unit)? = null) =
     Row(modifier.heightIn(min = ROW).padding(horizontal = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         tick?.invoke()
         Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 15.sp, modifier = Modifier.weight(1f))
-        Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 11.5.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false)
+        Text(line, color = ink, fontFamily = AppFont, fontSize = 11.5.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false)
     }
 
 /**
@@ -124,7 +124,7 @@ private fun ConsoleWords(name: String, line: String, modifier: Modifier, tick: (
  * games arrive it has no tick box and fills from the left. One whose games are all here is translucent, and is neither pressed nor highlighted.
  */
 @Composable
-internal fun ConsoleRow(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, focus: Any?, onFocus: (Boolean) -> Unit, /** Set while the list has been moved on from under the highlight: with the row out of sight the highlight is not drawn, and a press goes back to it. */ goBack: (() -> Unit)? = null, onSight: (Boolean) -> Unit = { }, onClick: () -> Unit) {
+internal fun ConsoleRow(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, /** Its download has just failed: that is said in the place of its games. */ failed: Boolean = false, focus: Any?, onFocus: (Boolean) -> Unit, /** Set while the list has been moved on from under the highlight: with the row out of sight the highlight is not drawn, and a press goes back to it. */ goBack: (() -> Unit)? = null, onSight: (Boolean) -> Unit = { }, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     var whole by remember { mutableStateOf(true) }
@@ -134,13 +134,13 @@ internal fun ConsoleRow(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, 
     val live = tile.pressable && !dim
     val fill = Px.Accent.copy(alpha = if (Px.dark) 0.30f else 0.22f)
     ConsoleWords(
-        tile.name, tile.line,
+        tile.name, if (failed) LibraryStep.NOT_DOWNLOADED else tile.line,
         Modifier.fillMaxWidth().takesHighlight(focus).onFocusChanged { onFocus(it.isFocused) }.semantics(mergeDescendants = true) { if (live) selected = on }.onGloballyPositioned { whole = it.boundsInRoot().height >= it.size.height - 1f; if (focused) onSight(whole) }.highlight(focused && (whole || goBack == null), Look.RowCorner).alpha(if (here) 0.4f else if (dim) 0.55f else 1f)
             .pixelPanel(Px.Card, border = if (on) Px.Accent else Px.Rim, shadow = false, borderWidth = 1.5.dp, corner = Look.RowCorner)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(Look.RowCorner)).drawBehind { if (going) drawRect(fill, size = Size(size.width * tile.share.coerceIn(0f, 1f), size.height)) }
             // One that becomes complete under the highlight keeps it until the player moves on, and does nothing when pressed.
             .then(if (here && !focused) Modifier else Modifier.clickable(interactionSource = source, indication = null, enabled = live || focused, role = Role.Checkbox) { if (goBack != null && !whole) goBack() else if (live) onClick() }),
-        tick = if (going) null else ({ TickBox(on, here) }),
+        ink = if (failed) Px.Need else Px.Dim, tick = if (going) null else ({ TickBox(on, here) }),
     )
 }
 

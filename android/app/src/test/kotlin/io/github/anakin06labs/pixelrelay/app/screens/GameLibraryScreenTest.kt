@@ -8,6 +8,7 @@ import io.github.anakin06labs.pixelrelay.app.LibraryStep
 import io.github.anakin06labs.pixelrelay.app.MovePage
 import io.github.anakin06labs.pixelrelay.app.MoveState
 import io.github.anakin06labs.pixelrelay.app.Storage
+import io.github.anakin06labs.pixelrelay.core.HttpResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Rule
@@ -391,6 +392,34 @@ class GameLibraryScreenTest {
             stage.press(Key.A); stage.settle(600); assertEquals(true, stage.highlighted()!!.selected, "$size: A ticks nothing"); assertEquals(at, list().at, "$size: the list jumped"); stage.press(Key.A); stage.settle(600); assertEquals(false, stage.highlighted()!!.selected)
             toLast(); stage.press(Key.UP); stage.settle(600); assertTrue(on().startsWith("PlayStation Portable"), "$size: up leads to ${on()}")
             toLast(); stage.tap(stage.begins("PlayStation 2 1 game")!!); stage.settle(600); assertEquals(true, stage.begins("PlayStation 2 1 game")!!.selected, "$size: a tap on another row ticks nothing"); stage.tap(stage.begins("PlayStation 2 1 game")!!); stage.settle()
+        }
+    }
+
+    // UX-SLIB-25, UX-SLIB-30, UX-SLIB-35, UX-SLIB-77
+    @Test
+    fun `a download that fails is said on its console's row until that is ticked again, and is not said when the page is opened anew`() {
+        val words = "Not downloaded · Try again"
+        for (size in Size.entries) {
+            LibraryStep.mover = Mover(); stage.server.games.clear(); stage.library()
+            for ((at, one) in listOf("gb" to "Lost Game", "psx" to "Whole Disc", "psx" to "Lost Disc", "ps2" to "Far Disc").withIndex()) { stage.server.games += FakeServer.Game(700L + at, one.first, one.second, one.second + (if (one.first == "gb") ".gb" else ".chd")); stage.server.gameData[one.second] = ByteArray(40_000) { (it * 7 + at).toByte() } }; stage.engine.library.refreshNow()
+            // The server lists them all, and the files of two are gone there.
+            fun gone() { stage.server.trouble = { if (Regex("GET /api/roms/70[02]/content/.*").matches(it)) HttpResponse(404, ByteArray(0)) else null } }
+            fun row(name: String) = stage.things().mapNotNull { one -> Regex(Regex.escape(name) + " (\\d+ games? .*|Not .*)").matchEntire(one.words).takeIf { one.selected != null } }.single().groupValues[1]
+            fun ended() { stage.until("it is over") { stage.settle(200); stage.engine.library.comingDown().isEmpty() && stage.engine.library.flow.value.active.isEmpty() }; stage.settle(1_000) }
+            gone(); setup(size); assertTrue(stage.words().none { it.text == words }, stage.describe())
+            stage.tap(stage.begins("Game Boy 1 game")!!); stage.settle(); stage.tap(stage.begins("PlayStation 2 games")!!); stage.settle(); stage.tap(foot("Download")!!); ended()
+            // One lost its only game, the other one of two. Both can be ticked again, and nothing else on the page is touched.
+            assertEquals(words, row("Game Boy"), "$size"); assertEquals(words, row("PlayStation"), "$size"); assertTrue(row("PlayStation 2").startsWith("1 game · "), stage.describe()); assertTrue(stage.things().filter { it.words.endsWith(words) }.all { it.pressable && it.selected == false }); assertTrue(stage.engine.library.flow.value.games.single { it.title == "Whole Disc" }.here)
+            stage.picture("rows-not-downloaded"); assertEquals(emptyList(), faults())
+            // Ticked again the row says its games, also once the tick is taken away. The other keeps its words.
+            stage.tap(stage.begins("Game Boy Not")!!); stage.settle(); assertTrue(row("Game Boy").startsWith("1 game · "), row("Game Boy")); assertEquals(words, row("PlayStation")); stage.picture("rows-not-downloaded-ticked"); assertEquals(emptyList(), faults()); stage.tap(stage.begins("Game Boy 1 game")!!); stage.settle(); assertTrue(row("Game Boy").startsWith("1 game · "), row("Game Boy"))
+            // Tried again it fails again, and that is said again.
+            stage.tap(stage.begins("Game Boy 1 game")!!); stage.settle(); stage.tap(foot("Download")!!); ended(); assertEquals(words, row("Game Boy"), "$size, the second time")
+            // The file is there now.
+            stage.server.trouble = { null }; stage.tap(stage.begins("Game Boy Not")!!); stage.settle(); stage.tap(foot("Download")!!); ended(); stage.until("it is complete") { stage.settle(200); stage.words().count { it.text == words } == 1 }
+            // The page is left and opened again, in setup and from Settings.
+            setup(size); assertTrue(row("PlayStation").startsWith("1 game · "), stage.describe()); assertTrue(stage.words().none { it.text == words })
+            stage.engine.store.setupDone = true; stage.open("library", size); stage.settle(1_500); assertTrue(stage.words().none { it.text == words }); gone(); stage.tap(stage.begins("PlayStation 1 game")!!); stage.settle(); stage.tap(foot("Download")!!); ended(); assertEquals(words, row("PlayStation"), "$size, from Settings"); stage.picture("rows-not-downloaded-settings"); stage.server.trouble = { null }; stage.close()
         }
     }
 

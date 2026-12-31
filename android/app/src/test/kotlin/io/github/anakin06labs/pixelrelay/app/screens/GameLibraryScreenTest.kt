@@ -73,6 +73,26 @@ class GameLibraryScreenTest {
     }
 
     @Test
+    fun `the bar of a console fills while its one game arrives, on both screens`() {
+        for (size in Size.entries) {
+            val title = "Far Disc for ${size.word}"
+            stage.server.games.clear(); stage.library(); stage.server.games += FakeServer.Game(300L + size.ordinal, "psx", title, "$title.chd"); stage.server.gameData[title] = ByteArray(40_000) { (it * 7).toByte() }; stage.engine.library.refreshNow()
+            val half = java.util.concurrent.CountDownLatch(1); stage.server.halfway = half
+            try {
+                stage.open("library", size); stage.settle(); stage.tap(stage.begins("PlayStation 1 game") ?: error(stage.describe())); stage.settle(); stage.tap("Download")
+                stage.until("half of it is here") { stage.settle(200); stage.engine.library.flow.value.transfers.any { it.doneBytes == 20_000L } }; stage.settle()
+                val tile = stage.begins("PlayStation 0 of 1") ?: error(stage.describe()); val shot = stage.drawn(); stage.picture("arriving")
+                // The bar lies at the foot of the tile. Its middle line, from left to right: the accent, and then the empty track.
+                val dp = tile.bounds.height / 50f; val y = (tile.bounds.bottom - 4.5f * dp).toInt(); val from = (tile.bounds.left + 9 * dp).toInt(); val to = (tile.bounds.right - 9 * dp).toInt()
+                val lit = (from until to).count { x -> shot.getPixel(x, y).let { android.graphics.Color.red(it) > 200 && android.graphics.Color.blue(it) < 60 } }
+                assertTrue(lit.toFloat() / (to - from) in 0.45f..0.55f, "$size: $lit of ${to - from} are lit")
+            } finally { stage.server.halfway = null; half.countDown() }
+            stage.until("the game is here") { File(stage.games, "psx/$title.chd").isFile }; stage.until("the tile is green") { stage.settle(200); stage.begins("PlayStation 1 game") != null && stage.begins("PlayStation 0 of 1") == null }
+            stage.close()
+        }
+    }
+
+    @Test
     fun `with no games folder Create makes one on the card and the consoles can be ticked`() {
         LibraryStep.mover = Mover()
         stage.library(); stage.engine.library.romsRoots.map { it.path }.forEach(stage.engine.library::removeFolder); val card = File(stage.sdCard, "Other card").apply { mkdirs() }; Storage.rootsForTest = Storage.rootsForTest!!.take(1) + card; stage.engine.store.setupDone = false; stage.engine.library.refreshNow()

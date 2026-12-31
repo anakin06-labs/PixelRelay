@@ -129,7 +129,7 @@ internal fun ConsoleTile(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean,
             .height(TILE),
     ) {
         ConsoleWords(tile.name, tile.line, Modifier.fillMaxWidth().height(TILE)) { TickBox(on, here) }
-        if (going) PixelBar(if (tile.games == 0) 0f else tile.arrived.toFloat() / tile.games, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 9.dp, vertical = 3.dp).height(3.dp))
+        if (going) PixelBar(tile.share, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 9.dp, vertical = 3.dp).height(3.dp))
     }
 }
 

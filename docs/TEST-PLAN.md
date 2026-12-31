@@ -1255,6 +1255,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-3104 | app | PR-SETUP-5.5 | setup opened again while the server refuses this device does not call it connected, and does not go on with it |
 | TC-SETUP-3105 | app | PR-SETUP-5.5 | the server page asks for a code only after Connect was pressed, and leaves it when the server takes this device again |
 | TC-SETUP-3106 | app | PR-SETUP-5.5 | between the approval and the end of the first look a page says Checking, and not that the server refuses this device |
+| TC-SETUP-3107 | app | PR-SETUP-3.9 | the bar of a console counts the games that are whole and the bytes of the one on its way |
+| TC-SETUP-3108 | app | PR-SETUP-3.9 | the bar of a console fills while its one game arrives, on both screens |
 
 #### TS-SETUP-5.2 By hand
 

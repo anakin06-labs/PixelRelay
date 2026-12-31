@@ -364,7 +364,7 @@ and sync carries on in the background.
     <td colspan="5" align="left">
 
 <a name="protected-saves"></a>
-**Unlock**
+**Protected saves**
 
 - ARMSX2, NetherSX2, Dolphin, Gopher64, PokeDaisy and Peanuts Native keep their saves where
   other apps cannot read them. A one-time Unlock in setup gives PixelRelay access.

@@ -215,7 +215,7 @@ namespace PixelRelayHelper
                     if (noFolder) r.Warn("Folder not found"); return r.Note((its.Here ? "Keep PC on and signed in" : "Keep server on") + " \u00B7 Required for save sync").Foot("Transfer games", true, "Back", "Other server");
                 }
                 Guide g = new Guide { Live = "connect", Title = "Connect server", Under = "NAS or another PC", Says = address.Line == null && folder.Line == null ? "Where does it live?" : address.Mark == Mark.Works || folder.Mark == Mark.Works ? "One moment." : address.Bad ? address.Line.StartsWith("Not reached") ? "Hm, no answer." : "Not that one." : folder.Bad ? "Not that one." : "Found it.", Can = Fits }.Foot("Connect", true, "Back");
-                g.Label("Server address"); g.Bits.Add(new Bit { Kind = BitKind.Entry, Text = typed, Under = "Same as in the browser", Buttons = new[] { "Check" } }); g.Bits.Add(Found("address", address)); g.Label("Games folder"); g.Bits.Add(new Bit { Kind = BitKind.Place, Text = chosen, Under = "RomM library folder", Buttons = new[] { "Browse" } }); g.Bits.Add(Found("folder", folder));
+                g.Label("Server address"); g.Bits.Add(new Bit { Kind = BitKind.Entry, Text = typed, Under = "Address used in the browser", Buttons = new[] { "Check" } }); g.Bits.Add(Found("address", address)); g.Label("Games folder"); g.Bits.Add(new Bit { Kind = BitKind.Place, Text = chosen, Under = "RomM library folder", Buttons = new[] { "Browse" } }); g.Bits.Add(Found("folder", folder));
                 g.Bits.Add(new Bit { Kind = BitKind.Aside, Text = "RomM setup on a NAS \u00B7", Buttons = new[] { "RomM guide" }, Faint = address.Line != null || folder.Line != null }); return g;
             }
         }

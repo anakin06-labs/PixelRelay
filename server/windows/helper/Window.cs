@@ -33,7 +33,7 @@ namespace PixelRelayHelper
         }
 
         public static string Free(long bytes) { return bytes == long.MaxValue ? "" : Size(bytes) + " free"; }
-        public static string Stopped(int arrived, int total) { return "Stopped \u00B7 " + Number(arrived) + " of " + Number(total); }
+        public static string Stopped(int arrived, int total, string done) { return "Stopped \u00B7 " + Number(arrived) + " of " + Number(total) + " " + done; }
         public static string Moved(int moved, int total) { return moved == total ? Number(total) + " moved" : Number(moved) + " of " + Number(total) + " moved"; }
         public static string Copied(int arrived, int total) { return arrived == total ? Number(total) + " copied" : Number(arrived) + " of " + Number(total) + " copied"; }
     }
@@ -366,7 +366,7 @@ namespace PixelRelayHelper
         /// <summary>The end on this PC: Close, and at its left where the player goes on. The app has the server look through its library when that page is opened, so the page is named.</summary>
         void Ends(Scene s)
         {
-            main = ButtonTo("Close", true, false, Margin0 + Inner, Foot, delegate { Close(); }, 130); if (s.GoesOn) Put(new Line(16, true, 1), main.Left / Style.Scale - 18 - 400, Foot, 400, 48).Show("Next: Set up game library in the PixelRelay app", Style.Ink, false).Name = "goes on";
+            main = ButtonTo("Close", true, false, Margin0 + Inner, Foot, delegate { Close(); }, 130); if (s.GoesOn) Put(new Line(16, true, 1), main.Left / Style.Scale - 18 - 400, Foot, 400, 48).Show("Next: open Set up game library in the PixelRelay app", Style.Ink, false).Name = "goes on";
         }
 
         static string Nothing(Scene s)
@@ -414,7 +414,7 @@ namespace PixelRelayHelper
             if (s.Page == Page.Move) { pc.Under = Words.Size(v.Size); bar.Show(pc, server, 0, "Move " + Words.Games(v.Games) + "?", false); return; }
             if (s.Page == Page.Check) { bar.Show(from, to, 0, s.Several ? "Several files" : s.Files ? Out(s.Stays.Sum(x => Math.Max(1, x.Files.Count))) : Folders0(s.Asks.Count), false); return; }
             far = v.Stage == Stage.Done ? 1 : v.Stage == Stage.Copying || v.Stage == Stage.Stopped ? v.Far : 0;
-            count = s.Refused != null ? "" : v.Stage == Stage.Looking ? "Searching" + (v.Files > 0 ? " \u00B7 " + Words.Files(v.Files) : "") : v.Stage == Stage.Copying ? Words.Number(v.Arrived) + " of " + Words.Number(v.Games) : v.Stage == Stage.Stopped ? (v.All == 0 ? "" : Words.Stopped(v.Arrived, v.Games)) : v.Stage == Stage.Done ? (v.Moves ? Words.Moved(v.Arrived - v.Kept, v.Games) : Words.Copied(v.Arrived, v.Games))
+            count = s.Refused != null ? "" : v.Stage == Stage.Looking ? "Searching" + (v.Files > 0 ? " \u00B7 " + Words.Files(v.Files) : "") : v.Stage == Stage.Copying ? Words.Number(v.Arrived) + " of " + Words.Number(v.Games) : v.Stage == Stage.Stopped ? (v.All == 0 ? "" : Words.Stopped(v.Arrived, v.Games, v.Moves ? "moved" : v.FromPc ? "copied" : v.ToHandheld ? "downloaded" : "uploaded")) : v.Stage == Stage.Done ? (v.Moves ? Words.Moved(v.Arrived - v.Kept, v.Games) : Words.Copied(v.Arrived, v.Games))
                 : (v.ToHandheld || v.NoRoom) && v.Games > 0 ? Words.Games(v.Games) + " \u00B7 " + Words.Size(v.Size) : Words.Games(v.Games);
             SayTiles(Tiles(s), v.Stage, v.ToHandheld && v.Stage == Stage.Ready); SayNow(v.Now ?? ""); if (main != null && v.Stage != Stage.Done) main.Enabled = v.CanCopy;
             foreach (Press one in parts.OfType<Press>()) { if (one.Name == "Add folder") one.Enabled = v.Stage != Stage.Looking && !v.Gone; if (one.Name == "Stop") one.Enabled = !stopping; if (one.Name == "Move") one.Enabled = v.CanMove; }

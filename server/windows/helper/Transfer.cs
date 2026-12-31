@@ -43,7 +43,7 @@ namespace PixelRelayHelper
         internal static Guide Ways(bool server)
         {
             Guide g = new Guide { Title = "Transfer games" }.Foot(null, false, "Back"); if (!server) { g.Under = "Server required"; g.Says = "First, a server."; return g.Card("Server", "Set up server", "On this PC").Card("Network", "Connect server", "Existing RomM server"); }
-            g.Under = "Between PC, handheld and server"; g.Says = "What do you want to do?"; return g.Card("Pc|Right|Server", "Add to server", "From a folder, drive or NAS").Card("Handheld|Both|Server", "Sync with handheld", "Games only \u00B7 Upload or download");
+            g.Under = "Between PC, handheld and server"; g.Says = "What do you want to do?"; return g.Card("Pc|Right|Server", "Add to server", "From a folder, drive or NAS").Card("Handheld|Both|Server", "Sync with handheld", "Games only \u00B7 Upload and download");
         }
 
         // ---- from where ----
@@ -116,7 +116,7 @@ namespace PixelRelayHelper
             float x = Margin0; if (have) x = Said0("have", Words.Number(v.Have) + (v.ToHandheld ? " already on handheld" : " already on server"), x) + 16;
             if (v.Asked > 0) x = Shows0("folders", Folders0(v.Asked), false, x) + 16; if (v.Out > 0) Shows0("files", Out(v.Out), true, x);
         }
-        static string Folders0(int n) { return Words.Number(n) + (n == 1 ? " folder to check" : " folders to check"); }
+        static string Folders0(int n) { return "Select the console for " + Words.Number(n) + (n == 1 ? " folder" : " folders"); }
         static string Out(int n) { return Words.Files(n) + " not included"; }
         float Said0(string name, string text, float x) { float wide = (float)Math.Ceiling(Style.Wide(text, 15, false)) + 1; Line said = Put(new Line(15, false, -1), x, Notes, wide, 28); said.Name = name; said.Show(text, Style.Said, false); return x + wide; }
         float Shows0(string name, string text, bool which, float x)

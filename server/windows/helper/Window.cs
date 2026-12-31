@@ -84,6 +84,9 @@ namespace PixelRelayHelper
         // Whether Windows kept the program out before it listened for the first time: 0 not looked at yet, 1 no, 2 yes. Windows asks when
         // a program listens, and keeps it out until it has its answer: a no that was there before is somebody's answer, one that came after may be the open question.
         int saidNo;
+        // The ticks of the first page. Whether a server on this PC is there and ready, and whether the connected server that is in use answers: 0 not
+        // looked at yet, 1 no, 2 yes. Looked at beside the window, when the first page opens and then now and then, for a server can be stopped meanwhile.
+        internal Func<bool> ServerHere, ServerThere; internal double LooksEvery = 10; int setUp, connected, ticking; DateTime tickedAt;
         // The question is over when the player is back from it: Windows puts it in front of this window and gives the place back with the
         // answer. One who presses "Wi-Fi" once more is back as well. What keeps the program out after that is the answer, and is said.
         bool listened, left; volatile bool answered;
@@ -111,6 +114,7 @@ namespace PixelRelayHelper
             timer.Tick += delegate { Refresh0(); }; timer.Start();
             // Everything that moves is moved from here, by the time that has really passed. After a longer wait it goes on from where it was seen last.
             moves.Tick += delegate { double passed = Math.Min(0.1, since.Elapsed.TotalSeconds); since.Restart(); if (WindowState != FormWindowState.Minimized) foreach (Drawn one in Every().ToList()) one.Pass(passed); }; since.Start(); moves.Start();
+            ServerThere = delegate { Server its = this.memory.Server; return its != null && connect.Answers(its.Address); }; if (find && setup != null) ServerHere = delegate { GamesFolder its = GamesFolder.Find(); string at = its == null ? null : its.Address(); return at != null && connect.Ready(at); };
             if (find) new System.Threading.Thread(delegate() { Server found = GamesFolder.Find(); if (desk.Server == null && found != null) Serve(found); }) { IsBackground = true }.Start();
             Refresh0();
         }
@@ -152,14 +156,15 @@ namespace PixelRelayHelper
             // Windows' firewall may keep this program from being reached, since somebody once said no. It is looked at beside the window, and again while the list is open.
             if (page == Page.Handhelds && searching && chosen == OnWifi && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
             if (view.Stage != Stage.Copying) stopping = false;
+            if (page == Page.Start && (DateTime.UtcNow - tickedAt).TotalSeconds > LooksEvery && System.Threading.Interlocked.CompareExchange(ref ticking, 1, 0) == 0) { tickedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Func<bool> here = ServerHere, there = ServerThere; if (here != null) setUp = here() ? 2 : 1; connected = there != null && memory.IsUsed && there() ? 2 : 1; } finally { ticking = 0; } }); }
             Picture one = helper.Look(); Server server = desk.Server;
-            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked && (saidNo == 2 || answered), Question = blocked && saidNo != 2 && !answered,
+            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First(setUp == 2, memory.IsUsed && connected == 2) : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked && (saidNo == 2 || answered), Question = blocked && saidNo != 2 && !answered,
                 Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = desk.ServerFree, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
                 Hand = hand == null ? "" : hand.Name, HandFolder = handFolder == null || hand == null ? null : handFolder.Substring(Math.Min(handFolder.Length, hand.Root.Length + 1)).Replace("\\", " \\ "), Homes = page == Page.Homes ? desk.Homes : null, Pair = hand != null && !adding && (page == Page.Compared || page == Page.Work || page == Page.Check && listOf == Page.Compared) ? Compared0() : null, Came = came, Lost = Lost };
         }
         bool barShown;
 
-        void Go(Page next) { page = next; ended = null; Refresh0(); }
+        void Go(Page next) { page = next; ended = null; if (next == Page.Start) tickedAt = DateTime.MinValue; Refresh0(); }
 
         // ---- making a page ----
 
@@ -303,7 +308,7 @@ namespace PixelRelayHelper
                 Bit bit = one; string button = bit.Buttons.FirstOrDefault();
                 switch (bit.Kind)
                 {
-                    case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : bit.Icon.Contains("|") ? 112 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under), bit.Text), Beside, y, Words1, high).Enabled = desk == null || setup != null || bit.Text != "Set up server"; y += high + 12; break; }
+                    case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : bit.Icon.Contains("|") ? 112 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under) { Ticked = bit.Ticked }, bit.Text), Beside, y, Words1, high).Enabled = desk == null || setup != null || bit.Text != "Set up server"; y += high + 12; break; }
                     case BitKind.Label: label = fields ? bit.Text : null; if (fields) y += 14; else if (above == BitKind.Row) y += 12; y = Text0(bit.Text, 16, 19, true, Style.Ink, y, "label") + 8; break;
                     case BitKind.Hint: if (bit.Icon != null) { Put(new Sign(bit.Icon, bit.Text, false), Beside, y + 8, Words1, 22).Name = "hint"; y += 30; } else y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
                     case BitKind.Warn: if (bit.Icon != null) { Put(new Sign(bit.Icon, bit.Text, true), Beside, y + 8, Words1, 22).Name = "warn"; y += 30; } else y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;

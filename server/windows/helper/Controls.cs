@@ -397,7 +397,9 @@ namespace PixelRelayHelper
     /// <summary>One of the cards that lead on.</summary>
     sealed class Card : Pressed
     {
-        readonly string icon; readonly List<string> under;
+        readonly string icon; readonly List<string> under; bool ticked;
+        /// <summary>A green tick at its right: what this card leads to is done.</summary>
+        public bool Ticked { get { return ticked; } set { if (value && !ticked) AccessibleName += " Done."; ticked = value; Invalidate(); } }
         public Card(string icon, string text, string says) { this.icon = icon; Text = text; under = Style.Wrapped(says, 16, false, 468 - (icon.Contains("|") ? 162 + 16 : 44 + 68)); AccessibleName = text + ". " + says; }
         public override void Draw(Graphics g)
         {
@@ -407,7 +409,9 @@ namespace PixelRelayHelper
             string[] way = icon.Split('|'); float x = way.Length == 1 ? 90 : 162; Style.Panel(g, 0, 0, W, H, 20, fill, Up ? Style.RimUp : Style.Rim, 2);
             if (way.Length == 1) Icons.Draw(g, icon, 22, (H - 52) / 2, 52, ink, fill); else { Icons.Draw(g, way[0], 24, (H - 36) / 2, 36, ink, fill); Icons.Draw(g, way[1], 70, (H - 26) / 2, 26, Style.Accent, fill); Icons.Draw(g, way[2], 104, (H - 36) / 2, 36, ink, fill); }
             Style.Say(g, Text, 20, true, ink, x, y, W, 26, -1);
-            for (int i = 0; i < under.Count; i++) Style.Say(g, under[i], 16, false, soft, x, y + 28 + 22 * i, W, 22, -1); if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 15);
+            for (int i = 0; i < under.Count; i++) Style.Say(g, under[i], 16, false, soft, x, y + 28 + 22 * i, W, 22, -1);
+            if (ticked) { g.SmoothingMode = SmoothingMode.AntiAlias; float left = W - 54, top = (H - 28) / 2; Style.Panel(g, left, top, 28, 28, 14, Style.Good, Style.Good, 0); Func<float, float, PointF> at = (a, b) => new PointF((left + a * 28 / 24) * Style.Scale, (top + b * 28 / 24) * Style.Scale); using (Pen pen = new Pen(Color.White, 2.6f * Style.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(7.4f, 12.6f), at(10.7f, 16.2f), at(16.8f, 8) }); }
+            if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 15);
         }
     }
 

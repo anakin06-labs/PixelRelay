@@ -118,6 +118,10 @@ namespace PixelRelayHelper
         }
         internal const string Needed = "RomM 5.5 or newer required";
         /// <summary>The app's own rule: pairing and save sync need RomM 5.5. A version that is no number is taken.</summary>
+        /// <summary>Whether a RomM the app can use answers at this address, with its account made.</summary>
+        internal bool Ready(string address) { Dictionary<string, object> romm = address == null ? null : Romm(Asks(address + Beat, 3).Text); return romm != null && !IsOld(Version0(romm)) && !true.Equals(In(In(romm, "SYSTEM"), "SHOW_SETUP_WIZARD")); }
+        /// <summary>Whether RomM answers at this address.</summary>
+        internal bool Answers(string address) { return address != null && Romm(Asks(address + Beat, 3).Text) != null; }
         internal static bool IsOld(string version) { Match m = Regex.Match(version, @"^(\d+)\.(\d+)"); if (!m.Success) return false; int major = int.Parse(m.Groups[1].Value); return major < 5 || major == 5 && int.Parse(m.Groups[2].Value) < 5; }
 
         /// <summary>What is wrong with a folder, or its room. Whether it is this server's is asked of the server, which lists the folders of its library: one that is made for a moment has to be among them.</summary>

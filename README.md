@@ -383,8 +383,8 @@ and sync carries on in the background.
 **Planned**
 
 - **New emulators:** DraStic, SeedlessDS, Joey64, Eden, ARMSX1, hakuX
-- **More in the emulators above:** Wii games in Dolphin · Saturn (YabaSanshiro), arcade and
-  other systems in RetroArch
+- **More RetroArch systems:** Dreamcast, arcade, Sega Saturn, Sega CD, PC Engine
+- **Wii games in Dolphin**
 - **Regular updates** for new versions of the emulators above
 
 Any other emulator can be added by [pull request](https://github.com/anakin06-labs/PixelRelay/pulls).

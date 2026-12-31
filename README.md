@@ -279,84 +279,84 @@ and sync carries on in the background.
   <tr>
     <td align="left"><b>RetroArch</b></td>
     <td align="left">1.22.2</td>
-    <td align="left"><ul><li><b>Systems:</b> NES, SNES, GB, GBC, GBA, N64, NDS, Mega Drive, PS1, PSP, GameCube</li><li><b>Saves:</b> one save file per game</li></ul></td>
+    <td align="left"><b>Systems:</b> NES, SNES, GB, GBC, GBA, N64, NDS, Mega Drive, PS1, PSP, GameCube<br><b>Saves:</b> one save file per game</td>
     <td align="center">✓</td>
     <td align="left"><ul><li><b>Files:</b> <code>.gcz</code> <code>.ciso</code>&nbsp;(GameCube)</li><li>Multi-disc game opened one disc at a time</li><li>GBA save state with and without BIOS</li></ul></td>
   </tr>
   <tr>
     <td align="left"><b>ARMSX2</b></td>
     <td align="left">3.0.2, 3.0.3</td>
-    <td align="left"><ul><li><b>Games:</b> <code>.iso</code> <code>.chd</code> <code>.cso</code></li><li><b>Saves:</b> memory card files (<code>.ps2</code>) in slots 1 and 2</li></ul></td>
+    <td align="left"><b>Games:</b> <code>.iso</code> <code>.chd</code> <code>.cso</code><br><b>Saves:</b> memory card files (<code>.ps2</code>) in slots 1 and 2</td>
     <td align="center">✓</td>
     <td align="left"><b>Files:</b> <code>.chd</code>&nbsp;with&nbsp;Zstandard</td>
   </tr>
   <tr>
     <td align="left"><b>NetherSX2</b></td>
     <td align="left">v2.1-4248</td>
-    <td align="left"><ul><li><b>Games:</b> <code>.iso</code> <code>.chd</code></li><li><b>Saves:</b> memory card files (<code>.ps2</code>) in slots 1 and 2</li></ul></td>
+    <td align="left"><b>Games:</b> <code>.iso</code> <code>.chd</code><br><b>Saves:</b> memory card files (<code>.ps2</code>) in slots 1 and 2</td>
     <td align="center">✓</td>
     <td align="left"><b>Files:</b> <code>.cso</code> · <code>.chd</code>&nbsp;as&nbsp;DVD&nbsp;image · <code>.chd</code>&nbsp;with&nbsp;Zstandard</td>
   </tr>
   <tr>
     <td align="left"><b>PPSSPP</b></td>
     <td align="left">2.0.2</td>
-    <td align="left"><ul><li><b>Games:</b> <code>.iso</code> <code>.chd</code> <code>.cso</code></li><li><b>Saves:</b> the game's save folders</li></ul></td>
+    <td align="left"><b>Games:</b> <code>.iso</code> <code>.chd</code> <code>.cso</code><br><b>Saves:</b> the game's save folders</td>
     <td align="center">✓</td>
     <td align="left"><b>Files:</b> <code>.pbp</code> · <code>.chd</code>&nbsp;with&nbsp;Zstandard</td>
   </tr>
   <tr>
     <td align="left"><b>Dolphin</b></td>
     <td align="left">2612</td>
-    <td align="left"><ul><li><b>Games:</b> GameCube, <code>.iso</code> <code>.gcm</code> <code>.rvz</code> <code>.wia</code></li><li><b>Saves:</b> one file per save (<code>.gci</code>)</li></ul></td>
+    <td align="left"><b>Games:</b> GameCube, <code>.iso</code> <code>.gcm</code> <code>.rvz</code> <code>.wia</code><br><b>Saves:</b> one file per save (<code>.gci</code>)</td>
     <td align="center">✓</td>
     <td align="left"><b>Files:</b> <code>.gcz</code> <code>.ciso</code></td>
   </tr>
   <tr>
     <td align="left"><b>Azahar</b></td>
     <td align="left">2127.1.1</td>
-    <td align="left"><ul><li><b>Games:</b> <code>.3ds</code> <code>.cci</code></li><li><b>Saves:</b> the game's save data and extra data</li></ul></td>
+    <td align="left"><b>Games:</b> <code>.3ds</code> <code>.cci</code><br><b>Saves:</b> the game's save data and extra data</td>
     <td align="center">✓</td>
     <td align="left"><b>Files:</b> <code>.cia</code> <code>.cxi</code> <code>.zcci</code> <code>.zcxi</code> <code>.zcia</code></td>
   </tr>
   <tr>
     <td align="left"><b>Azahar RF</b></td>
     <td align="left">333d9c782</td>
-    <td align="left"><ul><li><b>Games:</b> <code>.3ds</code> <code>.cci</code></li><li><b>Saves:</b> the game's save data and extra data</li></ul></td>
+    <td align="left"><b>Games:</b> <code>.3ds</code> <code>.cci</code><br><b>Saves:</b> the game's save data and extra data</td>
     <td align="center">✓</td>
     <td align="left"><b>Files:</b> <code>.cia</code> <code>.cxi</code> <code>.zcci</code> <code>.zcxi</code> <code>.zcia</code></td>
   </tr>
   <tr>
     <td align="left"><b>melonDS</b></td>
     <td align="left">2.0.1</td>
-    <td align="left"><ul><li><b>Games:</b> any file type</li><li><b>Saves:</b> <code>.sav</code> files</li></ul></td>
+    <td align="left"><b>Games:</b> any file type<br><b>Saves:</b> <code>.sav</code> files</td>
     <td align="center">✓</td>
     <td align="left"></td>
   </tr>
   <tr>
     <td align="left"><b>WatermelonDS</b></td>
     <td align="left">0.8.1</td>
-    <td align="left"><ul><li><b>Games:</b> any file type</li><li><b>Saves:</b> <code>.sav</code> files</li></ul></td>
+    <td align="left"><b>Games:</b> any file type<br><b>Saves:</b> <code>.sav</code> files</td>
     <td align="center">✓</td>
     <td align="left"></td>
   </tr>
   <tr>
     <td align="left"><b>Gopher64</b></td>
     <td align="left">1.2.4</td>
-    <td align="left"><ul><li><b>Games:</b> <code>.z64</code> <code>.n64</code> <code>.v64</code></li><li><b>Saves:</b> the game's save files</li></ul></td>
+    <td align="left"><b>Games:</b> <code>.z64</code> <code>.n64</code> <code>.v64</code><br><b>Saves:</b> the game's save files</td>
     <td align="center">✓</td>
     <td align="left"><b>Files:</b> zipped games</td>
   </tr>
   <tr>
     <td align="left"><b>PokeDaisy</b></td>
     <td align="left">1.7.2</td>
-    <td align="left"><ul><li><b>Games:</b> GB, GBC, GBA, NDS</li><li><b>Saves:</b> one save per game</li></ul></td>
+    <td align="left"><b>Games:</b> GB, GBC, GBA, NDS<br><b>Saves:</b> one save per game</td>
     <td align="center">✓</td>
     <td align="left"></td>
   </tr>
   <tr>
     <td align="left"><b>Peanuts Native</b></td>
     <td align="left">0.2.3</td>
-    <td align="left"><ul><li><b>Games:</b> <code>.nup</code></li><li><b>Saves:</b> the game's save folder, first user profile</li></ul></td>
+    <td align="left"><b>Games:</b> <code>.nup</code><br><b>Saves:</b> the game's save folder, first user profile</td>
     <td align="center"></td>
     <td align="left"><ul><li>Multiple user profiles</li><li>Custom save folder for one game</li></ul></td>
   </tr>
@@ -406,14 +406,42 @@ Any other emulator can be added by [pull request](https://github.com/anakin06-la
 
 PixelRelay has no account of its own, no analytics and no ads.
 
-| What | Where it goes |
-| --- | --- |
-| **Your saves and games** | To your own RomM server, and nowhere else. The app never sees your RomM password: you approve the device in RomM itself |
-| **The list of known emulators** | Downloaded once a day from this project's GitHub page. Nothing about you or your games is sent with it |
-| **A check for a new version** | Once a day at most, and when you open **About**, the app asks the same page. It downloads one only when you press **Update**, and sends nothing about you or your handheld |
-| **Checksums of your game files** | On a server set up by PixelRelay Helper, RomM sends them to Hasheous to find out which games they are. The games and their file names are not sent |
-| **Docker and RomM** | Fetched by PixelRelay Helper when it sets up a server. It asks this project's page which version of RomM to use. No game is copied or moved before you press the button for it |
-| **Crash reports and logs** | Stay on the device unless you share them yourself |
+<div align="center">
+<table>
+  <thead>
+  <tr>
+    <th width="230" align="left">What</th>
+    <th width="544" align="left">Where it goes</th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr>
+    <td align="left"><b>Your saves and games</b></td>
+    <td align="left">To your own RomM server, and nowhere else. The app never sees your RomM password: you approve the device in RomM itself</td>
+  </tr>
+  <tr>
+    <td align="left"><b>The list of known emulators</b></td>
+    <td align="left">Downloaded once a day from this project's GitHub page. Nothing about you or your games is sent with it</td>
+  </tr>
+  <tr>
+    <td align="left"><b>A check for a new version</b></td>
+    <td align="left">Once a day at most, and when you open <b>About</b>, the app asks the same page. It downloads one only when you press <b>Update</b>, and sends nothing about you or your handheld</td>
+  </tr>
+  <tr>
+    <td align="left"><b>Checksums of your game files</b></td>
+    <td align="left">On a server set up by PixelRelay Helper, RomM sends them to Hasheous to find out which games they are. The games and their file names are not sent</td>
+  </tr>
+  <tr>
+    <td align="left"><b>Docker and RomM</b></td>
+    <td align="left">Fetched by PixelRelay Helper when it sets up a server. It asks this project's page which version of RomM to use. No game is copied or moved before you press the button for it</td>
+  </tr>
+  <tr>
+    <td align="left"><b>Crash reports and logs</b></td>
+    <td align="left">Stay on the device unless you share them yourself</td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 ## FAQ
 

@@ -566,10 +566,10 @@ After a restart of the device, the emulators behind Unlock wait until Wi-Fi
 has been on once, and say so. When PixelRelay is taken off the paired devices in
 Android's settings, Unlock is offered again.
 
-**Use Unlock on networks you trust.** While one of these emulators is open, Android's debugging
-is on, and with USB debugging on it can stay on until a restart. Other devices on the same Wi-Fi
-can see it. Keep Android up to date: its May 2026 security update closes a known hole there
-(CVE-2026-0073).
+**Use Unlock on networks you trust.** While one of these emulators is open and your server can be
+reached, Android's debugging is on. Without the server it goes off after a moment. With USB
+debugging on it can stay on until a restart. Other devices on the same Wi-Fi can see it. Keep
+Android up to date: its May 2026 security update closes a known hole there (CVE-2026-0073).
 
 ## What it does
 

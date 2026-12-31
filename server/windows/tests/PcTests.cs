@@ -138,6 +138,9 @@ static class PcTests
             string at = Path.Combine(m.DesktopFolder, "RomM.url"); Func<string, bool> write = text => { try { PixelRelayHelper.Files.Write(at, text); return true; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } };
             Check("a new one", write("one") && File.ReadAllText(at) == "one" && Directory.GetFiles(m.DesktopFolder).Length == 1); Check("one that was there", write("two") && File.ReadAllText(at) == "two" && Directory.GetFiles(m.DesktopFolder).Length == 1);
             File.SetAttributes(at, FileAttributes.ReadOnly); bool written = write("three"); File.SetAttributes(at, FileAttributes.Normal); Check("one that may not be changed stays as it is, and is alone", !written && File.ReadAllText(at) == "two" && Directory.GetFiles(m.DesktopFolder).Length == 1);
+            // Windows can fail to put the new file in its place after it has taken the old one away.
+            Action<string, string> replaces = PixelRelayHelper.Files.Replaces; PixelRelayHelper.Files.Replaces = (beside, file) => { File.Delete(file); throw new IOException("the old one is gone, and the new one has its name beside it"); };
+            try { written = write("four"); } finally { PixelRelayHelper.Files.Replaces = replaces; } Check("where the file itself went, what was written beside it stays: it is the only copy", !written && !File.Exists(at) && File.Exists(at + ".new") && File.ReadAllText(at + ".new") == "four");
         });
 
         // ---- the firewall ----

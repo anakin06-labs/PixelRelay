@@ -70,6 +70,15 @@ internal interface DeviceWay {
         fun refused(error: Throwable): Boolean = generateSequence(error) { it.cause }.take(10).any { one ->
             one is javax.net.ssl.SSLException && one.message.orEmpty().lowercase().let { said -> KEY_ALERTS.any { it in said } }
         }
+
+        /**
+         * Whether a pairing came to nothing because of the code. The two sides make a key of the code each, and exchange what they are
+         * under it: with another code the device's answer is there and cannot be read, which is this one failure. A connection that
+         * was refused, was cut or gave no answer never comes so far, and is none of that.
+         */
+        fun wrongCode(error: Throwable): Boolean = generateSequence(error) { it.cause }.take(10).any { it is java.io.IOException && it.message == UNREAD }
+        /** What the library says then. */
+        internal const val UNREAD = "Could not exchange peer info."
         private val KEY_ALERTS = listOf("certificate_unknown", "certificate_required", "unknown_ca", "access_denied")
     }
 }
@@ -297,14 +306,26 @@ object ProtectedAccess {
     /** What a wrong code is answered with: it is asked for once more. */
     const val NOT_ACCEPTED = "Android did not accept that code"
 
+    /** What is said of a code that was not the one Android showed. */
+    const val WRONG_CODE = "Wrong code · Try again"
+    /** Android shows no code at the moment. */
+    const val NOT_OPEN = "Open the pairing code, then try again"
+
+    /** Where Android last had its pairing code open: another place is another code. */
+    @Volatile internal var pairingAt: Int? = null
+    /** Where Android has its pairing code open now; null while it shows none. */
+    internal fun pairingPort(context: Context): Int? = way.pairingPort(context)?.also { pairingAt = it }
+
     /** Pairs with the code Android is showing, then grants this app what it needs to manage the connection itself. */
     fun pair(context: Context, code: String): String? {
         if (wayForTest == null) configure(context)
-        val pairingPort = way.pairingPort(context) ?: return "Open the pairing code, then try again"
+        val pairingPort = pairingPort(context) ?: return NOT_OPEN
         try {
             way.pair(pairingPort, code)
         } catch (error: Exception) {
-            return NOT_ACCEPTED
+            // The code itself is written down nowhere.
+            Diag.error("pairing", error)
+            return if (DeviceWay.wrongCode(error)) WRONG_CODE else NOT_ACCEPTED
         }
         var port: Int? = null
         repeat(6) { if (port == null) { way.pause(1_000); port = way.port(context) } }
@@ -629,13 +650,16 @@ class PairingService : Service() {
     sealed interface Stage {
         data object Idle : Stage
         data object WaitingForDialog : Stage
-        data object CodeNeeded : Stage
+        /** [said]: what came of the code before, when it has to be typed once more. */
+        data class CodeNeeded(val said: String? = null) : Stage
         data object Working : Stage
         data object Done : Stage
         data class Failed(val reason: String) : Stage
     }
 
     @Volatile private var running = false
+    /** Under which number the notification stands. */
+    @Volatile private var note = NOTIFICATION
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -659,14 +683,16 @@ class PairingService : Service() {
         thread(name = "pixelrelay-pairing") {
             val deadline = System.currentTimeMillis() + 10 * 60_000
             while (running && stage.value == Stage.WaitingForDialog && System.currentTimeMillis() < deadline) {
-                if (ProtectedAccess.findPort(this, "_adb-tls-pairing._tcp", 2_500) != null) set(Stage.CodeNeeded)
+                ProtectedAccess.findPort(this, "_adb-tls-pairing._tcp", 2_500)?.let { ProtectedAccess.pairingAt = it; set(Stage.CodeNeeded()) }
             }
             if (running && stage.value == Stage.WaitingForDialog) finish(Stage.Failed("The pairing code was not opened in time"))
         }
     }
 
     private fun submit(code: String) {
-        if (code.length != 6) return set(Stage.CodeNeeded)
+        // Of another length it cannot be the one Android shows.
+        if (code.length != 6) return askAgain(ProtectedAccess.WRONG_CODE)
+        val again = (stage.value as? Stage.CodeNeeded)?.said != null
         set(Stage.Working)
         thread(name = "pixelrelay-pairing-code") {
             val problem = ProtectedAccess.pair(this, code)
@@ -676,25 +702,55 @@ class PairingService : Service() {
                 finish(Stage.Done)
                 runCatching { StayRunning.ensure(this) }
                 Engine.get(this).sync()
+            } else if (problem == ProtectedAccess.WRONG_CODE) {
+                askAgain(problem)
             } else if (problem == ProtectedAccess.NOT_ACCEPTED) {
-                set(Stage.CodeNeeded)
+                if (again) askAgain(null) else set(Stage.CodeNeeded())
+            } else if (again && problem == ProtectedAccess.NOT_OPEN) {
+                // Android closes its code after a wrong one: it is typed once a new one is open.
+                askAgain(problem)
             } else {
                 finish(Stage.Failed(problem))
             }
         }
     }
 
+    /**
+     * Asks for the code once more, as easily as at first: the notification with its field comes up by itself, now, and again when Android shows
+     * another code. An update of the one that is there would stay in the shade, so it is a new one in its place.
+     */
+    private fun askAgain(said: String?) {
+        val next = Stage.CodeNeeded(said); state.value = next
+        if (!running) return
+        fun comesUp() {
+            val before = note; note = if (before == NOTIFICATION) AGAIN else NOTIFICATION
+            startForeground(note, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            getSystemService(NotificationManager::class.java).cancel(before)
+        }
+        comesUp()
+        thread(name = "pixelrelay-pairing-again") {
+            val deadline = System.currentTimeMillis() + 10 * 60_000
+            var was = ProtectedAccess.pairingAt
+            while (running && stage.value === next && System.currentTimeMillis() < deadline) {
+                val now = ProtectedAccess.pairingPort(this)
+                if (now != null && now != was && running && stage.value === next) comesUp()
+                was = now
+                Thread.sleep(200)
+            }
+        }
+    }
+
     private fun set(next: Stage) {
         state.value = next
-        if (running) getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+        if (running) getSystemService(NotificationManager::class.java).notify(note, notification())
     }
 
     private fun finish(last: Stage) {
         state.value = last
         running = false
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+        getSystemService(NotificationManager::class.java).notify(note, notification())
         stopForeground(STOP_FOREGROUND_DETACH)
-        if (last == Stage.Idle || last == Stage.Done) getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+        if (last == Stage.Idle || last == Stage.Done) getSystemService(NotificationManager::class.java).cancel(note)
         stopSelf()
     }
 
@@ -703,7 +759,7 @@ class PairingService : Service() {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Pairing", NotificationManager.IMPORTANCE_HIGH))
         val text = when (val now = state.value) {
             Stage.Idle, Stage.WaitingForDialog -> PAIR_HINT
-            Stage.CodeNeeded -> "Type the 6-digit code"
+            is Stage.CodeNeeded -> now.said ?: "Type the 6-digit code"
             Stage.Working -> "Pairing…"
             Stage.Done -> "Paired."
             is Stage.Failed -> now.reason
@@ -714,7 +770,7 @@ class PairingService : Service() {
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setOngoing(state.value !is Stage.Failed)
-        if (state.value == Stage.CodeNeeded) {
+        if (state.value is Stage.CodeNeeded) {
             val reply = PendingIntent.getService(
                 this, 1, Intent(this, PairingService::class.java).setAction(ACTION_CODE),
                 PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -739,6 +795,7 @@ class PairingService : Service() {
         const val PAIR_LINE = "Tap Wireless debugging, then \"Pair device with pairing code\", and type the code in the PixelRelay notification"
         private const val CHANNEL = "pairing"
         private const val NOTIFICATION = 2
+        private const val AGAIN = 3
         private const val KEY_CODE = "code"
         private const val ACTION_CODE = "io.github.anakin06labs.pixelrelay.PAIR_CODE"
         private const val ACTION_CANCEL = "io.github.anakin06labs.pixelrelay.PAIR_CANCEL"

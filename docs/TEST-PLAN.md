@@ -1267,6 +1267,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-3106 | app | PR-SETUP-5.5 | between the approval and the end of the first look a page says Checking, and not that the server refuses this device |
 | TC-SETUP-3107 | app | PR-SETUP-3.9 | the bar of a console counts the games that are whole and the bytes of the one on its way |
 | TC-SETUP-3108 | app | PR-SETUP-3.9 | the row of a console fills while its one game arrives, on both screens |
+| TC-SETUP-3111 | app | PR-SETUP-2.1 | a wrong pairing code is told where it was typed, and the field is offered again by itself, now and with the next code of Android |
+| TC-SETUP-3112 | app | PR-SETUP-2.1 | nothing but an answer that cannot be read is called a wrong code |
+| TC-SETUP-3113 | app | PR-SETUP-2.1 | a wrong pairing code is told on the Unlock page, in the row of the code, on both screens |
 
 #### TS-SETUP-5.2 By hand
 

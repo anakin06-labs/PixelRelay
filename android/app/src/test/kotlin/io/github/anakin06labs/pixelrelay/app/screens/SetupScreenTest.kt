@@ -270,6 +270,31 @@ class SetupScreenTest {
     }
 
     @Test
+    fun `a wrong pairing code is told on the Unlock page, in the row of the code, on both screens`() {
+        val way = object : io.github.anakin06labs.pixelrelay.app.DeviceWay {
+            override fun port(context: android.content.Context): Int? = null
+            override fun pairingPort(context: android.content.Context) = 38_000
+            override fun shell(port: Int, command: String, connectMillis: Int, answerMillis: Int) = ""
+            override fun pair(port: Int, code: String): Unit = throw java.io.IOException("Could not exchange peer info.")
+            override fun pause(millis: Long) = Unit
+            override fun onWifi(context: android.content.Context) = true
+        }
+        for (size in Size.entries) for (light in listOf(false, true)) {
+            stage.setUp(unlocked = false); io.github.anakin06labs.pixelrelay.app.ProtectedAccess.wayForTest = way
+            val service = org.robolectric.Robolectric.buildService(io.github.anakin06labs.pixelrelay.app.PairingService::class.java).create()
+            fun tell(action: String, code: String? = null) = service.get().onStartCommand(android.content.Intent().setAction("io.github.anakin06labs.pixelrelay.$action").also { intent -> if (code != null) android.app.RemoteInput.addResultsToIntent(arrayOf(android.app.RemoteInput.Builder("code").build()), intent, android.os.Bundle().apply { putCharSequence("code", code) }) }, 0, 1)
+            try {
+                stage.open("pairing", size, light = light); stage.settle(1_500); assertFalse(stage.words().any { "Wrong code" in it.text }, stage.describe())
+                tell("PAIR_CODE", "11111"); stage.settle(1_500)
+                assertTrue(stage.words().any { it.text == "Wrong code \u00b7 Try again" }, stage.describe()); assertTrue(stage.has("Unlock is used for"), stage.describe()); stage.picture("wrong-code")
+                assertEquals(emptyList(), LayoutChecks.laidOut(stage))
+                tell("PAIR_CANCEL"); stage.settle(1_500); assertFalse(stage.words().any { "Wrong code" in it.text }, stage.describe())
+            } finally { tell("PAIR_CANCEL"); io.github.anakin06labs.pixelrelay.app.ProtectedAccess.wayForTest = null }
+            stage.close()
+        }
+    }
+
+    @Test
     fun `the Unlock page stays on the screen once Unlock is done, and Done lights up`() {
         stage.setUp(unlocked = false); stage.open("pairing"); stage.settle(1_500); waits("UNLOCK", "Done")
         stage.unlockNow(); stage.step(3_000)

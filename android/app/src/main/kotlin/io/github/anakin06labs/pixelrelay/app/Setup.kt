@@ -517,7 +517,7 @@ internal fun SetupRow(
         if (!under) named(Modifier.width(nameWidth))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (under) 0.dp else 2.dp)) {
             if (under) named(Modifier)
-            if (line.isNotEmpty()) Text(line, color = lineInk, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = if (under) 15.sp else 16.sp)
+            if (line.isNotEmpty()) { if (PORT.containsMatchIn(line)) AddressLine(line, lineInk) else Text(line, color = lineInk, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = if (under) 15.sp else 16.sp) }
             if (small != null) Text(small, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, maxLines = 1)
             if (note != null) Text(note, color = Px.Need, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         }
@@ -525,6 +525,20 @@ internal fun SetupRow(
         if (bar) WorkingBar(Modifier.width(83.dp))
         if (sign != null) SignMark(sign, 19.5.dp)
         if (button != null) ButtonLook(button, next = accent && focused)
+    }
+}
+
+/** The port at the end of a server's address. */
+private val PORT = Regex(":(?=\\d{2,5}(\\D|$))")
+
+/** A line that begins with a server's address: that is whole on its line, a little smaller where it has to be. One too long even so goes on before its port, and never inside it. */
+@Composable
+private fun AddressLine(line: String, ink: Color) {
+    val measure = androidx.compose.ui.text.rememberTextMeasurer(); val address = line.substringBefore(' ')
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val size = remember(address, constraints.maxWidth) { listOf(12.5f, 12f, 11.5f, 11f).firstOrNull { measure.measure(address, androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontSize = it.sp), softWrap = false, maxLines = 1).size.width <= constraints.maxWidth } }
+        // A place where the line may end, which is not seen.
+        Text(if (size != null) line else line.replaceFirst(PORT, "\u200B:"), color = ink, fontFamily = AppFont, fontSize = (size ?: 12.5f).sp, lineHeight = 16.sp)
     }
 }
 

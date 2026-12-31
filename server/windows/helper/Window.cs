@@ -84,6 +84,17 @@ namespace PixelRelayHelper
         // Whether Windows kept the program out before it listened for the first time: 0 not looked at yet, 1 no, 2 yes. Windows asks when
         // a program listens, and keeps it out until it has its answer: a no that was there before is somebody's answer, one that came after may be the open question.
         int saidNo;
+        // The question is over when the player is back from it: Windows puts it in front of this window and gives the place back with the
+        // answer. One who presses "Wi-Fi" once more is back as well. What keeps the program out after that is the answer, and is said.
+        bool listened, left; volatile bool answered;
+        internal void Fronted(bool front)
+        {
+            if (!front) { if (listened && saidNo == 1) left = true; return; } if (!left) return; left = false;
+            // Windows writes the answer down as the question closes: it is read a moment after that.
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { System.Threading.Thread.Sleep(700); bool now = Blocked(); blocked = now; if (now) answered = true; });
+        }
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); Fronted(true); }
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Fronted(false); }
         void LookedBefore() { if (saidNo == 0) System.Threading.Interlocked.CompareExchange(ref saidNo, Blocked() ? 2 : 1, 0); }
 
         public Window(Desk desk, Helper helper, ISetupPc pc, bool find, Memory memory = null) : this()
@@ -142,7 +153,7 @@ namespace PixelRelayHelper
             if (page == Page.Handhelds && searching && chosen == OnWifi && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
             if (view.Stage != Stage.Copying) stopping = false;
             Picture one = helper.Look(); Server server = desk.Server;
-            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked && saidNo == 2, Question = blocked && saidNo != 2,
+            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked && (saidNo == 2 || answered), Question = blocked && saidNo != 2 && !answered,
                 Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = desk.ServerFree, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
                 Hand = hand == null ? "" : hand.Name, HandFolder = handFolder == null || hand == null ? null : handFolder.Substring(Math.Min(handFolder.Length, hand.Root.Length + 1)).Replace("\\", " \\ "), Homes = page == Page.Homes ? desk.Homes : null, Pair = hand != null && !adding && (page == Page.Compared || page == Page.Work || page == Page.Check && listOf == Page.Compared) ? Compared0() : null, Came = came, Lost = Lost };
         }

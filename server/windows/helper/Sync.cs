@@ -46,7 +46,7 @@ namespace PixelRelayHelper
         /// <summary>The rows of a page of the workspace, under its head.</summary>
         void List0() { middle = Put(new Scroller(), Margin0, Under0, Inner + 16, 194); middle.TabStop = false; }
         void Hand0(string name, string way, string called, ref float y, EventHandler does) { Site0("Handheld", name, "", false, "Select", called, ref y, does, 58); Drawn site = middle.All<Site>().First(p => p.Name == "site " + name); site.AccessibleName = name + ", " + way + ", Connected"; }
-        void Search() { searching = true; LookedBefore(); noAir = !Listens(); Refresh0(); }
+        void Search() { if (listened && blocked && saidNo == 1) answered = true; searching = true; LookedBefore(); noAir = !Listens(); if (!noAir) listened = true; Refresh0(); }
         /// <summary>Whether a handheld is there that way, or any way while none was chosen.</summary>
         static bool Any(Scene s) { return s.By != OnWifi && s.Cable.Count > 0 || s.By != ByCable && s.Air != null && !s.Far; }
 

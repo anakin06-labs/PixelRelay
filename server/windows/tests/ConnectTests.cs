@@ -53,12 +53,18 @@ static class ConnectTests
     /// <summary>Whether a part can be seen in the window as Windows draws it, with whatever lies over it: its place there is as the part draws itself.</summary>
     static bool Seen(string name)
     {
-        Drawn one = window.Part(name); if (one == null || !Soon(() => one.Seen >= 1)) return false; window.Update();
+        Drawn one = window.Part(name); if (one == null || !Soon(() => one.Seen >= 1)) return false;
+        // Windows draws the window a moment after the page stands there: it is looked at again until it has, for a few seconds at most.
+        for (int i = 0; ; i++) { bool last = i >= 300; if (Seen(name, one, last)) return true; if (last) return false; Thread.Sleep(10); Application.DoEvents(); }
+    }
+    static bool Seen(string name, Drawn one, bool says)
+    {
+        window.Update();
         using (Bitmap whole = new Bitmap(window.Width, window.Height)) using (Bitmap alone = new Bitmap(window.Width, window.Height))
         {
             using (Graphics g = Graphics.FromImage(whole)) { IntPtr to = g.GetHdc(); try { if (!PrintWindow(window.Handle, to, 2)) return false; } finally { g.ReleaseHdc(to); } } one.DrawToBitmap(alone, one.Bounds);
             int differ = 0, ink = 0; Color page = alone.GetPixel(one.Left, one.Top); for (int y = one.Top; y < one.Bottom; y++) for (int x = one.Left; x < one.Right; x++) { Color a = whole.GetPixel(x, y), b = alone.GetPixel(x, y); if (Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 60) differ++; if (Math.Abs(page.R - b.R) + Math.Abs(page.G - b.G) + Math.Abs(page.B - b.B) > 60) ink++; }
-            System.Console.WriteLine("        " + name + ": " + ink + " points of ink, " + differ + " not in the window"); return ink > 50 && differ * 20 < ink;
+            bool seen = ink > 50 && differ * 20 < ink; if (seen || says) System.Console.WriteLine("        " + name + ": " + ink + " points of ink, " + differ + " not in the window"); return seen;
         }
     }
     static void Shut() { if (sleeps != null) sleeps.Set(); window.Close(); window.Dispose(); }

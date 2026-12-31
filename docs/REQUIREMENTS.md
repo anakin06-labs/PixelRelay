@@ -59,8 +59,10 @@ saves stand, so the player starts from what is true.
   (PR-SETUP-4).
 - **PR-SETUP-1.4** Setup asks which folder the games are in, before the game library page.
   It lists the folders it found with their full paths, and one that was found alone is
-  picked already. The game library page then finds the games in that
-  folder by itself, and in the first setup in that one alone.
+  picked already. Of the folders the player looked up, the last one alone is listed. The game
+  library page then finds the games in the picked folder by itself, and in the first setup in
+  that one alone. On a device that was set up, the main folder of before stays among its games
+  folders, and one that was only tried does not.
 - **PR-SETUP-1.5** A page never moves on by itself: when what the player waited for has
   happened, a button lights up and the player presses it.
 - **PR-SETUP-1.6** It asks nothing about emulators and picks no folder for saves.

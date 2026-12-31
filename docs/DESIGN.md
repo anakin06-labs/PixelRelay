@@ -170,7 +170,9 @@ the main games folder: the first setup reads it alone, and every new game goes i
 folder found alone is picked already. A pick above the games folder leads to the one inside it, and
 one of a single console to the folder above (`GamesFolderPage.meant`). Nothing is added behind the
 player before the first setup is over. After it the app finds other folders by itself (PR-GAME-1),
-and setup run again on a device with several folders keeps them all. Onboarding and everyday use
+and setup run again on a device with several folders keeps them all. The list has the folders the
+search found and at most one more, the last one picked with "Browse"; one that was picked and
+replaced in the same visit is kept nowhere. Onboarding and everyday use
 are two workflows: this page is never opened outside setup.
 
 **The step.** "Set up game library" reads the games on the handheld, compares them with

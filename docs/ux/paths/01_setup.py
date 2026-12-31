@@ -94,25 +94,25 @@ SET = ('Setup', [
  ('s4.31', 'Games folder: only one found', 'setup', '4.31', [
   ('Next', 0, 'Presses Next', 'Set up game library, which reads the games in that folder', 's4.1'),
   ('Browse', 0, 'Presses Browse', 'The folder browser opens on the storages. Select there leads back here, with that folder ticked', 'sb1'),
-  ('Rescan', 0, 'Presses Rescan', 'This handheld is searched again', 's4.32'),
+  ('Rescan', 0, 'Presses Rescan', 'This handheld is searched again. The folders found have their rows, and the ticked one keeps its own', 's4.32'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.29', 'Games folder: several found', 'setup', '4.29', [
   ('Select', 0, 'Presses A on the first folder', 'It is picked: the tick stands in the place of Select', 's4.30'),
   ('Select', 1, 'Presses A on the second folder', 'It is picked', 's4.30'),
   ('Select', 2, 'Presses A on the third folder', 'It is picked', 's4.30'),
   ('Browse', 0, 'Presses Browse', 'The folder browser opens on the storages. Select there leads back here, with that folder ticked', 'sb1'),
-  ('Rescan', 0, 'Presses Rescan', 'This handheld is searched again', 's4.32'),
+  ('Rescan', 0, 'Presses Rescan', 'This handheld is searched again. The folders found have their rows, and the ticked one keeps its own', 's4.32'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.30', 'Games folder: one is picked', 'setup', '4.30', [
   ('Next', 0, 'Presses Next', 'Set up game library, which reads the games in that folder', 's4.1'),
-  ('Select', 0, 'Presses A on another folder', 'The tick moves there', None),
+  ('Select', 0, 'Presses A on another folder', 'The tick moves there. The rows stay', None),
   ('Browse', 0, 'Presses Browse', 'The folder browser opens on the storages. Select there leads back here, with that folder ticked', 'sb1'),
-  ('Rescan', 0, 'Presses Rescan', 'This handheld is searched again', 's4.32'),
-  ('?', 'What was picked in Browse?', [('the games folder', 'Its row has the tick', None), ('a folder above it', 'The games folder inside is taken, and its row shows that path', None), ('a folder with several inside', 'All of them are listed, and none is ticked', 's4.29'), ('the folder of one console', 'The folder above it is taken, and its row shows that path', None)]),
+  ('Rescan', 0, 'Presses Rescan', 'This handheld is searched again. The folders found have their rows, and the ticked one keeps its own', 's4.32'),
+  ('?', 'What was picked in Browse?', [('the games folder', 'Its row has the tick. A folder picked with Browse before it has no row any more', None), ('a folder above it', 'The games folder inside is taken, and its row shows that path', None), ('a folder with several inside', 'All of them are listed, and none is ticked', 's4.29'), ('the folder of one console', 'The folder above it is taken, and its row shows that path', None)]),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.33', 'Games folder: none found', 'setup', '4.33', [
   ('Browse', 0, 'Presses Browse', 'The folder browser opens on the storages. Select there leads back here, with that folder ticked', 'sb1'),
-  ('Rescan', 0, 'Presses Rescan', 'This handheld is searched again', 's4.32'),
+  ('Rescan', 0, 'Presses Rescan', 'This handheld is searched again. The folders found have their rows, and the ticked one keeps its own', 's4.32'),
   ('Skip', 0, 'Presses Skip', 'Set up game library, which offers to make a folder', 's4.10'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('sb1', 'Games folder: Browse, on the storages', 'browser', '11', [

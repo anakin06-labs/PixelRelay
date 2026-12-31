@@ -6509,7 +6509,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-GFOL-06 | manual | UX-GFOL-28 to UX-GFOL-31 | No folder found |
 | TC-UX-GFOL-07 | manual | UX-GFOL-32 to UX-GFOL-37 | What a press does |
 | TC-UX-GFOL-08 | manual | UX-GFOL-40 to UX-GFOL-44 | Which folders are listed |
-| TC-UX-GFOL-09 | manual | UX-GFOL-53, UX-GFOL-46 | What it hands on, and memory |
+| TC-UX-GFOL-09 | manual | UX-GFOL-53 to UX-GFOL-54, UX-GFOL-46 | What it hands on, and memory |
 
 ### Setup: Set up game library
 
@@ -7110,7 +7110,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Next: Set up game library, which reads the games in that folder. The screen is then "Set up game library: reading".
 2. Presses Browse: The folder browser opens on the storages. Select there leads back here, with that folder ticked. The screen is then "Games folder: Browse, on the storages".
-3. Presses Rescan: This handheld is searched again. The screen is then "Games folder: searching".
+3. Presses Rescan: This handheld is searched again. The folders found have their rows, and the ticked one keeps its own. The screen is then "Games folder: searching".
 4. Presses Back: The server step. The screen is then "Server: connected".
 
 **TC-FLOW-SETUP-022.** Games folder: several found.
@@ -7123,7 +7123,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on the second folder: It is picked. The screen is then "Games folder: one is picked".
 3. Presses A on the third folder: It is picked. The screen is then "Games folder: one is picked".
 4. Presses Browse: The folder browser opens on the storages. Select there leads back here, with that folder ticked. The screen is then "Games folder: Browse, on the storages".
-5. Presses Rescan: This handheld is searched again. The screen is then "Games folder: searching".
+5. Presses Rescan: This handheld is searched again. The folders found have their rows, and the ticked one keeps its own. The screen is then "Games folder: searching".
 6. Presses Back: The server step. The screen is then "Server: connected".
 
 **TC-FLOW-SETUP-023.** Games folder: one is picked.
@@ -7133,10 +7133,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses Next: Set up game library, which reads the games in that folder. The screen is then "Set up game library: reading".
-2. Presses A on another folder: The tick moves there.
+2. Presses A on another folder: The tick moves there. The rows stay.
 3. Presses Browse: The folder browser opens on the storages. Select there leads back here, with that folder ticked. The screen is then "Games folder: Browse, on the storages".
-4. Presses Rescan: This handheld is searched again. The screen is then "Games folder: searching".
-5. When "What was picked in Browse?" is answered "the games folder": Its row has the tick.
+4. Presses Rescan: This handheld is searched again. The folders found have their rows, and the ticked one keeps its own. The screen is then "Games folder: searching".
+5. When "What was picked in Browse?" is answered "the games folder": Its row has the tick. A folder picked with Browse before it has no row any more.
 6. When "What was picked in Browse?" is answered "a folder above it": The games folder inside is taken, and its row shows that path.
 7. When "What was picked in Browse?" is answered "a folder with several inside": All of them are listed, and none is ticked. The screen is then "Games folder: several found".
 8. When "What was picked in Browse?" is answered "the folder of one console": The folder above it is taken, and its row shows that path.
@@ -7149,7 +7149,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses Browse: The folder browser opens on the storages. Select there leads back here, with that folder ticked. The screen is then "Games folder: Browse, on the storages".
-2. Presses Rescan: This handheld is searched again. The screen is then "Games folder: searching".
+2. Presses Rescan: This handheld is searched again. The folders found have their rows, and the ticked one keeps its own. The screen is then "Games folder: searching".
 3. Presses Skip: Set up game library, which offers to make a folder. The screen is then "Set up game library: no games folder".
 4. Presses Back: The server step. The screen is then "Server: connected".
 

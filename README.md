@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/top.png" alt="PixelRelay. Your save follows you. Three pictures: you save on one handheld, Disko keeps the save safe on your server, and it is ready on the other handheld." width="680">
+  <img src="docs/img/top.png" alt="PixelRelay. Your save follows you. Three pictures: you save on one handheld, Disko keeps the save safe on your server, and it is ready on the other handheld." width="100%">
 </p>
 
 <p align="center">
@@ -12,15 +12,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/home.png" alt="Home: a row of emulator cards, each with its console's pixel picture and how its saves stand; ARMSX2 is highlighted" width="560">
+  <img src="docs/img/home.png" alt="Home: a row of emulator cards, each with its console's pixel picture and how its saves stand; ARMSX2 is highlighted" width="420">
 </p>
 
 <div align="center">
 <details><summary>Swap light and dark</summary>
 
-<p align="center"><img src="docs/img/top-light.png" alt="The same first picture in the light theme" width="680"></p>
+<p align="center"><img src="docs/img/top-light.png" alt="The same first picture in the light theme" width="100%"></p>
 
-<p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="560"></p>
+<p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="420"></p>
 
 </details>
 </div>
@@ -100,7 +100,7 @@ A small program for a Windows PC that does the PC side for you. It is one file, 
   </tr>
 </table>
 
-<p align="center"><img src="docs/img/helper.png" alt="PixelRelay Helper's first page: Disko beside three choices, Set up server, Connect server and Transfer games" width="520"></p>
+<p align="center"><img src="docs/img/helper.png" alt="PixelRelay Helper's first page: Disko beside three choices, Set up server, Connect server and Transfer games" width="360"></p>
 
 <p align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe">Download PixelRelay Helper</a> · <a href="#set-up-the-server">How to use it</a></p>
 
@@ -109,7 +109,7 @@ A small program for a Windows PC that does the PC side for you. It is one file, 
 
 Disko is the save disk with a face and two feet. **Whatever Disko is doing, the app is doing.**
 
-<p align="center"><img src="docs/img/mascots.svg" alt="Disko in six states: Happy, Syncing, Carrying, Done, Decision needed, Asleep" width="760"></p>
+<p align="center"><img src="docs/img/mascots.svg" alt="Disko in six states: Happy, Syncing, Carrying, Done, Decision needed, Asleep" width="540"></p>
 
 </td>
 </tr>

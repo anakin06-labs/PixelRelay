@@ -113,7 +113,7 @@ object MovePage {
     val STEPS = listOf(
         HelperStep("Open PixelRelay Helper on your PC", "Get it: " + ServerGuideWords.ADDRESS),
         HelperStep("Select Transfer games"),
-        HelperStep("Choose where your games are", "On the PC: Add to server\nOn this handheld: Sync with handheld"),
+        HelperStep("Choose where your games are", "Games on the PC: Add to server\nGames on this handheld: Sync with handheld"),
     )
 
     private fun copied(n: Int) = LibraryStep.games(n) + " copied"

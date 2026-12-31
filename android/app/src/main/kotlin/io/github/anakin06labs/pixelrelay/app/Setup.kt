@@ -1223,7 +1223,7 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     val asks = strip.button == LibraryStep.HELPER
     val go = { if (main.text == "Sync") session.sync() else finish() }
     SetupPage(
-        SavesStep.disko(phase, if (known) home.size else 1, locked, needs, passed, missing), Prop.FLOPPY, SavesStep.HEADING, "", SetupSteps.SAVES,
+        SavesStep.disko(phase, if (known) home.size else 1, locked, needs, passed, missing), Prop.FLOPPY, SavesStep.HEADING, SavesStep.LINE, SetupSteps.SAVES,
         back, main.takeIf { !asks }, if (main.lit && strip.button == null) main.text + phase else null, onMain = go, backLit = SavesStep.backLit(phase), second = main.takeIf { asks }, onSecond = go,
     ) {
         SetupStrip(

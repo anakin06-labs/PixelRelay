@@ -67,32 +67,42 @@ handheld, pick up another, and carry on where you left off.
 
 ## Start here
 
+Four steps, in this order.
+
 <table>
   <tr>
-    <td></td>
-    <td align="center" valign="top" width="31%"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="225"></a><br><b>Set up RomM server</b></td>
-    <td align="center" valign="top" width="31%"><a href="#install-the-app"><img src="docs/img/step-2.svg" alt="Step 2: the app, on your handheld" width="225"></a><br><b>Install PixelRelay</b> - It syncs saves and manages games on your device.</td>
-    <td align="center" valign="top" width="31%"><a href="#connect-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app on your handheld connects to the server on your PC" width="225"></a><br><b>Connect the app</b> to your server. It finds your games and your saves.</td>
+    <th width="25%">1 · Server</th>
+    <th width="25%">2 · Games</th>
+    <th width="25%">3 · App</th>
+    <th width="25%">4 · Connect</th>
   </tr>
   <tr>
-    <td><b>What you need</b></td>
-    <td valign="top">A Windows PC at home that is on, and signed in to Windows, when your handhelds sync. PixelRelay Helper checks whether it can run the server.<br><br>Or a RomM server <a href="#if-you-have-a-romm-server-already">you have already</a>, version 5.5 or newer.</td>
-    <td valign="top">An Android handheld, on Android 13 or newer.<br><br>A <a href="#supported-emulators">supported emulator</a>.</td>
-    <td valign="top">The handheld and the server on the same network.<br><br>Your games on the server. A save syncs once the server has its game.</td>
+    <td valign="top">On a Windows PC, open PixelRelay Helper and choose <b>Set up server</b>.</td>
+    <td valign="top">In the Helper, choose <b>Transfer games</b>. It brings your games onto the server.</td>
+    <td valign="top">Install PixelRelay on each handheld.</td>
+    <td valign="top">Open PixelRelay and follow its setup.</td>
   </tr>
   <tr>
-    <td><b>What you do</b></td>
-    <td valign="top">1. Open PixelRelay Helper on the PC and choose <b>Set up server</b>.<br>2. Make your RomM account.<br>3. Choose <b>Transfer games</b>.<br><br><p align="center"><a href="#set-up-the-server"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
-    <td valign="top">1. Download the APK on your handheld.<br>2. Allow the install when Android asks.</td>
-    <td valign="top">1. Allow access.<br>2. Connect to RomM.<br>3. Set up the game library.<br>4. Press Sync.<br><br><p align="center"><a href="#connect-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
-  </tr>
-  <tr>
-    <td><b>Get it</b></td>
     <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe"><img alt="Download PixelRelay Helper" height="68" src="docs/img/button-server.svg"></a></td>
+    <td></td>
     <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest"><img alt="Download the APK" height="68" src="docs/img/button-download.svg"></a><br><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><img alt="Get it on Obtainium" height="68" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a></td>
     <td></td>
   </tr>
+  <tr>
+    <td align="center"><a href="#set-up-the-server"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></td>
+    <td align="center"><a href="#add-your-games"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></td>
+    <td align="center"><a href="#install-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></td>
+    <td align="center"><a href="#connect-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></td>
+  </tr>
 </table>
+
+**Already have a RomM server?** Skip step 1. In step 2, choose **Connect server** first.
+
+**You need:**
+
+- A Windows PC at home that is on while your handhelds sync, or a RomM server you already have
+- An Android handheld on Android 13 or newer
+- Both on the same network
 
 ## Frequently asked questions
 

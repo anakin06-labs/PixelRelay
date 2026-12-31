@@ -1428,6 +1428,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-055 | app | PR-FIND-2.3 | after a use, a save written anywhere on the device is found |
 | TC-FIND-056 | app | PR-FIND-2.3 | every emulator's saves are looked for after a use, wherever it wrote them |
 | TC-FIND-057 | app | PR-FIND-2.4 | RetroArch's saves kept beside the games are synced there, in every games folder |
+| TC-FIND-2160 | app | PR-FIND-2.4, PR-MATCH-1 | another main games folder picked while a look runs waits for it, and two games of one file name in two folders keep a save each |
+| TC-FIND-2161 | app | PR-FIND-2.4 | with another main games folder picked every save beside its game is synced on, each as its own game's |
 | TC-FIND-058 | pc | PR-FIND-2 | kept with the games, saves are sorted from each game's own folder as RetroArch sorts them anywhere |
 | TC-FIND-059 | pc | PR-FIND-2 | a save goes between a device that keeps saves with the games and one that does not, both ways |
 | TC-FIND-060 | app | PR-FIND-2 | kept with the games and sorted by core, a save is in the core's folder there, and another emulator's folder there stays its own |

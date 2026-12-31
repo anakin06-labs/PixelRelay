@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -16,6 +17,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.unit.dp
 import io.github.anakin06labs.pixelrelay.core.RomFolders
 import io.github.anakin06labs.pixelrelay.core.Systems
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -26,7 +30,8 @@ import kotlin.concurrent.thread
  */
 
 /** The rows of the page, kept for as long as setup is open: come back to, it has them as they were (UX-GFOL-46). */
-class FolderList(private val library: Library) {
+class FolderList(private val engine: Engine) {
+    private val library = engine.library
     /** The full paths, in the order of the rows. Null until a search has ended. */
     var rows by mutableStateOf<List<String>?>(null)
         private set
@@ -49,17 +54,28 @@ class FolderList(private val library: Library) {
         thread(name = "games-folders", isDaemon = true) { try { rows = GamesFolderPage.with(emptyList(), GamesFolderPage.found(library).map { it.invariantSeparatorsPath }) } catch (error: Exception) { Diag.error("the look for games folders", error); if (rows == null) rows = emptyList() } finally { searching = false; turn++ } }
     }
 
+    /** The folder just picked, which has the tick at once: it is the games folder as soon as the look that runs is over. */
+    var pending by mutableStateOf<String?>(null)
+        private set
+    @Volatile private var change: Thread? = null
+
     /** The player picks a row: that folder is the games folder from now on. */
-    fun pick(path: String) { thread(name = "games-folder-picked", isDaemon = true) { library.mainFolder(path); asks = false; said = true; turn++ } }
+    fun pick(path: String) {
+        if (change?.isAlive == true) return
+        pending = path; asks = false; said = true; turn++
+        change = thread(name = "games-folder-picked", isDaemon = true) { try { main(path) } finally { pending = null } }
+    }
+
+    private fun main(path: String) = engine.changeFolders { library.mainFolder(path) }
 
     /** The player picked a folder in the folder browser: it has its row, or the one that was meant has (PR-GAME-1.9). Not for the main thread. */
     fun browsed(path: String) {
-        val meant = GamesFolderPage.meant(File(path)).also { all -> all.singleOrNull()?.let { library.mainFolder(it.path) } }
+        val meant = GamesFolderPage.meant(File(path)).also { all -> all.singleOrNull()?.let { main(it.path) } }
         rows = GamesFolderPage.with(rows.orEmpty(), meant.map { it.invariantSeparatorsPath }); asks = meant.size > 1; said = !asks; turn++
     }
 
-    /** "Next": the only one there is, is the one. */
-    fun yes(path: String?) { if (path != null) library.mainFolder(path); said = true }
+    /** "Next": the one just picked is taken, or the only one there is, is the one. Not for the screen's thread. */
+    fun yes(path: String?) { change?.join(); if (path != null) main(path); said = true }
 
     /** The page is left: opened again, it shows what is picked. */
     fun left() { asks = false }
@@ -135,7 +151,9 @@ object GamesFolderPage {
 @Composable
 internal fun GamesFolderPage(engine: Engine, list: FolderList, step: Int, back: () -> Unit, next: () -> Unit, browse: () -> Unit) {
     val library by engine.library.flow.collectAsState()
-    val picked = remember(library.romsFolder, list.turn) { engine.store.romsFolder }
+    val picked = list.pending ?: remember(library.romsFolder, list.turn) { engine.store.romsFolder }
+    val scope = rememberCoroutineScope()
+    var going by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (list.rows == null) list.search() }
     val shown = GamesFolderPage.shown(list.rows, picked, list.searching, list.asks, list.said)
 
@@ -145,7 +163,9 @@ internal fun GamesFolderPage(engine: Engine, list: FolderList, step: Int, back: 
     SetupPage(
         GamesFolderPage.disko(shown), Prop.BOOKS, GamesFolderPage.HEADING, GamesFolderPage.line(shown), step,
         { list.left(); back() }, GamesFolderPage.main(shown), key.takeIf { to == GamesFolderPage.At.MAIN },
-        onMain = { if (shown.ticked != null) list.yes(shown.rows[shown.ticked].takeIf { picked == null }); next() },
+        onMain = {
+            if (!going) { going = true; scope.launch { if (shown.ticked != null) withContext(Dispatchers.IO) { list.yes(shown.rows[shown.ticked].takeIf { picked == null }) }; next() } }
+        },
         busy = shown.searching,
         aside = {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

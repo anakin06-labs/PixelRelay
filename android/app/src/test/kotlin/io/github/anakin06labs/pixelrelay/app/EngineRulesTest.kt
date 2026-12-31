@@ -5301,6 +5301,41 @@ class EngineRulesTest {
         assertEquals(sent, server.uploads); assertEquals(7, File(other, "gba/Second.srm").readBytes().first().toInt())
     }
 
+    @Test
+    fun `another main games folder picked while a look runs waits for it, and two games of one file name in two folders keep a save each`() {
+        val card = folder("card"); val other = folder("other"); val changed = java.util.concurrent.CountDownLatch(1)
+        for ((id, root, name) in listOf(Triple(21L, card, "Twin One"), Triple(23L, other, "Twin Two"))) {
+            val data = ByteArray(900 + id.toInt()) { id.toByte() }; server.games += FakeServer.Game(id, "gba", name); server.gameData[name] = data
+            File(root, "gba/Twin.gba").apply { parentFile.mkdirs(); writeBytes(data) }
+        }
+        val mine = save(card, "gba/Twin.srm", 3); val theirs = save(other, "gba/Twin.srm", 4)
+        addGames(card.path); engine.library.addFolder(other.path); engine.library.refreshNow(); engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        settings.writeText("savefile_directory = \"${saves.path}\"\nsavefiles_in_content_dir = \"true\"\nsort_savefiles_enable = \"false\""); RetroArchRecord.settingsForTest = settings
+        // The look has its names, and is held as the first save goes up.
+        val reached = java.util.concurrent.CountDownLatch(1); val go = java.util.concurrent.CountDownLatch(1)
+        server.trouble = { if (it.startsWith("POST /api/saves")) { reached.countDown(); go.await(20, java.util.concurrent.TimeUnit.SECONDS) }; null }
+        val look = kotlin.concurrent.thread { engine.sync() }; assertTrue(reached.await(20, java.util.concurrent.TimeUnit.SECONDS))
+        val change = kotlin.concurrent.thread { engine.changeFolders { engine.library.changeMain(other.path) }; changed.countDown() }
+        assertFalse(changed.await(1, java.util.concurrent.TimeUnit.SECONDS), "the folders changed under a look"); assertEquals(card, engine.library.romsRoot)
+        go.countDown(); look.join(); change.join(); assertEquals(other, engine.library.romsRoot); server.trouble = { null }; repeat(3) { engine.sync() }
+        fun there(id: Long) = server.saves.filter { it.romId == id }
+        // Neither game has the other's save: not on the server, and not here.
+        assertTrue(there(21).all { it.data.contentEquals(mine.readBytes()) }, "the first game's save is another's"); assertTrue(there(23).all { it.data.contentEquals(theirs.readBytes()) }, "the second game's save is another's")
+        assertEquals(listOf(4, 5), listOf(mine, theirs).map { it.readBytes()[1].toInt() })
+    }
+
+    @Test
+    fun `with another main games folder picked every save beside its game is synced on, each as its own game's`() {
+        val (card, other) = twoGamesFolders(); val mine = save(card, "gba/Here.srm", 3); val theirs = save(other, "gba/Second.srm", 4)
+        settings.writeText("savefile_directory = \"${saves.path}\"\nsavefiles_in_content_dir = \"true\"\nsort_savefiles_enable = \"false\""); RetroArchRecord.settingsForTest = settings
+        fun there(id: Long, file: File) = server.saves.filter { it.romId == id }.maxByOrNull { it.id }?.data?.contentEquals(file.readBytes()) == true
+        until("both are on the server") { engine.sync(); there(21, mine) && there(23, theirs) }; val were = listOf(mine, theirs).map { it.readBytes().toList() }
+        engine.changeFolders { engine.library.changeMain(other.path); engine.library.addFolder(card.path) }; repeat(2) { engine.sync() }
+        assertTrue(there(21, mine) && there(23, theirs)); assertEquals(were, listOf(mine, theirs).map { it.readBytes().toList() })
+        play(mine); play(theirs); val now = listOf(mine, theirs).map { it.readBytes().toList() }
+        until("what was played after it is there too") { engine.sync(); there(21, mine) && there(23, theirs) }; assertEquals(now, listOf(mine, theirs).map { it.readBytes().toList() })
+    }
+
     /** Two games folders with a game in each, both on the server, and RetroArch saving in a folder of its own. */
     private fun twoGamesFolders(): Pair<File, File> {
         val card = folder("card"); val other = folder("other")

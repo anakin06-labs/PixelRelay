@@ -399,7 +399,7 @@ namespace PixelRelayHelper
     {
         readonly string icon; readonly List<string> under; bool ticked;
         /// <summary>A green tick at its right: what this card leads to is done.</summary>
-        public bool Ticked { get { return ticked; } set { if (value && !ticked) AccessibleName += " Done."; ticked = value; Invalidate(); } }
+        public bool IsDone { get { return ticked; } set { if (value && !ticked) AccessibleName += " Done."; ticked = value; Invalidate(); } }
         public Card(string icon, string text, string says) { this.icon = icon; Text = text; under = Style.Wrapped(says, 16, false, 468 - (icon.Contains("|") ? 162 + 16 : 44 + 68)); AccessibleName = text + ". " + says; }
         public override void Draw(Graphics g)
         {

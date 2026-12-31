@@ -15,6 +15,12 @@
   <img src="docs/img/home.png" alt="Home: a row of emulator cards, each with its console's pixel picture and how its saves stand; ARMSX2 is highlighted" width="560">
 </p>
 
+<details><summary>Dark theme</summary>
+
+<p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="560"></p>
+
+</details>
+
 <p align="center">
   <a href="#start-here">Start here</a> ·
   <a href="#supported-emulators">Supported emulators</a> ·
@@ -282,80 +288,6 @@ and sync carries on in the background.
 - A save state larger than 128 MB is not synced. The game's saves are.
 
 Missing yours? [Ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).
-
-## What it does
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/games.png" alt="The games of an emulator on the device, each with a green check; beside them the highlighted game and its saves"></td>
-    <td width="50%"><img src="docs/img/game.png" alt="One game: its save state, the save in use, and an earlier save with Restore beside it"></td>
-  </tr>
-  <tr>
-    <td align="center">The games of an emulator. A green check: the save is synced</td>
-    <td align="center">One game. An earlier save comes back with <b>Restore</b></td>
-  </tr>
-</table>
-
-<details><summary>Dark theme</summary>
-
-<p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="560"></p>
-
-</details>
-
-The games in these pictures are made up.
-
-**It syncs by itself.** A save is sent when you leave the game, and a newer
-save from another device is put in place when the device wakes or connects.
-A clean change never asks for confirmation. Away from home, changes are
-recorded and sent when the server is back in reach.
-
-**A save goes where the game will look for it.** Your devices can play a
-game with different RetroArch cores and sort saves into different folders.
-PixelRelay reads RetroArch's own list of what you played, and puts the save in
-the folder that device uses. A copy you made yourself is left alone.
-
-**It stops when something looks wrong.** A save is held back, and you are
-asked, when it looks wiped, shrank or lost some of its files, when it went back to
-an earlier version, or when two devices both changed it. Every other game carries on syncing, and
-both sides are kept whatever you choose. A new game you begin over an old save in the game itself
-can go up without a question; the old save stays in the list.
-
-**It keeps the versions.** Every game has a page with one list of its saves
-and save states, on the device (five versions of each save, or more if you
-choose) and on RomM: each with its time, the device it came from, its size and
-its file name. An earlier save can be put back with **Restore**; the save it
-replaces is kept first.
-
-**It never deletes a save.** There is no button for it. A save that is missing
-while its game is here is put back.
-
-**A game is its file.** The same file on two handhelds is the same game, whatever it is called and
-wherever it lies. A different copy of a game (another region, or a `.zip` against a `.7z`) is a
-different game, and the two do not share a save.
-
-### The marks on Home
-
-One mark says how an emulator's saves stand:
-
-| Mark | Means |
-| --- | --- |
-| A green check | Every save of this emulator is synced |
-| Arrows, in the accent color | Saves are being checked, or a save is moving |
-| A gray hourglass | The emulator waits: for its first save, for Wi-Fi once after a restart, or for its SD card |
-| A gray pause sign | Sync is off for this emulator |
-| A gray card, "Not installed" | The emulator was uninstalled. Its saves stay on your server; the minus hides the card |
-| A gray cloud, struck through | The server is not reached, or a sync did not go through: the app tries again by itself. Or a game has several saves here, and which one is in use is not known yet |
-| A red lock | Its saves are locked by Android: [Unlock](#protected-saves) |
-| A red arrow down | A newer save was found. Close the emulator, or press **Restart**, which closes it for you, and it goes in |
-| A red exclamation | Something needs you: open the emulator |
-
-### While you play
-
-Disko stands at the edge of the screen and shows how the save of your game stands. He never opens by
-himself, and nothing pops up over your game. When his mark is red, tap him: he has the one thing to
-press, such as **Restart** for a newer save.
-
-[Questions and answers](docs/HELP.md) goes through every page of the app, and every mark of Disko.
 
 ## Meet Disko
 

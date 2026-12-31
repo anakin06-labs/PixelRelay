@@ -400,7 +400,19 @@ Neither deletes anything on your server.
 
 ### Home
 
-The marks are in the [README](../README.md#the-marks-on-home).
+One mark says how an emulator's saves stand:
+
+| Mark | Means |
+| --- | --- |
+| A green check | Every save of this emulator is synced |
+| Arrows, in the accent color | Saves are being checked, or a save is moving |
+| A gray hourglass | The emulator waits: for its first save, for Wi-Fi once after a restart, or for its SD card |
+| A gray pause sign | Sync is off for this emulator |
+| A gray card, "Not installed" | The emulator was uninstalled. Its saves stay on your server; the minus hides the card |
+| A gray cloud, struck through | The server is not reached, or a sync did not go through: the app tries again by itself. Or a game has several saves here, and which one is in use is not known yet |
+| A red lock | Its saves are locked by Android: [Unlock](../README.md#protected-saves) |
+| A red arrow down | A newer save was found. Close the emulator, or press **Restart**, which closes it for you, and it goes in |
+| A red exclamation | Something needs you: open the emulator |
 
 - **Last played**: one wide card with the cover and the name of the game you
   played last, its mark, and when that was.

@@ -56,7 +56,7 @@ class GameLibraryScreenTest {
         assertTrue(foot("Download") != null, stage.describe()); stage.picture("ticked"); found += faults()
         // Two tabs, and never both at once: what the server has, and what only this handheld has.
         assertTrue(stage.begins("Game Boy Advance 1 game") == null, "both tabs at once: " + stage.describe())
-        stage.press(Key.RB); stage.settle(); stage.picture("only-here"); found += faults(1); assertTrue(stage.begins("Game Boy Advance 6 games") == null, "both tabs at once: " + stage.describe()); assertTrue(stage.words().any { it.text == "These aren't on your server." } && stage.words().any { it.text == "Saves not synced" } && stage.things().none { it.name.endsWith(" free") }, stage.describe()); assertEquals("Use helper", on())
+        stage.press(Key.RB); stage.settle(); stage.picture("only-here"); found += faults(1); assertTrue(stage.begins("Game Boy Advance 6 games") == null, "both tabs at once: " + stage.describe()); assertTrue(stage.words().any { it.text == "These aren't on your server." } && stage.words().any { it.text == "Saves of these games are not synced" } && stage.things().none { it.name.endsWith(" free") }, stage.describe()); assertEquals("Use helper", on())
         // The missing games, by name.
         stage.tap(stage.begins("Game Boy Advance 1 game")!!); stage.settle(); assertTrue(stage.words().any { it.text == Stage.MISSING }, stage.describe()); stage.picture("missing"); found += faults()
         stage.tap("B Back")
@@ -189,7 +189,7 @@ class GameLibraryScreenTest {
     private val states = MoveState(MoveState.Stage.WAITING).let { at ->
         val over = at.copy(total = 308, allBytes = 1_000); val how = "Copies your games between PC, server and handheld"; val helper = "In PixelRelay Helper on your PC:"; val get = "Download: github.com/anakin06-labs/PixelRelay"
         listOf(
-            Shown("waiting", at, "One trip to your PC.", how, "Open PixelRelay Helper on your PC", "Get it: github.com/anakin06-labs/PixelRelay", "Select Transfer games", "Choose where your games are", "On the PC: Add to server\nOn this handheld: Sync with handheld"),
+            Shown("waiting", at, "One trip to your PC.", how, "Open PixelRelay Helper on your PC", "Get it: github.com/anakin06-labs/PixelRelay", "Select Transfer games", "Choose where your games are", "Games on the PC: Add to server\nGames on this handheld: Sync with handheld"),
             Shown("connected", at.copy(stage = MoveState.Stage.CONNECTED), "It sees me!", how, helper, "Made-up Handheld › Select", "Helper connected"),
             Shown("copying", over.copy(stage = MoveState.Stage.MOVING, arrived = 88, bytes = 290), "Bringing them over.", how, "88 of 308 games", "Copying"),
             Shown("reading", over.copy(stage = MoveState.Stage.READING, arrived = 308), "Almost there.", how, "308 games copied", "Updating server library"),

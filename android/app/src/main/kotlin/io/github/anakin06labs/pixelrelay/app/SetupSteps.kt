@@ -224,7 +224,7 @@ object HelperPage {
     fun strip(server: Server, offline: Boolean = false): Strip = if (offline && server == Server.NONE) Strip(ServerStep.WIFI_OFF) else when (server) {
         Server.THERE -> Strip("Server found", sign = Sign.SYNCED)
         Server.NO_ACCOUNT -> Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC")
-        Server.NONE -> Strip("Waiting for server", bar = true, line = "Same Wi-Fi network required")
+        Server.NONE -> Strip("Waiting for server", bar = true, line = "PC and handheld on the same network")
     }
 
     /** "Continue" goes on to connect the server: dim until there is one, and while it is being asked. */
@@ -249,7 +249,7 @@ object LibraryStep {
     const val DOWN_LINE = "Download games from your current server"
     const val UP_LINE = "Upload games to your current server"
     const val MISSING_SAYS = "These aren't on your server."
-    const val NOT_SYNCED = "Saves not synced"
+    const val NOT_SYNCED = "Saves of these games are not synced"
     const val NONE = "None"
     const val EMPTY_SERVER = "No games on your server yet"
     const val CREATE = "Create folder"
@@ -516,6 +516,8 @@ object LookStep {
 /** Your saves (PR-SETUP-1.11 to 1.13, PR-SETUP-3.14): the emulators found, and whether their saves are synced. */
 object SavesStep {
     const val HEADING = "YOUR SAVES"
+    /** Under the heading: what "Sync" does. */
+    const val LINE = "Uploads saves from this handheld and downloads newer ones from the server"
     const val UNLOCK = "Unlock"
     const val NOT_REACHED = "Server not reached"
 

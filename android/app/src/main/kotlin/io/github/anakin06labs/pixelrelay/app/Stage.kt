@@ -72,6 +72,26 @@ enum class Prop {
     BATTERY, BOOKS, PALETTE, FLOPPY,
 }
 
+/**
+ * What setup's pictures are made of, the same in both themes: the black outline Disko has, as they stand in one world with him, and inside it
+ * grays that are light enough to be told from it.
+ */
+internal object Kit {
+    /** Two steps of gray were drawn. False: one step lighter than it was. True: two. */
+    private const val TWO_STEPS = false
+    private fun pick(one: Long, two: Long) = Color(if (TWO_STEPS) two else one)
+    val body = pick(0xFF4A4A52, 0xFF6A6A73)
+    /** Outline and shadow: Disko's own black. */
+    val edge = Color.Black
+    val shadow = Color.Black
+    /** What is let into a body: a screen that is off, a slot, a pad. */
+    val slot = pick(0xFF26262B, 0xFF3A3A41)
+    /** A light or a button that is off, and a book that is not in the accent. */
+    val off = pick(0xFF72727B, 0xFF8E8E98)
+    /** A cable, a shackle, the label of a disk. */
+    val metal = Color(0xFFD9D9E0)
+}
+
 /** One thing from the kit, drawn to fill the space it is given. [tick] moves the parts that move. */
 @Composable
 fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
@@ -81,12 +101,13 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        val body = Color(0xFF2B2B31)
+        val body = Kit.body
         val b = w * 0.05f
         fun box(x: Float, y: Float, bw: Float, bh: Float, fill: Color, shadow: Boolean = true) {
-            if (shadow) drawRect(Color.Black, Offset(x + b, y + b), Size(bw, bh))
-            drawRect(Color.Black, Offset(x, y), Size(bw, bh))
-            drawRect(fill, Offset(x + b * 0.6f, y + b * 0.6f), Size(bw - b * 1.2f, bh - b * 1.2f))
+            val line = b * 0.6f
+            if (shadow) drawRect(Kit.shadow, Offset(x + b, y + b), Size(bw, bh))
+            drawRect(Kit.edge, Offset(x, y), Size(bw, bh))
+            drawRect(fill, Offset(x + line, y + line), Size(bw - line * 2, bh - line * 2))
         }
         when (prop) {
             Prop.NONE -> Unit
@@ -96,16 +117,16 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                 box(x, 0f, w * 0.62f, h, body)
                 for (i in 0..2) {
                     val y = h * (0.12f + i * 0.27f)
-                    drawRect(Color.Black, Offset(x + w * 0.09f, y), Size(w * 0.44f, h * 0.17f))
-                    drawRect(if (i < lights && (i != tick % 3 || tick % 2 == 0)) accent else Color(0xFF444444), Offset(x + w * 0.42f, y + h * 0.05f), Size(w * 0.06f, w * 0.06f))
+                    drawRect(Kit.slot, Offset(x + w * 0.09f, y), Size(w * 0.44f, h * 0.17f))
+                    drawRect(if (i < lights && (i != tick % 3 || tick % 2 == 0)) accent else Kit.off, Offset(x + w * 0.42f, y + h * 0.05f), Size(w * 0.06f, w * 0.06f))
                 }
                 // The cable: loose on the floor, or run into the server.
                 val cy = h * 0.72f
-                if (on) drawRect(Color(0xFFD9D9E0), Offset(0f, cy), Size(x, h * 0.04f))
+                if (on) drawRect(Kit.metal, Offset(0f, cy), Size(x, h * 0.04f))
                 else {
-                    drawRect(Color(0xFFD9D9E0), Offset(0f, cy), Size(w * 0.16f, h * 0.04f))
-                    drawRect(Color.Black, Offset(w * 0.15f, cy - h * 0.035f), Size(w * 0.09f, h * 0.11f))
-                    drawRect(Color(0xFFD9D9E0), Offset(w * 0.165f, cy - h * 0.02f), Size(w * 0.06f, h * 0.08f))
+                    drawRect(Kit.metal, Offset(0f, cy), Size(w * 0.16f, h * 0.04f))
+                    drawRect(Kit.slot, Offset(w * 0.15f, cy - h * 0.035f), Size(w * 0.09f, h * 0.11f))
+                    drawRect(Kit.metal, Offset(w * 0.165f, cy - h * 0.02f), Size(w * 0.06f, h * 0.08f))
                 }
             }
             Prop.DRAWER, Prop.DRAWER_LOCKED, Prop.DRAWER_OPEN -> {
@@ -115,16 +136,16 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                     val open = prop == Prop.DRAWER_OPEN && i == 1
                     val dx = if (open) -w * 0.18f else 0f
                     val y = h * (0.17f + i * 0.27f)
-                    drawRect(Color.Black, Offset(x + w * 0.07f + dx, y), Size(w * 0.62f, h * 0.2f))
-                    drawRect(if (open) accent else Color(0xFF3D3D46), Offset(x + w * 0.09f + dx, y + h * 0.02f), Size(w * 0.58f, h * 0.16f))
-                    drawRect(Color.Black, Offset(x + w * 0.29f + dx, y + h * 0.08f), Size(w * 0.18f, h * 0.04f))
+                    drawRect(Kit.slot, Offset(x + w * 0.07f + dx, y), Size(w * 0.62f, h * 0.2f))
+                    drawRect(if (open) accent else Kit.off, Offset(x + w * 0.09f + dx, y + h * 0.02f), Size(w * 0.58f, h * 0.16f))
+                    drawRect(Kit.slot, Offset(x + w * 0.29f + dx, y + h * 0.08f), Size(w * 0.18f, h * 0.04f))
                 }
                 if (prop == Prop.DRAWER_LOCKED) {
                     val lx = x + w * 0.52f
                     val ly = h * 0.46f
-                    drawRect(Color.Black, Offset(lx + w * 0.03f, ly - h * 0.09f), Size(w * 0.12f, h * 0.12f))
+                    drawRect(Kit.slot, Offset(lx + w * 0.03f, ly - h * 0.09f), Size(w * 0.12f, h * 0.12f))
                     drawRect(body, Offset(lx + w * 0.06f, ly - h * 0.06f), Size(w * 0.06f, h * 0.09f))
-                    drawRect(Color.Black, Offset(lx, ly), Size(w * 0.18f, h * 0.15f))
+                    drawRect(Kit.slot, Offset(lx, ly), Size(w * 0.18f, h * 0.15f))
                     drawRect(Px.NeedFill, Offset(lx + w * 0.025f, ly + h * 0.02f), Size(w * 0.13f, h * 0.11f))
                 }
             }
@@ -136,31 +157,31 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                 val sx = x + (if (open) w * 0.3f else w * 0.12f)
                 val sy = top - h * (if (open) 0.36f else 0.26f)
                 val t = w * 0.1f
-                drawRect(Color(0xFFD9D9E0), Offset(sx, sy), Size(w * 0.4f, t))
-                drawRect(Color(0xFFD9D9E0), Offset(sx, sy), Size(t, h * 0.3f))
-                if (!open) drawRect(Color(0xFFD9D9E0), Offset(sx + w * 0.4f - t, sy), Size(t, h * 0.3f))
-                else drawRect(Color(0xFFD9D9E0), Offset(sx + w * 0.4f - t, sy), Size(t, h * 0.14f))
+                drawRect(Kit.metal, Offset(sx, sy), Size(w * 0.4f, t))
+                drawRect(Kit.metal, Offset(sx, sy), Size(t, h * 0.3f))
+                if (!open) drawRect(Kit.metal, Offset(sx + w * 0.4f - t, sy), Size(t, h * 0.3f))
+                else drawRect(Kit.metal, Offset(sx + w * 0.4f - t, sy), Size(t, h * 0.14f))
                 box(x, top, w * 0.64f, h * 0.6f, body)
-                drawRect(Color.Black, Offset(x + w * 0.25f, top + h * 0.18f), Size(w * 0.14f, h * 0.24f))
+                drawRect(Kit.slot, Offset(x + w * 0.25f, top + h * 0.18f), Size(w * 0.14f, h * 0.24f))
                 drawRect(if (open) accent else Px.NeedFill, Offset(x + w * 0.275f, top + h * 0.2f), Size(w * 0.09f, h * 0.2f))
             }
             Prop.SCREEN, Prop.SCREEN_OFF -> {
                 val on = prop == Prop.SCREEN
                 val x = w * 0.1f
                 val leg = w * 0.07f
-                drawRect(Color(0xFFD9D9E0), Offset(x + leg * 2, h * 0.86f), Size(leg, h * 0.14f))
-                drawRect(Color(0xFFD9D9E0), Offset(x + w * 0.86f - leg * 3, h * 0.86f), Size(leg, h * 0.14f))
+                drawRect(Kit.metal, Offset(x + leg * 2, h * 0.86f), Size(leg, h * 0.14f))
+                drawRect(Kit.metal, Offset(x + w * 0.86f - leg * 3, h * 0.86f), Size(leg, h * 0.14f))
                 box(x, h * 0.2f, w * 0.86f, h * 0.66f, body)
-                drawRect(Color.Black, Offset(x + w * 0.08f, h * 0.27f), Size(w * 0.56f, h * 0.52f))
+                drawRect(Kit.slot, Offset(x + w * 0.08f, h * 0.27f), Size(w * 0.56f, h * 0.52f))
                 if (on) {
                     drawRect(accent.copy(alpha = 0.85f), Offset(x + w * 0.1f, h * 0.29f), Size(w * 0.52f, h * 0.48f))
                     // Something moving on it, so it reads as a game being played.
                     val px = x + w * (0.16f + (tick % 4) * 0.09f)
-                    drawRect(Color.Black, Offset(px, h * 0.55f), Size(w * 0.09f, h * 0.12f))
+                    drawRect(Kit.slot, Offset(px, h * 0.55f), Size(w * 0.09f, h * 0.12f))
                     drawRect(Color.White, Offset(x + w * 0.5f, h * 0.36f), Size(w * 0.06f, h * 0.06f))
                 }
-                drawRect(Color(0xFFD9D9E0), Offset(x + w * 0.72f, h * 0.32f), Size(w * 0.07f, w * 0.07f))
-                drawRect(Color(0xFFD9D9E0), Offset(x + w * 0.72f, h * 0.48f), Size(w * 0.07f, w * 0.07f))
+                drawRect(Kit.metal, Offset(x + w * 0.72f, h * 0.32f), Size(w * 0.07f, w * 0.07f))
+                drawRect(Kit.metal, Offset(x + w * 0.72f, h * 0.48f), Size(w * 0.07f, w * 0.07f))
             }
             Prop.CLOCK -> {
                 val s = minOf(w, h) * 0.78f
@@ -169,13 +190,13 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                 box(x, y, s, s, Color(0xFFECE7DD))
                 val c = Offset(x + s / 2, y + s / 2)
                 val t = s * 0.07f
-                drawRect(Color.Black, Offset(c.x - t / 2, c.y - s * 0.32f), Size(t, s * 0.34f))
+                drawRect(Kit.slot, Offset(c.x - t / 2, c.y - s * 0.32f), Size(t, s * 0.34f))
                 // The long hand goes round a quarter at a time.
                 when (tick % 4) {
-                    0 -> drawRect(Color.Black, Offset(c.x - t / 2, c.y - s * 0.36f), Size(t, s * 0.38f))
-                    1 -> drawRect(Color.Black, Offset(c.x, c.y - t / 2), Size(s * 0.36f, t))
-                    2 -> drawRect(Color.Black, Offset(c.x - t / 2, c.y), Size(t, s * 0.36f))
-                    else -> drawRect(Color.Black, Offset(c.x - s * 0.36f, c.y - t / 2), Size(s * 0.36f, t))
+                    0 -> drawRect(Kit.slot, Offset(c.x - t / 2, c.y - s * 0.36f), Size(t, s * 0.38f))
+                    1 -> drawRect(Kit.slot, Offset(c.x, c.y - t / 2), Size(s * 0.36f, t))
+                    2 -> drawRect(Kit.slot, Offset(c.x - t / 2, c.y), Size(t, s * 0.36f))
+                    else -> drawRect(Kit.slot, Offset(c.x - s * 0.36f, c.y - t / 2), Size(s * 0.36f, t))
                 }
                 drawRect(accent, Offset(c.x - t, c.y - t), Size(t * 2, t * 2))
             }
@@ -184,14 +205,14 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                 val full = prop == Prop.SHELF
                 for (row in 0..1) {
                     val y = h * (0.46f + row * 0.46f)
-                    drawRect(Color.Black, Offset(w * 0.06f + b, y + b), Size(w * 0.9f, h * 0.06f))
+                    drawRect(Kit.slot, Offset(w * 0.06f + b, y + b), Size(w * 0.9f, h * 0.06f))
                     drawRect(Color(0xFF8A7A66), Offset(w * 0.06f, y), Size(w * 0.9f, h * 0.06f))
                     if (full) for (i in 0..3) {
                         if (row == 1 && i == 3) continue
                         val x = w * (0.1f + i * 0.21f)
                         val tall = h * (if ((i + row) % 2 == 0) 0.34f else 0.3f)
-                        drawRect(Color.Black, Offset(x, y - tall), Size(w * 0.18f, tall))
-                        drawRect(if ((i + row) % 3 == 0) accent else Color(0xFF55555E), Offset(x + b * 0.5f, y - tall + b * 0.5f), Size(w * 0.18f - b, tall - b * 0.5f))
+                        drawRect(Kit.slot, Offset(x, y - tall), Size(w * 0.18f, tall))
+                        drawRect(if ((i + row) % 3 == 0) accent else Kit.off, Offset(x + b * 0.5f, y - tall + b * 0.5f), Size(w * 0.18f - b, tall - b * 0.5f))
                         drawRect(Color.White, Offset(x + w * 0.04f, y - tall + h * 0.07f), Size(w * 0.1f, h * 0.1f))
                     }
                 }
@@ -200,7 +221,7 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                 val x = w * 0.2f
                 box(x, h * 0.08f, w * 0.6f, h * 0.84f, Color.White)
                 // The folded corner, and a few lines of writing.
-                drawRect(Color.Black, Offset(x + w * 0.4f, h * 0.08f), Size(w * 0.2f, h * 0.2f))
+                drawRect(Kit.slot, Offset(x + w * 0.4f, h * 0.08f), Size(w * 0.2f, h * 0.2f))
                 drawRect(Color(0xFFB0B0B0), Offset(x + w * 0.43f, h * 0.11f), Size(w * 0.14f, h * 0.14f))
                 for (i in 0..2) drawRect(Color(0xFF8E8E96), Offset(x + w * 0.1f, h * (0.42f + i * 0.14f)), Size(w * (if (i == 2) 0.24f else 0.4f), h * 0.06f))
                 drawRect(accent, Offset(x + w * 0.1f, h * 0.2f), Size(w * 0.22f, h * 0.12f))
@@ -208,24 +229,25 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
             Prop.PC -> {
                 box(w * 0.06f, h * 0.1f, w * 0.88f, h * 0.6f, body)
                 drawRect(accent.copy(alpha = 0.85f), Offset(w * 0.12f, h * 0.17f), Size(w * 0.76f, h * 0.46f))
-                drawRect(Color.Black, Offset(w * 0.2f, h * 0.27f), Size(w * 0.34f, h * 0.06f))
-                drawRect(Color.Black, Offset(w * 0.2f, h * 0.39f), Size(w * (0.2f + (tick % 3) * 0.1f), h * 0.06f))
-                drawRect(Color.Black, Offset(w * 0.42f, h * 0.7f), Size(w * 0.16f, h * 0.16f))
-                drawRect(Color.Black, Offset(w * 0.24f, h * 0.86f), Size(w * 0.52f, h * 0.1f))
+                drawRect(Kit.slot, Offset(w * 0.2f, h * 0.27f), Size(w * 0.34f, h * 0.06f))
+                drawRect(Kit.slot, Offset(w * 0.2f, h * 0.39f), Size(w * (0.2f + (tick % 3) * 0.1f), h * 0.06f))
+                drawRect(Kit.slot, Offset(w * 0.42f, h * 0.7f), Size(w * 0.16f, h * 0.16f))
+                drawRect(Kit.slot, Offset(w * 0.24f, h * 0.86f), Size(w * 0.52f, h * 0.1f))
             }
             Prop.BATTERY -> {
                 box(w * 0.12f, h * 0.36f, w * 0.68f, h * 0.5f, body)
-                drawRect(Color.Black, Offset(w * 0.8f, h * 0.5f), Size(w * 0.08f, h * 0.22f))
+                drawRect(Kit.edge, Offset(w * 0.8f, h * 0.5f), Size(w * 0.08f, h * 0.22f))
                 for (i in 0..2) drawRect(accent, Offset(w * (0.18f + i * 0.19f), h * 0.44f), Size(w * 0.15f, h * 0.34f))
             }
             Prop.BOOKS -> {
-                drawRect(Color.Black, Offset(w * 0.06f + b, h * 0.92f + b), Size(w * 0.9f, h * 0.06f))
+                val line = b * 0.5f
+                drawRect(Kit.shadow, Offset(w * 0.06f + b, h * 0.92f + b), Size(w * 0.9f, h * 0.06f))
                 drawRect(Color(0xFF8A7A66), Offset(w * 0.06f, h * 0.92f), Size(w * 0.9f, h * 0.06f))
                 for ((i, tall) in listOf(0.62f, 0.5f, 0.7f, 0.56f, 0.64f).withIndex()) {
                     val x = w * (0.1f + i * 0.165f)
                     val top = h * (0.92f - tall)
-                    drawRect(Color.Black, Offset(x, top), Size(w * 0.15f, h * tall))
-                    drawRect(if (i % 2 == 0) accent else Color(0xFF55555E), Offset(x + b * 0.5f, top + b * 0.5f), Size(w * 0.15f - b, h * tall - b * 0.5f))
+                    drawRect(Kit.edge, Offset(x, top), Size(w * 0.15f, h * tall))
+                    drawRect(if (i % 2 == 0) accent else Kit.off, Offset(x + line, top + line), Size(w * 0.15f - line * 2, h * tall - line))
                     drawRect(Color.White, Offset(x + w * 0.035f, top + h * 0.08f), Size(w * 0.08f, h * 0.05f))
                 }
             }
@@ -238,8 +260,8 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                 val x = (w - s) / 2
                 val y = h - s - h * 0.04f
                 box(x, y, s, s, body)
-                drawRect(Color(0xFFD9D9E0), Offset(x + s * 0.24f, y + s * 0.06f), Size(s * 0.46f, s * 0.3f))
-                drawRect(Color.Black, Offset(x + s * 0.52f, y + s * 0.1f), Size(s * 0.1f, s * 0.2f))
+                drawRect(Kit.metal, Offset(x + s * 0.24f, y + s * 0.06f), Size(s * 0.46f, s * 0.3f))
+                drawRect(Kit.slot, Offset(x + s * 0.52f, y + s * 0.1f), Size(s * 0.1f, s * 0.2f))
                 drawRect(accent, Offset(x + s * 0.16f, y + s * 0.52f), Size(s * 0.68f, s * 0.38f))
             }
             Prop.NOTE -> {
@@ -249,7 +271,7 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                 box(x, y, w * 0.66f, h * 0.5f, Color.White)
                 drawRect(Color(0xFFB0B0B0), Offset(x + w * 0.1f, y + h * 0.12f), Size(w * 0.3f, h * 0.05f))
                 drawRect(Color(0xFFB0B0B0), Offset(x + w * 0.1f, y + h * 0.24f), Size(w * 0.22f, h * 0.05f))
-                drawRect(Color.Black, Offset(x + w * 0.44f, y + h * 0.08f), Size(w * 0.15f, h * 0.34f))
+                drawRect(Kit.slot, Offset(x + w * 0.44f, y + h * 0.08f), Size(w * 0.15f, h * 0.34f))
                 drawRect(Px.NeedFill, Offset(x + w * 0.485f, y + h * 0.11f), Size(w * 0.06f, h * 0.17f))
                 drawRect(Px.NeedFill, Offset(x + w * 0.485f, y + h * 0.32f), Size(w * 0.06f, h * 0.06f))
             }

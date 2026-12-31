@@ -23,6 +23,37 @@ class GamesFolderScreenTest {
     @get:Rule val rule = createEmptyComposeRule()
     private val stage = Stage(rule)
     private val library get() = stage.engine.library
+    /** Three games in a console's folder, and 94 of a library that lies deeper. */
+    private fun deep(): File = File(stage.sdCard, "Everything").also { top ->
+        for (n in 1..3) File(top, "gba/Top $n.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
+        for (n in 1..94) File(top, "lib/old/ROMs/snes/Deep $n.sfc").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
+    }
+    private fun into(name: String) { var most = 20; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(1_200) }
+
+    @Test
+    fun `in setup the browser counts what the app reads after Select, and no more, on both screens`() {
+        for (size in Size.entries) {
+            step(); val top = deep(); File(stage.sdCard, "Outer/Library/nes/One.nes").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
+            // A folder with a console's folder in it is the games folder itself; of one without, the games folder inside is meant.
+            for ((name, said, meant) in listOf(Triple("Everything", "3 games", top), Triple("Outer", "1 game", File(stage.sdCard, "Outer/Library")))) {
+                open(size); var most = 9; while (on() != "Browse" && most-- > 0) stage.press(Key.UP); stage.press(Key.A); stage.settle(800); into("SD card"); into(name)
+                assertTrue(stage.card()?.words.orEmpty().contains(said) && stage.words().none { it.text == "97 games" }, stage.describe()); stage.picture("reads-$name")
+                stage.press(Key.X); stage.until("it is picked") { library.romsRoot == meant }; library.refreshNow(); assertEquals(said.substringBefore(' ').toInt(), library.flow.value.games.count { it.here }, name)
+            }
+            stage.close()
+        }
+    }
+
+    @Test
+    fun `Add folder counts what the app reads in the folder, and no more`() {
+        for (size in Size.entries) {
+            stage.library(); library.romsRoots.map { it.path }.forEach(library::removeFolder); val top = deep(); stage.open("browse|@games", size); stage.settle(600); into("SD card"); into("Everything")
+            assertTrue(stage.words().count { it.text == "3 games" } == 2 && stage.words().any { it.text == "in the folders below" } && stage.words().none { it.text == "97 games" }, stage.describe()); stage.picture("add-folder")
+            stage.press(Key.X); stage.until("it is added") { library.romsRoots == listOf(top) }; library.refreshNow(); assertEquals(3, library.flow.value.games.count { it.here })
+            stage.close()
+        }
+    }
+
     @After fun close() { stage.close() }
 
     private fun on() = stage.highlighted()?.name ?: "(nothing)"

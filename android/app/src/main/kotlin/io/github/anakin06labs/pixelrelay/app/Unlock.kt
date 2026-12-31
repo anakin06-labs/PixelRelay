@@ -63,6 +63,7 @@ fun UnlockPage(engine: Engine, back: () -> Unit) {
             wireless = ProtectedAccess.wirelessDebuggingOn(context),
             wifi = wifiOn(context),
             notifications = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+            said = (stage as? PairingService.Stage.CodeNeeded)?.said,
         )
     }
     // Android's own page is opened at the line to press, lit up, so nothing has to be looked for.
@@ -82,7 +83,7 @@ fun UnlockPage(engine: Engine, back: () -> Unit) {
     SetupPage(UnlockRows.disko(rows), Prop.PADLOCK, UnlockRows.HEADING, UnlockRows.LINE, null, back.takeIf { !done }, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back) {
         // The rows are low, so that what Unlock is used for stands under them in full. A step's words stand under its name: beside it a sentence has no room.
         for (row in rows) SetupRow(
-            null, row.name, row.line, low = true, under = true,
+            null, row.name, row.line, low = true, under = true, lineInk = if (row.wrong) Px.Need else Px.Dim,
             lead = { if (row.ticked) SignMark(Sign.SYNCED, 22.5.dp) else NumberMark(row.number.toString()) },
             button = row.button, focus = if (next == row.number) row.number else null,
             onClick = if (row.button != null) ({ press(row.number) }) else null,

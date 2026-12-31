@@ -611,20 +611,21 @@ object UnlockRows {
     val USED_FOR = listOf("Reading and writing the emulators' saves", "Seeing which emulator runs, and restarting it", "Keeping PixelRelay running once closed")
     val MAIN = Main("Done", true)
 
-    data class Row(val number: Int, val name: String, val line: String, val button: String?, val ticked: Boolean)
+    data class Row(val number: Int, val name: String, val line: String, val button: String?, val ticked: Boolean, /** Its line says what went wrong. */ val wrong: Boolean = false)
 
     /**
      * The rows, each named for what to do. [unlocked]: Unlock is done, and every row is ticked. Until then the first three tick as
      * Android reports each. The fourth is the pairing, whole: it opens Android's page once the three before it are done, and keeps
      * its button until the code was taken, so that the page can always be opened again.
+     * [said]: what came of the code that was typed, in the place of the row's words, until it is typed once more.
      */
-    fun rows(unlocked: Boolean, developer: Boolean, wireless: Boolean, wifi: Boolean, notifications: Boolean): List<Row> {
+    fun rows(unlocked: Boolean, developer: Boolean, wireless: Boolean, wifi: Boolean, notifications: Boolean, said: String? = null): List<Row> {
         fun row(number: Int, name: String, line: String, button: String?, done: Boolean) = (unlocked || done).let { ticked -> Row(number, name, if (ticked) "" else line, button.takeIf { !ticked }, ticked) }
         return listOf(
             row(1, "Enable Developer options", "Tap \"Build number\" 7 times", "Open", developer),
             row(2, "Allow notifications", "To type the pairing code", "Allow", notifications),
             row(3, "Enable Wireless debugging", if (wifi) "Needs Wi-Fi" else ServerStep.WIFI_OFF, "Open".takeIf { wifi }, wireless),
-            row(4, PairingService.PAIR_STEP, PairingService.PAIR_LINE, "Open".takeIf { developer && notifications && wireless }, false),
+            row(4, PairingService.PAIR_STEP, said ?: PairingService.PAIR_LINE, "Open".takeIf { developer && notifications && wireless }, false).let { it.copy(wrong = said != null && !it.ticked) },
         )
     }
 

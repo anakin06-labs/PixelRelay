@@ -32,9 +32,12 @@ import kotlin.concurrent.thread
 /** The rows of the page, kept for as long as setup is open: come back to, it has them as they were (UX-GFOL-46). */
 class FolderList(private val engine: Engine) {
     private val library = engine.library
+    /** The full paths the search found. Null until one has ended. */
+    private var found by mutableStateOf<List<String>?>(null)
+    /** The folder last picked with "Browse", or the several that lie in it. The next pick takes its place, so the rows do not grow (UX-GFOL-41). */
+    private var browsed by mutableStateOf<List<String>>(emptyList())
     /** The full paths, in the order of the rows. Null until a search has ended. */
-    var rows by mutableStateOf<List<String>?>(null)
-        private set
+    val rows: List<String>? get() = found?.let { GamesFolderPage.with(it, browsed) }
     var searching by mutableStateOf(false)
         private set
     /** Several games folders lie in the one the player picked: none is ticked until he says which (PR-GAME-1.9). */
@@ -51,7 +54,11 @@ class FolderList(private val engine: Engine) {
     fun search() {
         if (searching) return
         searching = true
-        thread(name = "games-folders", isDaemon = true) { try { rows = GamesFolderPage.with(emptyList(), GamesFolderPage.found(library).map { it.invariantSeparatorsPath }) } catch (error: Exception) { Diag.error("the look for games folders", error); if (rows == null) rows = emptyList() } finally { searching = false; turn++ } }
+        thread(name = "games-folders", isDaemon = true) { try {
+            val now = GamesFolderPage.with(emptyList(), GamesFolderPage.found(library).map { it.invariantSeparatorsPath })
+            // Of what was picked with "Browse" only the folder that is ticked keeps its row.
+            val ticked = pending ?: engine.store.romsFolder; browsed = browsed.filter { ticked != null && !asks && GamesFolderPage.same(it, ticked) }; found = now
+        } catch (error: Exception) { Diag.error("the look for games folders", error); if (found == null) found = emptyList() } finally { searching = false; turn++ } }
     }
 
     /** The folder just picked, which has the tick at once: it is the games folder as soon as the look that runs is over. */
@@ -66,24 +73,33 @@ class FolderList(private val engine: Engine) {
         change = thread(name = "games-folder-picked", isDaemon = true) { try { main(path) } finally { pending = null } }
     }
 
-    private fun main(path: String) = engine.changeFolders { library.mainFolder(path) }
+    /** The folder this visit to the page put in the first place, and that the app did not have before: picked and replaced, it does not stay in the app's list (PR-SETUP-1.4). */
+    private var passing: String? = null
+
+    private fun main(path: String) = engine.changeFolders {
+        if (passing?.let { GamesFolderPage.same(it, path) } == true) return@changeFolders
+        val had = library.linkedRoots.any { GamesFolderPage.same(it.path, path) }
+        // Games on their way may land in it: it stays then.
+        val calm = library.comingDown().isEmpty() && LibraryStep.mover?.state?.value?.moving != true
+        library.mainFolder(path, passing.takeIf { calm }); passing = path.takeIf { !had && calm }
+    }
 
     /** The player picked a folder in the folder browser: it has its row, or the one that was meant has (PR-GAME-1.9). Not for the main thread. */
     fun browsed(path: String) {
         val meant = GamesFolderPage.meant(File(path)).also { all -> all.singleOrNull()?.let { main(it.path) } }
-        rows = GamesFolderPage.with(rows.orEmpty(), meant.map { it.invariantSeparatorsPath }); asks = meant.size > 1; said = !asks; turn++
+        browsed = meant.map { it.invariantSeparatorsPath }; asks = meant.size > 1; said = !asks; turn++
     }
 
     /** "Next": the one just picked is taken, or the only one there is, is the one. Not for the screen's thread. */
-    fun yes(path: String?) { change?.join(); if (path != null) main(path); said = true }
+    fun yes(path: String?) { change?.join(); if (path != null) main(path); said = true; passing = null }
 
     /** The page is left: opened again, it shows what is picked. */
-    fun left() { asks = false }
+    fun left() { asks = false; passing = null }
 }
 
 object GamesFolderPage {
     const val HEADING = "GAMES FOLDER"
-    const val LINE = "Pick the folder your games are in"
+    const val LINE = "Pick your games folder"
     const val SEARCHING = "Searching this handheld"
     const val NONE = "No games folder found"
     const val SELECT = "Select"
@@ -104,7 +120,7 @@ object GamesFolderPage {
     }
 
     /** One folder has one row, however its name is spelled (UX-GFOL-40). */
-    private fun same(a: String, b: String) = File(a).invariantSeparatorsPath.trimEnd('/').equals(File(b).invariantSeparatorsPath.trimEnd('/'), ignoreCase = true)
+    internal fun same(a: String, b: String) = File(a).invariantSeparatorsPath.trimEnd('/').equals(File(b).invariantSeparatorsPath.trimEnd('/'), ignoreCase = true)
 
     /** The rows with [more] among them, those on a card first. */
     fun with(rows: List<String>, more: List<String>): List<String> =
@@ -129,8 +145,8 @@ object GamesFolderPage {
 
     fun disko(shown: Shown): Pair<Mood, String> = when {
         shown.searching -> Mood.WORKING to "Looking for games."
-        shown.none -> Mood.ALERT to "Where are your games?"
-        shown.ticked == null -> Mood.HAPPY to "Which folder has your games?"
+        shown.none -> Mood.ALERT to "Where is your games folder?"
+        shown.ticked == null -> Mood.HAPPY to "Which is your games folder?"
         shown.alone -> Mood.HAPPY to "Is this the right folder?"
         else -> Mood.HAPPY to "Got it."
     }

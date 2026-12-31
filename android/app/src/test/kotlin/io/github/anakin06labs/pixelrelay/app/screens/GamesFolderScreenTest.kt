@@ -42,7 +42,7 @@ class GamesFolderScreenTest {
     @Test
     fun `of several folders the one the player picks is the games folder, and back from the next page it is ticked still`() {
         step("Emulation/ROMs"); val picked = File(stage.sdCard, "Emulation/ROMs")
-        assertTrue(stage.has("Which folder has your games?"), stage.describe()); assertEquals(true, row(picked).highlighted)
+        assertTrue(stage.has("Which is your games folder?"), stage.describe()); assertEquals(true, row(picked).highlighted)
         stage.press(Key.DOWN); stage.press(Key.UP); stage.press(Key.UP); assertEquals("Browse", on()); stage.press(Key.RIGHT); assertEquals("Rescan", on()); stage.press(Key.DOWN)
         while (!row(picked).highlighted) stage.press(Key.UP); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == picked }; stage.settle()
         assertEquals("Next", on(), stage.describe()); assertTrue(stage.has("Got it.")); assertEquals(1, stage.words().count { it.text == "Select" })
@@ -61,7 +61,7 @@ class GamesFolderScreenTest {
     // UX-GFOL-28 to UX-GFOL-35, UX-GFOL-41, UX-GFOL-42, UX-BROW-50 to UX-BROW-53
     @Test
     fun `with none found Browse picks one, and a folder above the games folder leads to the one inside`() {
-        step(own = false); assertTrue(stage.has("No games folder found") && stage.has("Skip"), stage.describe()); assertEquals("Browse", on()); assertEquals(emptyList(), faults()); stage.picture("none")
+        step(own = false); assertTrue(stage.has("No games folder found") && stage.has("Skip") && stage.has("Where is your games folder?"), stage.describe()); assertEquals("Browse", on()); assertEquals(emptyList(), faults()); stage.picture("none")
         File(stage.sdCard, "Deep/down/Emulation/ROMs/gba/Deep.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 5 }) }
         fun into(name: String) { var most = 12; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "$name: " + stage.describe()); stage.press(Key.A); stage.settle(800) }
         stage.press(Key.A); stage.settle(800); into("SD card"); into("Deep"); into("down"); into("Emulation"); stage.picture("browser"); assertTrue(stage.words().any { it.text == "in the folders below" }, stage.describe()); assertTrue(stage.words().any { it.text.replace('\\', '/') == File(stage.sdCard, "Deep/down/Emulation").invariantSeparatorsPath }, stage.describe())
@@ -74,8 +74,10 @@ class GamesFolderScreenTest {
     fun `with several games folders in the picked one all are listed, and the player says which`() {
         step(own = false); val (one, two) = listOf("Far/down/Emulation/Mine", "Far/down/Emulation/Other").map { path -> File(stage.sdCard, path).also { File(it, "gba/Game.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 6 }) } } }
         fun into(name: String) { var most = 12; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "$name: " + stage.describe()); stage.press(Key.A); stage.settle(800) }
-        stage.press(Key.A); stage.settle(800); into("SD card"); into("Far"); into("down"); into("Emulation"); stage.press(Key.X); stage.settle(1_000); assertTrue(stage.has("Which folder has your games?"), stage.describe())
-        row(one); var most = 6; while (!row(two).highlighted && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == two }
+        stage.press(Key.A); stage.settle(800); into("SD card"); into("Far"); into("down"); into("Emulation"); stage.press(Key.X); stage.settle(1_000); assertTrue(stage.has("Which is your games folder?"), stage.describe())
+        row(one); var most = 6; while (!row(two).highlighted && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == two }; stage.settle()
+        // They were one pick: the next one with Browse takes the place of both.
+        empty("One"); browse("Deep", "down", "One"); assertEquals(listOf("One"), folders())
     }
 
     // UX-GFOL-01 to UX-GFOL-11, UX-GFOL-24 to UX-GFOL-27, UX-GFOL-52
@@ -130,5 +132,39 @@ class GamesFolderScreenTest {
         val held = java.util.concurrent.CountDownLatch(1); val reached = java.util.concurrent.CountDownLatch(1); stage.server.trouble = { if ("/content/" in it) { reached.countDown(); held.await(10, java.util.concurrent.TimeUnit.SECONDS) }; null }
         library.download(library.flow.value.games.filter { it.title.startsWith("Far") }); assertTrue(reached.await(20, java.util.concurrent.TimeUnit.SECONDS)); library.mainFolder(second.path); held.countDown()
         stage.until("all are in the new folder") { File(second, "gba").list().orEmpty().count { it.startsWith("Far") } == 3 && library.comingDown().isEmpty() }; assertEquals(had, first.walkTopDown().filter { it.isFile }.toSet())
+    }
+
+    /** The folders of the rows, by their names, from the top. */
+    private fun folders() = stage.things().filter { it.pressable && (it.words.startsWith("SD card ") || it.words.startsWith("Internal ")) }.map { it.words.replace('\\', '/').removeSuffix(" Select").substringAfterLast('/') }
+    /** "Browse", from the storages into this folder of the card, and "Select". */
+    private fun browse(vararg way: String) {
+        var most = 9; while (on() != "Browse" && most-- > 0) stage.press(Key.UP); stage.press(Key.A); stage.settle(800)
+        for (name in listOf("SD card") + way) { most = 12; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "$name: " + stage.describe()); stage.press(Key.A); stage.settle(800) }
+        stage.press(Key.X); stage.until("it is picked") { stage.settle(200); stage.has("GAMES FOLDER") && library.romsRoot == File(stage.sdCard, way.joinToString("/")) }; stage.settle()
+    }
+    private fun empty(vararg names: String) = names.forEach { File(stage.sdCard, "Deep/down/$it").mkdirs() }
+
+    // UX-GFOL-03, UX-GFOL-41
+    @Test
+    fun `a folder picked with Browse takes the row of the one picked with Browse before, and Rescan keeps the row of the one that is ticked`() {
+        step("Emulation/ROMs"); empty("One", "Two", "Three"); assertTrue(stage.has("Pick your games folder"), stage.describe()); val found = folders(); assertEquals(2, found.size)
+        for (name in listOf("One", "Two", "Three")) { browse("Deep", "down", name); assertEquals(found + name, folders()); assertEquals("Next", on()) }; stage.picture("browsed-row")
+        // One the search found keeps its row, and gets no second one.
+        browse("ROMs"); assertEquals(found, folders()); browse("Deep", "down", "Two"); assertEquals(found + "Two", folders())
+        fun rescan() { while (on() != "Browse") stage.press(Key.UP); stage.press(Key.RIGHT); stage.press(Key.A); stage.until("the search has ended") { stage.settle(300); !stage.has("Searching this handheld") } }
+        rescan(); assertEquals(found + "Two", folders()); assertEquals("Next", on())
+        // Not ticked any more, it is gone with the next search.
+        while (!row(File(stage.sdCard, "ROMs")).highlighted) stage.press(Key.UP); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == stage.games }; stage.settle(); assertEquals(found + "Two", folders()); rescan(); assertEquals(found, folders())
+    }
+
+    // PR-SETUP-1.4
+    @Test
+    fun `on a device that was set up a folder that was only passed on the page does not stay in the list, and the main one of before does`() {
+        step("Emulation/ROMs"); empty("One", "Two", "Three"); stage.engine.store.setupDone = true; library.addFolder(stage.games.path); library.refreshNow(); open()
+        for (name in listOf("One", "Two", "Three")) browse("Deep", "down", name); val last = File(stage.sdCard, "Deep/down/Three")
+        assertEquals(setOf(stage.games, last), library.linkedRoots.toSet()); assertEquals(last, library.romsRoot)
+        // Gone on with, it was the pick: come back to, another one does not take it out.
+        stage.press(Key.A); stage.until("the next page is there") { stage.settle(200); stage.has("SET UP GAME LIBRARY") }; stage.press(Key.B); stage.settle(); browse("Deep", "down", "One")
+        assertEquals(setOf(stage.games, last, File(stage.sdCard, "Deep/down/One")), library.linkedRoots.toSet())
     }
 }

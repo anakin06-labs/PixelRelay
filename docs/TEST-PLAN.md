@@ -546,6 +546,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-054 | manual | PR-SETUP-3.9 | The handheld counts the games as they arrive |
 | TC-SETUP-055 | manual | PR-SETUP-3.10 | The game library step can be passed with nothing downloaded and nothing moved |
 | TC-SETUP-056 | manual | PR-SETUP-3.11 | Setup uses no SD card reader, and a game leaves the handheld only for the helper |
+| TC-SETUP-2111 | manual | PR-SETUP-3.21 | Somebody who presses "Wi-Fi" for the first time reads that the helper waits for Windows' question |
 | TC-SETUP-1300 | manual | PR-SETUP-3.21 | The app and the helper find each other, whichever is opened first, and the page says so |
 | TC-SETUP-1301 | manual | PR-SETUP-3.22 | Setup goes on while the helper moves games |
 | TC-SETUP-1302 | manual | PR-SETUP-3.23 | Copying that stopped early leaves whole games only, and is told apart from a run with failed games |
@@ -758,6 +759,20 @@ for the build at hand. Results are not kept in this document.
 5. Finish setup.
 
 **Expected result.** Before "Upload" no game leaves the handheld. After it the games go to the server's PC and to no other address. The SD card is never taken out.
+
+**TC-SETUP-2111.** Somebody who presses "Wi-Fi" for the first time reads that the helper waits for Windows' question.
+
+**Priority.** B. **Minutes.** 3.
+
+**Precondition.** Windows was never asked about PixelRelay Helper on this PC. The server runs on it.
+
+**Steps.**
+
+1. Choose "Transfer games", "Sync with handheld" and "Wi-Fi", and read the page beside Windows' question.
+2. Answer Windows with no, and read the page again.
+3. Allow PixelRelay Helper in Windows' firewall.
+
+**Expected result.** Does it work: while the question is open the page says "Waiting for permission". After the no it says "Blocked by Windows firewall" and where to allow it. Once it is allowed the search goes on. Would a player complain: no. The page never says blocked before the question was answered.
 
 **TC-SETUP-1300.** The app and the helper find each other, whichever is opened first, and the page says so.
 
@@ -1012,6 +1027,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2025 | manual | PR-SETUP-4.18 | A press is answered at once, also while Docker answers late, and no page jumps |
 | TC-SETUP-2026 | manual | PR-SETUP-4.19, PR-SETUP-4.20, PR-SETUP-4.21, PR-SETUP-4.22 | A server on another device is connected once, and said when it does not answer |
 | TC-SETUP-2029 | manual | PR-SETUP-4.19, PR-SETUP-4.20 | Somebody whose RomM is on this PC presses "Connect server" and has it, with nothing typed |
+| TC-SETUP-2110 | manual | PR-SETUP-4.10 | Somebody who wants to open the server days later finds it on the Desktop |
 | TC-SETUP-2084 | manual | PR-SETUP-4.11, PR-SETUP-4.19 | Somebody with an older RomM is told before a game is copied, on every way |
 
 **TC-SETUP-066.** Set up server runs on the PC alone, and nothing passes between it and the app while it runs.
@@ -1087,7 +1103,21 @@ for the build at hand. Results are not kept in this document.
 1. Choose "Set up server". Choose each of these folders in turn with "Change" and read the line under the field.
 2. Choose the folder with games, go on to the end, and look at the field, the folder and the Desktop.
 
-**Expected result.** Each folder that cannot be used has its one reason under the field, and "Next" is dim. With less than 5 GB free it names the measured room. When that is the drive Docker goes to, it says so and does not say to choose another, whichever folder is chosen. With 5 to 20 GB the room stands in orange, and "Next" is lit. For the folder with games the field shows a new folder inside it. Nothing of the server lies between the games, no file that was there changed, and nothing new is on the Desktop.
+**Expected result.** Each folder that cannot be used has its one reason under the field, and "Next" is dim. With less than 5 GB free it names the measured room. When that is the drive Docker goes to, it says so and does not say to choose another, whichever folder is chosen. With 5 to 20 GB the room stands in orange, and "Next" is lit. For the folder with games the field shows a new folder inside it. Nothing of the server lies between the games, no file that was there changed, and the only thing new on the Desktop is the shortcut "RomM".
+
+**TC-SETUP-2110.** Somebody who wants to open the server days later finds it on the Desktop.
+
+**Priority.** A. **Minutes.** 3.
+
+**Precondition.** Somebody has set up the server with PixelRelay Helper, closed the browser, and wants to look at their games on the PC some days later.
+
+**Steps.**
+
+1. Look at the Desktop and open "RomM".
+2. Delete the shortcut, open PixelRelay Helper and choose "Set up server".
+3. Connect a server on another device on a second PC, and look at the Desktop there.
+
+**Expected result.** Does it work: one shortcut "RomM" is on the Desktop and opens the server in the browser. Deleted, it does not come back. For the server on another device there is none. Would a player complain: no. Nobody has to remember an address.
 
 **TC-SETUP-2003.** A server and a Docker that are there are used as they are, and nothing of theirs changes.
 
@@ -5648,6 +5678,8 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2029 | manual | PR-PROJECT-2.8, PR-PROJECT-2.21 | Games in a folder, on a NAS and on a USB drive are each found by the card for them |
 | TC-PROJECT-2030 | manual | PR-PROJECT-2.20 | Over Wi-Fi a game that was not copied is named with its reason |
 | TC-PROJECT-2031 | manual | PR-PROJECT-2.25 | Over Wi-Fi the games that need a cable are counted as missing, once |
+| TC-PROJECT-2151 | manual | PR-PROJECT-2.19 | Somebody who picks the folder above the server's library is told why nothing is copied |
+| TC-PROJECT-2152 | manual | PR-PROJECT-2.15 | Somebody whose handheld leaves the Wi-Fi in the middle of a copy sees it on the PC within seconds |
 
 **TC-PROJECT-019.** Before it copies, the helper says how many games it will copy, and passes over those the server has.
 
@@ -5953,6 +5985,33 @@ for the build at hand. Results are not kept in this document.
 3. Connect the handheld by cable, choose "USB cable", and press "Upload".
 
 **Expected result.** Does it work: the row says two games with their size and "3 more: Use cable", and the foot "Several files" with no number. "Show" has the three by name. After the upload the row says "3 games · Use cable", with no green tick and no "Upload". By cable the three go as well, and the row has its tick. Would a player complain: no. The person never believes that every game is on the server while three are missing, and knows what to do for them.
+
+**TC-PROJECT-2151.** Somebody who picks the folder above the server's library is told why nothing is copied.
+
+**Priority.** C. **Minutes.** 2.
+
+**Precondition.** The server runs on this PC, with games in its library and no other games in the folder above it.
+
+**Steps.**
+
+1. Choose "Transfer games", "Add to server", "This PC" and the folder the server is in.
+2. Read the line on the page.
+
+**Expected result.** Does it work: the page says "Source is the server library", and nothing is copied. Would a player complain: no. It is clear that these games are on the server already.
+
+**TC-PROJECT-2152.** Somebody whose handheld leaves the Wi-Fi in the middle of a copy sees it on the PC within seconds.
+
+**Priority.** B. **Minutes.** 5.
+
+**Precondition.** Several games go from a handheld to the server over Wi-Fi, one of them large.
+
+**Steps.**
+
+1. Switch the handheld's Wi-Fi off in the middle of the large game, and look at the PC.
+2. Switch it on again, open "Use helper" and press "Upload" once more.
+3. Compare the games on the server with those on the handheld by checksum.
+
+**Expected result.** Does it work: the PC says "Stopped" with how many games were uploaded, within seconds. The second run brings what was left, and every game is the same on both sides. Would a player complain: no. Nobody waits before a count that stands still.
 
 ### PR-PROJECT-3 What is promised was tested
 
@@ -6594,7 +6653,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-13 | manual | UX-HELP-100 to UX-HELP-103 | Virtualization that is off in the PC itself |
 | TC-UX-HELP-14 | manual | UX-HELP-104 to UX-HELP-105, UX-HELP-197 | Docker wants an answer |
 | TC-UX-HELP-15 | manual | UX-HELP-106 to UX-HELP-107 | The account |
-| TC-UX-HELP-16 | manual | UX-HELP-108, UX-HELP-155, UX-HELP-209, UX-HELP-165, UX-HELP-109 to UX-HELP-110, UX-HELP-210, UX-HELP-111 to UX-HELP-112, UX-HELP-211 | The server is ready |
+| TC-UX-HELP-16 | manual | UX-HELP-108, UX-HELP-155, UX-HELP-209, UX-HELP-214, UX-HELP-165, UX-HELP-109 to UX-HELP-110, UX-HELP-210, UX-HELP-111 to UX-HELP-112, UX-HELP-211 | The server is ready |
 | TC-UX-HELP-17 | manual | UX-HELP-113 to UX-HELP-128 | When something is in the way: one page |
 | TC-UX-HELP-18 | manual | UX-HELP-129 to UX-HELP-130, UX-HELP-149 | Something went wrong |
 | TC-UX-HELP-19 | manual | UX-HELP-206 to UX-HELP-208, UX-HELP-166 to UX-HELP-170, UX-HELP-195 | Connect server |
@@ -6858,30 +6917,31 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-129 | manual | helper 62 | PixelRelay Helper: Wi-Fi, searching |
 | TC-FLOW-SETUP-130 | manual | helper 63 | PixelRelay Helper: Wi-Fi, the handheld is there |
 | TC-FLOW-SETUP-131 | manual | helper 64 | PixelRelay Helper: Wi-Fi, blocked by Windows |
-| TC-FLOW-SETUP-132 | manual | helper 65 | PixelRelay Helper: Wi-Fi, the port in use |
-| TC-FLOW-SETUP-133 | manual | helper 66 | PixelRelay Helper: its games folder |
-| TC-FLOW-SETUP-134 | manual | helper 67 | PixelRelay Helper: a handheld with no games |
-| TC-FLOW-SETUP-135 | manual | helper 68 | PixelRelay Helper: comparing |
-| TC-FLOW-SETUP-136 | manual | helper 69 | PixelRelay Helper: what is missing where |
-| TC-FLOW-SETUP-137 | manual | helper 70 | PixelRelay Helper: the games do not fit on the server |
-| TC-FLOW-SETUP-138 | manual | helper 71 | PixelRelay Helper: the handheld on Wi-Fi has gone |
-| TC-FLOW-SETUP-139 | manual | helper 72 | PixelRelay Helper: upload |
-| TC-FLOW-SETUP-140 | manual | helper 73 | PixelRelay Helper: uploaded |
-| TC-FLOW-SETUP-141 | manual | helper 74 | PixelRelay Helper: uploaded, over Wi-Fi |
-| TC-FLOW-SETUP-142 | manual | helper 75 | PixelRelay Helper: download, which consoles |
-| TC-FLOW-SETUP-143 | manual | helper 76 | PixelRelay Helper: download, more is ticked than fits |
-| TC-FLOW-SETUP-144 | manual | helper 77 | PixelRelay Helper: download |
-| TC-FLOW-SETUP-145 | manual | helper 78 | PixelRelay Helper: downloaded, by cable |
-| TC-FLOW-SETUP-146 | manual | helper 79 | PixelRelay Helper: downloaded, over Wi-Fi |
-| TC-FLOW-SETUP-147 | manual | helper 80 | PixelRelay Helper: cable pulled out |
-| TC-FLOW-SETUP-148 | manual | helper 81 | PixelRelay Helper: a RomM the app cannot use |
-| TC-FLOW-SETUP-149 | manual | helper 82 | PixelRelay Helper: a server that was ready before |
-| TC-FLOW-SETUP-150 | manual | helper 83 | PixelRelay Helper: options of a server that is ready |
-| TC-FLOW-SETUP-151 | manual | helper 84 | PixelRelay Helper: what is missing where, over Wi-Fi |
-| TC-FLOW-SETUP-152 | manual | helper 85 | PixelRelay Helper: Allow, permission required |
-| TC-FLOW-SETUP-153 | manual | helper 86 | PixelRelay Helper: some games were not copied |
-| TC-FLOW-SETUP-154 | manual | helper 87 | PixelRelay Helper: games of several files |
-| TC-FLOW-SETUP-155 | manual | helper 88 | PixelRelay Helper: games that were not copied |
+| TC-FLOW-SETUP-132 | manual | helper 89 | PixelRelay Helper: Wi-Fi, while Windows asks |
+| TC-FLOW-SETUP-133 | manual | helper 65 | PixelRelay Helper: Wi-Fi, the port in use |
+| TC-FLOW-SETUP-134 | manual | helper 66 | PixelRelay Helper: its games folder |
+| TC-FLOW-SETUP-135 | manual | helper 67 | PixelRelay Helper: a handheld with no games |
+| TC-FLOW-SETUP-136 | manual | helper 68 | PixelRelay Helper: comparing |
+| TC-FLOW-SETUP-137 | manual | helper 69 | PixelRelay Helper: what is missing where |
+| TC-FLOW-SETUP-138 | manual | helper 70 | PixelRelay Helper: the games do not fit on the server |
+| TC-FLOW-SETUP-139 | manual | helper 71 | PixelRelay Helper: the handheld on Wi-Fi has gone |
+| TC-FLOW-SETUP-140 | manual | helper 72 | PixelRelay Helper: upload |
+| TC-FLOW-SETUP-141 | manual | helper 73 | PixelRelay Helper: uploaded |
+| TC-FLOW-SETUP-142 | manual | helper 74 | PixelRelay Helper: uploaded, over Wi-Fi |
+| TC-FLOW-SETUP-143 | manual | helper 75 | PixelRelay Helper: download, which consoles |
+| TC-FLOW-SETUP-144 | manual | helper 76 | PixelRelay Helper: download, more is ticked than fits |
+| TC-FLOW-SETUP-145 | manual | helper 77 | PixelRelay Helper: download |
+| TC-FLOW-SETUP-146 | manual | helper 78 | PixelRelay Helper: downloaded, by cable |
+| TC-FLOW-SETUP-147 | manual | helper 79 | PixelRelay Helper: downloaded, over Wi-Fi |
+| TC-FLOW-SETUP-148 | manual | helper 80 | PixelRelay Helper: cable pulled out |
+| TC-FLOW-SETUP-149 | manual | helper 81 | PixelRelay Helper: a RomM the app cannot use |
+| TC-FLOW-SETUP-150 | manual | helper 82 | PixelRelay Helper: a server that was ready before |
+| TC-FLOW-SETUP-151 | manual | helper 83 | PixelRelay Helper: options of a server that is ready |
+| TC-FLOW-SETUP-152 | manual | helper 84 | PixelRelay Helper: what is missing where, over Wi-Fi |
+| TC-FLOW-SETUP-153 | manual | helper 85 | PixelRelay Helper: Allow, permission required |
+| TC-FLOW-SETUP-154 | manual | helper 86 | PixelRelay Helper: some games were not copied |
+| TC-FLOW-SETUP-155 | manual | helper 87 | PixelRelay Helper: games of several files |
+| TC-FLOW-SETUP-156 | manual | helper 88 | PixelRelay Helper: games that were not copied |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -8381,8 +8441,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Has the handheld called?" is answered "yes": Its row stands there. The screen is then "PixelRelay Helper: Wi-Fi, the handheld is there".
 3. When "Has the handheld called?" is answered "not yet": The ring goes on turning.
 4. When "May the helper use the network?" is answered "yes": The handheld can call.
-5. When "May the helper use the network?" is answered "Windows was told no": The page says where to allow it. The screen is then "PixelRelay Helper: Wi-Fi, blocked by Windows".
-6. When "May the helper use the network?" is answered "another program has the port": The page says so. The screen is then "PixelRelay Helper: Wi-Fi, the port in use".
+5. When "May the helper use the network?" is answered "Windows is asking just now": The page says "Waiting for permission". The screen is then "PixelRelay Helper: Wi-Fi, while Windows asks".
+6. When "May the helper use the network?" is answered "Windows was told no": The page says where to allow it. The screen is then "PixelRelay Helper: Wi-Fi, blocked by Windows".
+7. When "May the helper use the network?" is answered "another program has the port": The page says so. The screen is then "PixelRelay Helper: Wi-Fi, the port in use".
 
 **TC-FLOW-SETUP-130.** PixelRelay Helper: Wi-Fi, the handheld is there.
 
@@ -8403,7 +8464,17 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is the helper allowed in the firewall now?" is answered "yes": The search goes on. The screen is then "PixelRelay Helper: Wi-Fi, searching".
 3. When "Is the helper allowed in the firewall now?" is answered "no": The page stays as it is.
 
-**TC-FLOW-SETUP-132.** PixelRelay Helper: Wi-Fi, the port in use.
+**TC-FLOW-SETUP-132.** PixelRelay Helper: Wi-Fi, while Windows asks.
+
+**Precondition.** The screen of drawing helper 89 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
+2. When "What does the player tell Windows?" is answered "yes": The search goes on. The screen is then "PixelRelay Helper: Wi-Fi, searching".
+3. When "What does the player tell Windows?" is answered "no": The page says where to allow it. The screen is then "PixelRelay Helper: Wi-Fi, blocked by Windows".
+
+**TC-FLOW-SETUP-133.** PixelRelay Helper: Wi-Fi, the port in use.
 
 **Precondition.** The screen of drawing helper 65 is shown.
 
@@ -8412,7 +8483,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Try again: The helper asks for the port once more. The screen is then "PixelRelay Helper: Wi-Fi, searching".
 2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 
-**TC-FLOW-SETUP-133.** PixelRelay Helper: its games folder.
+**TC-FLOW-SETUP-134.** PixelRelay Helper: its games folder.
 
 **Precondition.** The screen of drawing helper 66 is shown.
 
@@ -8422,7 +8493,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Browse: Windows' own window, at the handheld. The screen is then "PixelRelay Helper: comparing".
 3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-134.** PixelRelay Helper: a handheld with no games.
+**TC-FLOW-SETUP-135.** PixelRelay Helper: a handheld with no games.
 
 **Precondition.** The screen of drawing helper 67 is shown.
 
@@ -8433,7 +8504,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Browse: Windows' own window, at the handheld. The screen is then "PixelRelay Helper: comparing".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-135.** PixelRelay Helper: comparing.
+**TC-FLOW-SETUP-136.** PixelRelay Helper: comparing.
 
 **Precondition.** The screen of drawing helper 68 is shown.
 
@@ -8443,7 +8514,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Done?" is answered "yes": Three rows say what is missing where. The screen is then "PixelRelay Helper: what is missing where".
 3. When "Done?" is answered "not yet": The count goes on.
 
-**TC-FLOW-SETUP-136.** PixelRelay Helper: what is missing where.
+**TC-FLOW-SETUP-137.** PixelRelay Helper: what is missing where.
 
 **Precondition.** The screen of drawing helper 69 is shown.
 
@@ -8461,7 +8532,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 10. When "Is the handheld still there?" is answered "no, over Wi-Fi": The foot says where to press on it. The screen is then "PixelRelay Helper: the handheld on Wi-Fi has gone".
 11. When "Is the handheld still there?" is answered "no, by cable": Under its name stands "Not connected", and the buttons are dim.
 
-**TC-FLOW-SETUP-137.** PixelRelay Helper: the games do not fit on the server.
+**TC-FLOW-SETUP-138.** PixelRelay Helper: the games do not fit on the server.
 
 **Precondition.** The screen of drawing helper 70 is shown.
 
@@ -8472,7 +8543,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is there room on the server now?" is answered "yes": Upload is lit. The screen is then "PixelRelay Helper: what is missing where".
 4. When "Is there room on the server now?" is answered "no": The page stays as it is.
 
-**TC-FLOW-SETUP-138.** PixelRelay Helper: the handheld on Wi-Fi has gone.
+**TC-FLOW-SETUP-139.** PixelRelay Helper: the handheld on Wi-Fi has gone.
 
 **Precondition.** The screen of drawing helper 71 is shown.
 
@@ -8483,7 +8554,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is "Use helper" open on it again?" is answered "yes": The buttons are lit again. The screen is then "PixelRelay Helper: what is missing where".
 4. When "Is "Use helper" open on it again?" is answered "not yet": The page stays as it is.
 
-**TC-FLOW-SETUP-139.** PixelRelay Helper: upload.
+**TC-FLOW-SETUP-140.** PixelRelay Helper: upload.
 
 **Precondition.** The screen of drawing helper 72 is shown.
 
@@ -8498,7 +8569,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 8. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-140.** PixelRelay Helper: uploaded.
+**TC-FLOW-SETUP-141.** PixelRelay Helper: uploaded.
 
 **Precondition.** The screen of drawing helper 73 is shown.
 
@@ -8509,7 +8580,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-141.** PixelRelay Helper: uploaded, over Wi-Fi.
+**TC-FLOW-SETUP-142.** PixelRelay Helper: uploaded, over Wi-Fi.
 
 **Precondition.** The screen of drawing helper 74 is shown.
 
@@ -8520,7 +8591,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-142.** PixelRelay Helper: download, which consoles.
+**TC-FLOW-SETUP-143.** PixelRelay Helper: download, which consoles.
 
 **Precondition.** The screen of drawing helper 75 is shown.
 
@@ -8534,7 +8605,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is a console ticked, and does it fit?" is answered "none is ticked": Download is dim.
 7. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says how little is free, and Download is dim until a tick is taken off. The screen is then "PixelRelay Helper: download, more is ticked than fits".
 
-**TC-FLOW-SETUP-143.** PixelRelay Helper: download, more is ticked than fits.
+**TC-FLOW-SETUP-144.** PixelRelay Helper: download, more is ticked than fits.
 
 **Precondition.** The screen of drawing helper 76 is shown.
 
@@ -8545,7 +8616,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Does the rest fit?" is answered "no": Download stays dim.
 4. Clicks Back, or presses Esc: The three rows. Nothing was copied. The screen is then "PixelRelay Helper: what is missing where".
 
-**TC-FLOW-SETUP-144.** PixelRelay Helper: download.
+**TC-FLOW-SETUP-145.** PixelRelay Helper: download.
 
 **Precondition.** The screen of drawing helper 77 is shown.
 
@@ -8560,7 +8631,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 8. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-145.** PixelRelay Helper: downloaded, by cable.
+**TC-FLOW-SETUP-146.** PixelRelay Helper: downloaded, by cable.
 
 **Precondition.** The screen of drawing helper 78 is shown.
 
@@ -8571,7 +8642,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-146.** PixelRelay Helper: downloaded, over Wi-Fi.
+**TC-FLOW-SETUP-147.** PixelRelay Helper: downloaded, over Wi-Fi.
 
 **Precondition.** The screen of drawing helper 79 is shown.
 
@@ -8581,7 +8652,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Close, or presses Enter: The window closes.
 3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-147.** PixelRelay Helper: cable pulled out.
+**TC-FLOW-SETUP-148.** PixelRelay Helper: cable pulled out.
 
 **Precondition.** The screen of drawing helper 80 is shown.
 
@@ -8590,7 +8661,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Connects the cable again: The button is lit, and goes on with what is left. The screen is then "PixelRelay Helper: upload".
 2. Clicks Back, or presses Esc: Which handheld. The games that arrived stay. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-148.** PixelRelay Helper: a RomM the app cannot use.
+**TC-FLOW-SETUP-149.** PixelRelay Helper: a RomM the app cannot use.
 
 **Precondition.** The screen of drawing helper 81 is shown.
 
@@ -8604,7 +8675,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. Clicks Open folder: The server's folder opens in Windows, for the update.
 7. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-149.** PixelRelay Helper: a server that was ready before.
+**TC-FLOW-SETUP-150.** PixelRelay Helper: a server that was ready before.
 
 **Precondition.** The screen of drawing helper 82 is shown.
 
@@ -8618,7 +8689,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Can handhelds reach it?" is answered "no": The page says what blocks them, with Allow. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
 7. When "Can handhelds reach it?" is answered "they are not to": The address is for this PC only. The screen is then "PixelRelay Helper: ready, for this PC only".
 
-**TC-FLOW-SETUP-150.** PixelRelay Helper: options of a server that is ready.
+**TC-FLOW-SETUP-151.** PixelRelay Helper: options of a server that is ready.
 
 **Precondition.** The screen of drawing helper 83 is shown.
 
@@ -8629,7 +8700,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Open folder: The folder opens in Windows.
 4. Clicks Back, or presses Esc: The page it was opened from. The switches stay as they are. The screen is then "PixelRelay Helper: a server that was ready before".
 
-**TC-FLOW-SETUP-151.** PixelRelay Helper: what is missing where, over Wi-Fi.
+**TC-FLOW-SETUP-152.** PixelRelay Helper: what is missing where, over Wi-Fi.
 
 **Precondition.** The screen of drawing helper 84 is shown.
 
@@ -8644,7 +8715,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Is the handheld still there?" is answered "no": The foot says where to press on it. The screen is then "PixelRelay Helper: the handheld on Wi-Fi has gone".
 8. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: Wi-Fi, the handheld is there".
 
-**TC-FLOW-SETUP-152.** PixelRelay Helper: Allow, permission required.
+**TC-FLOW-SETUP-153.** PixelRelay Helper: Allow, permission required.
 
 **Precondition.** The screen of drawing helper 85 is shown.
 
@@ -8656,7 +8727,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "What does the player tell Windows?" is answered "no, or it did not go through": The page before is back, with "Change failed". The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
 5. When "What does the player tell Windows?" is answered "not yet": The ring goes on turning.
 
-**TC-FLOW-SETUP-153.** PixelRelay Helper: some games were not copied.
+**TC-FLOW-SETUP-154.** PixelRelay Helper: some games were not copied.
 
 **Precondition.** The screen of drawing helper 86 is shown.
 
@@ -8668,7 +8739,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: Wi-Fi, the handheld is there".
 
-**TC-FLOW-SETUP-154.** PixelRelay Helper: games of several files.
+**TC-FLOW-SETUP-155.** PixelRelay Helper: games of several files.
 
 **Precondition.** The screen of drawing helper 87 is shown.
 
@@ -8676,7 +8747,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks Back, or presses Esc: The three rows. The screen is then "PixelRelay Helper: what is missing where, over Wi-Fi".
 
-**TC-FLOW-SETUP-155.** PixelRelay Helper: games that were not copied.
+**TC-FLOW-SETUP-156.** PixelRelay Helper: games that were not copied.
 
 **Precondition.** The screen of drawing helper 88 is shown.
 

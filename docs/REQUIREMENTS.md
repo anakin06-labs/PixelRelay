@@ -260,7 +260,8 @@ player who has one connects the helper to it. What is there already is left as i
 - **PR-SETUP-4.10** The server gets a folder of its own inside the one the player chose,
   unless a server is in it already. A folder the server cannot use is refused with its one
   reason before anything is installed, and so is a drive with less than 5 GB free, for the
-  server or for Docker. It puts nothing on the Desktop.
+  server or for Docker. A shortcut "RomM" on the Desktop opens the server on this PC. It is
+  made once, and none is made for a server on a NAS or another PC.
 - **PR-SETUP-4.11** What is there already is not installed or set up again. While a server
   runs on the PC, "Set up server" leads straight to its address, and one that is stopped is
   started with one press. No second one is offered beside it. Each part is said as it answers:
@@ -1608,7 +1609,8 @@ move, once the server has them whole.
   list, and a game with its updates and add-ons.
 - **PR-PROJECT-2.15** When it is stopped, the cable is pulled out or a folder is gone, the
   games that arrived whole stay, none is left half written under its own name, and the next
-  run goes on with what is left.
+  run goes on with what is left. A handheld that has left the Wi-Fi is noticed within seconds,
+  and one that is only slow is kept.
 - **PR-PROJECT-2.16** By cable a handheld is reached in Android's "File transfer" mode, with
   no developer setting. The player first chooses the way, cable or Wi-Fi, and from then on the
   page is about that way alone. While no handheld is there it says what to do on the handheld.

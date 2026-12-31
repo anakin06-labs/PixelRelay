@@ -224,7 +224,9 @@ answer to that press carries a random key, and every later request has to bring 
 its bytes and then the SHA-256 the sender made while it read them, so no game is read
 twice. The receiver keeps a file only when the size and that sum are right, and the app
 holds a game that came against the server's list as it does a download (`Library.takeIn`).
-The helper lets a handheld go after thirty silent seconds. Without games on their way
+The helper lets a handheld go after thirty silent seconds. One that has left its Wi-Fi is noticed
+sooner: Windows itself asks whether the other side is there (`Helper.Watch`), so a line that has
+gone ends within seconds, and a handheld that is only slow is kept. Without games on their way
 the app calls once a second, and only while the helper's page is open, which keeps the screen
 on. After a run it calls again, with lists made anew.
 
@@ -318,11 +320,16 @@ first, and Windows is asked at the start.
 **What it keeps.** The PC itself says how far the setup is: the features, Docker, the settings
 file, the containers and RomM's answer. What the PC cannot say is kept in one small file in the
 Windows user's own application folder: the folder, the two options, the agreement to Docker's
-terms, and that a restart was asked for. The helper does not start itself after a restart.
+terms, and that a restart was asked for. A second one beside it, `shortcut.txt`, has the addresses
+that were given a shortcut. The helper does not start itself after a restart.
 
 **The server.** It gets a folder of its own with its settings, and passwords made up on the
 spot. RomM's own three folders are made and no console folder: RomM's setup makes those. A
-`README.txt` about the server lies in that folder too, and nothing is put on the Desktop.
+`README.txt` about the server lies in that folder too. On the Desktop stands one shortcut,
+`RomM.url`, which opens the server by this PC's own name for itself (`PcSetup.Shortcut`). It is made
+once for each address, when the server is ready: one that was deleted or renamed does not come
+back, except with a new server. A shortcut of that name that leads elsewhere is the player's own and
+stays. For a server on another device none is made.
 The start at sign-in is an entry of the Windows user, asks nothing and needs no
 administrator rights. It runs a copy of the program that "Start with Windows" keeps in the
 person's own application folder. The server still needs someone to be signed in to Windows.

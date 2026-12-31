@@ -532,7 +532,7 @@ SET = ('Setup', [
   ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw44'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source', 'hw40')]),
  ('hw53', 'PixelRelay Helper: folders to check', 'helper', '53', [
-  ('Console', 0, 'Clicks Console and picks one', 'One answer is for the whole folder, and its games are counted', None),
+  ('Select console', 0, 'Clicks Console and picks one', 'One answer is for the whole folder, and its games are counted', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw45')]),
  ('hw54', 'PixelRelay Helper: files not included', 'helper', '54', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw45')]),
@@ -568,13 +568,16 @@ SET = ('Setup', [
  ('hw62', 'PixelRelay Helper: Wi-Fi, searching', 'helper', '62', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways, cable and Wi-Fi', 'hw56'),
   ('?', 'Has the handheld called?', [('yes', 'Its row stands there', 'hw63'), ('not yet', 'The ring goes on turning', None)]),
-  ('?', 'May the helper use the network?', [('yes', 'The handheld can call', None), ('Windows was told no', 'The page says where to allow it', 'hw64'), ('another program has the port', 'The page says so', 'hw65')])]),
+  ('?', 'May the helper use the network?', [('yes', 'The handheld can call', None), ('Windows is asking just now', 'The page says "Waiting for permission"', 'hw89'), ('Windows was told no', 'The page says where to allow it', 'hw64'), ('another program has the port', 'The page says so', 'hw65')])]),
  ('hw63', 'PixelRelay Helper: Wi-Fi, the handheld is there', 'helper', '63', [
   ('Select', 0, 'Clicks Select at the handheld', 'No folder is asked for. The two are compared', 'hw68'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways, cable and Wi-Fi', 'hw56')]),
  ('hw64', 'PixelRelay Helper: Wi-Fi, blocked by Windows', 'helper', '64', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways, cable and Wi-Fi', 'hw56'),
   ('?', 'Is the helper allowed in the firewall now?', [('yes', 'The search goes on', 'hw62'), ('no', 'The page stays as it is', None)])]),
+ ('hw89', 'PixelRelay Helper: Wi-Fi, while Windows asks', 'helper', '89', [
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways, cable and Wi-Fi', 'hw56'),
+  ('?', 'What does the player tell Windows?', [('yes', 'The search goes on', 'hw62'), ('no', 'The page says where to allow it', 'hw64')])]),
  ('hw65', 'PixelRelay Helper: Wi-Fi, the port in use', 'helper', '65', [
   ('Try again', 0, 'Clicks Try again', 'The helper asks for the port once more', 'hw62'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways, cable and Wi-Fi', 'hw56')]),
@@ -819,6 +822,7 @@ HANDS = {
  'hw62': (B, 'that Wi-Fi was chosen, and which page is opened on the handheld'),
  'hw63': (B, 'that the handheld is found, by name'),
  'hw64': (B, 'that Windows keeps the handheld out, and where it is allowed'),
+ 'hw89': (B, 'that Windows has a question of its own, and that the helper waits for the answer'),
  'hw65': (B, 'that another program is in the way'),
  'hw66': (B, 'which handheld it is, and the games folder that was found on it'),
  'hw67': (B, 'which handheld it is, and that it has no games folder'),

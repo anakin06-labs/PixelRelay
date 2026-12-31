@@ -12,6 +12,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Games folder on the screen, read and pressed as a player does (docs/ux/uxr/15b_games_folder.py). */
@@ -143,6 +144,23 @@ class GamesFolderScreenTest {
         stage.press(Key.X); stage.until("it is picked") { stage.settle(200); stage.has("GAMES FOLDER") && library.romsRoot == File(stage.sdCard, way.joinToString("/")) }; stage.settle()
     }
     private fun empty(vararg names: String) = names.forEach { File(stage.sdCard, "Deep/down/$it").mkdirs() }
+
+    // UX-SLIB-38, UX-SLIB-81
+    @Test
+    fun `the first time the library page is opened its consoles are listed once the games in the picked folder were compared, the complete ones last`() {
+        step(); stage.server.games += io.github.anakin06labs.pixelrelay.app.FakeServer.Game(300, "psx", "Far Disc", "Far Disc.chd"); library.refreshNow()
+        fun top(name: String) = stage.words().single { it.text == name }.bounds.top
+        fun order() = listOf("Game Boy Advance", "PlayStation", "Super Nintendo").sortedBy(::top)
+        // The folder is picked, and the card is slow: nothing of it was read yet.
+        val read = java.util.concurrent.CountDownLatch(1); library.readForTest = { read.await(20, java.util.concurrent.TimeUnit.SECONDS) }
+        try {
+            assertEquals("Next", on()); stage.press(Key.A); stage.until("the next page is there") { stage.settle(200); stage.has("SET UP GAME LIBRARY") }; stage.settle(1_000)
+            assertFalse(stage.words().any { it.text == "PlayStation" }, "consoles are listed before the folder was read:\n" + stage.describe()); assertTrue(stage.has("Reading"), stage.describe())
+        } finally { read.countDown(); library.readForTest = null }
+        stage.until("the consoles are listed") { stage.settle(200); stage.words().any { it.text == "PlayStation" } }; stage.settle(); stage.picture("rows-first-time")
+        assertEquals(listOf("PlayStation", "Game Boy Advance", "Super Nintendo"), order(), stage.describe())
+        stage.press(Key.B); stage.settle(); assertTrue(stage.has("GAMES FOLDER")); stage.press(Key.A); stage.until("the consoles are listed again") { stage.settle(200); stage.words().any { it.text == "PlayStation" } }; stage.settle(); assertEquals(listOf("PlayStation", "Game Boy Advance", "Super Nintendo"), order())
+    }
 
     // UX-GFOL-03, UX-GFOL-41
     @Test

@@ -549,21 +549,21 @@ private fun Handheld(lit: Boolean, modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
         val b = w * 0.03f
-        drawRect(Color.Black, Offset(b, b), Size(w, h))
-        drawRect(Color.Black, size = size)
-        drawRect(Color(0xFF2B2B31), Offset(b, b), Size(w - b * 2, h - b * 2))
-        drawRect(Color.Black, Offset(w * 0.28f, h * 0.14f), Size(w * 0.44f, h * 0.72f))
+        drawRect(Kit.shadow, Offset(b, b), Size(w, h))
+        drawRect(Kit.edge, size = size)
+        drawRect(Kit.body, Offset(b, b), Size(w - b * 2, h - b * 2))
+        drawRect(Kit.slot, Offset(w * 0.28f, h * 0.14f), Size(w * 0.44f, h * 0.72f))
         if (lit) {
             drawRect(accent.copy(alpha = 0.9f), Offset(w * 0.3f, h * 0.18f), Size(w * 0.4f, h * 0.64f))
-            drawRect(Color.Black, Offset(w * 0.42f, h * 0.42f), Size(w * 0.07f, h * 0.2f))
+            drawRect(Kit.slot, Offset(w * 0.42f, h * 0.42f), Size(w * 0.07f, h * 0.2f))
             drawRect(Color.White, Offset(w * 0.56f, h * 0.3f), Size(w * 0.05f, h * 0.1f))
         }
         // The pad on the left, two buttons on the right.
         val k = w * 0.035f
-        drawRect(Color.Black, Offset(w * 0.11f, h * 0.44f), Size(k * 3, k))
-        drawRect(Color.Black, Offset(w * 0.11f + k, h * 0.44f - k), Size(k, k * 3))
-        drawRect(if (lit) accent else Color(0xFF55555E), Offset(w * 0.8f, h * 0.54f), Size(k * 1.2f, k * 1.2f))
-        drawRect(if (lit) accent else Color(0xFF55555E), Offset(w * 0.87f, h * 0.38f), Size(k * 1.2f, k * 1.2f))
+        drawRect(Kit.slot, Offset(w * 0.11f, h * 0.44f), Size(k * 3, k))
+        drawRect(Kit.slot, Offset(w * 0.11f + k, h * 0.44f - k), Size(k, k * 3))
+        drawRect(if (lit) accent else Kit.off, Offset(w * 0.8f, h * 0.54f), Size(k * 1.2f, k * 1.2f))
+        drawRect(if (lit) accent else Kit.off, Offset(w * 0.87f, h * 0.38f), Size(k * 1.2f, k * 1.2f))
     }
 }
 

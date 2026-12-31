@@ -18,6 +18,8 @@
 <div align="center">
 <details><summary>Light theme</summary>
 
+<p align="center"><img src="docs/img/top-light.png" alt="The same first picture in the light theme" width="680"></p>
+
 <p align="center"><img src="docs/img/home.png" alt="Home in the light theme: the same row of emulator cards, ARMSX2 highlighted" width="560"></p>
 
 </details>

@@ -3202,7 +3202,7 @@ class EngineRulesTest {
         assertEquals(1, Regex("open\\(gamePage\\(item\\.key, id\\)\\)").findAll(emulator).count(), "an emulator's page opens a game for another emulator")
         assertEquals(1, Regex("gamePage\\(").findAll(screens).count(), "an emulator's page opens a game some other way")
         // Search on Home lists a game under each emulator's name, and opens it for the emulator it is listed under.
-        assertTrue("open(gamePage(game.key, group.id))" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText())
+        assertTrue("open(gamePage(item.key, group.id))" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText())
         for (file in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!) assertFalse("\"game|\" +" in file.readText() || "\"game|$" in file.readText().replace("\"game|\$key\"", ""), "${file.name} opens a game's page for no emulator")
         // From a place that is no emulator's: the emulator of the save shown, else the one that plays the system.
         savedInTwo()
@@ -3607,7 +3607,7 @@ class EngineRulesTest {
         // The button for a newer save says what it does (PR-DISKO-1): the emulator closes and opens again. His line says why.
         OpenDisko.press(); looper.idle()
         val said = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("The Minish Cap", "Newer save found", "Found a newer save. Restart to load it.", "Save · Today, 11:02 AM", "Nova · 8 KB", "Restart"), said)
+        assertEquals(listOf("The Minish Cap", "Newer save found", "Found a newer save. Restart closes RetroArch to load it.", "Save · Today, 11:02 AM", "Nova · 8 KB", "Restart"), said)
         // A second tap on him closes the bubble, the same as a tap anywhere else.
         OpenDisko.press(); looper.idle(); assertTrue(OpenDisko.lines().isEmpty()); assertFalse(OpenDisko.isOpen)
     }
@@ -4279,6 +4279,32 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `what answers the player's own press stands above Paused while everything is paused, and never above Unlock, Choose or Games not found otherwise`() {
+        val release = Release("0.9.2", 1, "", ""); val file = BottomCards.GameFile("gba/a.gba", "Astro Boy", "gba", 8, why = "no", noRoom = true)
+        val facts = BottomCards.Facts(locked = listOf(BottomCards.Emulator("ppsspp", "PPSSPP")), choose = listOf(BottomCards.Emulator("melonds", "melonDS", "Saves cannot be reached")), gamesFolder = false, server = false,
+            gameOpen = BottomCards.GameSave("Metroid", ""), failedDownloads = listOf(file), update = UpdateState.Failed(release, "no", again = true))
+        fun kinds(facts: BottomCards.Facts) = BottomCards.all(facts).map { it.kind.name }
+        val own = listOf("GAME_OPEN", "DOWNLOAD_FAILED", "UPDATE_FAILED"); val blocks = listOf("LOCKED", "SAVE_FOLDER", "GAMES_FOLDER")
+        assertEquals(listOf("NO_SERVER") + blocks + own, kinds(facts))
+        // A download that failed can only be tried again, and waits below: Resume is always seen.
+        assertEquals(listOf("NO_SERVER", "GAME_OPEN", "UPDATE_FAILED", "PAUSED") + blocks + "DOWNLOAD_FAILED", kinds(facts.copy(paused = true)))
+        assertEquals("PAUSED", kinds(BottomCards.Facts(paused = true, failedDownloads = listOf(file))).first())
+        // An update on its way as well.
+        for (going in listOf(UpdateState.Downloading(release, 0.5f), UpdateState.Installing(release))) {
+            assertEquals(blocks + "UPDATING", kinds(facts.copy(server = true, gameOpen = null, failedDownloads = emptyList(), update = going)))
+            assertEquals(listOf("UPDATING", "PAUSED") + blocks, kinds(facts.copy(server = true, gameOpen = null, failedDownloads = emptyList(), update = going, paused = true)))
+        }
+        // A game that downloads by itself, and a save on its way, are no answer: they stay behind.
+        assertEquals(listOf("PAUSED", "DOWNLOADING"), kinds(BottomCards.Facts(paused = true, download = BottomCards.Download(file, 1, 1, 0.5f))))
+    }
+
+    @Test
+    fun `with Unlock done and no connection to this device Restart is not offered`() {
+        val app = RuntimeEnvironment.getApplication(); File(app.noBackupFilesDir, "bridge-key.pem").apply { parentFile?.mkdirs(); writeText("key") }; org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        try { ProtectedAccess.shut = false; assertTrue(engine.canRestart()); ProtectedAccess.shut = true; assertFalse(engine.canRestart()) } finally { ProtectedAccess.shut = false; File(app.noBackupFilesDir, "bridge-key.pem").delete() }
+    }
+
+    @Test
     fun `the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced`() {
         fun status(state: GameState, detail: String = "") = io.github.anakin06labs.pixelrelay.core.GameStatus("gba/zelda", "The Minish Cap (USA)", "gba", "mGBA/The Minish Cap (USA).srm", state, detail)
         val tiles = listOf(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS))
@@ -4300,11 +4326,11 @@ class EngineRulesTest {
         // The words are the page's own, and the same at every level.
         fun card(facts: BottomCards.Facts) = BottomCards.first(facts)!!
         fun said(card: BottomCards.Card) = listOf(card.name, card.file, card.first, card.second, card.button)
-        assertEquals(listOf("The Minish Cap", "", "Two different saves", "Pick the one to keep", null), said(card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles))))))
+        assertEquals(listOf("The Minish Cap", "", "Two different saves", "Pick the one to play · Both are kept", null), said(card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles))))))
         assertEquals(tiles, card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles)))).saves)
         // A save held back is the same card with the same two tiles: only its first line changes, to the reason.
         val held = card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.HELD), tiles, doubt = io.github.anakin06labs.pixelrelay.core.Doubt.SMALLER))))
-        assertEquals(listOf("The Minish Cap", "", "Smaller save", "Pick the one to keep", null), said(held)); assertEquals(tiles, held.saves)
+        assertEquals(listOf("The Minish Cap", "", "Smaller save", "Pick the one to play · Both are kept", null), said(held)); assertEquals(tiles, held.saves)
         assertEquals(setOf("Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save"),
             io.github.anakin06labs.pixelrelay.core.Doubt.entries.map(BottomCards::heldReason).toSet()); assertEquals("Two different saves", BottomCards.heldReason(null))
         assertEquals(listOf("Server", "Not connected", "Not synced", "Connect your server", "Connect"), said(card(BottomCards.Facts(server = false))))
@@ -4406,10 +4432,10 @@ class EngineRulesTest {
         assertEquals("The file that arrived is not the one the server lists", BottomCards.downloadReason("The file that arrived is not the one the server lists."))
         // A newer save waits for its emulator to be closed and opened again: the save itself is shown, and Restart does both.
         val newer = one(K.NEWER)
-        assertEquals(listOf("Metroid", "", "Newer save found", "Restart to load it", "Restart"), said(newer)); assertEquals(nova, newer.shown); assertTrue(newer.saves.isEmpty())
+        assertEquals(listOf("Metroid", "", "Newer save found", "Closes RetroArch to load it", "Restart"), said(newer)); assertEquals(nova, newer.shown); assertTrue(newer.saves.isEmpty())
         assertEquals(Sign.NEWER, newer.sign); assertEquals(BottomCards.Act.Restart("retroarch"), BottomCards.act(newer))
-        // Where the app cannot restart the emulator itself the card has no button, and says the same.
-        one(K.NEWER, other).let { assertEquals(listOf("Theirs", "", "Newer save found", "Restart to load it", null), said(it)); assertNull(it.shown); assertNull(BottomCards.act(it)) }
+        // Where the app cannot restart the emulator itself the card has no button, and says what loads it then.
+        one(K.NEWER, other).let { assertEquals(listOf("Theirs", "", "Newer save found", "Close PPSSPP to load it", null), said(it)); assertNull(it.shown); assertNull(BottomCards.act(it)) }
         // A sync that did not go through: nothing to press.
         assertEquals(listOf("Tetris", "", "Sync failed", "Trying again by itself", null), said(one(K.SYNC_FAILED)))
         // Sync switched off: the emulator, the gray pause mark, and "Turn on". It stays up for as long as no other card applies, and is the last.
@@ -4663,10 +4689,11 @@ class EngineRulesTest {
         assertEquals("emu|ppsspp", HomePage.route("ppsspp"))
         // Search: the games whose name has the words, under each emulator's name in the order of Home's cards, played first; an emulator with no result is not named.
         val cards = HomePage.cards(found, order)
-        val games = mapOf("retroarch" to listOf("Zelda: A Link to the Past" to false, "Zelda: The Minish Cap" to true, "Tetris" to true), "dolphin" to listOf("Zelda: The Wind Waker" to false), "ppsspp" to listOf("Lumines" to true))
-        val hits = HomePage.found(" zelda ", cards, { games[it].orEmpty() }, { it.first }, { it.second })
-        assertEquals(listOf("retroarch" to listOf("Zelda: The Minish Cap", "Zelda: A Link to the Past"), "dolphin" to listOf("Zelda: The Wind Waker")), hits.map { it.id to it.games.map { game -> game.first } })
-        assertTrue(HomePage.found("", cards, { games[it].orEmpty() }, { it.first }, { it.second }).isEmpty()); assertTrue(HomePage.found("mario", cards, { games[it].orEmpty() }, { it.first }, { it.second }).isEmpty())
+        fun game(title: String, played: Boolean = false, there: Boolean = false) = EmulatorPage.Item(title, title, "gba", onServer = there, played = played)
+        val games = mapOf("retroarch" to listOf(game("Zelda: A Fan Game", there = true), game("Zelda: A Link to the Past"), game("Zelda: The Minish Cap", played = true), game("Tetris", played = true)), "dolphin" to listOf(game("Zelda: The Wind Waker", there = true)), "ppsspp" to listOf(game("Lumines", played = true)))
+        val hits = HomePage.found(" zelda ", cards) { games[it].orEmpty() }
+        assertEquals(listOf("retroarch" to listOf("Zelda: The Minish Cap", "Zelda: A Link to the Past", "Zelda: A Fan Game"), "dolphin" to listOf("Zelda: The Wind Waker")), hits.map { it.id to it.games.map { game -> game.title } })
+        assertTrue(HomePage.found("", cards) { games[it].orEmpty() }.isEmpty()); assertTrue(HomePage.found("mario", cards) { games[it].orEmpty() }.isEmpty())
         assertEquals("Results appear here, played games first", HomePage.SEARCH_HINT); assertEquals("No results", HomePage.NO_RESULTS)
     }
 
@@ -5223,6 +5250,8 @@ class EngineRulesTest {
         everyLimit(); fun one(title: String) = engine.library.flow.value.games.singleOrNull { it.title == title } ?: error("$title is not among " + engine.library.flow.value.games.map { it.key })
         val dc = one("Shore"); val arcade = one("Cabinet"); val kart = one("Kart")
         engine.atOpen(app(Engine.RETROARCH, "RetroArch")); engine.play.saved(dc.key, System.currentTimeMillis()); assertTrue(engine.light(app(Engine.RETROARCH, "RetroArch"))!!.unsupported); engine.noteRunning(); repeat(2) { engine.sync() }
+        // What follows a look writes its own files: they are read once it is over.
+        until("the look is over") { !engine.busy && !engine.library.flow.value.loading }
         val kept = app.filesDir.walkTopDown().filter { it.isFile && it.length() < 200_000 }.map { it.readText() }.joinToString() + app.getSharedPreferences("pixelrelay", 0).all.toString()
         assertFalse("not supported" in kept.lowercase() || "unsupported" in kept.lowercase(), "it was written down that a game is not supported")
         // The version that supports it: saves were made here meanwhile, one is on the server alone, and of one there are two.
@@ -6294,7 +6323,7 @@ class EngineRulesTest {
         // Tapped, he opens the one bubble, in the action form: the game's card, his line, and the two saves as tiles. Sync is not there.
         OpenDisko.press(); assertTrue(OpenDisko.isOpen)
         val said = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("Game", "Two different saves", "Saved on two devices. Pick one to keep."), said.take(3))
+        assertEquals(listOf("Game", "Two different saves", "Pick the one to play. Both are kept."), said.take(3))
         assertTrue(said.any { it.startsWith(THIS_DEVICE) } && said.none { it == "Sync" || it == "Review" }, said.toString())
         // Open, his window is the whole screen, so that a tap anywhere else is his and not the emulator's; and he takes no key.
         assertEquals(android.view.WindowManager.LayoutParams.MATCH_PARENT, OpenDisko.windowParams!!.width); assertEquals(android.view.WindowManager.LayoutParams.MATCH_PARENT, OpenDisko.windowParams!!.height)
@@ -6937,7 +6966,7 @@ class EngineRulesTest {
         assertEquals(listOf("RetroArch", "Game", "Two different saves", "Sync"), OpenDisko.lines().map { it.text.toString() })
         assertTrue(OpenDisko.tap("Game")); pass(100)
         val choice = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("RetroArch", "Game", "Two different saves", "Saved on two devices. Pick one to keep."), choice.take(4)); assertTrue(choice.none { it == "Sync" }, choice.toString())
+        assertEquals(listOf("RetroArch", "Game", "Two different saves", "Pick the one to play. Both are kept."), choice.take(4)); assertTrue(choice.none { it == "Sync" }, choice.toString())
         assertTrue(OpenDisko.bubble!!.back)
         // Back, the header's icon, returns to the list.
         assertTrue(OpenDisko.tap("Back")); pass(100)
@@ -7157,6 +7186,32 @@ class EngineRulesTest {
     // ---- PR-SCREEN-3 ----
 
     @Test
+    fun `with the SD card out, and after a restart before Wi-Fi was on, Disko stays gray, says what the saves wait for, and asks for no folder`() {
+        val here = app("ppsspp", "PPSSPP"); Engine.installedForTest = { listOf(here) }; engine.pairedForTest = true; engine.unlockedForTest = true
+        try {
+            for ((folder, shut, then) in listOf(Triple("/storage/1A2B-3C4D/PSP/SAVEDATA", false, "SD card not found"), Triple("/storage/emulated/0/Android/data/org.ppsspp.ppsspp/files/PSP/SAVEDATA", true, "Turn Wi-Fi on once"))) {
+                sinceLast(RuntimeEnvironment.getApplication(), restarted = true, wifi = false)
+                engine.give("ppsspp", folder, "PPSSPP"); engine.store.setFlag("look:ppsspp", false); engine.store.setFlag("live:ppsspp", true); engine.sync(); ProtectedAccess.shut = shut
+                Foreground.frontForTest = { here.packageName }; engine.atOpen(here)
+                val facts = engine.diskoFacts(here, engine.light(here), ask = false); val bubble = DiskoBubbles.bubble(facts)
+                assertNull(facts.emulator.matter, then); assertNull(bubble.button, then); assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.look(facts), then)
+                assertTrue("Not synced · $then" in (bubble.cards.flatMap { card -> card.lines.map { it.text } } + bubble.note), "$bubble")
+            }
+            // A restart is named only where both are so: started again since a connection last opened, and not on Wi-Fi. Else no connection opens for another
+            // reason: the folder is the right one all the same, it is said in gray, and none is asked for.
+            for ((restarted, wifi) in listOf(false to false, true to true, false to true)) { sinceLast(RuntimeEnvironment.getApplication(), restarted, wifi); 
+                val how = "restarted $restarted, on Wi-Fi $wifi"; assertEquals(EmulatorSettings.Need.SHUT, engine.needOf("ppsspp")?.need, how)
+                val facts = engine.cardFacts(RuntimeEnvironment.getApplication()); assertTrue(facts.choose.isEmpty(), how); val card = BottomCards.first(facts, "ppsspp")!!
+                assertEquals(listOf("PPSSPP", "Saves cannot be reached", "Not synced", "", null, Sign.WAITING), listOf(card.name, card.file, card.first, card.second, card.button, card.sign), how)
+                HomePage.cards(engine.tiles(), listOf("ppsspp")).single().let { assertEquals(Sign.WAITING to "Not synced", it.sign to it.said, how) }
+                assertEquals(listOf("Cannot be reached", Sign.WAITING, null), EmulatorSettings.rows(engine.settingsFacts(RuntimeEnvironment.getApplication(), engine.snapshot.value, here)).single { it.id == "saves" }.let { listOf(it.under, it.sign, it.button) }, how)
+                val disko = engine.diskoFacts(here, engine.light(here), ask = false); assertNull(disko.emulator.matter, how); assertNull(DiskoBubbles.bubble(disko).button, how); assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.look(disko), how)
+            }
+            sinceLast(RuntimeEnvironment.getApplication(), restarted = true, wifi = false); assertEquals(EmulatorSettings.Need.RESTARTED, engine.needOf("ppsspp")?.need)
+        } finally { ProtectedAccess.shut = false; engine.pairedForTest = null }
+    }
+
+    @Test
     fun `an emulator whose folder cannot be reached is not called synced anywhere, and is again once it is back`() {
         val away = { folder: File -> File(folder.path + ".out").also { assertTrue(folder.renameTo(it)) } }
         // One whose saves are files, one with memory cards, and RetroArch: whatever the emulator, the same is said.
@@ -7259,6 +7314,59 @@ class EngineRulesTest {
         assertEquals(null to Engine.TileSay.REFUSED.words, tile()); assertFalse(engine.allInSync(Engine.RETROARCH)); assertEquals(known, engine.library.flow.value.games.count { it.onServer })
         server.trouble = { null }; engine.sync(); assertEquals(good, tile())
         server.down = true; engine.sync(); assertEquals(null to "Server cannot be reached", tile()); server.down = false; engine.sync(); assertEquals(good, tile())
+    }
+
+    @Test
+    fun `a save made while the server refuses this device is not called synced after it was approved again before it went up`() {
+        val here = retroArchOpen(); Engine.installedForTest = { listOf(here) }; engine.sync(); assertEquals(Engine.Mark.SYNCED, engine.tiles().single { it.id == Engine.RETROARCH }.mark)
+        fun called() = engine.snapshot.value.statuses.any(engine::calledSynced) || engine.tiles().single { it.id == Engine.RETROARCH }.mark == Engine.Mark.SYNCED || engine.allInSync(Engine.RETROARCH)
+        var refused = true; val early = mutableListOf<String>()
+        server.trouble = { if (refused) answer(401) else { if (server.uploads < 3 && called()) early += it; null } }
+        engine.sync(); assertFalse(engine.cardFacts(RuntimeEnvironment.getApplication()).server)
+        save(saves, "mGBA/Game.srm", 5); engine.wrote(Engine.RETROARCH, System.currentTimeMillis() - 200_000); engine.sync(); assertFalse(called())
+        refused = false; engine.connect(engine.store.serverUrl!!, "new", engine.store.deviceId!!)
+        // Connected again at once, and nothing is said of the saves before they were looked at.
+        assertTrue(engine.cardFacts(RuntimeEnvironment.getApplication()).server, "still not connected after it was approved"); assertFalse(called(), "called synced before any look: " + soFar())
+        engine.sync(); until("the save goes up") { server.uploads == 3 && !engine.snapshot.value.running }; assertEquals(emptyList(), early); assertTrue(called(), soFar())
+    }
+
+    @Test
+    fun `between the approval and the end of the first look a page says Checking, and not that the server refuses this device`() {
+        val here = retroArchOpen(); Engine.installedForTest = { listOf(here) }; engine.sync(); Foreground.frontForTest = { retroArchApp }; engine.atOpen(here); started("Game")
+        server.trouble = { answer(401) }; engine.sync(); assertEquals("Connect to the server again", engine.light(here)!!.line)
+        engine.connect(engine.store.serverUrl!!, "new", engine.store.deviceId!!)
+        assertTrue(engine.readmitted); assertEquals("Checking" to Engine.Light.Say.CHECKING, engine.light(here)!!.let { it.line to it.say })
+        assertEquals("Checking", EmulatorPage.empty(EmulatorPage.Tab.SERVER, false, false, true, engine.standing, engine.readmitted)); assertEquals("Checking", GamePage.none(true, engine.standing, engine.readmitted))
+        assertTrue(DiskoBubbles.bubble(engine.diskoFacts(here, engine.light(here), ask = false)).toString().let { "no longer accepts" !in it && "Checking" in it })
+        server.trouble = { null }; engine.sync(); assertFalse(engine.readmitted); assertEquals(LookEnd.FINE, engine.standing)
+    }
+
+    @Test
+    fun `the same of a save on a memory card - made while the server refuses this device, it is not called synced before it went up`() {
+        server.games += FakeServer.Game(8, "ps2", "Racer"); val disc = ps2Disc("SLUS_200.01"); server.gameData["Racer"] = disc
+        File(games, "ps2").mkdirs(); File(games, "ps2/Racer.iso").writeBytes(disc); val cards = File(games, "memcards").apply { mkdirs() }; val card = File(cards, "Mcd001.ps2")
+        fun write(step: Int) { card.writeBytes(io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { if (it < 40) step.toByte() else 50 })))); card.setLastModified(System.currentTimeMillis() - 600_000) }
+        write(1); val ps2 = app("nethersx2", "NetherSX2"); Engine.installedForTest = { listOf(ps2) }
+        val pushed = java.util.concurrent.atomic.AtomicInteger(); var refused = false; val early = mutableListOf<String>()
+        fun called() = engine.snapshot.value.statuses.any(engine::calledSynced) || engine.tiles().single { it.id == "nethersx2" }.mark == Engine.Mark.SYNCED || engine.allInSync("nethersx2")
+        fun current(at: Int) = "{\"id\":$at,\"channel_id\":\"c1\",\"save\":{\"id\":${900 + at},\"content_hash\":\"$at\",\"updated_at\":\"2026-01-01T00:00:00\"}}"
+        var watched = false
+        server.trouble = { asked ->
+            if (watched && pushed.get() < 2 && called()) early += asked
+            when {
+                refused -> answer(401)
+                "/api/roms?platform_ids" in asked && "with_files=true" in asked -> HttpResponse(200, "{\"items\":[{\"id\":8,\"fs_name_no_ext\":\"Racer\",\"fs_name\":\"Racer.iso\",\"fs_size_bytes\":${disc.size},\"save_target\":\"BASLUS-20001\",\"files\":[{\"id\":80}]}],\"total\":1}".toByteArray())
+                asked.startsWith("POST /api/snapshots") -> HttpResponse(201, current(pushed.incrementAndGet()).toByteArray())
+                "/api/channels" in asked -> HttpResponse(200, pushed.get().let { at -> if (at == 0) "[]" else "[{\"id\":\"c1\",\"rom_file_id\":80,\"label\":\"nethersx2\",\"is_own\":true,\"current_snapshot_id\":$at,\"current\":${current(at)}}]" }.toByteArray())
+                else -> null
+            }
+        }
+        addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2")
+        until("the first save is sent") { engine.sync(); pushed.get() == 1 && !engine.snapshot.value.running }; engine.store.setFlag("live:nethersx2", true); engine.sync(); assertTrue(called(), soFar())
+        refused = true; engine.sync(); write(2); engine.wrote("nethersx2", System.currentTimeMillis() - 200_000); engine.sync(); assertFalse(called())
+        refused = false; watched = true; engine.connect(engine.store.serverUrl!!, "new", engine.store.deviceId!!)
+        assertTrue(engine.cardFacts(RuntimeEnvironment.getApplication()).server); assertFalse(called(), "called synced before any look: " + soFar())
+        until("the save goes up") { engine.sync(); pushed.get() == 2 && !engine.snapshot.value.running }; engine.sync(); assertEquals(emptyList(), early); assertTrue(called(), soFar())
     }
 
     // ---- PR-SETUP-5, PR-GAME-4: queues ----
@@ -7918,9 +8026,9 @@ class EngineRulesTest {
         assertEquals(here.map { it.kind }.sorted(), here.map { it.kind })
         // Nothing of another game, of another emulator's save of this game, or of the emulator's own page: no games ticked, no "Sync off".
         assertEquals(listOf("Zelda", "RetroArch", "Zelda", "Astro Boy", "Zelda", "Zelda"), here.map { it.name })
-        // The choice: the game and the save's file name, "Two different saves", "Pick the one to keep", and the two saves to press.
+        // The choice: the game and the save's file name, "Two different saves", "Pick the one to play · Both are kept", and the two saves to press.
         fun said(card: BottomCards.Card) = listOf(card.name, card.file, card.first, card.second, card.button)
-        assertEquals(listOf("Zelda", "", "Two different saves", "Pick the one to keep", null), said(here[0])); assertEquals(tiles, here[0].saves); assertEquals(BottomCards.Act.Saves, BottomCards.act(here[0]))
+        assertEquals(listOf("Zelda", "", "Two different saves", "Pick the one to play · Both are kept", null), said(here[0])); assertEquals(tiles, here[0].saves); assertEquals(BottomCards.Act.Saves, BottomCards.act(here[0]))
         // In the three stops the card shows the game and the save's file name on its left, and nothing to press.
         assertEquals(listOf("Zelda", "", "Game still open", "Close it to restore", null), said(here[2]))
         assertEquals(listOf("Zelda", "", "Server not reached", "Saves sync when it is back", null), said(here[4])); assertEquals(BottomCards.Picture.GAME, here[4].picture)

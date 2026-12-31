@@ -249,7 +249,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val cameTo = remember { arrayOf(screen) }
     androidx.compose.runtime.LaunchedEffect(screen) { if (cameTo[0] != screen) { cameTo[0] = screen; updater.passed() } }
     val facts = FolderCards.without(screen, known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted, notRestored = PageCards.notRestored, gameOpen = PageCards.gameOpen, update = update.takeIf { it !is UpdateState.Ready || offered } ?: UpdateState.None))
-    val up = BottomCards.first(facts, onEmulator, onGame, if (screen == "settings") SettingsParts.carries(SettingsParts.shown) else emptySet())
+    val up = BottomCards.first(facts, onEmulator, onGame, if (screen == "settings") SettingsParts.carries(SettingsParts.shown, known = store.paired) else emptySet())
     // A save that the server confirmed, or that was put in place, is called synced for a moment. That a move is over says nothing (PR-SYNC-5).
     val ended by engine.ended.collectAsState()
     var over by remember { mutableStateOf<Engine.Ended?>(null) }
@@ -276,9 +276,10 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             // The game that is downloading is canceled, and the next one waiting begins by itself (PR-GAME-4).
             is BottomCards.Act.Cancel -> scope.background { engine.library.cancel(act.game) }
             is BottomCards.Act.Retry -> scope.background { engine.library.goNow(act.game) }
-            is BottomCards.Act.Restart -> scope.background { engine.installedHere().firstOrNull { it.emulator.id == act.emulator }?.let { runCatching { engine.restartToLoad(it) } } }
+            is BottomCards.Act.Restart -> scope.background { engine.installedHere().firstOrNull { it.emulator.id == act.emulator }?.let { runCatching { engine.restartToLoad(it) } }; engine.again() }
             BottomCards.Act.Update -> updater.update()
             BottomCards.Act.CancelUpdate -> updater.cancel()
+            BottomCards.Act.Resume -> { engine.store.pausedAll = false; engine.again(); SyncService.send(context, SyncService.ACTION_RESUME); refresh++ }
             is BottomCards.Act.TurnOn -> { engine.turnOn(act.emulator, act.name); refresh++ }
             null -> Unit
         }
@@ -311,7 +312,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     FitToScreen { _ ->
         Box(Modifier.fillMaxSize()) {
             // While the card is up, a page keeps as much room at its foot, so that nothing of it is covered.
-            val foot = if (card != null) BottomCardFoot else 0.dp
+            val foot = if (card != null) BottomCardFoot + CardRoom.more else 0.dp
             val around: List<androidx.compose.runtime.ProvidedValue<*>> = listOf(LocalFramed provides true, LocalGo provides goSection, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying), LocalFoot provides foot, LocalCardFacts provides facts)
             // The three tabs stay ready once opened: going from one to another shows a page that is already there, and builds
             // nothing (PR-SCREEN-5). Any other page is on top of them, and the page it was opened from stays ready beneath it:
@@ -319,7 +320,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             val tabs = Sections.under(stack)
             val over = remember(stack) { stack.withIndex().drop(tabs).map { (at, page) -> (at + 1).toString() + ":" + page } }
             Sections.Kept(if (tabs == 0) "home" else stack[tabs - 1], over.isNotEmpty(), pages, around, foot, sectionPage)
-            PagesOver.Kept(over, pages, around, foot) { shown ->
+            PagesOver.Kept(over, stack.getOrNull(tabs - 1), pages, around, foot) { shown ->
                 val parts = shown.split('|', limit = 3)
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
@@ -331,7 +332,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "pairing" -> UnlockPage(engine) { up() }
                     // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
                     // The server step of setup, by itself: it shows the server that is connected, or connects one.
-                    "server" -> SetupServerPage(engine, refresh, { up(); refresh++ }) { refresh++ }
+                    "server" -> ServerRoute(engine, refresh, { up(); refresh++ }) { refresh++ }
                     // Set up game library, by itself (PR-SETUP-3.12).
                     "library" -> SetupLibraryPage(engine, { go(GamesFolderPage.ROUTE) }) { up() }
                     // Games folder, by itself: from Settings, and from the card that says there is none.
@@ -378,10 +379,16 @@ object Sections {
         else -> 1
     }
 
+    /**
+     * How a page that is not shown lies in its layer: nothing of it is seen or pressed. What it holds may reach far beyond its own
+     * edges, as the carousel at its last card does, so it is cut at them, and drawn not at all; that it lies aside is not enough.
+     */
+    fun androidx.compose.ui.graphics.GraphicsLayerScope.unseen() { alpha = 0f; clip = true }
+
     /** A page that waits: laid out and kept, but neither drawn, nor pressed, nor read out. */
     fun Modifier.waits(waiting: Boolean): Modifier = if (!waiting) this else then(Modifier.clearAndSetSemantics { }.layout { what, room ->
         val placed = what.measure(room)
-        layout(placed.width, placed.height) { placed.placeWithLayer(placed.width * 3, 0) { alpha = 0f } }
+        layout(placed.width, placed.height) { placed.placeWithLayer(placed.width * 3, 0) { unseen() } }
     })
 
     @Composable
@@ -417,7 +424,7 @@ object Sections {
                 Box(Modifier.fillMaxSize().layout { what, room ->
                     val placed = what.measure(room)
                     layout(placed.width, placed.height) {
-                        placed.placeWithLayer(if (drawn) 0 else placed.width * 3, 0) { }
+                        placed.placeWithLayer(if (drawn) 0 else placed.width * 3, 0) { if (!drawn) unseen() }
                     }
                 }.drawWithContent {
                     // The bar stands still: only what is under it slides in.
@@ -483,7 +490,7 @@ object PagesOver {
     }
 
     @Composable
-    fun Kept(over: List<String>, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, foot: androidx.compose.ui.unit.Dp, page: @Composable (String) -> Unit) {
+    fun Kept(over: List<String>, /** The tab they were opened from. */ tab: String?, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, foot: androidx.compose.ui.unit.Dp, page: @Composable (String) -> Unit) {
         val top = over.lastOrNull()
         val coming = remember { Coming(top) }
         // The page that was on top: it goes as the new one comes, also when it was left with Back.
@@ -498,6 +505,9 @@ object PagesOver {
         val ready = over.takeLast(READY + 1).let { list -> before?.takeIf { it !in list }?.let { list + it } ?: list }
         for (one in ready) key(one) {
             val here = one == top
+            // The page Back leads to from this one: the same for as long as it is open, and while it goes.
+            val beneath = remember { arrayOfNulls<String>(1) }
+            over.indexOf(one).let { at -> if (at >= 0) beneath[0] = if (at == 0) tab else over[at - 1].substringAfter(':') }
             Box(
                 Modifier.fillMaxSize().then(with(Sections) { Modifier.waits(!here && one != before) })
                     // One that has gone is not drawn again: it is taken off a picture later than its movement ends.
@@ -514,7 +524,7 @@ object PagesOver {
                     val visit = visits[one] ?: 0
                     LaunchedEffect(visit) { if (visit > 1) place.owed = stood.value }
                     androidx.compose.runtime.CompositionLocalProvider(
-                        LocalPlace provides place, LocalShown provides here, LocalVisit provides visit, LocalHighlightPage provides one,
+                        LocalPlace provides place, LocalShown provides here, LocalVisit provides visit, LocalHighlightPage provides one, LocalBeneath provides beneath[0],
                         androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides (if (here && real != null) real else idle), *around.toTypedArray(),
                     ) { KeepHighlight(place); page(one.substringAfter(':')) }
                 }

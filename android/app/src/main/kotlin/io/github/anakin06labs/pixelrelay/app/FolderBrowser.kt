@@ -269,8 +269,9 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
     val states = target.what == FolderBrowser.What.STATES
     val context = LocalContext.current
     val found = remember(id) { if (id == null) null else Emulators.installed(context).firstOrNull { it.emulator.id == id } }
-    // Back names where it leads: the emulator, or for the games folder its page.
-    val name = if (id == null) "Games folder" else found?.label ?: Emulators.nameOf(id)
+    val name = if (id == null) "" else found?.label ?: Emulators.nameOf(id)
+    // The page the browser was opened from, by name: the emulator, or for the games folder its page. Null for any other.
+    val opener = if (id != null) shortTitle(name).takeIf { backToEmulator(id) } else "Games folder"
     // The emulator's own line of saves. One with plain save files, each named after its game, has none described.
     val source = remember(id) { SaveSources.of(id) }
     val cards = id in Engine.CARD_EMULATORS
@@ -500,10 +501,13 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
         }
         // The way walked stays in place while the rows scroll under it. One longer than the line wraps onto a second line.
         if (way.isNotEmpty()) Way(way, Modifier.padding(top = ContentTop).onSizeChanged { wayHeight = with(density) { it.height.toDp() } }) { step -> left = null; at = way[step].path }
-        PageBar(shortTitle(name), up, found?.icon, right = {
-            // The folder that is being chosen: nothing is pressed on it.
+        // Inside a folder B goes up one, so Back names no page there.
+        val named = opener.takeIf { at == null }
+        PageBar(named, up, found?.icon.takeIf { named != null }, emulator = named != null && id != null, right = {
+            // The folder that is being chosen: nothing is pressed on it. Whose it is stands before it where Back does not say it.
             BarPiece {
-                if (target.what != FolderBrowser.What.GAMES) PixelIcon(PxIcon.Folder, 15.dp, Px.Dim, Modifier.padding(start = 6.dp))
+                if (id != null && named == null) Whose(shortTitle(name), found?.icon)
+                if (id != null) PixelIcon(PxIcon.Folder, 15.dp, Px.Dim, Modifier.padding(start = 6.dp))
                 Text(target.what.piece, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, end = 4.dp))
             }
         })

@@ -151,11 +151,13 @@ internal class GameView(
     val missing: Boolean,
     /** Its saves in this emulator cannot be synced, and there is none that is (PR-FIND-8). */
     val unsupported: Boolean = false,
+    /** What settles it that its save is not synced, where one thing does: said in the place of its time. */
+    val why: String = "",
     /** When it was last played in this emulator, or nothing: the same time as on Home and in the list. An earlier save put back does not change it. */
     val played: String,
 ) {
     /** What stands beside the mark: its words, and the time of the save in use. The time alone while the emulator's sync is off. */
-    fun said(): String = listOf(sign?.word.orEmpty(), at).filter { it.isNotEmpty() }.joinToString(" · ")
+    fun said(): String = listOf(sign?.word.orEmpty(), why.ifEmpty { at }).filter { it.isNotEmpty() }.joinToString(" · ")
     /** The same beside the list, where the game's row has the mark in view: a tick is not said twice, only what is not as it should be. */
     fun saidBeside(): String = if (sign == null || sign == Sign.SYNCED) (if (played.isEmpty()) "" else "Last played · $played") else said()
 }
@@ -247,7 +249,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
         GamePage.ways((here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, savesFolder.takeIf { !unsupported }, statesFolder.takeIf { !unsupported }),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),
         GamePage.others(owner, history?.also.orEmpty()), history?.rows?.distinctBy(GamePage::rowId), asked, asking, mine, discs,
-        missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported, played = game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
+        missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported, why = if (mark == Sign.AWAY && !off && game?.let(engine::standOf)?.because == io.github.anakin06labs.pixelrelay.core.Because.UNSEEN) DiskoBubbles.SAVE_ONCE else "", played = game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
     )
 }
 
@@ -447,8 +449,8 @@ internal fun SaveRow(row: HistoryRow, right: GamePage.Right, small: Boolean = fa
 }
 
 /**
- * A game's page, drawn (PR-SCREEN-5). It is one emulator's, the one it was opened from: the bar holds Disko and Back with
- * that emulator's icon and name, and nothing else. One layout for every game, top down: the game with its details, which
+ * A game's page, drawn (PR-SCREEN-5). It is one emulator's: the bar holds Disko, Back, and that emulator's icon and name, on Back
+ * where it leads to the emulator and else at the right, and nothing else. One layout for every game, top down: the game with its details, which
  * stays, and under it its saves and save states, which scroll. A choice, a running download and every stop are shown by the
  * bottom card, which the frame draws.
  */
@@ -498,12 +500,14 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
         val foot = LocalFoot.current
         if (view != null && !leave) Column(Modifier.fillMaxSize().padding(top = ContentTop, start = 2.dp, end = 2.dp)) {
             GameTop(engine, view, open) { deleted = true }
-            if (rows.isNullOrEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view) }
+            if (rows.isNullOrEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view, view.standing == LookEnd.REFUSED && !engine.refused) }
             // While the bottom card is up, the list has room at its foot for it.
             else SavesList(engine, scope, restoring, view, rows.orEmpty(), foot, small = false, Modifier.weight(1f))
         }
         // No tabs, no Search, no View and no gear: Disko and Back only. The game's name is not in the bar.
-        PageBar(shortTitle(found?.label ?: Emulators.nameOf(owner)), back, found?.icon, emulator = true)
+        // Opened from anywhere but its emulator, Back is the arrow alone, and whose saves these are stands at the right.
+        val name = shortTitle(found?.label ?: Emulators.nameOf(owner)); val toIt = backToEmulator(owner)
+        PageBar(name.takeIf { toIt }, back, found?.icon.takeIf { toIt }, emulator = toIt, right = { if (!toIt && owner.isNotEmpty()) BarPiece { Whose(name, found?.icon) } })
     }
 }
 
@@ -586,8 +590,8 @@ internal fun LineWords(text: String, color: androidx.compose.ui.graphics.Color, 
 
 /** The place of a game's saves while none are listed: still reading, the server away, or none there. */
 @Composable
-internal fun NoSaves(view: GameView) {
-    val line = if (view.unsupported) GamePage.STAY else GamePage.none(view.rows != null && !view.asking, view.standing)
+internal fun NoSaves(view: GameView, /** The server took this device again after it refused it, and is being asked. */ checking: Boolean = false) {
+    val line = if (view.unsupported) GamePage.STAY else GamePage.none(view.rows != null && !view.asking, view.standing, checking)
     if (line == null) Reading("Reading the saves") else Words(line, Look.Body, color = Px.Dim)
 }
 

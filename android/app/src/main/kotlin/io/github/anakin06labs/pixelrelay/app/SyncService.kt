@@ -312,8 +312,8 @@ class SyncService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_SYNC -> { engine.pressed = true; request(0) }
-            ACTION_PAUSE -> { engine.store.pausedAll = true; engine.activity.add("Sync paused on this device."); request(0) }
-            ACTION_RESUME -> { engine.store.pausedAll = false; engine.activity.add("Sync resumed on this device."); request(0) }
+            ACTION_PAUSE -> { engine.store.pausedAll = true; engine.again(); engine.activity.add("Sync paused on this device."); request(0) }
+            ACTION_RESUME -> { engine.pressed = true; engine.store.pausedAll = false; engine.again(); engine.activity.add("Sync resumed on this device."); request(0) }
         }
         return START_STICKY
     }

@@ -39,6 +39,7 @@ import kotlin.test.assertTrue
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DiskoScreenTest {
     private val retroArch = DiskoBubbles.Emulator("retroarch", "RetroArch")
+    private val peanuts = DiskoBubbles.Emulator("peanuts", "Peanuts Native")
     private val now = 1_766_800_000_000L
     private fun game(stand: Stand, tiles: List<BottomCards.SaveTile> = emptyList()) = GameFacts("ps2/Burnout Revenge.iso", "Burnout Revenge", if (tiles.isEmpty()) "" else "Burnout Revenge.srm", stand, now, tiles = tiles)
     private class State(val name: String, val facts: Facts, val moving: Boolean? = null, val arrived: Boolean = false)
@@ -59,6 +60,12 @@ class DiskoScreenTest {
         State("two saves", Facts(retroArch, game(Stand.TWO, listOf(here, there)))),
         State("list", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "Nova", false)))),
         State("list, at work", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "Nova", false)), found = true)),
+    )
+    /** The longest name of an emulator, in every line of his that has it. */
+    private val longNames = listOf(
+        State("two saves", Facts(peanuts, game(Stand.TWO, listOf(here, there)))),
+        State("a newer save", Facts(peanuts, game(Stand.NEWER, listOf(there)))),
+        State("a newer save, no restart", Facts(peanuts, game(Stand.NEWER, listOf(there)).copy(restart = false))),
     )
     private val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
     private val looper get() = shadowOf(Looper.getMainLooper())
@@ -90,14 +97,14 @@ class DiskoScreenTest {
 
     @Test
     fun `every word of Disko's bubbles is on the screen whole, in both themes`() {
-        for (dark in listOf(true, false)) for ((name, states) in listOf("in-a-game" to inHand, "other" to others)) {
+        for (dark in listOf(true, false)) for ((name, states) in listOf("in-a-game" to inHand, "other" to others, "long-names" to longNames)) {
             Px.dark = dark
             val sheet = sheet(states)
             save("$name-${if (dark) "dark" else "light"}-1", shown(sheet)); pass(600); save("$name-${if (dark) "dark" else "light"}-2", drawn(sheet))
             for (text in texts(sheet)) {
                 val seen = android.graphics.Rect(); text.getGlobalVisibleRect(seen)
                 assertEquals(text.width to text.height, seen.width() to seen.height(), "'${text.text}' is cut off")
-                assertTrue(text.layout.height <= text.height && (0 until text.layout.lineCount).all { text.layout.getEllipsisCount(it) == 0 && text.layout.getLineWidth(it) <= text.width + 1 }, "'${text.text}' does not fit")
+                assertTrue(text.layout.height <= text.height && (0 until text.layout.lineCount).all { text.layout.getEllipsisCount(it) == 0 && text.layout.getLineMax(it) <= text.width + 1 }, "'${text.text}' does not fit")
             }
         }
     }

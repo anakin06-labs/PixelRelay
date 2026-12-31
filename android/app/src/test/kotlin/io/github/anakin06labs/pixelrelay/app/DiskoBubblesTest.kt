@@ -92,19 +92,23 @@ class DiskoBubblesTest {
         // A newer save: his line, and one tile with the save's time, its device, its size, and Restart. The tile is not pressed.
         val newer = bubble(Facts(retroArch, game(Stand.NEWER, tiles = listOf(there))))
         assertEquals(listOf("Newer save found"), lines(newer.cards.single())); assertEquals(Sign.NEWER, newer.cards.single().sign)
-        assertEquals("Found a newer save. Restart to load it.", newer.say)
+        assertEquals("Found a newer save. Restart closes RetroArch to load it.", newer.say)
         assertEquals(listOf(DiskoBubbles.Tile("Today, 11:02 AM", "Nova · 8 KB", "Restart", null)), newer.tiles)
         // Two saves: his line, and two tiles with no button. A tap on a tile picks that save.
         val two = bubble(Facts(retroArch, game(Stand.TWO, tiles = listOf(here, there))))
         assertEquals(listOf("Two different saves"), lines(two.cards.single())); assertEquals(Sign.NEEDS, two.cards.single().sign)
-        assertEquals("Saved on two devices. Pick one to keep.", two.say)
+        assertEquals("Pick the one to play. Both are kept. This closes RetroArch.", two.say)
         assertEquals(listOf(DiskoBubbles.Tile("Today, 11:10 AM", "This device · 8 KB", null, Choice.MINE), DiskoBubbles.Tile("Today, 11:02 AM", "Nova · 8 KB", null, Choice.THEIRS)), two.tiles)
         // A save held back: the same bubble and tiles. The top line names what looks wrong, and the second tile is the save last synced.
         for (matter in listOf("Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save")) {
             val held = bubble(Facts(retroArch, game(Stand.HELD, tiles = listOf(here.copy(choice = Choice.SEND), last), matter = matter)))
-            assertEquals(listOf(matter), lines(held.cards.single())); assertEquals("Pick one to keep.", held.say)
+            assertEquals(listOf(matter), lines(held.cards.single())); assertEquals("Pick the one to play. Both are kept. This closes RetroArch.", held.say)
             assertEquals(listOf("This device · 8 KB", "Last synced · 8 KB"), held.tiles.map { it.second }); assertEquals(listOf(Choice.SEND, Choice.PUT_BACK), held.tiles.map { it.choice })
         }
+        // Where the app cannot restart the emulator there is no Restart, and he does not speak of one.
+        bubble(Facts(retroArch, game(Stand.NEWER, tiles = listOf(there)).copy(restart = false))).let { closed -> assertEquals("Found a newer save. Close RetroArch to load it.", closed.say); assertTrue(closed.tiles.none { it.button != null }) }
+        // Where the app does not close the emulator for it, he does not say so.
+        for ((stand, line) in listOf(Stand.TWO to "Pick the one to play. Both are kept.", Stand.HELD to "Pick the one to play. Both are kept.")) assertEquals(line, bubble(Facts(retroArch, game(stand, tiles = listOf(here, there)).copy(restart = false))).say)
         // In none of them is Sync there, and nothing deletes a save or leads to a game's earlier saves.
         for (one in listOf(newer, two)) { assertNull(one.foot); assertNull(one.button); assertTrue(one.action); assertNull(one.header) }
         // The file name stands on the game's page alone.
@@ -153,12 +157,12 @@ class DiskoBubblesTest {
         assertEquals("RetroArch", choice.header); assertTrue(choice.back)
         // The card stays, alone; his line and the two saves stand under it. Sync is not there.
         assertEquals(listOf("Metroid Fusion"), choice.cards.map { it.name }); assertEquals(listOf("Two different saves"), lines(choice.cards.single()))
-        assertEquals("Saved on two devices. Pick one to keep.", choice.say); assertEquals(listOf(Choice.MINE, Choice.THEIRS), choice.tiles.map { it.choice }); assertNull(choice.foot)
+        assertEquals("Pick the one to play. Both are kept. This closes RetroArch.", choice.say); assertEquals(listOf(Choice.MINE, Choice.THEIRS), choice.tiles.map { it.choice }); assertNull(choice.foot)
         val other = bubble(facts, opened = held.key)
-        assertEquals(listOf("Blank save"), lines(other.cards.single())); assertEquals("Pick one to keep.", other.say); assertEquals("Last synced · 8 KB", other.tiles.last().second); assertTrue(other.back)
+        assertEquals(listOf("Blank save"), lines(other.cards.single())); assertEquals("Pick the one to play. Both are kept. This closes RetroArch.", other.say); assertEquals("Last synced · 8 KB", other.tiles.last().second); assertTrue(other.back)
         // A newer save opened from the list is his line and the save with Restart.
         val newer = game(Stand.NEWER, "Advance Wars", tiles = listOf(there))
-        bubble(Facts(retroArch, needs = listOf(newer)), opened = newer.key).let { assertEquals("Found a newer save. Restart to load it.", it.say); assertEquals("Restart", it.tiles.single().button) }
+        bubble(Facts(retroArch, needs = listOf(newer)), opened = newer.key).let { assertEquals("Found a newer save. Restart closes RetroArch to load it.", it.say); assertEquals("Restart", it.tiles.single().button) }
         // A game that needs nothing any more has no choice to open: the list is shown.
         assertFalse(bubble(facts, opened = "gba/Gone.gba").back)
     }

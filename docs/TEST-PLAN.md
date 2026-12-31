@@ -1235,6 +1235,12 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1109 | app | PR-SETUP-5 | with no server connected, Server holds Address alone, saying Not connected with the red mark and Connect |
 | TC-SETUP-1110 | app | PR-SETUP-5.3 | Sign out asks first with Cancel highlighted and B as Cancel, and only its own red button signs out, and its row then says Not connected with Connect |
 | TC-SETUP-1726 | app | PR-SETUP-5.3 | Reset app takes the server, the folders, Unlock and the earlier saves, leaves every save and game as it was, and the app opens at More with Connect |
+| TC-SETUP-3101 | app | PR-SETUP-5.5 | a device the server refuses is not connected on every page, and Connect asks for a code of that server, after which all is as before |
+| TC-SETUP-3102 | app | PR-SETUP-5.5 | a save made while the server refuses this device is not called synced after it was approved again before it went up |
+| TC-SETUP-3103 | app | PR-SETUP-5.5 | the same of a save on a memory card - made while the server refuses this device, it is not called synced before it went up |
+| TC-SETUP-3104 | app | PR-SETUP-5.5 | setup opened again while the server refuses this device does not call it connected, and does not go on with it |
+| TC-SETUP-3105 | app | PR-SETUP-5.5 | the server page asks for a code only after Connect was pressed, and leaves it when the server takes this device again |
+| TC-SETUP-3106 | app | PR-SETUP-5.5 | between the approval and the end of the first look a page says Checking, and not that the server refuses this device |
 
 #### TS-SETUP-5.2 By hand
 
@@ -1821,6 +1827,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-806 | app | PR-FIND-7.2 | a save folder that cannot be reached is Not synced with Choose on the card and on its row, and an emulator switched off asks for nothing |
 | TC-FIND-1501 | app | PR-FIND-7.2 | saves found in two folders are said with the same reason and button on Home, on the emulator's page and in its settings, and X opens the browser from each |
 | TC-FIND-1503 | app | PR-FIND-7.2 | a locked emulator is unlocked from its row and with X, both leading to the same page, and B back to the settings |
+| TC-FIND-3101 | app | PR-FIND-7.5 | after a restart without Wi-Fi and with the SD card out, Home, the emulator and its settings say what the saves wait for, and none asks for a folder |
+| TC-FIND-3102 | app | PR-FIND-7.5 | with the SD card out, and after a restart before Wi-Fi was on, Disko stays gray, says what the saves wait for, and asks for no folder |
 
 #### TS-FIND-7.2 By hand
 
@@ -2405,6 +2413,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-016 | pc | PR-SYNC-1.4 | Pause in the middle of a look at save states stops the rest of it |
 | TC-SYNC-1007 | pc | PR-SYNC-1.1 | a save is fetched as this device, and a fetch the server refuses is an error |
 | TC-SYNC-1016 | app | PR-SYNC-1.4 | Pause from the notification holds every save and says so, and Resume sends what waited |
+| TC-SYNC-3101 | app | PR-SYNC-1.4 | while everything is paused one card says so on every page, no emulator says that its sync is off, and Resume ends it |
+| TC-SYNC-3103 | app | PR-SYNC-1.4 | what answers the player's own press stands above Paused while everything is paused, and never above Unlock, Choose or Games not found otherwise |
 
 #### TS-SYNC-1.2 On a handheld
 
@@ -2775,6 +2785,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2025 | app | PR-SYNC-5.7 | saves in a folder its emulator was never seen to write in are said to be not synced in the same way on Home, on the game and at Disko, until one save in the game |
 | TC-SYNC-2029 | app | PR-SYNC-5.7 | while it is not known for which game a folder was picked only the games saved since are called synced, and one save in that game settles it for all |
 | TC-SYNC-2039 | app | PR-SYNC-5.1 | an emulator nobody tells the app of is looked at as the app is opened, and is not called synced before |
+| TC-SYNC-3102 | app | PR-SYNC-5.7 | after a folder was chosen by hand Home and the game say to save once in the game, until one save there settles it |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 
@@ -2989,7 +3000,7 @@ for the build at hand. Results are not kept in this document.
 8. Open the app's home page and take a picture of it.
 9. Open the test game's page and read its bottom card.
 
-**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to keep", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
+**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to play · Both are kept", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
 
 ### PR-SAFE-2 In a conflict the user chooses
 
@@ -3076,7 +3087,7 @@ for the build at hand. Results are not kept in this document.
 8. Open the app's home page and take a picture of it.
 9. Open the test game's page and read its bottom card.
 
-**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to keep", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
+**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to play · Both are kept", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
 
 **TC-SAFE-043.** Keeping this device's save in a clash sends it, and the other device takes it.
 
@@ -4080,6 +4091,9 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1002 | pc | PR-GAME-5.1 | the list of games ends at an empty page, and at a page that gives no total |
 | TC-GAME-1500 | app | PR-GAME-5.1 | games ticked under On server are downloaded with X from anywhere on the page, leave that tab, and stand under On device |
 | TC-GAME-1501 | app | PR-GAME-5.1 | with the server away the emulator's page still lists what the server had, and says that it is away |
+| TC-GAME-3102 | app | PR-GAME-5.1 | Search on Home finds a game that is only on the server, as Search in an emulator does, and leads to it under On server, where it is downloaded |
+| TC-GAME-3101 | app | PR-GAME-5.4 | a tick under On server is gone with its card once the player leaves the tab, the grid or the emulator, and in the list X does nothing of its own |
+| TC-GAME-3103 | app | PR-GAME-5.4 | the card of the games ticked on one emulator's page stays when the room on the device changes while another emulator's page lies under it |
 
 #### TS-GAME-5.2 By hand
 
@@ -4283,6 +4297,9 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-710 | app | PR-DISKO-1.1 | the status form shows the game, one line and one mark, and Sync for that game |
 | TC-DISKO-711 | app | PR-DISKO-1.1 | while he is at work the line says at what, and a moving bar stands in the place of Sync |
 | TC-DISKO-712 | app | PR-DISKO-1.5 | a newer save, two different saves and a save held back are the action form, where the choice is the only thing to press |
+| TC-DISKO-3101 | app | PR-DISKO-1.5 | before Restart closes the emulator the card says that it does, on Home, on the emulator's page and on the game's, on both screens |
+| TC-DISKO-3102 | app | PR-DISKO-1.5 | without Unlock a newer save says to close the emulator, never speaks of a restart, and has nothing to press |
+| TC-DISKO-3103 | app | PR-DISKO-1.5 | with Unlock done and no connection to this device Restart is not offered |
 | TC-DISKO-713 | app | PR-DISKO-1.7 | with no game the bubble holds three cards, what needs the player first and then the newest synced saves |
 | TC-DISKO-714 | app | PR-DISKO-1 | a tap on the card that needs the player opens that game's choice under it, and the header's icon is Back |
 | TC-DISKO-715 | app | PR-DISKO-1 | an emulator that needs the player has its own bubble, alone, with Unlock or Choose and never Sync |
@@ -5089,6 +5106,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-2007 | app | PR-SCREEN-5.7 | a row that arrives leaves the highlight on the row it stands on, on the first and further down, also when it is the same thing once more |
 | TC-SCREEN-2009 | app | PR-SCREEN-5.7 | at a cold start Last played stands there with the first cards and the highlight on it, and nothing moves when the games have been read |
 | TC-SCREEN-2011 | app | PR-SCREEN-5.7 | at the very first opening the game last played may come after the emulators, and the highlight is on it unless the player went to an emulator, which stays theirs |
+| TC-SCREEN-3101 | app | PR-SCREEN-5.1 | with ten emulators and the carousel at its last card, Activity, Settings and its parts are drawn as from the first card, and a tap beside their rows does nothing on Home |
+| TC-SCREEN-3102 | app | PR-SCREEN-5.8 | Back carries the name of the page it leads to or none, and whose game a page is about stays on it |
+| TC-SCREEN-3103 | app | PR-SCREEN-5.8 | the folder browser's Back names the emulator only where it leads to it, and whose folder is chosen stays in the bar |
+| TC-SCREEN-3104 | app | PR-SCREEN-5.1 | what the bottom card says is whole for two saves and for a newer one, with the longest name of an emulator and with larger text, on both screens |
 | TC-SCREEN-2010 | app | PR-SCREEN-5.7 | a game last played that is gone at the next start takes its card with it, and a highlight the player moved stays on its emulator |
 
 #### TS-SCREEN-5.2 By hand

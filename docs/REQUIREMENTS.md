@@ -509,6 +509,11 @@ settles it with one press, wherever they are.
 - **PR-FIND-7.4** When an update of an emulator changes where it saves, the app follows
   (PR-FIND-2), and nothing there is called synced until the emulator was seen to write a
   save (PR-SYNC-5).
+- **PR-FIND-7.5** A folder is asked for only where its storage is there and the folder is not.
+  Where app storage opens again only once Wi-Fi was on after a restart, or the SD card is
+  out, the app says what the saves wait for, in gray, and asks for nothing. Of a restart it
+  speaks only when there was one since the storage was last open, and only without Wi-Fi;
+  where the storage does not open for another reason it says that the saves cannot be reached.
 
 #### PR-FIND-8 A game whose saves cannot be synced says so
 **Requirement.** A game that an emulator plays and whose saves the app cannot sync is "Not
@@ -692,7 +697,9 @@ theirs: a conflict, or a save that looks wrong.
 - **PR-SYNC-1.2** Nothing is confirmed first.
 - **PR-SYNC-1.3** The user is asked in two cases only: a conflict (PR-SAFE-2) and a save
   that looks wrong (PR-SAFE-3).
-- **PR-SYNC-1.4** Pause stops everything, games too, until it is ended.
+- **PR-SYNC-1.4** Pause stops everything, games too, until it is ended. While it lasts every
+  page says so in the one card, which also ends it, and no emulator's own sync is called off.
+  What answers the player's own press on a restore or an update is said all the same.
 
 #### PR-SYNC-2 A save follows you in seconds
 **Requirement.** A save is on the server, and Disko says so, under five seconds after
@@ -793,8 +800,8 @@ forth while nothing has happened.
 - **PR-SYNC-5.6** A transfer that failed is tried again before it is said. Until then the save
   is on its way.
 - **PR-SYNC-5.7** While an emulator was not seen to write in the folder its saves are in, those
-  saves are "Not synced" at every place, in gray, and nothing is asked. The next save in the
-  game settles it. The same holds while a folder is there that was picked for one game and it
+  saves are not synced at every place, in gray, and nothing is asked but what settles it, one
+  save in the game: Home says so on the emulator, and the game on its page. The same holds while a folder is there that was picked for one game and it
   is not known which: for every game of that emulator that was not saved in the emulator's own
   folder since. One save in the game it was picked for settles it for all of them.
 
@@ -1162,8 +1169,9 @@ or takes a whole console at once, and sees the room left on the device.
 **Details.**
 - **PR-GAME-5.1** The games the server has for an emulator that are not on this device are
   listed, each to be downloaded, with the room left on the device. Search inside an emulator
-  looks through that emulator's games, played games first; search on the home page looks
-  through the games of every emulator.
+  looks through that emulator's games, played games first; search on the home page finds the
+  same for every emulator. A game found there that is only on the server leads to it under On
+  server, where it is downloaded.
 - **PR-GAME-5.2** A game's picture is the cover the server has for it, and no other: the app
   looks for artwork nowhere else. A game the server has no cover for shows the app's own
   picture of its console.
@@ -1171,6 +1179,8 @@ or takes a whole console at once, and sees the room left on the device.
   setup and from Settings afterward (PR-SETUP-3): downloaded in the app, or copied over
   Wi-Fi or by cable by PixelRelay Helper on a PC. Single games are downloaded on an
   emulator's page.
+- **PR-GAME-5.4** A tick on a game is there as long as it is seen: it goes, with its card, when
+  the player leaves the tab, the grid, Search or the emulator. In the list nothing is ticked.
 
 #### PR-GAME-6 A game is deleted only when the server holds the same one
 **Requirement.** The app deletes a game from the device's storage only after checking
@@ -1216,7 +1226,9 @@ pressed.
   it. Once the game can be synced he speaks of its save as usual.
 - **PR-DISKO-1.5** A newer save that arrives after an emulator was opened is never put in
   place by restarting the emulator unasked: he says so and offers to restart the emulator,
-  and the user decides.
+  and the user decides. Wherever a press closes an emulator, in the app or at Disko, that is
+  said beside it before it is pressed. Where the app cannot restart it, before Unlock, it says
+  to close the emulator instead, and has no button.
 - **PR-DISKO-1.6** He never opens his words by himself and never comes up over anything but
   an emulator: what he has to tell is kept until he is pressed, and a small mark on him says
   that there is something.
@@ -1400,7 +1412,8 @@ there is to show comes up in one card at the foot of the page and moves nothing.
 **Details.**
 - **PR-SCREEN-5.1** One frame on every page, and it never moves. The content ends below the
   bar: nothing is drawn under it, and nothing in it is cut or overlapped. Every part of a
-  page keeps its place, whatever game is shown.
+  page keeps its place, whatever game is shown. Each page is alone on the screen: of a page
+  that is not shown nothing is seen or pressed, however far it reaches.
 - **PR-SCREEN-5.2** A game that several emulators open is in each of them; a game that no
   installed emulator opens is not shown.
 - **PR-SCREEN-5.3** A game's page is one emulator's, the one it was opened from: another

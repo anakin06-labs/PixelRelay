@@ -743,13 +743,22 @@ class Engine private constructor(private val context: Context) {
     /** What every page, Disko and the cards say of the server and of the app as a whole. */
     val standing: LookEnd get() = state.value.standing
 
+    /**
+     * The server that is known does not take this device: to the player it is not connected. That is over as soon as the device was approved. What it
+     * said of the saves is not: they stand as after any break, and none is called synced before a whole look had every answer (PR-SYNC-5.1).
+     */
+    val refused: Boolean get() = standing == LookEnd.REFUSED && !accepted
+    @Volatile private var accepted = false
+    /** It was approved again, and the look that says how the saves stand is not over: what the server said before is not said any more. */
+    val readmitted: Boolean get() = standing == LookEnd.REFUSED && accepted
+
     /** The server was asked, or the app tried: [end] is what came of it. */
     private fun hears(end: LookEnd) {
         heard = end
         when (end) {
             LookEnd.FINE -> return
             // Only the player can mend these: they are said at once.
-            LookEnd.REFUSED, LookEnd.NO_FILES -> { broken = true; shows(end) }
+            LookEnd.REFUSED, LookEnd.NO_FILES -> { broken = true; if (end == LookEnd.REFUSED) accepted = false; shows(end) }
             else -> { broken = true; val first = calm.silent(); if (calm.away) shows(end) else if (first) silentNews(); planShown() }
         }
     }
@@ -786,8 +795,8 @@ class Engine private constructor(private val context: Context) {
     /** Everything that is shown is worked out anew. */
     internal fun again() { calm.tick(); if (calm.away && heard != LookEnd.FINE) shows(heard); state.update { it.copy(drawn = it.drawn + 1) }; planShown() }
 
-    private fun awayWords() = when (standing) { LookEnd.REFUSED -> "Connect to the server again"; LookEnd.FAILED, LookEnd.NO_FILES -> standing.words; else -> AWAY }
-    private fun awaySays() = if (standing == LookEnd.REFUSED) Light.Say.REFUSED else Light.Say.AWAY
+    private fun awayWords() = when (standing) { LookEnd.REFUSED -> if (readmitted) CHECKING else "Connect to the server again"; LookEnd.FAILED, LookEnd.NO_FILES -> standing.words; else -> AWAY }
+    private fun awaySays() = if (readmitted) Light.Say.CHECKING else if (standing == LookEnd.REFUSED) Light.Say.REFUSED else Light.Say.AWAY
 
     // ---- how a save stands: decided in one place (PR-SYNC-5.3) ----
 
@@ -813,11 +822,14 @@ class Engine private constructor(private val context: Context) {
         picked[pickOf(status)]?.let { up -> return calm.show(calmKey(status), Verdict(Stand.MOVING, if (up) Because.UPLOADING else Because.DOWNLOADING)).also { planShown() } }
         // It went up in the look under way, and nothing was written since: the server has it, before the look is over.
         val there = !status.needsUser && justSent[Emulators.familyOf(owner) + "/" + romIdOf(status)]?.let { it >= (wroteIn[Emulators.familyOf(owner)] ?: 0L) } == true
-        val now = if (there && status.state in STILL_GOING) status.copy(state = GameState.SENT) else status
+        val now = if (there && status.state in STILL_GOING) status.copy(state = GameState.SENT)
+            // Found while it was paused, which is over: it is being checked until the look that follows has reached it (PR-SYNC-1.4).
+            else if (resumed(status)) status.copy(state = GameState.WRITING) else status
         val so = Standing.of(now, Known(library.flow.value.loading, !unplaced(owner), status.seen ?: trusted(owner), !trouble.containsKey(owner) && !outOfReach(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE, !there && written(status, owner), if (there) null else onItsWayNow(owner, romIdOf(status)))) ?: return null
         return calm.show(calmKey(status), so).also { planShown() }
     }
 
+    private fun resumed(status: GameStatus): Boolean = status.state == GameState.PAUSED && !store.pausedAll && !skipped(ownedBy(status))
     private fun calmKey(status: GameStatus) = "save " + status.key + " " + status.source.orEmpty()
     private fun calmKey(one: io.github.anakin06labs.pixelrelay.core.StateStatus) = "state " + stateOwner(one) + " " + one.romId + "/" + one.slot
 
@@ -2262,6 +2274,7 @@ class Engine private constructor(private val context: Context) {
             // On its way, also in a short break of the connection and between two tries.
             so?.stand == Stand.MOVING && so.because == Because.DOWNLOADING -> of(Light.Kind.DOWN, "Downloading", Light.Say.MOVING)
             so?.stand == Stand.MOVING && so.because == Because.UPLOADING -> of(Light.Kind.UP, "Uploading", Light.Say.MOVING)
+            status != null && resumed(status) -> of(Light.Kind.WAITING, CHECKING, Light.Say.CHECKING, null)
             status?.state == GameState.PAUSED -> of(Light.Kind.WAITING, Light.OFF, Light.Say.OFF, Light.Press.OPEN)
             status?.state == GameState.OTHER_COPY || status?.state == GameState.NO_GAME -> of(Light.Kind.WAITING, "This save file is not synced", Light.Say.OTHER, Light.Press.OPEN)
             badState -> of(Light.Kind.WAITING, STATE_NOT_SYNCED, Light.Say.STATE_NOT_SYNCED, Light.Press.OPEN)
@@ -2323,8 +2336,11 @@ class Engine private constructor(private val context: Context) {
         library.entries(library.flow.value.games, listOf(one.first)).filter { it.status === one.first }.let { of -> of.firstOrNull { it.game?.local?.path == one.first.game } ?: of.firstOrNull() }?.game?.key?.let { play.saved(it, one.second) }
     }
 
-    /** Whether the app can close an emulator and open it again by itself: it does that through the unlock. */
-    fun canRestart(): Boolean = stopForTest != null || ProtectedAccess.paired(context)
+    /** App storage is shut because the handheld was started again and has not been on Wi-Fi since. */
+    internal fun shutByRestart(): Boolean = ProtectedAccess.shut && ProtectedAccess.restarted(context) && !onWifi(context)
+
+    /** Whether the app can close an emulator and open it again by itself: it does that through the unlock, while a connection to this device opens. */
+    fun canRestart(): Boolean = stopForTest != null || ProtectedAccess.paired(context) && !ProtectedAccess.shut
     /** Tests only: closes an emulator in place of the unlock. */
     @Volatile internal var stopForTest: ((String) -> Unit)? = null
 
@@ -3032,7 +3048,7 @@ class Engine private constructor(private val context: Context) {
     /** What the status page says of an emulator, as a kind and in words. */
     enum class TileSay(val words: String) {
         /** Not known yet: the games here have not been read. */ UNREAD(""), GONE(NOT_INSTALLED), OFF("Off"), PAUSED("Paused"), LOCKED(NEEDS_UNLOCK), SAVE_ONCE("Save once to start"),
-        UNREACHABLE(OUT_OF_REACH), STATES_UNREACHABLE(OUT_OF_REACH), TROUBLE(NOT_SYNCED), DECISION(""),
+        UNREACHABLE(OUT_OF_REACH), STATES_UNREACHABLE(OUT_OF_REACH), /** Out of reach until Wi-Fi was on after a restart, or its card is back. */ WAITS(OUT_OF_REACH), TROUBLE(NOT_SYNCED), DECISION(""),
         NO_ANSWER(AWAY), REFUSED("Connect to the server again"), FAILED(LookEnd.FAILED.words), NO_FILES(LookEnd.NO_FILES.words),
         USAGE(NEEDS_USAGE), SYNCING("Syncing"), /** The same, on its way down. */ COMING("Syncing"), CHECKING(Engine.CHECKING), NEWER(NEWER_WAITS), NO_SAVES("No saves yet"), SYNCED("All synced"), LAST_SAVE(Engine.LAST_SAVE),
         /** A game of it has several saves and none is known to be the one in use: that game does not sync. */ UNTOLD("This save file is not synced");
@@ -3113,6 +3129,7 @@ class Engine private constructor(private val context: Context) {
     fun tiles(installed: List<InstalledEmulator> = installedHere()): List<Tile> {
         val ids = (installed.map { it.emulator.id } + store.chosenIds() + store.skippedIds().filter(::gone)).distinct().filter { Emulators.synced(it) && presence(it) != Presence.HIDDEN }
         fun name(id: String) = installed.firstOrNull { it.emulator.id == id }?.label ?: nameHere(id)
+        fun out(id: String, say: TileSay) = if ((say == TileSay.UNREACHABLE || say == TileSay.STATES_UNREACHABLE) && outWaits(id, say == TileSay.STATES_UNREACHABLE) != null) TileSay.WAITS else say
         // The games here have not been read yet: which emulators there are is known, and how they stand is not (PR-SCREEN-2).
         if (!library.flow.value.read && library.romsRoots.isNotEmpty()) return ids.map { Tile(it, name(it), null, TileSay.UNREAD, false) }
         val tiles = ids.map { id ->
@@ -3126,11 +3143,11 @@ class Engine private constructor(private val context: Context) {
                 store.pausedAll -> Tile(id, name(id), null, TileSay.PAUSED, true)
                 needsUnlock(id) -> Tile(id, name(id), null, TileSay.LOCKED, true)
                 waiting(id) || !chosen(id) || unplaced(id) && standOf(id)?.because == Because.UNPLACED -> Tile(id, name(id), null, TileSay.SAVE_ONCE, true)
-                outOfReach(id) || statesLost(id) -> Tile(id, name(id), null, if (outOfReach(id)) TileSay.UNREACHABLE else TileSay.STATES_UNREACHABLE, true)
-                trouble.containsKey(id) -> Tile(id, name(id), null, trouble.getValue(id), true)
+                outOfReach(id) || statesLost(id) -> Tile(id, name(id), null, out(id, if (outOfReach(id)) TileSay.UNREACHABLE else TileSay.STATES_UNREACHABLE), true)
+                trouble.containsKey(id) -> Tile(id, name(id), null, out(id, trouble.getValue(id)), true)
                 needs > 0 -> Tile(id, name(id), Mark.NEEDS, TileSay.DECISION, false, words = if (needs == 1) "1 game needs your decision" else "$needs games need your decision")
                 // How they stood before says nothing of what the server has now (PR-SYNC-5).
-                standing != LookEnd.FINE -> Tile(id, name(id), null, TileSay.of(standing), true)
+                standing != LookEnd.FINE -> Tile(id, name(id), null, TileSay.of(if (standing == LookEnd.REFUSED && !refused) LookEnd.NO_ANSWER else standing), true)
                 id in CARD_EMULATORS && cannotTell() && saves.any { it.state == GameState.WAITING_FOR_EMULATOR } -> Tile(id, name(id), null, TileSay.USAGE, true)
                 // Not known yet how it stands, and a look is under way: it is being checked, and is not shown as if something were wrong (PR-SCREEN-2).
                 // After the player's own press, or before the first look has ended: a look in the background is not seen (PR-SYNC-5.4).
@@ -3145,7 +3162,7 @@ class Engine private constructor(private val context: Context) {
                     Because.DOWNLOADING -> Tile(id, name(id), Mark.GOING, TileSay.COMING, false)
                     Because.NEWER -> Tile(id, name(id), Mark.GOING, TileSay.NEWER, false)
                     Because.TWO, Because.HELD -> Tile(id, name(id), Mark.NEEDS, TileSay.DECISION, false, words = "1 game needs your decision")
-                    Because.UNREAD -> Tile(id, name(id), null, TileSay.UNREACHABLE, true)
+                    Because.UNREAD -> Tile(id, name(id), null, out(id, TileSay.UNREACHABLE), true)
                     Because.NO_ANSWER -> Tile(id, name(id), null, TileSay.NO_ANSWER, true)
                     Because.FAILED -> Tile(id, name(id), null, TileSay.FAILED, true)
                     Because.PAUSED -> Tile(id, name(id), null, TileSay.PAUSED, true)
@@ -3925,7 +3942,9 @@ class Engine private constructor(private val context: Context) {
             store.token = token
             store.deviceId = deviceId
             store.scopes = scopes.toSet()
+            accepted = true
             activity.add("This device was approved again on ${named()}.")
+            again()
             return@atOnce
         }
         firstSyncAsked = false
@@ -3941,6 +3960,7 @@ class Engine private constructor(private val context: Context) {
         forgetServer()
         // A server connected is when every emulator is looked for (PR-FIND-1).
         store.clearFlags("looked:")
+        accepted = true
         activity.add("Connected to ${named()}.")
         publish(emptyList(), null)
     }

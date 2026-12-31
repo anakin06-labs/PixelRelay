@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,7 +61,7 @@ object BottomCards {
      * What a card can be about, most pressing first: the order they come up in, one at a time. A "Delete" that was refused and a
      * restore that failed are said first, for they go with the next press. "Game still open" comes before a download that failed.
      */
-    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, STOPPED, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER, UPDATE, UPDATE_FAILED, UPDATING }
+    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, /** The player has paused all of it. */ PAUSED, LOCKED, SAVE_FOLDER, /** A folder that is the right one is out of reach for a while. */ SAVES_WAIT, GAMES_FOLDER, BACKGROUND, STOPPED, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER, UPDATE, UPDATE_FAILED, UPDATING }
 
     /** The picture on the left: the game's cover, the emulator's logo, or a plain sign for what has no picture of its own. */
     enum class Picture { GAME, EMULATOR, EMULATORS, DEVICE, SERVER, GAMES, DOWNLOAD, APP }
@@ -123,7 +125,7 @@ object BottomCards {
     data class Failed(val status: GameStatus, val emulator: String)
 
     /** An emulator that needs something, by its id and the name it is installed under. [reason] is what is so of its saves. */
-    data class Emulator(val id: String, val name: String, val reason: String = "", /** The folder to choose is that of its save states. */ val states: Boolean = false, /** Its folder cannot be got at now. */ val unreachable: Boolean = false)
+    data class Emulator(val id: String, val name: String, val reason: String = "", /** The folder to choose is that of its save states. */ val states: Boolean = false, /** Its folder cannot be got at now. */ val unreachable: Boolean = false, /** The folder is the right one, and is waited for: nothing is chosen. */ val waits: Boolean = false, /** What it waits for, where that is known. */ val then: String = "")
 
     /** What the last check left, as far as a card is made of it. */
     data class Facts(
@@ -134,6 +136,8 @@ object BottomCards {
         val locked: List<Emulator> = emptyList(),
         /** The emulators whose save folder is to be chosen. */
         val choose: List<Emulator> = emptyList(),
+        /** The emulators whose folder waits for Wi-Fi after a restart, or for its SD card: nothing is to be chosen. */
+        val held: List<Emulator> = emptyList(),
         val gamesFolder: Boolean = true,
         /** The app may run in the background. */
         val background: Boolean = true,
@@ -159,6 +163,8 @@ object BottomCards {
         val gameOpen: GameSave? = null,
         /** A restore that failed, until the next press. */
         val notRestored: GameSave? = null,
+        /** All syncing was paused by the player, in the notification. */
+        val paused: Boolean = false,
         /** A newer version of the app, once it is due on the page shown, or on its way (PR-PROJECT-4). */
         val update: UpdateState = UpdateState.None,
     ) {
@@ -174,6 +180,11 @@ object BottomCards {
 
     /** Why a restore failed, in the card's few words: the one reason, without a full stop. */
     fun restoreReason(why: NotRestored?): String = why?.words.orEmpty().trim().substringBefore(". ").removeSuffix(".").ifEmpty { "The save could not be put back" }
+
+    /** Restart closes the emulator the save waits for: said before it is pressed, as what was not saved in the game is gone then (PR-DISKO-1.5). */
+    fun closesToLoad(emulator: String): String = "Closes ${shortTitle(emulator)} to load it"
+    /** Where the app cannot restart it, there is no Restart: the save is put in place once the player has closed the emulator. */
+    fun closeToLoad(emulator: String): String = "Close ${shortTitle(emulator)} to load it"
 
     const val NOT_SYNCED = "Not synced"
     const val LOCKED_BY_ANDROID = "Saves locked by Android"
@@ -196,7 +207,15 @@ object BottomCards {
      * emulator's own page only, and last. On a game's page ([game]) they are kept to that game and its emulator, and the
      * card shows the game where it would show the server. A save's file name stands on the game's page alone (PR-SCREEN-3).
      */
-    fun all(facts: Facts, emulator: String? = null, game: OneGame? = null): List<Card> = buildList {
+    fun all(facts: Facts, emulator: String? = null, game: OneGame? = null): List<Card> = listed(facts, emulator, game).let { cards ->
+        // While everything is paused, what answers the player's own press and goes again comes before that it is: a restore, an update (PR-SYNC-1.4).
+        // A download that failed stays until it is tried again: before "Paused" it would hide Resume for as long.
+        val (own, rest) = cards.partition { facts.paused && it.kind in OWN }; val at = rest.indexOfFirst { it.kind == Kind.PAUSED }
+        if (own.isEmpty()) cards else rest.take(at) + own + rest.drop(at)
+    }
+    private val OWN = setOf(Kind.GAME_OPEN, Kind.UPDATE_FAILED, Kind.UPDATING)
+
+    private fun listed(facts: Facts, emulator: String?, game: OneGame?): List<Card> = buildList {
         val emulator = emulator ?: game?.emulator
         fun mine(id: String?) = emulator == null || id == null || id == emulator
         fun ofGame(status: GameStatus) = game == null || GamePage.saveId(status) in game.saves
@@ -211,21 +230,25 @@ object BottomCards {
         }
         for (one in facts.decisions.filter { mine(it.emulator) && ofGame(it.status) }) {
             val held = one.status.state == GameState.HELD
+            // Neither is lost: the one that is not played stays among the game's earlier saves (PR-SAFE-2.2).
             add(Card(
                 if (held) Kind.HELD else Kind.CHOICE, Picture.GAME, shortTitle(one.status.title), "", Sign.NEEDS,
-                if (held) heldReason(one.doubt) else "Two different saves", "Pick the one to keep", saves = one.tiles, status = one.status,
+                if (held) heldReason(one.doubt) else "Two different saves", "Pick the one to play · Both are kept", saves = one.tiles, status = one.status,
             ))
         }
         // A newer save waits for its emulator to be closed and opened again: the save itself is shown, and Restart does both.
         for (one in facts.newer.filter { mine(it.emulator) && ofGame(it.status) }) add(Card(
-            Kind.NEWER, Picture.GAME, shortTitle(one.status.title), "", Sign.NEWER, "Newer save found", "Restart to load it",
+            Kind.NEWER, Picture.GAME, shortTitle(one.status.title), "", Sign.NEWER, "Newer save found", if (one.restart) closesToLoad(Emulators.nameOf(one.emulator)) else closeToLoad(Emulators.nameOf(one.emulator)),
             button = "Restart".takeIf { one.restart }, emulator = one.emulator, status = one.status, shown = one.tile,
         ))
         if (!facts.server) add(Card(Kind.NO_SERVER, Picture.SERVER, "Server", "Not connected", Sign.NEEDS, NOT_SYNCED, "Connect your server", button = "Connect"))
+        // One card for all emulators, the same on every page (PR-SYNC-1.4).
+        if (facts.paused) add(Card(Kind.PAUSED, Picture.APP, APP, "", Sign.PAUSED, PAUSED, button = "Resume"))
         val locked = if (emulator == null) facts.locked else facts.locked.filter { it.id == emulator }
         if (locked.size == 1) locked.single().let { add(Card(Kind.LOCKED, Picture.EMULATOR, it.name, LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock to sync its saves", button = "Unlock", emulator = it.id)) }
         if (locked.size > 1) add(Card(Kind.LOCKED, Picture.EMULATORS, "${locked.size} emulators", LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock once, for all of them", button = "Unlock"))
         for (one in facts.choose.filter { mine(it.id) }) add(Card(Kind.SAVE_FOLDER, Picture.EMULATOR, one.name, one.reason, Sign.NEEDS, NOT_SYNCED, "Choose its save folder", button = "Choose", emulator = one.id, states = one.states))
+        for (one in facts.held.filter { mine(it.id) }.sortedBy { it.then != EmulatorSettings.Need.RESTARTED.then }) add(Card(Kind.SAVES_WAIT, Picture.EMULATOR, one.name, one.reason, Sign.WAITING, NOT_SYNCED, one.then, emulator = one.id))
         if (!facts.gamesFolder) add(Card(Kind.GAMES_FOLDER, Picture.GAMES, "Games", "", Sign.NEEDS, "Games not found", button = "Choose"))
         if (!facts.background) add(Card(Kind.BACKGROUND, Picture.DEVICE, "This device", "", Sign.NEEDS, "Sync stops in games", button = "Allow"))
         // Where emulators are locked their card is up, and its Unlock settles this as well.
@@ -270,6 +293,7 @@ object BottomCards {
     }
 
     const val APP = "PixelRelay"
+    const val PAUSED = "Paused"
     /** What keeps a whole look from being held against the server, and is said by a card. */
     private val STOPS = setOf(LookEnd.NO_ANSWER, LookEnd.SERVER_ERROR, LookEnd.FAILED)
 
@@ -294,6 +318,8 @@ object BottomCards {
         /** Closes the emulator, puts the newer save in place, and opens it again. */
         data class Restart(val emulator: String) : Act
         data class TurnOn(val emulator: String, val name: String) : Act
+        /** Ends the pause of all syncing. */
+        object Resume : Act
         /** Asks Android to let the app run in the background. */
         object Allow : Act
         /** With two saves to pick from: moves the highlight onto them. */
@@ -314,6 +340,7 @@ object BottomCards {
         card.kind == Kind.NEWER -> card.emulator?.let { Act.Restart(it) }
         card.kind == Kind.SYNC_OFF -> card.emulator?.let { Act.TurnOn(it, card.name) }
         card.kind == Kind.BACKGROUND -> Act.Allow
+        card.kind == Kind.PAUSED -> Act.Resume
         card.kind == Kind.FOLDER -> Act.Select
         card.kind == Kind.UPDATE || card.kind == Kind.UPDATE_FAILED -> Act.Update
         card.kind == Kind.UPDATING -> Act.CancelUpdate
@@ -362,7 +389,7 @@ object BottomCards {
         syncing -> Mood.WORKING
         card?.kind == Kind.SYNCED -> Mood.DONE
         card?.sign?.tone == SignTone.NEEDS -> Mood.ALERT
-        card?.kind == Kind.SERVER_AWAY -> Mood.ASLEEP
+        card?.kind == Kind.SERVER_AWAY || card?.kind == Kind.PAUSED -> Mood.ASLEEP
         else -> Mood.HAPPY
     }
 }
@@ -406,8 +433,8 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
     val snapshot = snapshot.value
     val locked = installed.filter { needsUnlock(it.emulator.id) }
     // The one reason, the same as on the row of its settings (PR-FIND-7): found in several folders, out of reach, or no new save.
-    val choose = installed.filter { found -> locked.none { it.packageName == found.packageName } }.mapNotNull { found ->
-        needOf(found.emulator.id)?.takeIf { it.need != EmulatorSettings.Need.LOCKED }?.let { BottomCards.Emulator(found.emulator.id, found.label, it.card, it.states, it.need == EmulatorSettings.Need.UNREACHABLE) }
+    val stopped = installed.filter { found -> locked.none { it.packageName == found.packageName } }.mapNotNull { found ->
+        needOf(found.emulator.id)?.takeIf { it.need != EmulatorSettings.Need.LOCKED }?.let { BottomCards.Emulator(found.emulator.id, found.label, it.card, it.states, it.need == EmulatorSettings.Need.UNREACHABLE, it.need.waits, it.need.then) }
     }
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
     val away = snapshot.standing.away
@@ -417,9 +444,9 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
         newer = snapshot.statuses.filter { it.state == GameState.WAITING_FOR_EMULATOR }.map { BottomCards.Newer(it, (kept[tilesKey(it)] ?: if (away) emptyList() else listOfNotNull(newerTile(it))).firstOrNull(), ownerOf(it), canRestart()) },
         failedSyncs = snapshot.statuses.filter { standOf(it)?.because == io.github.anakin06labs.pixelrelay.core.Because.FAILED }.map { BottomCards.Failed(it, ownerOf(it)) },
         off = installed.filter { skipped(it.emulator.id) && Emulators.synced(it.emulator.id) }.map { BottomCards.Emulator(it.emulator.id, it.label) },
-        server = store.paired && snapshot.standing != LookEnd.REFUSED,
+        server = store.paired && !refused,
         locked = locked.map { BottomCards.Emulator(it.emulator.id, it.label) },
-        choose = choose,
+        choose = stopped.filter { !it.waits }, held = stopped.filter { it.waits },
         gamesFolder = library.gamesFolder != null,
         background = backgroundAllowed(context),
         stops = runCatching { StayRunning.stopsWhenClosed(context) }.getOrDefault(false),
@@ -464,11 +491,14 @@ fun cardFacts(engine: Engine, refresh: Int): BottomCards.Facts {
     }
     // What is moving is read as it changes: the save, and the download with how far it is.
     val (download, failed) = remember(library.transfers, library.games) { downloadFacts(library) }
-    return slow.copy(moving = moving, download = download, failedDownloads = failed)
+    return slow.copy(moving = moving, download = download, failedDownloads = failed, paused = engine.store.pausedAll)
 }
 
-/** How tall the bottom card is, in every case, and the room a list keeps at its foot while the card is up. */
+/** How tall the bottom card is, unless what it says goes on in a further line: it grows for that. */
 val BottomCardHeight = 62.dp
+
+/** How much taller the card on show is than that: the page keeps as much more room at its foot. */
+internal object CardRoom { var more by mutableStateOf(0.dp) }
 /** The room below the card, and what a list keeps at its foot for both, so its last row can be brought clear of it. */
 private val CardBelow = 14.dp
 val BottomCardFoot = BottomCardHeight + CardBelow
@@ -477,6 +507,9 @@ val LocalFoot = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
 /** The room at each side of it. */
 private val CardAside = 30.dp
+
+/** So much of the room beside the picture what is said can take at the most: the name keeps the rest. */
+private const val LARGEST_SHARE = 2.2f
 
 private val SlotWidth = 138.dp
 private val SlotHeight = 42.dp
@@ -531,33 +564,45 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
     // With nothing at the right the name has that room as well: what is said beside it then is short (PR-SCREEN-5).
     val bare = card.button == null && card.other == null && card.shown == null && card.saves.isEmpty()
     val stacked = narrow && (card.saves.isNotEmpty() || card.shown != null)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { CardRoom.more = 0.dp } }
     Row(
-        modifier.fillMaxWidth().height(BottomCardHeight).shadow(8.dp, RoundedCornerShape(Look.Card)).pixelPanel(Px.Card, shadow = false, corner = Look.Card)
+        modifier.fillMaxWidth().heightIn(min = BottomCardHeight).onSizeChanged { CardRoom.more = (with(density) { it.height.toDp() } - BottomCardHeight).coerceAtLeast(0.dp) }.shadow(8.dp, RoundedCornerShape(Look.Card)).pixelPanel(Px.Card, shadow = false, corner = Look.Card)
             .semantics(mergeDescendants = true) { contentDescription = listOf(card.name, card.file, card.first, card.second).filter { it.isNotEmpty() }.joinToString(". ") }
-            .padding(start = 10.dp, end = 12.dp),
+            .padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(if (stacked) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         CardPicture(engine, card)
+        // What is said is never cut: it first takes room from the name, and then goes on in a further line (UX-ALL-43).
         if (stacked) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             OneLine(card.name, false, size = Look.Name)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp, spoken = null); OneLine(card.first, false, size = 12.sp) }
-            if (card.second.isNotEmpty()) OneLine(card.second, false, size = Look.Small, color = Px.Dim, bold = false)
-        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp, spoken = null); Words(card.first, 12.sp, bold = true) }
+            if (card.second.isNotEmpty()) Words(card.second, Look.Small, color = Px.Dim)
+        } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+            val usual = if (bare) 0.75f else if (card.path) 0.85f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f
+            val measure = androidx.compose.ui.text.rememberTextMeasurer(); val room = constraints.maxWidth
+            val share = remember(card.first, card.second, usual, room) {
+                fun wide(words: String, size: androidx.compose.ui.unit.TextUnit, bold: Boolean) = if (words.isEmpty()) 0 else measure.measure(words, androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontSize = size), softWrap = false, maxLines = 1).size.width
+                // The mark and the two gaps stand beside the words.
+                val needs = maxOf(wide(card.first, Look.Line, true), wide(card.second, 12.sp, false)) + with(density) { (18 + 8 + 12 + 2).dp.toPx() }
+                val left = room - needs
+                if (needs <= room * usual / (1 + usual) || left <= 0) usual else (needs / left).coerceAtMost(LARGEST_SHARE)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 OneLine(card.name, false, size = Look.Name)
-                // A full path is never cut: it goes on in a second line, and has the more room of the two.
-                if (card.path) Words(card.file, 12.sp, color = Px.Dim, lines = 2) else if (card.file.isNotEmpty()) OneLine(card.file, false, size = 12.sp, color = Px.Dim, bold = false)
+                if (card.file.isNotEmpty()) Words(card.file, 12.sp, color = Px.Dim)
             }
             // Its mark, and what is said of it.
-            Row(Modifier.weight(if (bare) 0.75f else if (card.path) 0.85f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(share), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SignMark(card.sign, 18.dp, spoken = null)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    OneLine(card.first, false)
+                    Words(card.first, Look.Line, bold = true)
                     if (card.bar && card.fraction != null) PixelBar(card.fraction, Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 5.dp))
                     else if (card.bar) WorkingBar(Modifier.fillMaxWidth().padding(vertical = 3.dp))
-                    else if (card.path) Words(card.second, 12.sp, color = Px.Dim, lines = 2)
-                    else if (card.second.isNotEmpty()) OneLine(card.second, false, size = 12.sp, color = Px.Dim, bold = false)
+                    else if (card.second.isNotEmpty()) Words(card.second, 12.sp, color = Px.Dim)
                 }
+            }
             }
         }
         // What there is to press, at the right: one button, a button with a plain one beside it, or the two saves of a choice.
@@ -642,7 +687,7 @@ internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
     val saves = remember { FocusRequester() }
     val card = FolderCards.card
     OnPad(PadKey.X, enabled = card?.pressable == true) { FolderCards.select?.invoke() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardFoot else 0.dp)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardFoot + CardRoom.more else 0.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             BrowsePage(engine, which, back)
             BottomCardHost(engine, card, saves, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { FolderCards.select?.invoke() }, other = { FolderCards.remove?.invoke() }) { }

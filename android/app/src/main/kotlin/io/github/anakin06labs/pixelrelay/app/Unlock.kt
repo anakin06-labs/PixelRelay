@@ -31,6 +31,10 @@ import kotlinx.coroutines.delay
 fun offline(context: Context): Boolean = !wifiOn(context) && runCatching { context.applicationContext.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork == null }.getOrDefault(false)
 
 /** Whether the handheld's Wi-Fi is on: Wireless debugging cannot be switched on without it. */
+/** Whether the handheld is on a Wi-Fi network at this moment, whatever else it is connected by. */
+@Suppress("DEPRECATION")
+internal fun onWifi(context: Context): Boolean = runCatching { context.getSystemService(android.net.ConnectivityManager::class.java).run { allNetworks.any { getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true } } }.getOrDefault(true)
+
 fun wifiOn(context: Context): Boolean = runCatching { context.applicationContext.getSystemService(WifiManager::class.java).isWifiEnabled }.getOrDefault(true)
 
 /**

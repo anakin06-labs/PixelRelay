@@ -515,7 +515,7 @@ internal fun SetupStrip(strip: Strip, fraction: Float? = null, focus: Any? = nul
 
 /** What went wrong, under the rows, in the color of what needs the player. */
 @Composable
-private fun Trouble(text: String?) {
+internal fun Trouble(text: String?) {
     if (!text.isNullOrEmpty()) Text(text, color = Px.Need, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
 }
 
@@ -828,7 +828,9 @@ private fun WayCard(name: String, line: String, button: String, modifier: Modifi
 private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step: Int?, back: () -> Unit, changed: () -> Unit, next: (() -> Unit)?) {
     val context = LocalContext.current
     val store = engine.store
-    val paired = remember(refresh) { store.paired }
+    val snapshot by engine.snapshot.collectAsState()
+    // A server that no longer takes this device is not connected (PR-SETUP-5.5).
+    val paired = remember(refresh, snapshot) { store.paired && !engine.refused }
     val link = session.link
     val current = link.pairing
     val signOut = rememberCoroutineScope()

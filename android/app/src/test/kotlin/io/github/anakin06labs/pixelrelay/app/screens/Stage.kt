@@ -292,6 +292,9 @@ class Stage(private val rule: ComposeTestRule) {
         if (settled) settle()
     }
 
+    /** The handheld was started again since a connection to it last opened, or was not, and is on Wi-Fi, or is not. */
+    fun since(restarted: Boolean, wifi: Boolean) = io.github.anakin06labs.pixelrelay.app.sinceLast(app, restarted, wifi)
+
     /** Tells the stand-in for Android whether the screen was last touched by a finger. */
     private fun touchMode(touch: Boolean) {
         org.robolectric.shadows.ShadowWindowManagerGlobal::class.java.getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, touch)
@@ -455,10 +458,10 @@ class Stage(private val rule: ComposeTestRule) {
     }
 
     /**
-     * The bottom card, when it is up: the one piece as wide as the page and of the card's own height that is not pressed
+     * The bottom card, when it is up: the one piece as wide as the page and of the card's own height, or taller for a further line, that is not pressed
      * itself. Null when there is none.
      */
-    fun card(): Thing? = things().firstOrNull { !it.pressable && it.within.isEmpty() && it.bounds.width > screen.width * 0.75f && kotlin.math.abs(it.bounds.height - BottomCardHeight.value * it.scale) <= 2f && it.bounds.center.y > screen.height / 2 }
+    fun card(): Thing? = things().firstOrNull { !it.pressable && it.within.isEmpty() && it.bounds.width > screen.width * 0.75f && it.bounds.height in BottomCardHeight.value * it.scale - 2f..BottomCardHeight.value * it.scale * 2 && it.bounds.center.y > screen.height / 2 }
 
     /** The thing whose name begins with [what]: a card that goes on with its mark and its day. Null when there is none; the first when there are several. */
     fun begins(what: String): Thing? = things().firstOrNull { it.name.startsWith(what) }

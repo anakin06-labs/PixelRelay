@@ -226,9 +226,24 @@ fun PieceControl(label: String, icon: PxIcon, key: PadKey?, on: Boolean = false,
     }
 }
 
+/** The page this one was opened from: where Back leads. Null for a tab, and outside the app's frame. */
+internal val LocalBeneath = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
+/** Whether Back leads to a page of the emulator [id]: its games or its settings. Only then does Back carry its name (PR-SCREEN-5.8). */
+@Composable
+internal fun backToEmulator(id: String): Boolean = LocalBeneath.current.let { it != null && it.substringBefore('|') in setOf("emu", "link") && Emulators.familyOf(it.substringAfter('|')) == Emulators.familyOf(id) }
+
+/** Whose page it is, for a piece at the right of the bar: said there where Back does not lead to that emulator. Nothing is pressed on it. */
+@Composable
+internal fun Whose(name: String, icon: androidx.compose.ui.graphics.ImageBitmap?) {
+    if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.padding(start = 6.dp).size(20.dp).clip(RoundedCornerShape(Look.Little)))
+    else PixelIcon(PxIcon.Pad, 20.dp, Px.Dim, Modifier.padding(start = 6.dp))
+    OneLine(name, moving = false, modifier = Modifier.padding(start = 4.dp, end = 8.dp).widthIn(max = 180.dp))
+}
+
 /**
  * The bar of a page opened from another (PR-SCREEN-5): Disko, then Back with the letter B, and with the [icon] and the
- * [title] of what the page belongs to; its tabs in the middle, its few controls on the right. Inside an emulator the
+ * [title] of the page it leads to, or the arrow alone where that has no name here (PR-SCREEN-5.8); its tabs in the middle, its few controls on the right. Inside an emulator the
  * icon says which one it is and [title] is not given; it is still said aloud, by [spoken].
  */
 @Composable
@@ -241,6 +256,7 @@ fun PageBar(
     right: @Composable RowScope.() -> Unit = {}, middle: (@Composable () -> Unit)? = null,
 ) {
     val tight = LocalTight.current
+    val pictured = icon != null || emulator
     BarPlaces(
         left = {
             Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(if (tight) 5.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -253,8 +269,8 @@ fun PageBar(
                 ) {
                     if (letter) KeyCap(PadKey.B)
                     // Beside the emulator's icon there is no room for the arrow on a nearly square screen: the letter says it.
-                    if (letter && (!tight || title != null)) PixelIcon(PxIcon.Left, 14.dp, Px.Ink)
-                    if (icon != null || emulator) Box(Modifier.semantics { if (title == null && spoken != null) contentDescription = spoken }) {
+                    if (!pictured || letter && (!tight || title != null)) PixelIcon(PxIcon.Left, 14.dp, Px.Ink)
+                    if (pictured) Box(Modifier.semantics { if (title == null && spoken != null) contentDescription = spoken }) {
                         if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(20.dp).clip(RoundedCornerShape(Look.Little)))
                         else PixelIcon(PxIcon.Pad, 20.dp, Px.Dim)
                     }

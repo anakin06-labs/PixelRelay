@@ -2134,6 +2134,7 @@ class Engine private constructor(private val context: Context) {
     fun leftAlone(id: String): Boolean = saidAway && (homesOf(id) + gameHomes(id).values).any(::locked)
     /** The same for its save states, which may be in another place than its saves. */
     private fun statesLeftAlone(id: String): Boolean = (saidAway && statesFolderOf(id)?.let(::locked) == true).also { if (it) store.setFlag("passedStates:$id", true) }
+    private fun statesSeen(id: String) { if (store.flag("passedStates:$id")) store.setFlag("passedStates:$id", false) }
     /** The emulators the last look left alone: it says nothing of them. Which were left alone since they were last looked at is kept over a restart ("passed:", "passedStates:"). */
     @Volatile private var passedBy: Set<String> = emptySet()
     private fun seenAgain(family: String) = store.chosenIds().filter { Emulators.familyOf(it) == family && store.flag("passed:$it") }.forEach { store.setFlag("passed:$it", false) }
@@ -4514,7 +4515,7 @@ class Engine private constructor(private val context: Context) {
         statesListed = null
         statesOnly = statesGame.takeIf { only?.size == 1 }; statesGame = null
         fun wanted(emulatorId: String) = only == null || Emulators.familyOf(emulatorId) in only
-        if (wanted(RETROARCH) && !statesLeftAlone(RETROARCH)) { syncRetroArchStates(moved); if (!away && !statesHeld) store.setFlag("passedStates:$RETROARCH", false) }
+        if (wanted(RETROARCH) && !statesLeftAlone(RETROARCH)) { syncRetroArchStates(moved); if (!away && !statesHeld) statesSeen(RETROARCH) }
         // Every other emulator whose states are synced (PR-STATE-2). Its trouble is its own: RetroArch's states have been seen to.
         val others = StateLines.all.flatMap { line ->
             // Not asked about in this look: what the last one found of it stands.
@@ -4667,7 +4668,7 @@ class Engine private constructor(private val context: Context) {
         val folder = stateFolderAt(path) ?: (if (never && !locked(path) && File(path).parentFile?.isDirectory == true) io.github.anakin06labs.pixelrelay.core.PlainStateFolder(File(path)) else return emptyList())
         val files = try { folder.files() } catch (_: NoFolderYet) { if (never) emptyMap() else return emptyList() }
         // Read, whoever was left alone before: what was not seen of them is seen now.
-        if (!away) store.setFlag("passedStates:${line.emulator}", false)
+        if (!away) statesSeen(line.emulator)
         val local = io.github.anakin06labs.pixelrelay.core.StateScanner.scan(files, kind.parse, kind.sentAs)
         val byFileName = line.kind.byFileName
         val byCodeHere = if (byFileName) emptyMap() else filesOf(line, local.map { it.gameStem }.toSet())

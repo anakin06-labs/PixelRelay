@@ -112,6 +112,16 @@ class GamesFolderScreenTest {
         assertTrue(stage.has("SET UP GAME LIBRARY"), stage.describe()); assertEquals(all.toSet(), library.linkedRoots.toSet()); assertEquals(all[2], library.romsRoot)
     }
 
+    // PR-SETUP-1.4, PR-SETUP-5
+    @Test
+    fun `another server connected in setup and another folder picked keep the folders the device had, by whichever build it was set up`() {
+        step("Emulation/ROMs"); val (old, new) = listOf("ROMs", "Emulation/ROMs").map { File(stage.sdCard, it) }; val store = stage.engine.store
+        // As an earlier build left it: set up, and nothing noted of a first sync that went through.
+        store.setupDone = true; assertEquals(null, store.text(io.github.anakin06labs.pixelrelay.app.SetupSession.SYNCED_WITH)); library.mainFolder(old.path)
+        stage.engine.connect("http://other.test", "token", "this-device", inSetup = true); assertEquals(false, store.setupDone)
+        library.mainFolder(new.path); assertEquals(setOf(old, new), library.linkedRoots.toSet()); assertEquals(new, library.romsRoot)
+    }
+
     // PR-GAME-1.11
     @Test
     fun `another folder picked in setup while games come down takes them all, and nothing of them stays in the one before`() {

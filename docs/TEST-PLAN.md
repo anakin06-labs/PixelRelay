@@ -110,6 +110,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2073 | app | PR-SETUP-1.4, PR-GAME-1.1 | in the first setup the folder picked is the only one, and the others are found once setup is done |
 | TC-SETUP-2074 | app | PR-SETUP-1.4 | setup run again on a device with several folders keeps them all, whichever is picked |
 | TC-SETUP-2075 | app | PR-GAME-1.11 | another folder picked in setup while games come down takes them all, and nothing of them stays in the one before |
+| TC-SETUP-2076 | app | PR-SETUP-1.4, PR-SETUP-5 | another server connected in setup and another folder picked keep the folders the device had, by whichever build it was set up |
 | TC-SETUP-1717 | app | PR-SETUP-1.5 | Access stays on the screen once everything is allowed, and Next lights up |
 | TC-SETUP-1718 | app | PR-SETUP-1.5 | the server step stays on the screen once the code is approved, and Next lights up |
 | TC-SETUP-1719 | app | PR-SETUP-1.5 | the page for a player without a server stays on the screen once the new server is found, and Continue lights up |

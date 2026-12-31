@@ -249,15 +249,17 @@ class Library(private val context: Context, private val engine: Engine) {
      * one before stays among the folders.
      */
     fun mainFolder(path: String) {
+        // Another server connected in setup takes "done" back: the device was set up all the same.
+        val setUp = store.setupDone || store.flag(SET_UP_BEFORE) || store.text(SetupSession.SYNCED_WITH) != null
         fun same(one: String) = File(one).invariantSeparatorsPath.equals(File(path).invariantSeparatorsPath, ignoreCase = true)
         val before = synchronized(folders) {
             val was = store.romsFolder
             store.romsAsked = true; if (was != null && same(was)) return
-            store.moreRoms = (if (store.setupDone) store.moreRoms + listOfNotNull(was) else store.moreRoms).filterNot(::same).toSet()
+            store.moreRoms = (if (setUp) store.moreRoms + listOfNotNull(was) else store.moreRoms).filterNot(::same).toSet()
             store.romsFolder = path; was
         }
         state.update { it.copy(folderNew = true, romsFolder = path) }
-        if (before != null && !store.setupDone) beginAnew()
+        if (before != null && !setUp) beginAnew()
         refresh()
     }
 
@@ -886,6 +888,8 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     companion object {
+        /** The device was set up before, and is in setup again since another server was connected there. */
+        const val SET_UP_BEFORE = "setUpBefore"
         private const val FAILED_FILE = "transfers-failed.txt"
         /** What a chosen console is kept under, before the folder's path. */
         private const val CONSOLE = "console:"

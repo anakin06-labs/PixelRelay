@@ -39,7 +39,7 @@ CHAPTERS = [
   ('UX-SLIB-24', 'A console whose games are all on this handheld has a translucent row with a gray tick in its box and the number of its games at the right, as in "3 games". It cannot be pressed.', 'PR-SETUP-3.3', ''),
   ('UX-SLIB-127', 'Games that come to the server meanwhile, as when the PC copies them, come onto the page by themselves. The app asks the server to look through its library as the page opens and again while it is open. Nothing that is ticked or highlighted changes because of it.', 'PR-SETUP-3.25, PR-SETUP-3.26', ''),
   ('UX-SLIB-38', 'When there are more rows than the page has room for, they scroll up and down, to the last of the complete ones too (UX-ALL-06). The heading, its line, the two words and the foot stay.', '', ''),
-  ('UX-SLIB-133', 'The highlight is always on something that is in sight. "Down" on the last row that can be pressed scrolls on, page by page, to the end of the list. Once that row has left the page, the highlight is on the button with the accent at the foot, or on Back while that button is dim. "Up" leads back the same way. When no row can be pressed, "down" from the foot scrolls a long list to its end, and "up" back to its top.', 'PR-SCREEN-7.1', ''),
+  ('UX-SLIB-133', 'The highlight is always on something that is in sight. In a list that fits, "down" from the last row leads to the button with the accent at the foot, or to Back while that button is dim, and never to "Skip". In a longer list, "down" on the last row that can be pressed scrolls on, page by page, to the end. Once that row has left the page, the highlight is on that same button, or on Back. "Up" leads back the same way. When no row can be pressed, "down" from the foot scrolls a long list to its end, and "up" back to its top.', 'PR-SCREEN-7.1', ''),
  ], [('setup', '4.5', 'The page as it opens')]),
  ('Ticking consoles (drawings 4.6 and 4.7)', [
   ('UX-SLIB-30', 'Nothing is ticked to start with. A on a row ticks it, and A again unticks it. A ticked row has its tick box filled and its border in the accent color. A tick takes the words "Not downloaded · Try again" away (UX-SLIB-132).', 'PR-SETUP-3.5', ''),
@@ -61,7 +61,7 @@ CHAPTERS = [
   ('UX-SLIB-82', 'Downloads started here go on through the rest of setup and after it. They wait in the app\'s download queue, which survives a lost connection, a closed app and a restart.', 'PR-SETUP-3.18, PR-GAME-4.1', ''),
  ], [('setup', '4.8', 'Downloading: the rows fill'), ('setup', '4.9', 'A console that has arrived'), ('setup', '4.35', 'A download that failed')]),
  ('A new handheld with no games folder (drawing 4.10)', [
-  ('UX-SLIB-09', 'When no games folder is found, "Create folder" stands at the foot in the place of the storage, as a button filled with the accent.', 'PR-SETUP-1.4', ''),
+  ('UX-SLIB-09', 'When no games folder is found, "Create folder" stands at the foot in the place of the storage, as a button filled with the accent. Its two words stand on one line or under each other, and no word is broken.', 'PR-SETUP-1.4', ''),
   ('UX-SLIB-10', 'The highlight is on it. "Use helper" does not have the accent then, since the folder comes first.', 'PR-SETUP-3.20', ''),
   ('UX-SLIB-83', 'While there is no games folder, every row under "Download" is dim and cannot be ticked.', 'PR-SETUP-3.20', ''),
   ('UX-SLIB-11', 'Disko says "Where should games go?" "Skip" and "Use helper" are lit, without the accent and without the highlight.', '', ''),

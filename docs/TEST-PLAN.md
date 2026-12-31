@@ -525,6 +525,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2113 | app | PR-SETUP-3.4, PR-SCREEN-7.1 | in a list that fits, down from the last console leads to the button with the accent, and never to the one that passes the page |
 | TC-SETUP-2114 | app | PR-SETUP-3.20, PR-SCREEN-6 | Create folder is said whole beside every pair of buttons, and no word of it is broken |
 | TC-SETUP-2115 | app | PR-SETUP-4.7, PR-SCREEN-6 | the address of a server is never broken inside its port or its numbers, however long it is |
+| TC-SETUP-2116 | app | PR-SETUP-3.2, PR-SCREEN-6 | beside the longest console name the line about the saves of its missing games is whole, in both shapes |
 | TC-SETUP-2101 | app | PR-SETUP-3.9, PR-SETUP-3.20 | the server away, no games folder and every game in place are whole on both screens, and a second console waits for its turn |
 | TC-SETUP-2056 | app | PR-SETUP-3.17 | Set up game library is skipped or done, one button at most is what comes next, and Next stands there only once nothing is left to skip |
 | TC-SETUP-2057 | app | PR-SETUP-3.29 | games copied to the server on the PC come onto the page by themselves, before and while it is open |
@@ -1303,7 +1304,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-3106 | app | PR-SETUP-5.5 | between the approval and the end of the first look a page says Checking, and not that the server refuses this device |
 | TC-SETUP-3107 | app | PR-SETUP-3.9 | the bar of a console counts the games that are whole and the bytes of the one on its way |
 | TC-SETUP-3108 | app | PR-SETUP-3.9 | the row of a console fills while its one game arrives, on both screens |
-| TC-SETUP-3111 | app | PR-SETUP-2.1 | a wrong pairing code is told where it was typed, and the field is offered again by itself, now and with the next code of Android |
+| TC-SETUP-3111 | app | PR-SETUP-2.1 | a wrong code is told where it was typed, and the field is offered again by itself, now and with Android's next code |
 | TC-SETUP-3112 | app | PR-SETUP-2.1 | nothing but an answer that cannot be read is called a wrong code |
 | TC-SETUP-3113 | app | PR-SETUP-2.1 | a wrong pairing code is told on the Unlock page, in the row of the code, on both screens |
 

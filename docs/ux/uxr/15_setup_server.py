@@ -11,7 +11,7 @@ CHAPTERS = [
   ('UX-SSRV-07', 'While no server is found, the highlight starts on "I HAVE A SERVER".', 'PR-SCREEN-7', ''),
  ], [('setup', '3.1', 'Searching the network')]),
  ('A server is found (drawing 3.2)', [
-  ('UX-SSRV-08', 'A server on the network is found by itself. A row appears above the two cards: "Found on your network", the server\'s address and version, as in "192.0.2.10:8080 · RomM 5.5.2", and the button "Connect".', 'PR-SETUP-1.2', ''),
+  ('UX-SSRV-08', 'A server on the network is found by itself. A row appears above the two cards: "Found on your network", the server\'s address and version, as in "192.0.2.10:8080 · RomM 5.5.2", and the button "Connect". In every row, an address too long for one line goes on before its port, and a port is never broken.', 'PR-SETUP-1.2', ''),
   ('UX-SSRV-09', 'The highlight moves to that row. Disko says "Found it."', 'PR-SCREEN-7', ''),
   ('UX-SSRV-10', 'The two cards stay under the row. "Next" stays dim.', '', ''),
   ('UX-SSRV-11', 'While none is found the strip says "Searching the network", with its bar. Once there is one it says how many were found, as in "Found 1 server", with no bar.', 'PR-SCREEN-2.5', ''),

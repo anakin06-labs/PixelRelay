@@ -386,11 +386,13 @@ namespace PixelRelayHelper
             main = ButtonTo(goes, true, false, right, Foot, delegate { if (Air ? helper.Start(helper.Look().Handheld) : desk.Copy()) Refresh0(); }, toServer ? 124 : 142); if (s.View.MayMove && toServer && !halfway) MoveButton(right - Math.Max(124, Press.Wide(goes, false)) - 12, 106, delegate { Go(Page.Move); }); if (stage == Stage.Ready) MakeNotes(s.View, false);
         }
 
-        /// <summary>The end on this PC: Close. The path ends here, and nothing beside it leads elsewhere.</summary>
+        /// <summary>The end on this PC: Done. The path ends here, and leads back to the first page, so that it can be seen that it is over.</summary>
         void Ends(Scene s)
         {
-            main = ButtonTo("Close", true, false, Margin0 + Inner, Foot, delegate { Close(); }, 130);
+            main = ButtonTo("Done", true, false, Margin0 + Inner, Foot, delegate { Finished(); }, 130);
         }
+        /// <summary>What was copied is put away as "Back" puts it away, and the first page is next. The window stays open.</summary>
+        void Finished() { if (page == Page.Compared) { if (!air) desk.Begin(Way.HandheldToServer, null); } else { refused = null; desk.Begin(Way.PcToServer, null); } Go(Page.Start); }
 
         static string Nothing(Scene s)
         {

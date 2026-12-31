@@ -95,7 +95,7 @@ namespace PixelRelayHelper
         /// <summary>How long a handheld may be silent, in milliseconds.</summary>
         public int Silence = 30000, SilenceBeforeHello = 5000;
         /// <summary>After how many seconds a handheld that answers nothing at all is taken to be gone.</summary>
-        public int Away = 6;
+        public int Away = 15;
         /// <summary>For tests: the line to the handheld that is on.</summary>
         internal Socket Line { get { lock (gate) return on == null ? null : on.Client; } }
         /// <summary>For tests: the free room on this PC in place of Windows' answer.</summary>

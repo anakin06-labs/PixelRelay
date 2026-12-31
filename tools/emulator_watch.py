@@ -23,12 +23,14 @@ many who ask from one address are turned away without one. Pre-releases, nightly
 It ends with 0 when nothing is newer, 10 when something is, and 20 when nothing is newer among those that answered but a
 source did not answer or could not be understood. Standard library only.
 """
-import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, http.client, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 LIST = os.path.join(ROOT, "android", "app", "src", "main", "resources", "emulators.json")
 ROMM = os.path.join(ROOT, "server", "romm-version.txt")
 NEWER, UNREAD = 10, 20
+# A list of a hundred releases with long notes is far below this.
+MOST = 20 * 1024 * 1024
 # Some projects mark a pre-release only in its name.
 EARLY_TAG = re.compile(r"alpha|beta|nightly|(?<![a-z])(rc|pre|dev|test)(?![a-z])", re.I)
 EARLY_NAME = re.compile(r"\b(alpha|beta|nightly|release candidate|dev(elopment)? build|pre-?release)\b", re.I)
@@ -41,19 +43,30 @@ class NoAnswer(Exception):
 
 def fetch(address):
     """The JSON at a public address. Tried again twice, as a source may be away for a moment."""
-    headers = {"User-Agent": "emulator-watch", "Accept": "application/json"}
+    asked = urllib.request.Request(address, headers={"User-Agent": "emulator-watch", "Accept": "application/json"})
     token = os.environ.get("GITHUB_TOKEN")
     if token and urllib.parse.urlsplit(address).hostname == "api.github.com":
-        headers["Authorization"] = "Bearer " + token
+        # For this one address: where it is sent on to another, the token does not go along.
+        asked.add_unredirected_header("Authorization", "Bearer " + token)
     for wait in (3, 10, None):
         try:
-            with urllib.request.urlopen(urllib.request.Request(address, headers=headers), timeout=30) as reply:
-                return json.loads(reply.read().decode("utf-8"))
-        except (OSError, ValueError) as error:
+            with urllib.request.urlopen(asked, timeout=30) as reply:
+                answer = reply.read(MOST + 1)
+            if len(answer) > MOST:
+                raise NoAnswer(f"{address}: an answer of more than {MOST // 1024 // 1024} MB")
+            return json.loads(answer.decode("utf-8"))
+        # An answer that breaks off in the middle is an HTTPException, and neither of the others.
+        except (OSError, ValueError, http.client.HTTPException) as error:
             # Not there, or not allowed: asking again changes nothing.
             if wait is None or isinstance(error, urllib.error.HTTPError) and error.code in (401, 403, 404, 410):
                 raise NoAnswer(f"{address}: {error}") from error
             time.sleep(wait)
+
+
+def clean(tag):
+    """A release's name with nothing in it but letters, digits and a few signs. Empty for one that has none of them."""
+    kept = re.sub(r"[^\w.+-]", "", tag)[:60]
+    return kept if re.search(r"\w", kept) else ""
 
 
 def releases(source, ask=fetch):
@@ -74,12 +87,12 @@ def releases(source, ask=fetch):
         for one in listed:
             tag = str(one.get("name" if tags else "tag_name") or "")
             name = str(one.get("name") or tag)
-            if not tag or one.get("draft") or one.get("prerelease") or one.get("upcoming_release"):
+            if not clean(tag) or one.get("draft") or one.get("prerelease") or one.get("upcoming_release"):
                 continue
             if only and not only.fullmatch(tag) or EARLY_TAG.search(tag) or EARLY_NAME.search(name):
                 continue
             if "github" in source:
-                where = one.get("html_url") or f"https://github.com/{source['github']}/tree/{urllib.parse.quote(tag)}"
+                where = f"https://github.com/{source['github']}/{'tree' if tags else 'releases/tag'}/{urllib.parse.quote(tag, safe='')}"
             else:
                 where = f"https://gitlab.com/{source['gitlab']}/-/releases/{urllib.parse.quote(tag, safe='')}"
             found.append({"tag": tag, "name": name, "date": str(one.get("published_at") or one.get("released_at") or "")[:10],
@@ -129,7 +142,7 @@ def newer(tested, listed):
 
 def first_lines(notes, lines=12, wide=300):
     """The beginning of the notes, without the empty lines and pictures."""
-    kept = [line.rstrip()[:wide] for line in notes.replace("\r", "").split("\n") if line.strip() and not re.match(r"\s*(!\[|<img|<!--)", line)]
+    kept = [line.rstrip()[:wide] for line in notes.splitlines() if line.strip() and not re.match(r"\s*(!\[|<img|<!--)", line)]
     return kept[:lines] + (["..."] if len(kept) > lines else [])
 
 
@@ -140,7 +153,7 @@ def about_saves(found, lines=20, wide=300):
     """What the notes of these releases say that may touch a save, each line with its version where there are several."""
     kept = []
     for one in found:
-        for line in one["notes"].replace("\r", "").split("\n"):
+        for line in one["notes"].splitlines():
             if SAVES.search(line):
                 kept.append((f"{one['tag']}: " if len(found) > 1 else "") + line.strip()[:wide])
     return kept[:lines] + ([f"... and {len(kept) - lines} more"] if len(kept) > lines else [])
@@ -185,11 +198,12 @@ def changes(build, tag):
 def issue(find):
     """What an issue says of a newer version: its title, its label and its text."""
     release, romm = find["release"], find["label"] == "romm"
-    tag = re.sub(r"[^\w.+-]", "", release["tag"])[:60]
+    tag = clean(release["tag"])
     checks = [check.format(tag=tag) for check in ROMM_CHECKS] if romm else CHECKS + ([CARD] if find["card"] else []) + [
         f"The version is added to \"tested\" of {find['name']} in `android/app/src/main/resources/emulators.json`, and to the README"]
-    body = [f"{find['name']} {tag} is out" + (f", since {release['date']}" if release["date"] else "") + f". PixelRelay was last tested with {find['tested']}.", "",
-            f"Its release: {release['url']}", "", f"Every change since the tested one: {find['changes']}", ""] + (["Also published since: " + ", ".join(re.sub(r"[^\w.+-]", "", one) for one in find["between"][:20]) + ".", ""] if find["between"] else []) + [
+    # Strangers' words stand in code: there GitHub makes no mention, no link and no reference of them.
+    body = [f"{find['name']} `{tag}` is out" + (f", since {release['date']}" if release["date"] else "") + f". PixelRelay was last tested with {find['tested']}. It may work as it is; it was not tested yet.", "",
+            f"Its release: {release['url']}", "", f"Every change since the tested one: {find['changes']}", ""] + (["Also published since: " + ", ".join(f"`{clean(one)}`" for one in find["between"][:20]) + ".", ""] if find["between"] else []) + [
             "**What the notes say about saves and folders**", "", quoted(find["saves"] or ["(nothing found by its words: read the notes)"]), "",
             "**The notes begin with**", "", quoted(first_lines(release["notes"])), "",
             "**What is tested before it counts as tested**", ""] + [f"- [ ] {check}" for check in checks] + ["",
@@ -231,9 +245,9 @@ def said(result):
     lines = []
     for find in result["newer"]:
         release = find["release"]
-        lines += [f"NEWER   {find['name']}: {release['tag']}" + (f" ({release['name']})" if release["name"] != release["tag"] else "") +
+        lines += [f"NEWER   {find['name']}: {clean(release['tag'])}" + (f" ({' '.join(release['name'].split())[:200]})" if release["name"] != release["tag"] else "") +
                   f", {release['date'] or 'no date given'}. Tested with {find['tested']}.", f"        {release['url']}", f"        every change: {find['changes']}"]
-        lines += ["        also since: " + ", ".join(find["between"])] if find["between"] else []
+        lines += ["        also since: " + ", ".join(map(clean, find["between"]))] if find["between"] else []
         lines += [f"        | {line}" for line in first_lines(release["notes"])]
         lines += ["        about saves and folders:"] + [f"        > {line}" for line in find["saves"] or ["nothing found by its words"]] + [""]
     lines += [f"same    {one['name']}: {one['tested']} is the newest" for one in result["same"]]
@@ -247,10 +261,13 @@ def code(result):
 
 
 def write(result, folder):
-    """The result for a program to read, and each issue in a folder of its own."""
+    """The result for a program to read, the same for a person, who did not answer by our own names, and each issue in a folder of its own."""
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "watch.json"), "w", encoding="utf-8", newline="\n") as file:
         json.dump(result, file, ensure_ascii=False, indent=1)
+    for name, text in (("summary.md", quoted(said(result).split("\n")) + "\n"), ("unread", "".join(one["name"] + "\n" for one in result["unread"]))):
+        with open(os.path.join(folder, name), "w", encoding="utf-8", newline="\n") as file:
+            file.write(text)
     for at, find in enumerate(result["newer"], 1):
         place = os.path.join(folder, "issues", f"{at:02}")
         os.makedirs(place, exist_ok=True)

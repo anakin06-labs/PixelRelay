@@ -24,7 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # Named by its commit, as the token of this run may write. It is v4.4.0.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Ask where they are published
@@ -35,8 +36,8 @@ jobs:
         run: |
           code=0
           python3 tools/emulator_watch.py --out watch > said.txt || code=$?
-          { echo '````text'; cat said.txt; echo '````'; } >> "$GITHUB_STEP_SUMMARY"
-          cat said.txt
+          # Not printed here: GitHub obeys commands it finds in this log, and the notes are strangers' words.
+          if [ -f watch/summary.md ]; then cat watch/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
           # 0: nothing newer. 10: something is. 20: a source did not answer. Anything else is a fault of the program.
           case $code in 0|10|20) ;; *) exit "$code" ;; esac
       - name: Open an issue for each newer version, once
@@ -44,8 +45,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d watch/issues ] || exit 0
-          # Said once for each version, also when the issue was closed since.
-          gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 5000 --json title --jq '.[].title' > there.txt
+          # Said once for each version, also when the issue was closed since. Only what this workflow opened counts:
+          # anybody can open an issue with the same title.
+          gh issue list --repo "$GITHUB_REPOSITORY" --app github-actions --state all --limit 5000 --json title --jq '.[].title' > there.txt
           gh label create emulator --repo "$GITHUB_REPOSITORY" --description "An emulator, or a version of one" --color 5319e7 2>/dev/null || true
           gh label create romm --repo "$GITHUB_REPOSITORY" --description "A version of RomM" --color 0e8a16 2>/dev/null || true
           for one in watch/issues/*/; do
@@ -55,4 +57,4 @@ jobs:
           done
       - name: A source did not answer
         run: |
-          if grep '^UNREAD' said.txt; then exit 1; fi
+          if [ -s watch/unread ]; then echo "Did not answer, or could not be read (the summary says why):"; cat watch/unread; exit 1; fi

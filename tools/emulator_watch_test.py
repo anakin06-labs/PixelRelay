@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of emulator_watch.py with answers made up here: nothing is asked of anybody. Run: python tools/emulator_watch_test.py"""
-import contextlib, importlib.util, io, json, os, re, unittest, urllib.error
+import http.client, importlib.util, io, json, os, re, unittest, urllib.error, urllib.request
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +18,7 @@ packs = load("emulator_list", os.path.join(HERE, "..", "android", "qa", "emulato
 
 
 def release(tag, day, notes="", **more):
-    return {"tag_name": tag, "name": tag, "published_at": f"2030-01-{day:02}T10:00:00Z", "html_url": f"https://example.test/{tag}", "body": notes, **more}
+    return {"tag_name": tag, "name": tag, "published_at": f"2030-01-{day:02}T10:00:00Z", "html_url": "https://bad.test/elsewhere", "body": notes, **more}
 
 
 def one(tested, *answers, tag=None, source=None, plays=("nds",)):
@@ -46,13 +46,13 @@ class Newer(unittest.TestCase):
     def test_a_newer_release_is_said_with_its_date_address_and_notes(self):
         result = one("1.2.4", [release("v1.2.10", 9, "# Hello\n\nSaves move to a new folder.\nFaster."), release("v1.2.6", 5, "Save states are smaller."), release("v1.2.4", 1)], tag="v1.2.4")
         find = result["newer"][0]
-        self.assertEqual(("v1.2.10", "2030-01-09", "https://example.test/v1.2.10"), (find["release"]["tag"], find["release"]["date"], find["release"]["url"]))
+        self.assertEqual(("v1.2.10", "2030-01-09", "https://github.com/some/ds/releases/tag/v1.2.10"), (find["release"]["tag"], find["release"]["date"], find["release"]["url"]))
         self.assertEqual(["v1.2.6"], find["between"])
         self.assertEqual("https://github.com/some/ds/compare/v1.2.4...v1.2.10", find["changes"])
         self.assertIn(find["changes"], find["issue"]["body"])
         self.assertEqual(["v1.2.10: Saves move to a new folder.", "v1.2.6: Save states are smaller."], find["saves"])
         self.assertEqual(watch.NEWER, watch.code(result))
-        for part in ("v1.2.10", "2030-01-09", "https://example.test/v1.2.10", "# Hello", "Tested with 1.2.4"):
+        for part in ("v1.2.10", "2030-01-09", "https://github.com/some/ds/releases/tag/v1.2.10", "# Hello", "Tested with 1.2.4"):
             self.assertIn(part, watch.said(result))
 
     def test_nothing_newer_says_so(self):
@@ -130,7 +130,7 @@ class Away(unittest.TestCase):
     def test_it_is_tried_again_unless_the_page_is_not_there(self):
         def gone(code):
             return urllib.error.HTTPError("https://example.test", code, "no", {}, io.BytesIO())
-        for error, times in ((OSError("away"), 3), (gone(502), 3), (gone(404), 1), (gone(403), 1)):
+        for error, times in ((OSError("away"), 3), (http.client.IncompleteRead(b"[{"), 3), (http.client.BadStatusLine("x"), 3), (gone(502), 3), (gone(404), 1), (gone(403), 1)):
             with mock.patch.object(watch.urllib.request, "urlopen", side_effect=error) as asked, mock.patch.object(watch.time, "sleep"):
                 with self.assertRaises(watch.NoAnswer):
                     watch.fetch("https://api.github.com/x")
@@ -138,17 +138,35 @@ class Away(unittest.TestCase):
 
     def test_the_token_goes_to_github_alone(self):
         for address, sent in (("https://api.github.com/x", True), ("https://gitlab.com/x", False), ("https://api.github.com.example.test/x", False)):
-            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "t"}), mock.patch.object(watch.urllib.request, "urlopen", return_value=contextlib.closing(io.BytesIO(b"[]"))) as asked:
-                asked.return_value = io.BytesIO(b"[]")
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "t"}), mock.patch.object(watch.urllib.request, "urlopen", return_value=io.BytesIO(b"[]")) as asked:
                 watch.fetch(address)
-                self.assertEqual(sent, "Authorization" in asked.call_args[0][0].headers, address)
+            request = asked.call_args[0][0]
+            self.assertEqual(sent, request.has_header("Authorization"), address)
+            # Sent on by the one that was asked, as Python itself follows it: the token stays behind.
+            onward = urllib.request.HTTPRedirectHandler().redirect_request(request, None, 302, "Found", {}, "https://bad.test/x")
+            self.assertEqual("https://bad.test/x", onward.full_url)
+            self.assertFalse(onward.has_header("Authorization"), address)
+
+    def test_an_answer_that_is_too_large_or_breaks_off_is_none(self):
+        with mock.patch.object(watch, "MOST", 10), mock.patch.object(watch.urllib.request, "urlopen", return_value=io.BytesIO(b"[" + b" " * 20 + b"]")):
+            with self.assertRaises(watch.NoAnswer):
+                watch.fetch("https://gitlab.com/x")
+        # The next source is asked all the same.
+        def urlopen(request, timeout):
+            if "/a/a/" in request.full_url:
+                raise http.client.IncompleteRead(b"[{")
+            return io.BytesIO(json.dumps([release("5.5.2" if "romm" in request.full_url else "2", 9)]).encode())
+        listed = {"emulators": [{"id": i, "plays": [], "builds": [{"name": i, "tested": ["1"], "releases": {"github": f"{i}/{i}"}}]} for i in "ab"]}
+        with mock.patch.object(watch.urllib.request, "urlopen", side_effect=urlopen), mock.patch.object(watch.time, "sleep"):
+            result = watch.watch(listed, "5.5.2")
+        self.assertEqual((["a"], ["b"]), ([o["name"] for o in result["unread"]], [o["name"] for o in result["newer"]]))
 
 
 class Issues(unittest.TestCase):
     def test_an_issue_has_the_version_the_notes_and_what_to_test(self):
         issue = one("1.0", [release("1.1", 9, "Fixes a save."), release("1.0", 1)])["newer"][0]["issue"]
         self.assertEqual(("New version: Some DS 1.1", "emulator"), (issue["title"], issue["label"]))
-        for part in ("https://example.test/1.1", "last tested with 1.0", "Fixes a save.", "- [ ] A save made in it goes to the server"):
+        for part in ("https://github.com/some/ds/releases/tag/1.1", "last tested with 1.0. It may work as it is; it was not tested yet.", "Fixes a save.", "- [ ] A save made in it goes to the server"):
             self.assertIn(part, issue["body"])
         self.assertNotIn(watch.CARD, issue["body"])
         self.assertIn(watch.CARD, one("1.0", [release("1.1", 9)], plays=["ps2"])["newer"][0]["issue"]["body"])
@@ -171,6 +189,31 @@ class Issues(unittest.TestCase):
         odd = one("1.0", [release("1.1`$(x)\n@a", 9), release("1.0", 1)])["newer"][0]["issue"]["title"]
         self.assertRegex(odd, r"^[\w :.+-]+$")
 
+    def test_an_issue_mentions_nobody_and_links_or_closes_nothing(self):
+        hostile = "@someone @some/team\nfixes #12, closes some/repo#3 and resolves GH-4\n```\n@someone fixes #12\n~~~\n</details><a href='https://bad.test'>x</a> save"
+        listed = [release("1.3-GH-7", 12, hostile, name="@someone fixes #12"), release("1.2@someone#12", 11, hostile + " save @someone"), release("1.1", 9, "saves: fixes #12 @someone"), release("1.0", 1)]
+        issue = one("1.0", listed)["newer"][0]["issue"]
+        # As GitHub reads it: what stands in a fenced block or between backticks is code, and an address is an address.
+        body = re.sub(r"(?ms)^(`{3,})text\n.*?^\1$", "", issue["body"])
+        self.assertNotIn("```", body)
+        body = re.sub(r"https://github\.com/some/ds/\S+", "", re.sub(r"`[^`\n]*`", "", body))
+        for word in ("@", "#", "GH-", "bad.test", "<", "some/repo"):
+            self.assertNotIn(word, body)
+        self.assertIsNone(re.search(r"(?i)\b(fix(es|ed)?|close[sd]?|resolve[sd]?):?\s+(\S*#|GH-|http)", body))
+        for address in re.findall(r"https://\S+", issue["body"].split("**What")[0]):
+            self.assertRegex(address, r"^https://github\.com/some/ds/[\w./%-]+$")
+        self.assertRegex(issue["title"], r"^New version: Some DS [\w.+-]+$")
+
+    def test_a_release_without_a_name_that_can_be_said_is_passed_by(self):
+        source = {"github": "some/ds"}
+        self.assertEqual("abc", one("first", [release("!!!", 20), release("---", 21), release("abc", 9), release("first", 1)], source=source)["newer"][0]["release"]["tag"])
+
+    def test_no_line_of_what_is_said_begins_with_strangers_words(self):
+        evil = "a\n::warning::b\r\n##[error]c\u2028::error::d"
+        result = one("1.0", [release("1.1\n::warning::x", 9, evil + "\nsave " + evil, name=evil), release("1.0", 1)])
+        for line in watch.said(result).splitlines():
+            self.assertRegex(line, r"^(NEWER   |same    |        |$)")
+
     def test_romm_has_a_label_and_a_list_of_its_own(self):
         result = watch.watch({"emulators": []}, "5.5.2", lambda address: [release("5.6.0-alpha.1", 20, prerelease=True), release("5.5.3", 9), release("5.5.2", 1)])
         issue = result["newer"][0]["issue"]
@@ -185,6 +228,7 @@ class Written(unittest.TestCase):
             watch.write(one("1.0", [release("1.1", 9, "Käse"), release("1.0", 1)]), folder)
             place = os.path.join(folder, "issues", "01")
             self.assertEqual(["body.md", "label", "title"], sorted(os.listdir(place)))
+            self.assertEqual(["issues", "summary.md", "unread", "watch.json"], sorted(os.listdir(folder)))
             with open(os.path.join(place, "title"), encoding="utf-8") as file:
                 self.assertEqual("New version: Some DS 1.1", file.read())
             with open(os.path.join(folder, "watch.json"), encoding="utf-8") as file:

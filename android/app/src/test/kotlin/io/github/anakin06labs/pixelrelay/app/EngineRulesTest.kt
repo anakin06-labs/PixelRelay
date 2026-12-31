@@ -740,6 +740,75 @@ class EngineRulesTest {
         } finally { Storage.rootsForTest = null; engine.grantsForTest = null }
     }
 
+    /** Android's record of picked folders as two versions of Android word it, with [app] among those that hold one to write in. */
+    private fun records(app: String) = listOf("""
+        ACTIVITY MANAGER URI PERMISSIONS (dumpsys activity permissions)
+          Granted Uri Permissions:
+          * UID 10114 holds:
+            UriPermission{38a08e2 content://com.android.externalstorage.documents/tree/1A2B-3C4D%3Aroms%2Fps2 [user 0] [prefix]}
+              targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=app.other
+              mode=0x3 owned=0x0 global=0x0 persistable=0x3 persisted=0x3 persistedCreate=1794169128447
+          * UID 10117 holds:
+            UriPermission{e43d12e content://com.android.externalstorage.documents/tree/1A2B-3C4D%3Asaves%2Fmine [user 0] [prefix]}
+              targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=$app
+              mode=0x3 owned=0x0 global=0x0 persistable=0x3 persisted=0x3 persistedCreate=1798006385599
+    """, """
+        ACTIVITY MANAGER URI PERMISSIONS (dumpsys activity permissions)
+          Granted Uri Permissions:
+          * UID 10115 holds:
+            UriPermission{214dafb content://com.android.externalstorage.documents/tree/1A2B-3C4D%3Asaves%2Fmine [user 0] [prefix]}
+              targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=$app
+              mode=0x3 owned=0x0 global=0x0 persistable=0x3 persisted=0x3 persistedCreate=1797833854880
+          * UID 10120 holds:
+            UriPermission{bb0651f content://com.android.externalstorage.documents/document/1A2B-3C4D%3Aroms%2Fa(1)%2Fb.bin [user 0]}
+              targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=app.other
+              mode=0x1 owned=0x0 global=0x0 persistable=0x3 persisted=0x1 persistedCreate=1796587387993
+    """).map { it.trimIndent() }
+    private val nonePicked = "ACTIVITY MANAGER URI PERMISSIONS (dumpsys activity permissions)\n  (nothing)\n"
+    /** Texts that say nothing of any app: none at all, a refusal, other words for the same, and one cut off before its first entry ends. */
+    private fun unreadable(app: String) = records(app).flatMap { one -> listOf(one.replace("UriPermission{", "UriGrant{"), one.replace("targetPkg=", "grantee="), one.replace("mode=0x", "access="), one.substringBefore("targetPkg="), one.substringBefore("UriPermission{")) } +
+        listOf("", "\n", "Can't find service: activity", "URI GRANTS\n  none\n")
+
+    @Test
+    fun `a record of picked folders that cannot be read says nothing, and one that can says also that none was picked`() {
+        val own = listOf("/storage/1A2B-3C4D/saves/mine")
+        for (one in records("app.mine")) for (text in listOf(one, one.replace("\n", "\r\n"))) { assertEquals(own, Grants.written(text, listOf("app.mine"))); assertEquals(emptyList(), Grants.written(text, listOf("app.none"))) }
+        assertEquals(emptyList(), Grants.written(nonePicked, listOf("app.mine")))
+        // Only a file was opened, and no folder picked: that is read as well.
+        assertEquals(emptyList(), Grants.written(records("app.mine")[1].substringBefore("  * UID 10115") + "  * UID 10120" + records("app.mine")[1].substringAfter("  * UID 10120"), listOf("app.mine")))
+        for (text in unreadable("app.mine")) { assertNull(Grants.written(text, listOf("app.mine")), text); assertEquals(emptyList(), Grants.given(text, null), text) }
+        // Cut off after its first entry: what it names is so, and of an app it does not name it says nothing.
+        val (last, first) = records("app.mine").map { it.substringBeforeLast("mode=") }
+        assertEquals(own, Grants.written(first, listOf("app.mine"))); assertNull(Grants.written(last, listOf("app.mine")))
+    }
+
+    @Test
+    fun `whose a picked folder is stays known while Android's record cannot be read, and ends when it says that none was picked`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        try {
+            // Two folders were picked for it, and nothing says yet which one it uses: both are its own, by the record alone.
+            Engine.installedForTest = { listOf(app("azahar", "Azahar")) }; anew("azahar"); val picked = listOf("a", "b").map { File(root, it).also { base -> shapes.getValue("azahar").first.forEach { File(base, it).mkdirs() } } }
+            engine.grantsForTest = { picked.map { it.path } }; engine.sync(); assertFalse(engine.chosen("azahar")); for (one in picked) assertEquals("azahar", engine.ownerOf(one.path))
+            engine.grantsForTest = null; for (text in unreadable("app.azahar")) { engine.recordForTest = { text }; engine.sync(); for (one in picked) assertEquals("azahar", engine.ownerOf(one.path), "it is nobody's any more: $text") }
+            engine.recordForTest = { nonePicked }; engine.sync(); for (one in picked) assertNull(engine.ownerOf(one.path))
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.recordForTest = null }
+    }
+
+    @Test
+    fun `where Android's record of picked folders cannot be read, an emulator is found as without Unlock, at setup and after its folder was moved`() {
+        for ((id, shape) in shapes) for (text in unreadable("app.$id") + nonePicked) {
+            val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+            try {
+                Engine.installedForTest = { listOf(app(id, id)) }; anew(id); engine.recordForTest = { text }
+                shape.first.forEach { File(root, "mine/$it").mkdirs() }
+                if (text == nonePicked) { assertNull(foundAt(id), "$id: taken although Android says that none was picked"); continue }
+                assertEquals(File(root, "mine/${shape.second}"), foundAt(id), "$id: $text")
+                assertTrue(File(root, "mine").renameTo(File(root, "moved"))); engine.sync()
+                assertEquals(File(root, "moved/${shape.second}"), engine.given(id)?.let(::File), "$id, moved: $text")
+            } finally { Storage.rootsForTest = null; engine.recordForTest = null }
+        }
+    }
+
     @Test
     fun `whose a folder is comes from evidence, and another emulator's folder inside RetroArch's is not read as RetroArch's`() {
         val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
@@ -1508,20 +1577,26 @@ class EngineRulesTest {
     private fun inAppStorage(there: () -> File?) {
         val path = "/storage/emulated/0/Android/data/${packagesOf("pokedaisy").first()}/files/saves"
         engine.treeForTest = { if (it.startsWith(path)) there()?.let { folder -> io.github.anakin06labs.pixelrelay.core.FileTree(folder) } else null }
+        // Its save states are no part of this: they lie in an ordinary folder.
+        engine.giveStatesOf("pokedaisy", Files.createTempDirectory("states").toFile().path)
         engine.give("pokedaisy", path, "PokeDaisy", byHand = false); engine.store.setFlag("live:pokedaisy", true)
     }
 
     /** The device's own debugging service: [answers] are what the next connections come to, and the last one stays. Null opens. */
     private class Device(var wifi: Boolean = true, vararg answers: Exception?) : DeviceWay {
         val next = answers.toMutableList(); var tries = 0; val pauses = mutableListOf<Long>()
-        override fun port(context: android.content.Context) = 37_000.takeIf { wifi }
+        /** Whether Android has opened its port. */
+        var opened = true; var at = 0L
+        override fun port(context: android.content.Context) = 37_000.takeIf { wifi && opened }
+        override fun onWifi(context: android.content.Context) = wifi
+        override fun clock() = at
         override fun pairingPort(context: android.content.Context) = 38_000
         override fun shell(port: Int, command: String, connectMillis: Int, answerMillis: Int): String {
             if (port == 5555) throw java.net.ConnectException("Connection refused")
             tries++; (if (next.size > 1) next.removeAt(0) else next.first())?.let { throw it }; return "ok\n"
         }
         override fun pair(port: Int, code: String) { if (code != "123456") throw java.io.IOException("Pairing required or trust missing"); next.clear(); next += null }
-        override fun pause(millis: Long) { pauses += millis }
+        override fun pause(millis: Long) { pauses += millis; at += millis }
     }
     private val turnedDown get() = javax.net.ssl.SSLProtocolException("Read error: ssl=0x7a: Failure in SSL library, usually a protocol error\nerror:10000416:SSL routines:OPENSSL_internal:SSLV3_ALERT_CERTIFICATE_UNKNOWN")
     /** Unlock was done on this device, whose debugging service is [device]. */
@@ -1562,6 +1637,54 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `where no connection opens for minutes although Wi-Fi is there, Unlock is offered whatever the reason, and goes by itself with a connection`() {
+        val minute = 60_000L
+        fun tried(app: android.app.Application, device: Device, times: Int, apart: Long) = repeat(times) { assertNull(ProtectedAccess.atPort(app) { "open" }); device.at += apart }
+        val reasons = listOf(java.net.ConnectException("Connection refused"), java.net.SocketTimeoutException("timeout"), java.io.EOFException(), javax.net.ssl.SSLException("Verbindung abgelehnt"), java.io.IOException("KEY_NOT_KNOWN"), IllegalStateException("?"), null)
+        for (reason in reasons) Device(true, reason).let { device -> unlockedOn(device) { app ->
+            // Null: Android never opens its port, as with its developer options switched off.
+            if (reason == null) device.opened = false
+            tried(app, device, 3, 2 * minute); assertTrue(ProtectedAccess.paired(app), "too soon: $reason"); assertTrue(ProtectedAccess.shut)
+            tried(app, device, 1, 0); assertFalse(ProtectedAccess.paired(app), "never offered: $reason"); assertFalse(app.getSharedPreferences("protected", 0).getBoolean("refused", false))
+            // It is tried for again, seldom, and not without Wi-Fi: that takes nothing back either.
+            val tries = device.pauses.size; device.at += minute; assertFalse(ProtectedAccess.again(app)); assertEquals(tries, device.pauses.size); device.at += 20 * minute; assertFalse(ProtectedAccess.again(app)); assertTrue(device.pauses.size > tries)
+            device.wifi = false; val then = device.pauses.size; assertFalse(ProtectedAccess.again(app, now = true)); assertEquals(then, device.pauses.size); assertFalse(ProtectedAccess.paired(app))
+            // Reset app keeps the key, as with any connection that cannot be opened now.
+            device.wifi = true; assertFalse(ProtectedAccess.forget(app)); assertTrue(File(app.noBackupFilesDir, "bridge-key.pem").isFile)
+            device.opened = true; device.next.clear(); device.next += null; assertTrue(ProtectedAccess.again(app, now = true)); assertTrue(ProtectedAccess.paired(app)); assertFalse(ProtectedAccess.shut); assertEquals("open", ProtectedAccess.atPort(app) { "open" })
+        } }
+    }
+
+    @Test
+    fun `no Wi-Fi, a restart, a handheld that just woke and a single failure never lead to Unlock`() {
+        val minute = 60_000L; val broken = java.net.ConnectException("Connection refused")
+        fun stays(what: String, device: Device = Device(true, broken), then: (Device, () -> Unit) -> Unit) = unlockedOn(device) { app -> then(device) { ProtectedAccess.atPort(app) { "open" } }; assertTrue(ProtectedAccess.paired(app), what) }
+        stays("one failure") { _, look -> look() }
+        stays("every emulator of one look") { device, look -> repeat(20) { look(); device.at += 1_000 } }
+        stays("a day without Wi-Fi", Device(false, null)) { device, look -> repeat(100) { look(); device.at += 15 * minute } }
+        stays("Android opens its port two minutes after a restart") { device, look -> device.opened = false; repeat(8) { look(); device.at += 15_000 }; device.opened = true; device.next.clear(); device.next += null; look() }
+        stays("woken again and again, each time with one failure") { device, look -> repeat(10) { look(); device.at += 60 * minute } }
+        stays("Wi-Fi goes in between") { device, look -> repeat(10) { repeat(3) { device.wifi = true; look(); device.at += 2 * minute }; device.wifi = false; look(); device.at += minute } }
+        stays("it opens in between") { device, look -> repeat(5) { device.next.clear(); device.next += broken; repeat(3) { look(); device.at += 2 * minute }; device.next.clear(); device.next += null; look() } }
+    }
+
+    @Test
+    fun `an emulator that no connection reaches for minutes is locked everywhere, and its save made meanwhile goes up once one opens`() {
+        twoEmulators(); val device = Device(true, null)
+        unlockedOn(device) { app ->
+            val own = pokeFile.parentFile; inAppStorage { ProtectedAccess.atPort(app) { own } }; repeat(2) { lookNow() }
+            fun tile() = engine.tiles().single { it.id == "pokedaisy" }
+            assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); val other = ofRetroArch()
+            device.next.clear(); device.next += java.io.IOException("in words nobody knows"); pokeFile.writeBytes(ByteArray(400) { 78 }); pokeFile.setLastModified(System.currentTimeMillis() - 90_000); val sent = server.uploads
+            lookNow(); assertEquals(Engine.TileSay.UNREACHABLE, tile().say); assertFalse(engine.needsUnlock("pokedaisy"))
+            repeat(4) { device.at += 120_000; lookNow() }
+            assertEquals(Engine.TileSay.LOCKED, tile().say); assertNull(tile().mark); assertEquals(EmulatorSettings.Need.LOCKED, engine.needOf("pokedaisy")?.need); assertEquals(sent, server.uploads); assertEquals(other, ofRetroArch(), "the other emulator was touched")
+            device.next.clear(); device.next += null; assertTrue(ProtectedAccess.again(app, now = true)); repeat(2) { lookNow() }
+            assertFalse(engine.needsUnlock("pokedaisy")); assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); assertEquals(1, pokeThere(ByteArray(400) { 78 }), soFar()); assertTrue(engine.snapshot.value.needUser.isEmpty())
+        }
+    }
+
+    @Test
     fun `an emulator whose pairing was taken away in Android is locked everywhere, and unlocked again its save made meanwhile goes up`() {
         twoEmulators(); val device = Device(true, null)
         unlockedOn(device) { app ->
@@ -1594,8 +1717,46 @@ class EngineRulesTest {
         }
     }
 
+    /** The server does not answer, and the break has lasted: every page says so. */
+    private fun saidAway() { engine.calm.silentForThePlayer(); engine.pressed = true; lookNow(); assertTrue(engine.standing.away) }
+
+    @Test
+    fun `away from the server a locked emulator is left alone, and home again its newest save goes up by itself`() {
+        twoEmulators(); var opened = 0; inAppStorage { opened++; pokeFile.parentFile }; engine.pairedForTest = true; repeat(2) { lookNow() }; fun tile() = engine.tiles().single { it.id == "pokedaisy" }
+        assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); val stood = ofPoke().map { it.state to it.path }
+        // Away, and that is said. From then on its folder is not opened, and the other emulator is looked at as ever.
+        server.down = true; saidAway(); opened = 0
+        for (seed in 81..83) { pokeFile.writeBytes(ByteArray(400) { seed.toByte() }); pokeFile.setLastModified(System.currentTimeMillis() - 90_000); save(saves, "mGBA/Game.srm", seed); lookNow() }
+        assertEquals(0, opened, "its folder was opened with nowhere to send a save"); assertEquals(GameState.WAITING_FOR_SERVER, engine.snapshot.value.statuses.single { it.source == null }.state)
+        // It says what everything says then, and not that it is locked, empty, or cannot be reached.
+        assertEquals(engine.tiles().single { it.id == Engine.RETROARCH }.say, tile().say); assertNull(tile().mark); assertFalse(engine.needsUnlock("pokedaisy") || engine.outOfReach("pokedaisy") || engine.allInSync("pokedaisy") || ProtectedAccess.shut); assertEquals(stood, ofPoke().map { it.state to it.path })
+        assertFalse(engine.unsettled(), "it would be looked at again and again"); assertEquals(0, opened)
+        // Home, the emulator closed long ago: the question asked every half minute says that a look is due, and that is all it takes.
+        val sent = server.uploads; server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); assertTrue(engine.serverMoved()); lookNow()
+        assertEquals(1, pokeThere(ByteArray(400) { 83 }), soFar()); assertEquals(0, pokeThere(ByteArray(400) { 82 }), "one made in between was recorded after all"); assertTrue(server.uploads > sent); lookNow(); assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); assertTrue(engine.snapshot.value.needUser.isEmpty())
+    }
+
+    @Test
+    fun `a locked emulator played on both handhelds while this one was away is asked about at home`() {
+        twoEmulators(); inAppStorage { pokeFile.parentFile }; engine.pairedForTest = true; repeat(2) { lookNow() }
+        server.down = true; saidAway(); pokeFile.writeBytes(ByteArray(400) { 81 }); pokeFile.setLastModified(System.currentTimeMillis() - 90_000); lookNow()
+        val line = server.saves.last { "pokedaisy" in it.slot }; server.hold(5, line.slot, line.fileName, io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf("Game.sav" to ByteArray(400) { 55 })))
+        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); lookNow(); assertEquals(GameState.CONFLICT, ofPoke().single().state, soFar()); assertEquals(81, pokeFile.readBytes()[0].toInt()); assertEquals(0, pokeThere(ByteArray(400) { 81 }))
+    }
+
+    @Test
+    fun `an emulator that was left alone while away and is taken off before it was looked at is never said to be on the server`() {
+        twoEmulators(); inAppStorage { pokeFile.parentFile.takeIf { it.isDirectory } }; engine.pairedForTest = true; repeat(2) { lookNow() }
+        server.down = true; saidAway(); pokeFile.writeBytes(ByteArray(400) { 81 }); pokeFile.setLastModified(System.currentTimeMillis() - 90_000); lookNow()
+        // Home: the server has just answered, and before the look comes to it the emulator is taken off, and its storage with it.
+        var off = false; server.trouble = { asked -> if (!off && asked.startsWith("GET /api/saves")) { off = true; assertFalse(engine.away); pokeFile.parentFile.deleteRecursively(); uninstall("pokedaisy") }; null }
+        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); repeat(3) { lookNow() }; assertTrue(off); assertEquals("Some saves may not be on server", note()); mayBeHidden("left alone")
+    }
+
     /** PokeDaisy is taken off with its own storage, and with a last save of [last] in it that was read and has not gone up. */
     private fun goneUnsent(last: ByteArray = ByteArray(400) { 99 }) {
+        // The server has just stopped answering, and that is not said yet: the save is still read.
+        engine = Engine.forTest(RuntimeEnvironment.getApplication(), io.github.anakin06labs.pixelrelay.core.Calm(600_000, 0, 0) { System.nanoTime() / 1_000_000 }); engine.unlockedForTest = true; engine.library.refreshNow()
         server.saves.clear(); server.down = false; twoEmulators(); inAppStorage { pokeFile.parentFile }; engine.pairedForTest = true; lookNow(); lookNow(); assertTrue(engine.calledSynced(ofPoke().single()), soFar())
         server.down = true; pokeFile.writeBytes(last); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); lookNow(); pokeFile.parentFile.deleteRecursively(); uninstall("pokedaisy")
     }
@@ -1898,9 +2059,10 @@ class EngineRulesTest {
             assertTrue(engine.reachable(folder)); assertFalse(engine.outOfReach("dolphin"))
         } finally { ProtectedAccess.shut = false; engine.pairedForTest = null }
         // What says so is the one place a connection is opened in: when no port is found or none can be opened it is shut, and once the work runs on one it is not.
-        val access = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().replace("\r\n", "\n").substringAfter("fun <T> atPort(").substringBefore("\n    }\n")
+        val whole = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().replace("\r\n", "\n"); assertTrue("private fun failed(context: Context, why: String) {\n        shut = true\n" in whole)
+        val access = whole.substringAfter("fun <T> atPort(").substringBefore("\n    }\n")
         assertEquals(4, Regex("reached\\(context, \\w+, work\\)").findAll(access).count()); assertFalse("work(" in access)
-        assertTrue("val found = port ?: run { shut = true; return null }" in access && "if (!opened) shut = true" in access)
+        assertTrue("val found = port ?: run { failed(context, \"no port\"); return null }" in access && "if (!opened) failed(context, " in access)
     }
 
     @Test
@@ -4147,10 +4309,82 @@ class EngineRulesTest {
         sleeping.asleep.off(); pass(100); assertTrue(sleeping.kept); sleeping.asleep.on(); assertFalse(sleeping.kept)
     }
 
+    private val launcherOpen = "ProcessRecord{1a2b 812:com.android.launcher3/u0a40}"
+    /** What the device says of an app that is open, and of one that is closed: with no process, or with an empty one. */
+    private fun openNow(name: String) = "17721\nscreens 0\n$launcherOpen\nProcessRecord{77af 17721:$name/u0a114}\nend\n"
+    private val closedNow = listOf("\nscreens 1\n$launcherOpen\nend\n", "17972\nscreens 0\n$launcherOpen\nend\n")
+    /** Answers from which nobody can tell that this app is closed: cut off at every place, worded in another way, given up on by Android, or never made. */
+    private fun unclear(name: String) = listOf("", "\n", "17721\n", "17721\nscreens 0\n", "\nscreens 1\n", "\nscreens 1\n$launcherOpen\n", "17721\nscreens 0\n$launcherOpen\n", "17721\nscreens 0\n$launcherOpen\nen",
+        "17721\nscreens 0\nend\n", "17721\nscreens 0\nProcessRecord{1a2b pid=812 com.android.launcher3}\nProcessRecord{77af pid=17721 $name}\nend\n", "17721\nscreens 0\n$launcherOpen\nProcessRecord{77af pid=17721 $name}\nend\n",
+        "17721\nscreens 0\n$launcherOpen\nProcessRecord{77af 17721:$name}\nend\n", "17721\nscreens 0\n$launcherOpen\nDUMP TIMEOUT\nend\n", "\nscreens 127\n$launcherOpen\nend\n")
+    private fun noUsageAccess() = org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication().getSystemService(android.app.AppOpsManager::class.java)).setMode(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), RuntimeEnvironment.getApplication().packageName, android.app.AppOpsManager.MODE_IGNORED)
+
+    @Test
+    fun `a memory card stays as it is while the device does not say clearly that its emulator is closed, and is replaced once it does`() {
+        server.games += FakeServer.Game(8, "ps2", "Racer"); val disc = ps2Disc("SLUS_200.01"); server.gameData["Racer"] = disc
+        File(games, "ps2").mkdirs(); File(games, "ps2/Racer.iso").writeBytes(disc)
+        val cards = File(games, "memcards").apply { mkdirs() }; val theirs = io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { 5 }))); val blank = ByteArray(theirs.size) { -1 }
+        val card = File(cards, "Mcd001.ps2").apply { writeBytes(blank); setLastModified(System.currentTimeMillis() - 600_000) }
+        noUsageAccess(); val ps2 = InstalledEmulator(Emulators.known.first { it.id == "nethersx2" }, packagesOf("nethersx2").first(), "NetherSX2", null); Engine.installedForTest = { listOf(ps2) }
+        server.trouble = { asked ->
+            when {
+                "/api/roms?platform_ids" in asked && "with_files=true" in asked -> HttpResponse(200, "{\"items\":[{\"id\":8,\"fs_name_no_ext\":\"Racer\",\"fs_name\":\"Racer.iso\",\"fs_size_bytes\":${disc.size},\"save_target\":\"BASLUS-20001\",\"files\":[{\"id\":80}]}],\"total\":1}".toByteArray())
+                "/api/channels" in asked -> HttpResponse(200, ("[{\"id\":\"c1\",\"rom_file_id\":80,\"label\":\"nethersx2\",\"is_own\":true,\"current_snapshot_id\":1,\"current\":{\"id\":1,\"channel_id\":\"c1\"," +
+                    "\"save\":{\"id\":900,\"content_hash\":\"${io.github.anakin06labs.pixelrelay.core.RommClient.md5(theirs)}\",\"updated_at\":\"2026-01-01T00:00:00\"}}}]").toByteArray())
+                "/api/saves/900/content" in asked -> HttpResponse(200, theirs)
+                else -> null
+            }
+        }
+        var says = openNow(ps2.packageName); engine.runningForTest = { says }
+        addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2")
+        until("it waits") { engine.sync(); engine.savesOf("nethersx2").any { it.state == GameState.WAITING_FOR_EMULATOR } }
+        for (one in unclear(ps2.packageName)) { says = one; engine.sync(); assertTrue(card.readBytes().contentEquals(blank), "the card was replaced, and its emulator could have been open: $one"); assertTrue(engine.stillHeld(setOf(ps2.packageName)), one) }
+        for (one in closedNow) {
+            card.writeBytes(blank); card.setLastModified(System.currentTimeMillis() - 600_000); says = one; assertFalse(engine.stillHeld(setOf(ps2.packageName)), one)
+        }
+        until("the save is on the card") { engine.sync(); card.readBytes().contentEquals(theirs) }
+    }
+
+    @Test
+    fun `a save is not restored under a RetroArch that may be open, and is once it is closed`() {
+        val open = retroArchOpen(); noUsageAccess(); Foreground.frontForTest = null; val status = engine.savesOf(Engine.RETROARCH).single(); var says = ""; engine.runningForTest = { says }
+        for (one in unclear(open.packageName) + openNow(open.packageName)) { says = one; assertEquals("Close RetroArch first", engine.restoreBlocked(status), one) }
+        for (one in closedNow) { says = one; assertNull(engine.restoreBlocked(status), one) }
+        // Where it cannot be asked at all nothing is known, and nothing is refused.
+        engine.runningForTest = null; assertNull(engine.restoreBlocked(status))
+    }
+
+    @Test
+    fun `a game left open behind a newer save that writes its old progress only as it quits is asked about, and the newer save stays on the server`() {
+        val open = retroArchOpen(); val file = File(saves, "mGBA/Game.srm"); val old = file.readBytes(); var says = openNow(open.packageName); engine.runningForTest = { says }; Foreground.frontForTest = { "home" }
+        // It lies behind the home screen as the other handheld's save comes.
+        val newer = old.copyOf().also { for (i in 0 until 200) it[i] = (it[i] + 5).toByte() }; server.hold(5, "pixelrelay@mGBA", "Game.srm", newer); until("it is put in place") { engine.sync(); file.readBytes().contentEquals(newer) }
+        // Gone back to, played on, and quit: only now it is written, from what was in memory.
+        Thread.sleep(1_100); val sent = server.uploads; file.writeBytes(old.copyOf().also { for (i in 0 until 20) it[i] = (it[i] + 1).toByte() }); says = closedNow.first(); engine.closedAt = System.currentTimeMillis()
+        until("it was looked at") { engine.sync(); statesOf()["Game"] !in setOf(GameState.WRITING, GameState.RECEIVED, GameState.IN_SYNC) }
+        assertEquals(GameState.CONFLICT, statesOf()["Game"], soFar()); assertEquals(sent, server.uploads); assertTrue(server.saves.last { it.romId == 5L }.data.contentEquals(newer)); assertEquals(1, engine.snapshot.value.needUser.size)
+    }
+
+    @Test
+    fun `an answer that does not say whether an emulator runs is neither a new run of it nor its end`() {
+        // Running before the app watched its games: which one is on was not seen, and that stays so until it is known to be closed.
+        val app = RuntimeEnvironment.getApplication(); retroArchOpen(); roms("Game", "Third")
+        val retroArch = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+        engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }
+        var says = openNow(retroArchApp); engine.runningForTest = { says }; engine.gamesWatchedFrom = 9_000; engine.ranFromForTest = { 5_000 }
+        engine.atOpen(retroArch); assertFalse(engine.atItsMenu(Engine.RETROARCH))
+        for (one in unclear(retroArchApp)) { says = one; engine.atOpen(retroArch); assertFalse(engine.atItsMenu(Engine.RETROARCH), "taken for another run: $one") }
+        says = openNow(retroArchApp).replace("17721", "18000"); engine.atOpen(retroArch); assertTrue(engine.atItsMenu(Engine.RETROARCH), "opened anew")
+        // A game that is known to be played is still the one after an answer like that.
+        says = openNow(retroArchApp); engine.atOpen(retroArch, System.currentTimeMillis() - 60_000); started("Game"); val game = engine.playing(Engine.RETROARCH); assertNotNull(game)
+        engine.atOpen(app("ppsspp", "PPSSPP"), System.currentTimeMillis() + 10_000); says = ""; engine.atOpen(retroArch, System.currentTimeMillis() + 20_000); says = openNow(retroArchApp)
+        until("it is asked again, and known") { engine.askWhatRuns(); engine.playing(Engine.RETROARCH) == game }
+    }
+
     @Test
     fun `an emulator counts as open while it has a screen, and an empty process of it holds nothing`() {
         val home = "ProcessRecord{1a2b 812:com.android.launcher3/u0a40}"; val name = "com.armsx2"
-        fun open(vararg lines: String) = Running.hasScreen(name, lines.joinToString("\n"))
+        fun open(vararg lines: String) = Running.hasScreen(name, (lines.toList() + "end").joinToString("\n"))
         assertFalse(open("", "screens", home), "it is closed")
         assertTrue(open("17721", "screens", home, "ProcessRecord{77af 17721:$name/u0a114}"), "it is open, on the screen or behind it")
         assertFalse(open("17972", "screens", home), "a process with no screen holds the card")
@@ -4159,10 +4393,19 @@ class EngineRulesTest {
         val asking = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().substringAfter("override fun emulatorRunning(): Boolean =").substringBefore("}\n")
         assertTrue("Running.hasScreen(" in asking)
         // The game played before is not taken over into a process that was started after the emulator was closed.
-        fun run(vararg lines: String) = Running.run(name, lines.joinToString("\n"))
+        fun run(vararg lines: String) = Running.run(name, (lines.toList() + "end").joinToString("\n"))
         assertNull(run("17972", "screens", home)); assertNull(run("", "screens", home)); assertEquals("17721", run("17721", "screens", home, "ProcessRecord{77af 17721:$name/u0a114}"))
         // Android's answer is not understood: a running process is taken for an open emulator.
         assertTrue(open("17972", "screens")); assertTrue(open("17972"))
+        // Nor is one that is cut off, or that does not come from Android at all: "closed" needs an answer that proves it.
+        for (one in unclear(name)) assertTrue(Running.hasScreen(name, one), one)
+        for (one in closedNow) assertFalse(Running.hasScreen(name, one), one)
+        // Its game may run in a process of its own, beside the main one or alone. One that has gone is none.
+        val apart = "ProcessRecord{77b0 18001:$name:game/u0a114}"
+        assertTrue(open("17721", "screens 0", home, apart), "its game has a process of its own"); assertTrue(open("", "screens 1", home, apart), "and is all that is left of it"); assertEquals("18001", run("", "screens 1", home, apart))
+        assertFalse(open("", "screens 1", home, apart.replace("18001", "0"))); assertFalse(open("", "screens 1", home, apart.replace("$name:", "$name.other:")), "another app's")
+        // The command ends with the mark that tells a whole answer from one that was cut off, and says how the first question ended.
+        assertTrue(Running.command(name).startsWith("pidof $name; echo screens \$?; ") && Running.command(name).endsWith("; echo end"), Running.command(name))
     }
 
     @Test
@@ -4709,7 +4952,9 @@ class EngineRulesTest {
         // And that is what the screen coming on and the network coming back do: neither asks for a look by itself.
         val service = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/SyncService.kt").readText()
         assertTrue("sleep.on()\n            lookIfNews(\"screen on\")" in service.replace("\r\n", "\n"), "the screen coming on")
-        assertTrue("else lookIfNews(\"network back\")" in service, "the network coming back")
+        assertTrue("else { lookIfNews(\"network back\"); scope.launch(Dispatchers.IO) { kotlinx.coroutines.delay(NETWORK_MILLIS); askUnlock(now = true) } }" in service, "the network coming back")
+        // App storage that was out of reach is asked for as well, and a look follows only when that changed something.
+        assertTrue("if (runCatching { ProtectedAccess.again(this, now) }.getOrDefault(false)) request(0)" in service, "app storage asked for again")
     }
 
     @Test

@@ -106,6 +106,21 @@ class SyncService : Service() {
     }
     private var asking: kotlinx.coroutines.Job? = null
 
+    /**
+     * App storage that no connection reaches is tried for again. Where that changes what is to be said, a look follows (PR-SETUP-2.5). Not while
+     * the player is at Unlock: a try switches Wireless debugging on and off, and their code would go with it. Nor while an emulator is on the
+     * screen: Android may ask about the network then, over the game. Nor while the server is away (PR-SYNC-4.4). It is made up for as the
+     * emulator is left and the server answers.
+     */
+    private fun askUnlock(now: Boolean = false) {
+        if (engine.store.pausedAll || !ProtectedAccess.outOfReach(this)) return
+        if (PairingService.stage.value.let { it !is PairingService.Stage.Idle && it !is PairingService.Stage.Done && it !is PairingService.Stage.Failed }) return
+        if (engine.saidAway || Foreground.onScreen(this, Engine.EMULATOR_PACKAGES)) { unlockOwed = now || unlockOwed == true; return }
+        if (runCatching { ProtectedAccess.again(this, now) }.getOrDefault(false)) request(0)
+    }
+    /** A try that was left out, and whether it was one for a network that came back. Null for none. */
+    @Volatile private var unlockOwed: Boolean? = null
+
     /** An app was installed or taken off this device. One that is only updated is neither. */
     private val apps = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -128,7 +143,7 @@ class SyncService : Service() {
     private val network = object : ConnectivityManager.NetworkCallback() {
         // Android names the network that is already there as soon as it is asked: that is not one coming back, and the
         // look at the start is enough (PR-SYNC-6).
-        override fun onAvailable(network: Network) { if (network == atStart) atStart = null else lookIfNews("network back") }
+        override fun onAvailable(network: Network) { if (network == atStart) atStart = null else { lookIfNews("network back"); scope.launch(Dispatchers.IO) { kotlinx.coroutines.delay(NETWORK_MILLIS); askUnlock(now = true) } } }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -188,6 +203,10 @@ class SyncService : Service() {
             val power = getSystemService(android.os.PowerManager::class.java)
             while (true) { kotlinx.coroutines.delay(unseenMillis); if (power.isInteractive) askUnseen(awake = false) }
         }
+        scope.launch(Dispatchers.IO) {
+            val power = getSystemService(android.os.PowerManager::class.java)
+            while (true) { kotlinx.coroutines.delay(unlockMillis); if (power.isInteractive) askUnlock() }
+        }
         engine.awayNews = { OpenDisko.refresh(this, engine) }
         // A question had no answer: it is asked again soon, and nothing is said before the break has lasted (PR-SYNC-4.1).
         engine.silentNews = ::askOn
@@ -205,6 +224,7 @@ class SyncService : Service() {
             private var peekedAt = 0L
             private val peeking = java.util.concurrent.atomic.AtomicBoolean(false)
             private var keeping = false
+            private var peekedAny = false
             private var ranAt = 0L
             private var notedAt = 0L
             @Volatile private var askingList = false
@@ -213,10 +233,13 @@ class SyncService : Service() {
             /** Android cannot tell the app of a save behind the unlock: the open emulator, and no other, is asked about every few seconds (PR-SYNC-5). */
             private fun peek(now: Long) {
                 val open = opened
-                if (open == null) { if (keeping) { keeping = false; scope.launch(Dispatchers.IO) { ProtectedAccess.keep(this@SyncService, false); engine.peekOver() } }; return }
+                // With the server away there is nowhere to send a save: nothing is kept open for it through the game (PR-SYNC-4.4).
+                if (keeping && (open == null || engine.saidAway)) { keeping = false; scope.launch(Dispatchers.IO) { ProtectedAccess.keep(this@SyncService, false) } }
+                if (open == null) { if (peekedAny) { peekedAny = false; engine.peekOver() }; return }
                 if (now - peekedAt < PEEK_MILLIS || !peeking.compareAndSet(false, true)) return
                 peekedAt = now
-                if (!keeping) { keeping = true; ProtectedAccess.keep(this@SyncService, true) }
+                peekedAny = true
+                if (!keeping && !engine.saidAway) { keeping = true; ProtectedAccess.keep(this@SyncService, true) }
                 scope.launch(Dispatchers.IO) {
                     try {
                         val id = Emulators.installed(this@SyncService).firstOrNull { it.packageName == open }?.emulator?.id ?: return@launch
@@ -286,6 +309,7 @@ class SyncService : Service() {
                     request(500, runCatching { Emulators.installed(this@SyncService).filter { it.packageName in left }.map { it.emulator.id }.toSet() }.getOrNull()?.ifEmpty { null })
                 }
                 wasFree = gone
+                unlockOwed?.let { owed -> if (!engine.saidAway && !Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) { unlockOwed = null; scope.launch(Dispatchers.IO) { askUnlock(owed) } } }
                 watching.postDelayed(this, 1_000)
             }
         }, 1_000)
@@ -448,11 +472,15 @@ class SyncService : Service() {
         private const val WHOLE_LATER_MILLIS = 8_000L
         /** How soon a save another device says it sent is fetched. */
         private const val HEARD_MILLIS = 200L
+        /** Android names a network a moment before anything can be asked of it. */
+        private const val NETWORK_MILLIS = 2_000L
         private const val FALLBACK_MILLIS = 15 * 60_000L
         /** How often the server's list is asked about while the screen is on. A test asks sooner. */
         @Volatile internal var listMillis = 30_000L
         /** How often the emulators nothing tells of are asked about while the screen is on. A test asks sooner. */
         @Volatile internal var unseenMillis = 120_000L
+        /** How often app storage that is out of reach is tried for again while the screen is on. A test asks sooner. */
+        @Volatile internal var unlockMillis = 120_000L
         private const val UNSEEN_AWAKE_MILLIS = 20_000L
         const val ACTION_SYNC = "io.github.anakin06labs.pixelrelay.SYNC"
         const val ACTION_PAUSE = "io.github.anakin06labs.pixelrelay.PAUSE"

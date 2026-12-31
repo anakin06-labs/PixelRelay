@@ -116,8 +116,9 @@ something that cannot work.
   saved meanwhile goes up by itself.
 - **PR-SETUP-2.5** Unlock is offered as well when the device is on Wi-Fi and no connection to it
   has opened in several tries over some minutes, whatever the reason. A single failure, a
-  restart, waking and missing Wi-Fi never lead there. The app goes on trying, and the offer
-  goes by itself as soon as a connection opens.
+  restart, waking and missing Wi-Fi never lead there. The app goes on trying, though not of its
+  own accord while an emulator is on the screen, and the offer goes by itself as soon as a
+  connection opens.
 
 #### PR-SETUP-3 Games are brought over by console, in setup
 **Requirement.** The game library step of setup compares the games on the handheld
@@ -370,8 +371,9 @@ emulator that uses it, so saves are found wherever they are kept and under any n
 - **PR-FIND-1.12** Of an emulator whose folder the user picks, only a folder that Android names
   as picked for it, or its own storage, is taken where Android can be asked (Unlock). One that
   only looks like it, such as a copy the user keeps, is not taken, and nothing is written in
-  it. If Android names none, the emulator waits for its first save. Without Unlock, at the
-  first setup, the one folder that looks like the emulator's is taken as its own.
+  it. If Android names none, the emulator waits for its first save. Without Unlock, or where
+  Android's answer cannot be read, the one folder that looks like the emulator's is taken as
+  its own at the first setup.
 
 **Exceptions.**
 - **PR-FIND-1.10** Saves kept anywhere else can be pointed at by hand.
@@ -766,8 +768,14 @@ server.
   break that lasts is said once, everywhere together, and so is its end. While the server is
   known to be away, a new save says so from the beginning. A press on Sync has its answer as
   soon as its own tries are over.
-- **PR-SYNC-4.2** Saves are recorded and go when it is back.
+- **PR-SYNC-4.2** Saves are recorded and go when it is back. Of an emulator behind Unlock the
+  last save goes: those made in between are not recorded one by one.
 - **PR-SYNC-4.3** An answer that cannot be understood is never taken for an empty server.
+- **PR-SYNC-4.4** While the app says that the server is away, it does not look into the folders
+  behind Unlock by itself, and keeps nothing open for that through a game. In a short break it
+  goes on: a save made then is noticed, and not called synced before it is up. How those emulators
+  stood is kept, and they say what every other says then. As the server answers again a look
+  follows by itself: the newest save goes up, or the user is asked (PR-SAFE-2).
 
 #### PR-SYNC-5 "Synced" is only said when it is true
 **Requirement.** The app calls a save synced only when that exact save, for that
@@ -876,6 +884,10 @@ Both saves stay in the history.
   that the server already has from this device is not a conflict: it is brought up to date.
 - **PR-SAFE-2.6** The first save of a game is no exception: where two devices each made one, the
   user is asked, also when both send it at the same moment.
+- **PR-SAFE-2.7** A newer save is put in place while its game lies open in the background, and the
+  emulator then writes its old progress over it: the user is asked, also when it writes only as
+  it quits. Not when the emulator or the game was started between the two: it goes on from the
+  newer save then. It is told as in PR-SAFE-5.7.
 
 #### PR-SAFE-3 A save that looks wrong is held
 **Requirement.** The app does not send a save that went back, was wiped, lost files
@@ -1011,6 +1023,9 @@ save waits and the emulator's card says what it needs.
   emulator has been closed.
 - **PR-CARD-3.2** While the app is not allowed to see that (Unlock or Usage access), the
   save waits.
+- **PR-CARD-3.3** An emulator counts as closed only when the device's answer proves it. While
+  the answer is cut off or cannot be read, the emulator counts as open: the card stays as it
+  is, and no save is restored under it.
 
 ### Save states
 

@@ -79,7 +79,7 @@ class SyncServiceTest {
     @After
     fun tearDown() {
         runCatching { running?.destroy() }
-        SyncService.listMillis = 30_000L; SyncService.unseenMillis = 120_000L; Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
+        SyncService.listMillis = 30_000L; SyncService.unseenMillis = 120_000L; SyncService.unlockMillis = 120_000L; ProtectedAccess.wayForTest = null; ProtectedAccess.shut = false; Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
     }
 
     // ---- PR-SYNC-2: a save this device was not told of ----
@@ -134,6 +134,55 @@ class SyncServiceTest {
         val save = File(nds, "Fourth.sav").apply { writeBytes(ByteArray(400) { (it * 3 % 250 + 1).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
         engine.give("melonds", nds.path, "melonDS"); start(); until("the save that waited is sent") { server.saves.any { it.romId == 8L } && !engine.snapshot.value.running && engine.store.firstSyncDone }; quiet()
         return save to engine.library.flow.value.games.first { it.title == "Fourth" }.key
+    }
+
+    @Test
+    fun `app storage that is out of reach is tried for again by itself while the screen is on, and as a network comes back`() {
+        File(app.noBackupFilesDir, "bridge-key.pem").apply { parentFile?.mkdirs(); writeText("key") }; shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        val opens = java.util.concurrent.atomic.AtomicInteger()
+        ProtectedAccess.wayForTest = object : DeviceWay {
+            override fun port(context: android.content.Context) = 37_000
+            override fun pairingPort(context: android.content.Context) = null
+            override fun shell(port: Int, command: String, connectMillis: Int, answerMillis: Int): String { if (port == 5555) throw java.net.ConnectException("Connection refused"); opens.incrementAndGet(); return "ok" }
+            override fun pair(port: Int, code: String) {}
+            override fun pause(millis: Long) {}
+            override fun onWifi(context: android.content.Context) = true
+        }
+        SyncService.unlockMillis = 300; settled(); quiet(); val before = opens.get(); Thread.sleep(900); assertEquals(before, opens.get(), "tried for although nothing is out of reach")
+        val from = server.asked.size; ProtectedAccess.shut = true; until("it is tried for") { !ProtectedAccess.shut }; until("a look follows") { server.asked.size > from }
+        running!!.destroy(); running = null; SyncService.unlockMillis = 120_000L; start(); quiet(); ProtectedAccess.shut = true
+        shadowOf(app.getSystemService(android.net.ConnectivityManager::class.java)).networkCallbacks.single().onAvailable(org.robolectric.shadows.ShadowNetwork.newInstance(78)); until("it is tried for as a network is back", 10) { !ProtectedAccess.shut }
+        // Not over a game: Android may ask about the network as it is tried for. It is, as soon as the emulator is left, and once.
+        running!!.destroy(); running = null; SyncService.unlockMillis = 300; engine.store.setFlag("openOff", true); Foreground.frontForTest = { "com.retroarch.aarch64" }; start(); quiet(); ProtectedAccess.shut = true
+        val during = opens.get(); repeat(60) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); Thread.sleep(40) }; SyncService.unlockMillis = 120_000L; Thread.sleep(500); assertEquals(during, opens.get(), "tried for over a game"); assertTrue(ProtectedAccess.shut)
+        Foreground.frontForTest = { "a.launcher" }; until("it is tried for as the emulator is left", 10) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); !ProtectedAccess.shut }
+    }
+
+    @Test
+    fun `a locked emulator is asked about while it is open and its save goes up during the game, and not while the server is away`() {
+        // The app's own patience with a break, only shorter.
+        engine = Engine.forTest(app, io.github.anakin06labs.pixelrelay.core.Calm(12_000, 0, 0) { System.nanoTime() / 1_000_000 }).also { it.unlockedForTest = true }; engine.library.refreshNow()
+        val own = Files.createTempDirectory("poke").toFile(); val file = File(own, "Other.sav"); fun writes(seed: Int) { file.writeBytes(ByteArray(400) { (it * seed % 250 + 1).toByte() }); file.setLastModified(System.currentTimeMillis() - 3_000) }; writes(3)
+        val name = Emulators.known.first { it.id == "pokedaisy" }.packages.first(); val folder = "/storage/emulated/0/Android/data/$name/files/saves"; val asked = java.util.concurrent.atomic.AtomicInteger()
+        shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = name; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = name; this.name = "PokeDaisy"; flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED } }); Emulators.forgetForTest(app)
+        engine.pairedForTest = true; engine.treeForTest = { if (it.startsWith(folder)) { asked.incrementAndGet(); io.github.anakin06labs.pixelrelay.core.FileTree(own) } else null }; engine.store.setFlag("openOff", true)
+        engine.give("pokedaisy", folder, "PokeDaisy"); engine.giveStatesOf("pokedaisy", Files.createTempDirectory("states").toFile().path); Foreground.frontForTest = { "a.launcher" }; start(); until("the save that waited is sent") { server.uploads == 1 && !engine.snapshot.value.running && engine.store.firstSyncDone }; quiet()
+        fun pass(seconds: Int) { val end = System.currentTimeMillis() + seconds * 1_000L; while (System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); Thread.sleep(40) } }
+        // At home: noticed while it is open, and up within seconds.
+        running!!.destroy(); running = null; Foreground.frontForTest = { name }; start(); pass(6); assertTrue(ProtectedAccess.kept); val began = System.currentTimeMillis(); writes(5)
+        until("it goes during the game") { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 2 }; val took = System.currentTimeMillis() - began; assertTrue(took < 12_000, "$took ms")
+        // A short break of the connection at home, which is not said: what is saved in it is noticed as ever, and is not called synced before it is up.
+        fun mark() = engine.tiles().single { it.id == "pokedaisy" }.mark
+        quiet(); assertEquals(Engine.Mark.SYNCED, mark())
+        server.down = true; engine.serverMoved(); assertTrue(engine.away && !engine.standing.away); writes(6); until("it is noticed", 10) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); mark() != Engine.Mark.SYNCED }
+        repeat(25) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); Thread.sleep(40); assertTrue(mark() != Engine.Mark.SYNCED, "called synced in the break") }; assertFalse(engine.standing.away); assertTrue(ProtectedAccess.kept)
+        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); if (engine.serverMoved()) engine.sync()
+        until("it goes after the break", 40) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); val said = mark(); (server.uploads == 3).also { up -> assertTrue(up || said != Engine.Mark.SYNCED, "called synced before it is up") } }; quiet()
+        // Away, still in the game, for so long that it is said. Nothing is kept open, and its folder is not asked about.
+        server.down = true; engine.serverMoved(); until("it is said") { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); engine.standing.away }; pass(4); assertFalse(ProtectedAccess.kept, "debugging stays on through the game"); val from = asked.get(); writes(7); pass(8); assertEquals(from, asked.get(), "its folder was asked about with nowhere to send a save")
+        // The server is back in the middle of the game: asked about as before, and what was saved meanwhile goes.
+        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); SyncService.listMillis = 300; running!!.destroy(); running = null; start()
+        until("it goes as the server is back", 40) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 4 }; pass(4); assertTrue(ProtectedAccess.kept)
     }
 
     @Test

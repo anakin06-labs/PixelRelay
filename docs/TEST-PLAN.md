@@ -377,6 +377,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1711 | app | PR-SETUP-2 | once unlocked the Unlock page shows every step ticked and everything Unlock is used for |
 | TC-SETUP-2020 | app | PR-SETUP-2.4 | only a key that the device turns down twice takes Unlock away, and nothing that may be a matter of Wi-Fi does |
 | TC-SETUP-2021 | app | PR-SETUP-2.4 | an emulator whose pairing was taken away in Android is locked everywhere, and unlocked again its save made meanwhile goes up |
+| TC-SETUP-2090 | app | PR-SETUP-2.5 | where no connection opens for minutes although Wi-Fi is there, Unlock is offered whatever the reason, and goes by itself with a connection |
+| TC-SETUP-2091 | app | PR-SETUP-2.5 | no Wi-Fi, a restart, a handheld that just woke and a single failure never lead to Unlock |
+| TC-SETUP-2092 | app | PR-SETUP-2.5 | an emulator that no connection reaches for minutes is locked everywhere, and its save made meanwhile goes up once one opens |
+| TC-SETUP-2093 | app | PR-SETUP-2.5 | app storage that is out of reach is tried for again by itself while the screen is on, and as a network comes back |
 
 #### TS-SETUP-2.2 On a handheld
 
@@ -1332,6 +1336,9 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-2008 | app | PR-FIND-1.11 | where an emulator's folders lie in a picked one is said once for each, and the others use the picked one itself |
 | TC-FIND-2017 | app | PR-FIND-1.9 | a picked folder that was renamed is followed by the saves in it, and a copy with an older save is not taken for it |
 | TC-FIND-2018 | app | PR-FIND-1.12 | at a first setup a folder that Android does not name is not taken for an emulator's, whatever is in it |
+| TC-FIND-2034 | app | PR-FIND-1.12 | a record of picked folders that cannot be read says nothing, and one that can says also that none was picked |
+| TC-FIND-2035 | app | PR-FIND-1.12 | where Android's record of picked folders cannot be read, an emulator is found as without Unlock, at setup and after its folder was moved |
+| TC-FIND-2036 | app | PR-FIND-1.12 | whose a picked folder is stays known while Android's record cannot be read, and ends when it says that none was picked |
 | TC-FIND-2019 | app | PR-FIND-1.7 | what RetroArch writes 28 seconds after another emulator was left is RetroArch's, though that one is asked about again after it |
 | TC-FIND-2020 | app | PR-FIND-1.7 | a file is of the emulator that alone was open when it was written, whichever two follow each other 5, 20 or 40 seconds apart |
 | TC-FIND-2021 | app | PR-FIND-1.7 | a folder of RetroArch's that an earlier version took for another emulator's is RetroArch's again at the first look, with no file written |
@@ -2473,9 +2480,12 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SYNC-019 | pc | PR-SYNC-2.5 | a file still being written is left alone |
 | TC-SYNC-020 | pc | PR-SYNC-2.5 | a card that is still being written is left alone |
-| TC-SYNC-021 | pc | PR-SYNC-2 | after a fetch, a save is only a clash when its emulator ran all the while and the game was not started since |
+| TC-SYNC-021 | pc | PR-SYNC-2 | old progress written after a fetch is asked about unless the emulator was closed then, or it or the game was started before the write |
+| TC-SYNC-2091 | pc | PR-SAFE-2.7 | progress made from the save that was put in place is never asked about, however the emulator was closed |
+| TC-SYNC-2092 | app | PR-SAFE-2.7 | a game left open behind a newer save that writes its old progress only as it quits is asked about, and the newer save stays on the server |
 | TC-SYNC-022 | pc | PR-SYNC-2.6 | a save is not written while its emulator is open, and is written once it closes |
 | TC-SYNC-023 | pc | PR-SYNC-2 | a game that saves its old progress over a save fetched under it is a conflict, not progress |
+| TC-SYNC-2090 | pc | PR-SYNC-2 | old progress over a save fetched under a game that may still be open is a conflict, where the device does not say whether it is |
 | TC-SYNC-024 | app | PR-SYNC-2.9 | a save sent by another device is noticed without being told |
 | TC-SYNC-025 | app | PR-SYNC-2.9 | a memory card save sent by another device is noticed without being told, and Disko does not call the earlier one synced |
 | TC-SYNC-026 | app | PR-SYNC-2.1 | a save written as its emulator closes is looked at again in seconds |
@@ -2684,6 +2694,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-054 | pc | PR-SYNC-4.2 | a save is captured on the device even when the upload cannot reach the server |
 | TC-SYNC-055 | pc | PR-SYNC-4.2 | a save made away from the server is recorded and sent later |
 | TC-SYNC-056 | pc | PR-SYNC-4.2 | a save changed away from the server and then missing comes back as it was played, not as the server has it |
+| TC-SYNC-2093 | app | PR-SYNC-4.4 | away from the server a locked emulator is left alone, and home again its newest save goes up by itself |
+| TC-SYNC-2094 | app | PR-SYNC-4.4 | a locked emulator played on both handhelds while this one was away is asked about at home |
+| TC-SYNC-2095 | app | PR-SYNC-4.4 | a locked emulator is asked about while it is open and its save goes up during the game, and not while the server is away |
+| TC-SYNC-2096 | app | PR-MATCH-5 | an emulator that was left alone while away and is taken off before it was looked at is never said to be on the server |
 | TC-SYNC-057 | pc | PR-SYNC-4.3 | an answer that is not a list is trouble, never an empty server |
 | TC-SYNC-1000 | pc | PR-SYNC-4 | a call that needs a paired device is not made without one |
 | TC-SYNC-1001 | pc | PR-SYNC-4.3 | a refused question is an error with the server's number and reason, and never the token |
@@ -3463,6 +3477,9 @@ for the build at hand. Results are not kept in this document.
 | TC-CARD-044 | pc | PR-CARD-3 | a card changed or opened while the server joins a save to it is not written over |
 | TC-CARD-045 | pc | PR-CARD-3 | a save that vanished from the card a moment ago is not put back while the card may still be in use |
 | TC-CARD-1200 | pc | PR-CARD-3 | a card this app has just written is not called still being written because of another save on it that waits for a choice |
+| TC-CARD-2090 | app | PR-CARD-3.3 | a memory card stays as it is while the device does not say clearly that its emulator is closed, and is replaced once it does |
+| TC-CARD-2091 | app | PR-CARD-3.3 | a save is not restored under a RetroArch that may be open, and is once it is closed |
+| TC-CARD-2092 | app | PR-CARD-3.3 | an answer that does not say whether an emulator runs is neither a new run of it nor its end |
 
 #### TS-CARD-3.2 On a handheld
 

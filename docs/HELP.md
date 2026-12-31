@@ -33,10 +33,8 @@ its marks, is in the [User guide](GUIDE.md). What is supported for each emulator
 - [The app says "Server not found"](#the-app-says-server-not-found)
 - [The server's code is not accepted](#the-servers-code-is-not-accepted)
 - [Which folder do I pick in setup?](#which-folder-do-i-pick-in-setup)
-- [Setup offers a game I already have under another name](#setup-offers-a-game-i-already-have-under-another-name)
 - [A console is gray with a check](#a-console-is-gray-with-a-check)
 - [I pressed a console that was downloading, and it stopped](#i-pressed-a-console-that-was-downloading-and-it-stopped)
-- [I pressed "Use helper" and nothing opened](#i-pressed-use-helper-and-nothing-opened)
 - [What does the last step of setup tell me?](#what-does-the-last-step-of-setup-tell-me)
 - [Why are some emulators locked by Android?](#why-are-some-emulators-locked-by-android)
 - [How do I unlock protected saves?](#how-do-i-unlock-protected-saves)
@@ -73,7 +71,6 @@ its marks, is in the [User guide](GUIDE.md). What is supported for each emulator
 - [Windows asks about the network when I choose Wi-Fi](#windows-asks-about-the-network-when-i-choose-wi-fi)
 - [The app says "Helper in use"](#the-app-says-helper-in-use)
 - [Copying stopped before it was done](#copying-stopped-before-it-was-done)
-- [The app says "All copied", but a game is not on the server](#the-app-says-all-copied-but-a-game-is-not-on-the-server)
 - [Where do I download a game?](#where-do-i-download-a-game)
 - [Where do downloaded games go?](#where-do-downloaded-games-go)
 - [Why are two copies of a game two games?](#why-are-two-copies-of-a-game-two-games)
@@ -326,11 +323,6 @@ The one that has most of your games. It is the main games folder: every game you
   and syncs its save.
 - When a folder is not found by itself, see [My game is not listed](#my-game-is-not-listed).
 
-### Setup offers a game I already have under another name
-
-No second copy is made. Press **Download**: a game that is here under another file name is
-recognized by what is in its file, and is marked as done.
-
 ### A console is gray with a check
 
 It is complete: every game your server has for it is on this handheld. It cannot be pressed.
@@ -338,11 +330,6 @@ It is complete: every game your server has for it is on this handheld. It cannot
 ### I pressed a console that was downloading, and it stopped
 
 A press on a console that is downloading stops it. Tick it again to go on.
-
-### I pressed "Use helper" and nothing opened
-
-The app first works out which games there are to move, and says "Preparing game list". The helper's
-page opens when that is done.
 
 ### What does the last step of setup tell me?
 
@@ -569,11 +556,6 @@ Another handheld is connected. PixelRelay Helper works with one handheld at a ti
 ### Copying stopped before it was done
 
 The games that arrived whole stay. Start the same run again, and it goes on with the rest.
-
-### The app says "All copied", but a game is not on the server
-
-Over Wi-Fi a game that is several files stays on the handheld. The helper lists it under
-"Several files", with "Use cable". Connect the handheld by cable for it.
 
 ### Where do I download a game?
 

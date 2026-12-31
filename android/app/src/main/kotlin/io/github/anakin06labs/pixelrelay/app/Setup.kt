@@ -1,5 +1,8 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.text.font.FontWeight
 import android.Manifest
 import androidx.compose.foundation.background
@@ -434,6 +437,8 @@ internal fun SetupPage(
     onKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false },
     /** Back takes the highlight whenever this is another one: where what had it is out of sight, and the main button cannot be pressed. */
     backFocus: Any? = null,
+    /** Down from the last row leads to the main button, whatever stands nearer: to Back while that one cannot be pressed. */
+    downToMain: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The highlight is always on one thing (PR-SCREEN-7.1): where no row and no main button has it, as while a page searches,
@@ -446,6 +451,7 @@ internal fun SetupPage(
         if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()
     }
     LaunchedEffect(backFocus) { if (backFocus != null) toBack = backFocus }
+    val first = remember { FocusRequester() }; val next = remember { FocusRequester() }; val lit = main?.lit == true
     // Opened by itself from Settings it stands as far from the edges as in setup.
     // A step of setup is a page of its own.
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides (LocalHighlightPage.current to heading)) {
@@ -453,12 +459,18 @@ internal fun SetupPage(
         StagePage(
             disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, pinned = pinned, under = under, aside = aside, busy = busy, beside = beside, fades = fades, scroll = scroll,
             footer = {
-                if (back != null) FootButton("Back", back, enabled = backLit, main = false, back = true, focus = toBack) else Spacer(Modifier.width(1.dp))
-                Row(if (about == null) Modifier else Modifier.weight(1f).padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (about != null) Box(Modifier.weight(1f).padding(end = 4.dp), contentAlignment = Alignment.CenterEnd) { about() }
-                    if (second != null) FootButton(second.text, onSecond, enabled = second.lit, main = false)
-                    if (main != null) FootButton(main.text, onMain, enabled = main.lit, main = main.next, focus = mainFocus) else if (second == null) Spacer(Modifier.width(1.dp))
+                val buttons: @Composable RowScope.() -> Unit = {
+                    if (back != null) FootButton("Back", back, enabled = backLit, main = false, back = true, focus = toBack, requester = first) else Spacer(Modifier.width(1.dp))
+                    Row(if (about == null) Modifier else Modifier.weight(1f).padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (about != null) Box(Modifier.weight(1f).padding(end = 4.dp), contentAlignment = Alignment.CenterEnd) { about() }
+                        if (second != null) FootButton(second.text, onSecond, enabled = second.lit, main = false)
+                        if (main != null) FootButton(main.text, onMain, enabled = main.lit, main = main.next, focus = mainFocus, requester = next) else if (second == null) Spacer(Modifier.width(1.dp))
+                    }
                 }
+                if (!downToMain) buttons() else Row(
+                    Modifier.weight(1f).focusProperties { onEnter = { if (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Down) { if (lit) next.requestFocus() else if (back != null) first.requestFocus() } } }.focusGroup(),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, content = buttons,
+                )
             },
             content = content,
         )
@@ -505,7 +517,7 @@ internal fun SetupRow(
         if (!under) named(Modifier.width(nameWidth))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (under) 0.dp else 2.dp)) {
             if (under) named(Modifier)
-            if (line.isNotEmpty()) Text(line, color = lineInk, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = if (under) 15.sp else 16.sp)
+            if (line.isNotEmpty()) { if (PORT.containsMatchIn(line)) AddressLine(line, lineInk) else Text(line, color = lineInk, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = if (under) 15.sp else 16.sp) }
             if (small != null) Text(small, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, maxLines = 1)
             if (note != null) Text(note, color = Px.Need, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         }
@@ -513,6 +525,20 @@ internal fun SetupRow(
         if (bar) WorkingBar(Modifier.width(83.dp))
         if (sign != null) SignMark(sign, 19.5.dp)
         if (button != null) ButtonLook(button, next = accent && focused)
+    }
+}
+
+/** The port at the end of a server's address. */
+private val PORT = Regex(":(?=\\d{2,5}(\\D|$))")
+
+/** A line that begins with a server's address: that is whole on its line, a little smaller where it has to be. One too long even so goes on before its port, and never inside it. */
+@Composable
+private fun AddressLine(line: String, ink: Color) {
+    val measure = androidx.compose.ui.text.rememberTextMeasurer(); val address = line.substringBefore(' ')
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val size = remember(address, constraints.maxWidth) { listOf(12.5f, 12f, 11.5f, 11f).firstOrNull { measure.measure(address, androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontSize = it.sp), softWrap = false, maxLines = 1).size.width <= constraints.maxWidth } }
+        // A place where the line may end, which is not seen.
+        Text(if (size != null) line else line.replaceFirst(PORT, "\u200B:"), color = ink, fontFamily = AppFont, fontSize = (size ?: 12.5f).sp, lineHeight = 16.sp)
     }
 }
 
@@ -1092,7 +1118,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
             else if (inSetup) StorageLine(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), over = !page.fits)
             else StorageButton(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, next = false, focus = null, whole = page.ticked.isNotEmpty()) { folders(root) }
         }),
-        fades = phase == LibraryStep.Phase.TILES, scroll = scroll, onKey = { turns(it.key, it.type == KeyEventType.KeyDown) }, backFocus = aside,
+        fades = phase == LibraryStep.Phase.TILES, scroll = scroll, onKey = { turns(it.key, it.type == KeyEventType.KeyDown) }, backFocus = aside, downToMain = true,
     ) {
         val here = remember(library.games) { library.games.count { it.here } }
         val strip = if (phase == LibraryStep.Phase.UNKNOWN) LibraryStep.found(here, unknown.size)

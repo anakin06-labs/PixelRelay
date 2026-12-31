@@ -202,13 +202,28 @@ internal fun StorageButton(said: String, short: String, icon: PxIcon, over: Bool
     val ink = if (next) Px.OnAccent else if (over) Px.Need else Px.Dim
     Row(
         Modifier.takesHighlight(focus).highlight(focused, PillCorner, onAccent = next).then(if (next) Modifier.pixelPanel(Px.Accent, border = Color.Transparent, shadow = false, corner = PillCorner) else Modifier)
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).heightIn(min = 26.dp).padding(horizontal = if (next) 9.dp else 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).heightIn(min = 26.dp).padding(horizontal = if (!next) 4.dp else if (LocalTight.current) 7.dp else 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (next && LocalTight.current) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(icon, 13.dp, ink)
+        if (next) { WholeWords(said, ink, Modifier.weight(1f, fill = false)); return@Row }
         // What is ticked against the room, or that there is too little, is said in full, on two lines where one is too short. A number keeps its unit.
         if (whole) Text((if (over || !LocalTight.current) said else short).replace(Regex("(\\d) ([KMG]B)"), "$1\u00a0$2"), color = ink, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 2, modifier = Modifier.weight(1f, fill = false)) else FitWords(said, short, Look.Small, Modifier.weight(1f, fill = false), ink)
         if (!next) PixelIcon(PxIcon.Right, 9.dp, Px.Dim)
+    }
+}
+
+/** A button's words on one line where that has room, else under each other. A word is never broken: where the longest has no room, all are a little smaller. */
+@Composable
+private fun WholeWords(said: String, ink: Color, modifier: Modifier) {
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val style = remember(said, constraints.maxWidth) {
+            fun wide(text: String, size: Float) = measure.measure(text, androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontSize = size.sp), softWrap = false, maxLines = 1).size.width
+            val size = generateSequence(Look.Small.value) { it - 0.5f }.takeWhile { it >= 9f }.firstOrNull { size -> said.split(' ').all { wide(it, size) <= constraints.maxWidth } } ?: 9f
+            androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontSize = size.sp, lineHeight = 15.sp)
+        }
+        Text(said, color = ink, style = style, maxLines = 2)
     }
 }
 

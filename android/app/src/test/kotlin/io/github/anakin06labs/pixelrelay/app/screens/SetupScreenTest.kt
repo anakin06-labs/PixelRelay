@@ -248,6 +248,26 @@ class SetupScreenTest {
         stage.server.games += FakeServer.Game(601, "gba", "Second Find", "Second Find.gba"); stage.server.gameData["Second Find"] = ByteArray(64) { 71 }; stage.engine.library.refreshNow(); stage.until("Sync is offered again") { stage.settle(200); button("Sync") != null }
     }
 
+    // UX-SSRV-08
+    @Test
+    fun `the address of a server is never broken inside its port or its numbers, however long it is`() {
+        val wrong = mutableListOf<String>(); stage.setUp(); stage.engine.disconnect(); stage.engine.store.setupDone = false
+        try {
+            for (url in listOf("http://192.0.2.5:8080", "http://192.0.2.135:8080", "http://198.51.100.135:8080", "http://198.51.100.135:18080", "http://a-server-with-a-long-name.local:8080")) for (size in Size.entries) {
+                Discovery.neighborsForTest = { listOf("192.0.2.5") }; Discovery.lookForTest = { asked, _ -> if (asked == "http://192.0.2.5:8080") FoundServer(url, "5.5.2") else null }
+                stage.open("home", size) { putExtra("setupPage", 2) }; var most = 40; while (!heading("Found on your network") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }; stage.settle()
+                val address = url.removePrefix("http://"); val row = stage.words().singleOrNull { it.text.replace("\u200B", "").startsWith("$address ") }; if (row == null) { wrong += "$size: no $address: " + stage.describe(); continue }
+                if (url == "http://192.0.2.135:8080" || url.endsWith("18080")) stage.picture("server-address-" + address.replace(':', '-'))
+                val text = row.layout!!.layoutInput.text.text; for (n in 0 until row.layout.lineCount - 1) {
+                    val end = row.layout.getLineEnd(n); val port = text.lastIndexOf(':')
+                    // A long name may go on in a second line. Numbers may not, and no port.
+                    if (text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit() && (url.startsWith("http://192.") || end > port) || end - 1 == port) wrong += "$size: '$address' is broken before '${text.substring(end)}'" }
+                if (row.dots || row.seen.height < row.bounds.height - 1.5f) wrong += "$size: '$address' is cut"
+            }
+        } finally { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
+        assertEquals(emptyList(), wrong)
+    }
+
     @Test
     fun `the last step names the games the server lacks, Use helper leads to the helper and back, and once they are there Sync ends it with all set`() {
         LibraryStep.mover = Helper()

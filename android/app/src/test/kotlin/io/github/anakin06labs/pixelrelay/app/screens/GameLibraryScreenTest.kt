@@ -447,6 +447,46 @@ class GameLibraryScreenTest {
         }
     }
 
+    // UX-SLIB-35, UX-SLIB-36, UX-SLIB-79, UX-SLIB-88
+    @Test
+    fun `in a list that fits, down from the last console leads to the button with the accent, and never to the one that passes the page`() {
+        for (size in Size.entries) {
+            LibraryStep.mover = Mover(); stage.server.games.clear(); stage.server.sizes.clear(); stage.library()
+            for ((at, one) in listOf("gb" to "Lost Game", "psx" to "Far Disc", "ps2" to "Huge Disc").withIndex()) stage.server.games += FakeServer.Game(700L + at, one.first, one.second, one.second + (if (one.first == "gb") ".gb" else ".chd")); stage.server.sizes["Huge Disc"] = 9_000_000_000_000L; stage.engine.library.refreshNow()
+            stage.server.trouble = { if (Regex("GET /api/roms/700/content/.*").matches(it)) HttpResponse(404, ByteArray(0)) else null }
+            fun goTo(name: String) { var most = 12; while (!on().startsWith(name) && most-- > 0) stage.press(Key.UP); most = 12; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "$size: not to $name but ${on()}") }
+            fun down(): String { goTo("PlayStation 2"); assertTrue(stage.highlighted()!!.scroll?.most?.let { it <= 0f } != false, "the list does not fit: this check needs it to"); stage.press(Key.DOWN); stage.settle(); assertEquals(emptyList(), faults(1)); return on() }
+            setup(size); assertEquals("Use helper", down(), "$size, nothing ticked")
+            goTo("Game Boy 1 game"); stage.press(Key.A); stage.settle(); assertEquals("Download", down(), "$size, one ticked"); stage.picture("rows-down-to-download")
+            // It fails, and with nothing ticked "Next" is what comes next. Ticked again, it is "Download" again.
+            stage.press(Key.A); stage.until("it is over") { stage.settle(200); stage.engine.library.comingDown().isEmpty() && stage.engine.library.flow.value.active.isEmpty() && stage.words().any { it.text == "Not downloaded · Try again" } }; stage.settle(1_000); assertEquals("Next", down(), "$size, after a failure")
+            goTo("Game Boy Not"); stage.press(Key.A); stage.settle(); assertEquals("Download", down(), "$size, ticked again after a failure"); stage.picture("rows-down-to-download-again")
+            // Too much for the room: "Download" cannot be pressed.
+            goTo("PlayStation 2"); stage.press(Key.A); stage.settle(); assertEquals("B Back", down(), "$size, no room"); goTo("PlayStation 2"); stage.press(Key.A); stage.settle()
+            // The other side, and the way sideways and back up.
+            stage.press(Key.RB); stage.settle(); var most = 6; while (!on().startsWith("Game Boy Advance") && most-- > 0) stage.press(Key.UP); stage.press(Key.DOWN); assertEquals("Next", on(), "$size, Upload"); stage.press(Key.LEFT); assertEquals("Use helper", on())
+            stage.server.trouble = { null }; stage.close()
+        }
+    }
+
+    // UX-SLIB-09
+    @Test
+    fun `Create folder is said whole beside every pair of buttons, and no word of it is broken`() {
+        LibraryStep.mover = Mover(); stage.library(); stage.server.games += FakeServer.Game(700, "gb", "Lost Game", "Lost Game.gb"); stage.engine.library.refreshNow(); val root = stage.engine.store.romsFolder; val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.engine.library.useFolder(root); stage.engine.library.refreshNow(); setup(size); stage.tap(stage.begins("Game Boy 1 game")!!); stage.settle(); stage.server.trouble = { if ("/api/roms/700/content/" in it) HttpResponse(404, ByteArray(0)) else null }; stage.tap(foot("Download")!!); stage.until("it is over") { stage.settle(200); stage.words().any { it.text == "Not downloaded · Try again" } }; stage.server.trouble = { null }
+            fun look(beside: String) {
+                stage.engine.library.useFolder(null); stage.engine.library.refreshNow(); stage.until("there is no folder") { stage.settle(200); foot("Create folder") != null }; stage.settle(600); assertTrue(foot(beside) != null, stage.describe())
+                val said = stage.words().single { it.text == "Create folder" }; val broken = brokenWords(); stage.picture("rows-create-folder-beside-$beside")
+                if (broken.isNotEmpty() || said.seen.height < said.bounds.height - 1.5f || said.dots) wrong += "$size, beside $beside: $broken, ${said.lines} lines, seen ${said.seen.height} of ${said.bounds.height}"
+            }
+            look("Next"); stage.engine.library.useFolder(root); stage.engine.library.refreshNow(); setup(size); look("Skip")
+        }
+        assertEquals(emptyList(), wrong)
+    }
+    /** Lines that end inside a word, or inside a number. */
+    private fun brokenWords(): List<String> = stage.words().mapNotNull { word -> word.layout?.let { lines -> (0 until lines.lineCount - 1).firstOrNull { n -> val end = lines.getLineEnd(n); val text = lines.layoutInput.text.text; end in 1 until text.length && text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit() } }?.let { "'${word.text}' is broken after line ${it + 1}" } }
+
     // UX-SLIB-25, UX-SLIB-30, UX-SLIB-35, UX-SLIB-77
     @Test
     fun `a download that fails is said on its console's row until that is ticked again, and is not said when the page is opened anew`() {

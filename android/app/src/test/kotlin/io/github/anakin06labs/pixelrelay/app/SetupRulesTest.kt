@@ -290,7 +290,9 @@ class SetupRulesTest {
         val foot = part("Setup.kt", "internal fun SetupPage(")
         assertTrue(foot.indexOf("FootButton(\"Back\"") in 0 until foot.indexOf("FootButton(main.text"), "Back is not before the main button")
         // Back takes it only where nothing else on the page has it (UX-ALL-12), never as a page with something to do opens.
-        assertTrue("focus = toBack" in foot.lines().single { "FootButton(\"Back\"" in it } && Regex("toBack = ").findAll(foot).count() == 1 && "if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in foot, "Back takes the highlight as a page opens")
+        assertTrue("focus = toBack" in foot.lines().single { "FootButton(\"Back\"" in it } && Regex("toBack = ").findAll(foot).count() == 2 && "if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in foot, "Back takes the highlight as a page opens")
+        // The other way: the row that had it has left the sight, and the main button cannot be pressed. Only the game library page has that.
+        assertTrue("if (backFocus != null) toBack = backFocus" in foot && Regex("backFocus = ").findAll(source("Setup.kt")).count() == 1 && "if (foot.main?.lit == true) began++ else aside = Any()" in part("Setup.kt", "private fun LibraryPage("))
         assertTrue("focus = mainFocus" in foot)
         // They are the app's own buttons. Back carries the letter B while it can be pressed, and no other button of setup carries a letter.
         assertTrue("key = PadKey.B.takeIf { back && enabled }" in part("Setup.kt", "internal fun FootButton(")); assertEquals(1, Regex("back = true").findAll(foot).count()); assertFalse("KeyCap(" in source("Setup.kt"))

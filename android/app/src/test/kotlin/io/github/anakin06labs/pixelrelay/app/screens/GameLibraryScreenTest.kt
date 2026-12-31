@@ -399,6 +399,24 @@ class GameLibraryScreenTest {
         }
     }
 
+    // UX-SLIB-36, UX-SLIB-38, UX-ALL-12
+    @Test
+    fun `with more ticked than there is room for, down goes on to the end of the list and the highlight is on Back meanwhile`() {
+        LibraryStep.mover = Mover(); stage.library()
+        for ((at, one) in listOf("gb" to "gb", "gbc" to "gbc", "3ds" to "3ds", "n64" to "z64", "nds" to "nds", "psp" to "iso", "genesis" to "md", "gamegear" to "gg", "nes" to "nes", "lynx" to "lnx", "virtualboy" to "vb").withIndex()) {
+            stage.server.games += FakeServer.Game(500L + at, one.first, "Own ${one.first}", "Own ${one.first}.${one.second}"); val data = ByteArray(64) { (at + 1).toByte() }; stage.server.gameData["Own ${one.first}"] = data; File(stage.games, "${one.first}/Own ${one.first}.${one.second}").apply { parentFile!!.mkdirs(); writeBytes(data) }
+        }
+        for ((at, one) in listOf("dc" to "chd", "ngc" to "iso", "psx" to "chd", "ps2" to "iso", "saturn" to "chd", "segacd" to "chd").withIndex()) stage.server.games += FakeServer.Game(600L + at, one.first, "Far ${one.first}", "Far ${one.first}.${one.second}")
+        stage.server.sizes["Far saturn"] = 9_000_000_000_000L; stage.engine.library.refreshNow()
+        for (size in Size.entries) {
+            setup(size); repeat(18) { stage.press(Key.UP) }; var most = 12; while (!on().startsWith("Saturn") && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(); assertTrue(stage.words().any { it.text == "Not enough storage" }, stage.describe())
+            fun end() = stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at >= it.most - 1 }
+            most = 6; while (!end() && most-- > 0) { stage.press(Key.DOWN); stage.settle(800); assertTrue(on() == "B Back" || on().startsWith("Saturn") && stage.highlighted()!!.let { it.bounds.top >= it.scroll!!.seen.top - 1f }, "$size: on ${on()}") }
+            assertTrue(end(), "$size: the end is not reached"); assertEquals("B Back", on(), "$size"); stage.picture("rows-no-room-end"); assertEquals(emptyList(), faults(1)); stage.press(Key.RIGHT); assertEquals("Skip", on(), "$size: Skip is not reached")
+            most = 8; while (!on().startsWith("Saturn") && most-- > 0) { stage.press(Key.UP); stage.settle(800) }; assertTrue(on().startsWith("Saturn"), "$size: ${on()}"); stage.press(Key.A); stage.settle(); assertEquals(false, stage.highlighted()!!.selected)
+        }
+    }
+
     // UX-SLIB-38
     @Test
     fun `a long list in which no console can be pressed scrolls to its end and back with the controller, with every game in place and without a games folder`() {

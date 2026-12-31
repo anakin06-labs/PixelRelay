@@ -432,6 +432,8 @@ internal fun SetupPage(
     scroll: androidx.compose.foundation.ScrollState = androidx.compose.foundation.rememberScrollState(),
     /** Hears a key before what the highlight is on does, and says whether that was all of it. */
     onKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false },
+    /** Back takes the highlight whenever this is another one: where what had it is out of sight, and the main button cannot be pressed. */
+    backFocus: Any? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The highlight is always on one thing (PR-SCREEN-7.1): where no row and no main button has it, as while a page searches,
@@ -443,6 +445,7 @@ internal fun SetupPage(
         repeat(3) { androidx.compose.runtime.withFrameNanos { } }
         if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()
     }
+    LaunchedEffect(backFocus) { if (backFocus != null) toBack = backFocus }
     // Opened by itself from Settings it stands as far from the edges as in setup.
     // A step of setup is a page of its own.
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides (LocalHighlightPage.current to heading)) {
@@ -1055,7 +1058,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     // [before]: where the list stood when down went on from that row.
     var before by remember { mutableStateOf<Int?>(null) }
     val sight = remember { mutableMapOf<String, Boolean>() }
-    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    var aside by remember { mutableStateOf<Any?>(null) }
     val listed = phase == LibraryStep.Phase.TILES && side == 0 && unknown.isEmpty()
     fun turn(pages: Float, least: Int = 0) { scope.launch { scroll.animateScrollTo((scroll.value + scroll.viewportSize * 0.8f * pages).toInt().coerceIn(least, scroll.maxValue)) } }
     fun turns(key: Key, does: Boolean): Boolean = when {
@@ -1089,7 +1092,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
             else if (inSetup) StorageLine(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), over = !page.fits)
             else StorageButton(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, next = false, focus = null, whole = page.ticked.isNotEmpty()) { folders(root) }
         }),
-        fades = phase == LibraryStep.Phase.TILES, scroll = scroll, onKey = { turns(it.key, it.type == KeyEventType.KeyDown) },
+        fades = phase == LibraryStep.Phase.TILES, scroll = scroll, onKey = { turns(it.key, it.type == KeyEventType.KeyDown) }, backFocus = aside,
     ) {
         val here = remember(library.games) { library.games.count { it.here } }
         val strip = if (phase == LibraryStep.Phase.UNKNOWN) LibraryStep.found(here, unknown.size)
@@ -1120,7 +1123,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                     if (pending.isNotEmpty()) ConsoleRows {
                         for ((n, tile) in pending.withIndex()) androidx.compose.runtime.key(tile.system) {
                             ConsoleRow(tile, tile.system in page.ticked, dim = !page.folder, failed = tile.system in notDown, focus = if (on == tile.system) n else null, onFocus = { has -> if (has) { on = tile.system; before = null } else if (on == tile.system) on = null }, onSight = { seenNow ->
-                                sight[tile.system] = seenNow; if (!seenNow && before != null && on == tile.system) { if (foot.main?.lit == true) began++ else focus.clearFocus() }
+                                sight[tile.system] = seenNow; if (!seenNow && before != null && on == tile.system) { if (foot.main?.lit == true) began++ else aside = Any() }
                             }) {
                                 session.arrived = null
                                 if (tile.kind == LibraryTiles.Kind.DOWNLOADING) session.stop(tile.system)

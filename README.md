@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/home.png" alt="Home: the game played last, and each emulator with how its saves stand" width="820">
+  <img src="docs/img/home.png" alt="Home: a row of emulator cards, each with how its saves stand; ARMSX2 is highlighted" width="820">
 </p>
 
 <p align="center">
@@ -578,14 +578,20 @@ Android up to date: its May 2026 security update closes a known hole there (CVE-
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/games.png" alt="The games played in RetroArch, each with a green check: its save is on the server"></td>
-    <td width="50%"><img src="docs/img/game.png" alt="One game: the save in use, and earlier ones with Restore beside them"></td>
+    <td width="50%"><img src="docs/img/games.png" alt="The games of an emulator on the device, each with a green check; beside them the highlighted game and its saves"></td>
+    <td width="50%"><img src="docs/img/game.png" alt="One game: its save state, the save in use, and an earlier save with Restore beside it"></td>
   </tr>
   <tr>
     <td align="center">The games of an emulator. A green check: the save is synced</td>
     <td align="center">One game. An earlier save comes back with <b>Restore</b></td>
   </tr>
 </table>
+
+<details><summary>Dark theme</summary>
+
+<p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="820"></p>
+
+</details>
 
 The games in these pictures are made up.
 

@@ -156,8 +156,9 @@ unless the player asked for it.
   to a handheld, which consoles (PR-PROJECT-2). The ticks in the app count for the download
   alone. A cable can be used and is not needed, and neither is a developer setting.
 - **PR-SETUP-3.9** The handheld counts the games as they arrive whole, and shows how far a
-  download is by how much has come, also within one game. What goes by cable, or from the PC to the server, the app does not see, and it says nothing of it but how many
-  new games the server has.
+  download is by how much has come, also within one game. What goes by cable, or
+  from the PC to the server, the app does not see, and it says nothing of it but how many new
+  games the server has.
 - **PR-SETUP-3.10** The step can be passed with nothing downloaded and nothing moved.
 - **PR-SETUP-3.11** Setup uses no SD card reader.
 - **PR-SETUP-3.12** The same page opens from Settings afterward, by itself, to get more

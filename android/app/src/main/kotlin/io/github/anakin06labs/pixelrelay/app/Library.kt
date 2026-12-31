@@ -253,16 +253,16 @@ class Library(private val context: Context, private val engine: Engine) {
     /**
      * The player picks the main games folder in setup (PR-SETUP-1.4): what is counted next is in it, and a console that is new goes into it. In the
      * first setup it takes the place of the one picked before, and what is on its way goes anew into it (PR-GAME-1.11). On a device that was set up the
-     * one before stays among the folders.
+     * one before stays among the folders, but for one that was only [passing]: picked on the page, and replaced before the player went on.
      */
-    fun mainFolder(path: String) {
+    fun mainFolder(path: String, passing: String? = null) {
         // Another server connected in setup takes "done" back: the device was set up all the same.
         val setUp = store.setupDone || store.flag(SET_UP_BEFORE) || store.text(SetupSession.SYNCED_WITH) != null
         fun same(one: String) = File(one).invariantSeparatorsPath.equals(File(path).invariantSeparatorsPath, ignoreCase = true)
         val before = synchronized(folders) {
             val was = store.romsFolder
             store.romsAsked = true; if (was != null && same(was)) return
-            store.moreRoms = (if (setUp) store.moreRoms + listOfNotNull(was) else store.moreRoms).filterNot(::same).toSet()
+            store.moreRoms = (if (setUp) store.moreRoms + listOfNotNull(was?.takeUnless { passing != null && File(it) == File(passing) }) else store.moreRoms).filterNot(::same).toSet()
             store.romsFolder = path; was
         }
         state.update { it.copy(folderNew = true, romsFolder = path) }

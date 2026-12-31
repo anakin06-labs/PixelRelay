@@ -516,6 +516,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2102 | app | PR-SETUP-3.2 | with more consoles than the page has room for the list scrolls with the highlight and goes on under the foot |
 | TC-SETUP-2103 | app | PR-SETUP-3.9, PR-SCREEN-5.7 | a console that becomes complete stays in its place with the highlight, and stands among the complete ones when the page is opened again |
 | TC-SETUP-2104 | app | PR-SETUP-3.2, PR-SCREEN-7.1 | down on the last console that can be pressed shows the complete ones to the end of the list, and a highlighted row is clear of the fade |
+| TC-SETUP-2105 | app | PR-SETUP-3.2, PR-SCREEN-7.1 | with a few complete consoles below, the last one that can be pressed is still in sight after down, is ticked at once, and up leads to the one above |
 | TC-SETUP-2101 | app | PR-SETUP-3.9, PR-SETUP-3.20 | the server away, no games folder and every game in place are whole on both screens, and a second console waits for its turn |
 | TC-SETUP-2056 | app | PR-SETUP-3.17 | Set up game library is skipped or done, one button at most is what comes next, and Next stands there only once nothing is left to skip |
 | TC-SETUP-2057 | app | PR-SETUP-3.29 | games copied to the server on the PC come onto the page by themselves, before and while it is open |

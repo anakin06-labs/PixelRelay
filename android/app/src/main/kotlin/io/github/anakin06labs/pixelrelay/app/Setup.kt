@@ -1046,8 +1046,9 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     // The consoles that had games to get since the page was opened.
     val seen = remember { mutableSetOf<String>() }
     val (pending, complete) = page.rows(seen)
-    // Where the list stood before down went on past the last row that can be pressed. Up, or a press, goes back there first: nothing is ticked out of sight.
+    // Where the list stood before down went on past the last row that can be pressed. With that row out of sight, up or a press goes back there first: nothing is ticked unseen.
     var before by remember(key, on) { mutableStateOf<Int?>(null) }
+    val inSight = remember { booleanArrayOf(true) }
     val goBack = { before?.let { scope.launch { scroll.animateScrollTo(it) } }; before = null }
     if (phase == LibraryStep.Phase.TILES) androidx.compose.runtime.SideEffect { page.tiles.forEach { if (it.kind != LibraryTiles.Kind.HERE) seen += it.system } }
     SetupPage(
@@ -1104,15 +1105,14 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                     val last = pending.lastOrNull { it.pressable }?.system
                     if (pending.isNotEmpty()) ConsoleRows(Modifier.onPreviewKeyEvent { event ->
                         val more = event.key == Key.DirectionDown && on != null && unknown.isEmpty() && scroll.canScrollForward && pending.indexOfFirst { it.system == on } >= pending.indexOfFirst { it.system == last }
-                        val up = event.key == Key.DirectionUp && before != null
+                        val up = event.key == Key.DirectionUp && before != null && !inSight[0]
                         if (up && event.type == KeyEventType.KeyDown) goBack()
                         if (more && event.type == KeyEventType.KeyDown) { if (before == null) before = scroll.value }
                         if (more && event.type == KeyEventType.KeyDown) scope.launch { scroll.animateScrollBy(scroll.viewportSize * 0.8f) }
                         more || up
                     }) {
                         for ((n, tile) in pending.withIndex()) androidx.compose.runtime.key(tile.system) {
-                            ConsoleRow(tile, tile.system in page.ticked, dim = !page.folder, focus = if (on == tile.system) n else null, onFocus = { has -> if (has) on = tile.system else if (on == tile.system) on = null }, past = before != null && on == tile.system) {
-                                if (before != null) { goBack(); return@ConsoleRow }
+                            ConsoleRow(tile, tile.system in page.ticked, dim = !page.folder, focus = if (on == tile.system) n else null, onFocus = { has -> if (has) on = tile.system else if (on == tile.system) on = null }, goBack = if (before != null && on == tile.system) goBack else null, onSight = { inSight[0] = it }) {
                                 session.arrived = null
                                 if (tile.kind == LibraryTiles.Kind.DOWNLOADING) session.stop(tile.system)
                                 else session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system

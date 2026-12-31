@@ -31,12 +31,16 @@ class GamesFolderScreenTest {
     private fun into(name: String) { var most = 20; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(1_200) }
 
     @Test
-    fun `in setup the browser counts the games of all folders below, on both screens`() {
+    fun `in setup the browser counts what the app reads after Select, and no more, on both screens`() {
         for (size in Size.entries) {
-            step(); deep(); open(size); var most = 9; while (on() != "Browse" && most-- > 0) stage.press(Key.UP); stage.press(Key.A); stage.settle(800)
-            into("SD card"); into("Everything")
-            assertTrue(stage.words().any { it.text == "97 games" } && stage.words().any { it.text == "in the folders below" }, stage.describe()); assertTrue(stage.words().any { it.text == "94 games" }, stage.describe())
-            stage.picture("all-below"); stage.close()
+            step(); val top = deep(); File(stage.sdCard, "Outer/Library/nes/One.nes").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
+            // A folder with a console's folder in it is the games folder itself; of one without, the games folder inside is meant.
+            for ((name, said, meant) in listOf(Triple("Everything", "3 games", top), Triple("Outer", "1 game", File(stage.sdCard, "Outer/Library")))) {
+                open(size); var most = 9; while (on() != "Browse" && most-- > 0) stage.press(Key.UP); stage.press(Key.A); stage.settle(800); into("SD card"); into(name)
+                assertTrue(stage.card()?.words.orEmpty().contains(said) && stage.words().none { it.text == "97 games" }, stage.describe()); stage.picture("reads-$name")
+                stage.press(Key.X); stage.until("it is picked") { library.romsRoot == meant }; library.refreshNow(); assertEquals(said.substringBefore(' ').toInt(), library.flow.value.games.count { it.here }, name)
+            }
+            stage.close()
         }
     }
 

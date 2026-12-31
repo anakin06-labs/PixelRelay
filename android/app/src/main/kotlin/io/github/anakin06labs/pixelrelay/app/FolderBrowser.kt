@@ -323,15 +323,17 @@ fun BrowsePage(engine: Engine, which: String, /** Where Back leads, by name, out
     fun look(folder: String, names: (List<String>) -> Unit, each: (FolderBrowser.Folder) -> Unit): Seen? {
         if (target.what == FolderBrowser.What.GAMES) {
             val top = File(folder).takeIf { it.isDirectory } ?: return null
-            // Counted by the games folders' own layout. In setup the games folder may lie in the one that is picked, so all the folders below count, and null
-            // is one too large for that. A folder that is added is taken as it is: what the app reads in it, and no more.
-            fun games(dir: File) = runCatching { if (pick != null) RomFolders.below(dir) { !closed(it) } else RomFolders.shown(dir) }.getOrDefault(emptyList())
+            // Counted as the app finds games: by the games folders' own layout.
+            fun games(dir: File) = runCatching {
+                // Picked there, it is the games folder inside that is meant (PR-GAME-1.9): its games are the ones said.
+                RomFolders.shown(dir).ifEmpty { if (pick == null) emptyList() else GamesFolderPage.meant(dir).filter { it != dir && it.startsWith(dir) }.flatMap { RomFolders.shown(it) } }
+            }.getOrDefault(emptyList())
             fun files(dir: File): Int? = dir.walkTopDown().maxDepth(4).onEnter { !closed(it) }.filter { it.isFile }.take(1_001).count().takeIf { it <= 1_000 }
             val folders = top.listFiles().orEmpty().filter { it.isDirectory && !closed(it) }.also { subs -> names(subs.map { it.name }) }
-                .map { sub -> games(sub)?.size.let { count -> FolderBrowser.Folder(sub.name, count ?: 0, if (count != 0) null else files(sub)) }.also(each) }
+                .map { sub -> games(sub).size.let { count -> FolderBrowser.Folder(sub.name, count, if (count > 0) null else files(sub)) }.also(each) }
             // The top of a place is not to be taken and has no card, so it is not counted as a whole.
             if (!FolderBrowser.selectable(places.orEmpty(), folder)) return Seen(FolderBrowser.order(folders), null)
-            val all = games(top) ?: return Seen(FolderBrowser.order(folders), null)
+            val all = games(top)
             val own = if (Systems.of(top.name) != null && RomFolders.score(top) == 0) all.size else all.count { File(it.path).parentFile == top }
             return Seen(FolderBrowser.order(folders), FolderBrowser.Held(if (own == all.size) own else 0, all.size))
         }

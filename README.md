@@ -415,7 +415,7 @@ and sync carries on in the background.
 - **Wii games in Dolphin**
 - **Regular updates** for new versions of the emulators above
 
-Any other emulator can be added by [pull request](https://github.com/anakin06-labs/PixelRelay/pulls).
+Any other emulator can be added by [pull request](CONTRIBUTING.md#change-the-code).
 
 </td>
 </tr>

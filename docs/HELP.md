@@ -115,8 +115,7 @@ its saves stay on this handheld. The README names the reason in the block of
 
 ### My game is not listed
 
-- **Is it in your games folder?** The app has one, and **Settings**, **Games** shows its path. Move the
-  game there, or press **Change** and pick the folder that has all your games.
+- **Is its folder in the app?** See **Settings**, **Games**. **Add folder** adds another.
 - **Does the folder's name say the system,** such as `gba` or `Game Boy Advance`? Disc images like
   `.iso` or `.chd` are left out where it does not.
 - **Is an emulator for it installed?** A game is listed with the emulators that open it.
@@ -477,7 +476,7 @@ or **Games**. Rows are kept for thirty days.
 | --- | --- |
 | **Server** | The server's address, its website, and the devices that sync with it |
 | **Emulators** | Unlock for app storage, save states on or off, how Disko looks and whether he shows, and how many earlier saves are kept (5, 10, 20 or 50) |
-| **Games** | The games folder, and **Set up game library** |
+| **Games** | The games folders, and **Set up game library** |
 | **Appearance** | The theme and the accent color |
 | **Permissions** | What Android allows, and what is still to allow |
 | **Help** | Questions and answers, which open in the browser, and the logs with **Share** |
@@ -487,21 +486,14 @@ or **Games**. Rows are kept for thirty days.
 anything is done. Your saves and games stay in both cases. To move to another
 server, press **Change** beside the address, then **Use another**.
 
-### Games folder
-
-The app works with one games folder, the one you pick. It lists the folders with games it finds on the
-SD card and in the internal storage, each with its full path. **Select** picks one, **Browse** leads to
-any other, and **Rescan** searches again. Every game you download goes there. A game you start from
-another folder does not sync, and Disko says so. The page is a step of setup, and opens later from
-**Settings**, **Games**, **Change**.
-
 ### Set up game library
 
 This page is a step of setup, and opens later from **Settings**,
 **Games**. It has two tabs, by console:
 
 - **On server:** the games this handheld lacks. Tick the consoles you want.
-  Beside the tabs stands where downloads go and the room there. What does not fit cannot be
+  The storage at the right of the tabs shows where downloads go and the room there. Press it to
+  choose another folder, on the SD card or on the handheld. What does not fit cannot be
   downloaded.
 - **Only on device:** the games only this handheld has. Their saves do not sync
   until the server has them.
@@ -537,7 +529,7 @@ pops up over your game.
   stands, such as "Synced" and the time. Its **Sync** button is for this game
   only.
 - **A game that cannot be synced** is said to be so: it is not on your server,
-  it is not supported, it lies outside your games folder, or Disko cannot tell which game it is.
+  it is not supported, its folder was taken out of the app, or Disko cannot tell which game it is.
 - **In the emulator's menu**: up to three cards for the emulator. What needs you is on top;
   under it are the saves synced last. Its **Sync** button is for the whole
   emulator.

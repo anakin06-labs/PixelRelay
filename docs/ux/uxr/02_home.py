@@ -32,7 +32,7 @@ CHAPTERS = [
   ('UX-HOME-19', 'No server connected. "Server" and "Not connected", then "Not synced" and "Connect your server". To press: Connect, which opens the server step of setup.', 'PR-SETUP-1', ''),
   ('UX-HOME-20', 'An emulator locked by Android. The emulator, "Not synced". To press: Unlock, once for all of them.', 'PR-SETUP-2, PR-SETUP-1', ''),
   ('UX-HOME-21', 'An emulator\'s save folder is to be chosen. The emulator, "Not synced". To press: Choose. It does not come up after a restart without Wi-Fi (UX-ALL-81), nor while the SD card is out (UX-ALL-82).', 'PR-FIND-7.2', ''),
-  ('UX-HOME-22', 'No games folder is set. "Games not found". To press: Choose, which opens Games folder (UX-GFOL-48).', 'PR-GAME-1.1', ''),
+  ('UX-HOME-22', 'No games folder is set. "Games not found". To press: Choose.', '', ''),
   ('UX-HOME-23', 'The app may not run in the background. "Sync stops in games". To press: Allow, which opens Android\'s own screen for it.', 'PR-SYNC-7.2', ''),
   ('UX-HOME-51', 'On a handheld that stops an app which is closed, until Unlock is done. "This device", "Sync stops when closed" and "Unlock to keep it on". To press: Unlock.', 'PR-SYNC-7.2', ''),
   ('UX-HOME-24', 'The server cannot be reached, for longer than a short break (UX-ALL-74). "Server not reached", "Saves sync when it is back". Nothing to press.', 'PR-SYNC-4', ''),

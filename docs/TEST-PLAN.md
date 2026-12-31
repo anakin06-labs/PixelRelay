@@ -189,11 +189,11 @@ for the build at hand. Results are not kept in this document.
 1. Go through setup to the Server step and press Connect on the server found.
 2. Approve the code on the server's page in the browser and return to the app.
 3. Do not press anything for one minute.
-4. Press Next. On Games folder, wait until the search has ended and do not press anything for one minute. Pick the folder and go on.
+4. Press Next.
 5. On Set up game library, wait until reading and comparing have ended and do not press anything for one minute.
 6. Go on to Your saves, press Sync, wait until the sync has ended and do not press anything for one minute.
 
-**Expected result.** Each time the page stays where it is. On Server the row says Connected and Next lights up; on Games folder the folders appear; on Set up game library the tiles appear, and Skip and Use helper are lit; on Your saves the strip says the result and Done is lit. The next page opens only when the button is pressed.
+**Expected result.** Each time the page stays where it is. On Server the row says Connected and Next lights up; on Set up game library the tiles appear, and Skip and Use helper are lit; on Your saves the strip says the result and Done is lit. The next page opens only when the button is pressed.
 
 **TC-SETUP-017.** Setup does not finish without a server.
 
@@ -566,7 +566,7 @@ for the build at hand. Results are not kept in this document.
 4. Press "Download" for the small console, and then "Use helper".
 5. Look at the page once more within setup.
 
-**Expected result.** Does it work: one tab is open at a time, and a tick is kept while the other is open. The storage and its room stand as plain text at the right of the tabs under "On server", and "Saves not synced" stands below the tiles of the other. "Use helper" has the accent with nothing ticked, "Download" with a console ticked, and in setup "Skip" stands beside it. Would a player complain: no. The person never takes the SD card for the server, sees at least nine consoles without scrolling, and does not look for the next button.
+**Expected result.** Does it work: one tab is open at a time, and a tick is kept while the other is open. The storage and its room stand at the right of the tabs under "On server", and "Saves not synced" stands below the tiles of the other. "Use helper" has the accent with nothing ticked, "Download" with a console ticked, and in setup "Skip" stands beside it. Would a player complain: no. The person never takes the SD card for the server, sees at least nine consoles without scrolling, and does not look for the next button.
 
 **TC-SETUP-2032.** The consoles and the numbers of games are those a count of the files gives.
 
@@ -632,9 +632,9 @@ for the build at hand. Results are not kept in this document.
 3. Tick consoles until more is ticked than fits.
 4. Read the storage and the main button.
 5. Untick one console so that the rest fits.
-6. Press Back, pick a folder on the other storage on Games folder, and press Next.
+6. Press the storage, once by touch and once with the controller. Choose a folder on the other storage, and then the first one again.
 
-**Expected result.** With nothing ticked it says the storage and what is free, as in "SD card · 203 GB free", equal to Android's figure. With two ticked it says their size against the room, as in "SD card · 12.9 of 203 GB", equal to the sum of the two tiles. With more than fits it says "Not enough storage", in orange, and "Download" is dim. With the rest fitting again "Download" is lit. After another folder was picked the page reads and compares again, and says the storage of that folder and its room.
+**Expected result.** With nothing ticked it says the storage and what is free, as in "SD card · 203 GB free", equal to Android's figure. With two ticked it says their size against the room, as in "SD card · 12.9 of 203 GB", equal to the sum of the two tiles. With more than fits it says "Not enough storage", in orange, and "Download" is dim. With the rest fitting again "Download" is lit. A press opens the folder browser both ways. The page reads and compares again with the folder that was chosen, and says its storage and its room.
 
 **TC-SETUP-052.** No time is promised while games are ticked, downloaded and moved.
 
@@ -882,7 +882,7 @@ for the build at hand. Results are not kept in this document.
 
 **TC-SETUP-1114.** On a handheld with no games folder the step offers to make one.
 
-**Precondition.** A handheld with an SD card and no games folder on the card or on internal storage. Games folder was passed with "Skip", and setup is at Set up game library, compared. The server has games.
+**Precondition.** A handheld with an SD card and no games folder on the card or on internal storage. Setup is at Set up game library, compared. The server has games.
 
 **Steps.**
 
@@ -2259,7 +2259,7 @@ for the build at hand. Results are not kept in this document.
 
 **TC-MATCH-122.** A save with no known game that is still being written belongs to a game the app has not found, and is said to be not synced.
 
-**Precondition.** PixelRelay is set up. A game file lies outside the games folder, so the app does not know it. Its emulator opens it from there.
+**Precondition.** PixelRelay is set up. A game file lies outside the games folders, so the app does not know it. Its emulator opens it from there.
 
 **Steps.**
 
@@ -2267,9 +2267,9 @@ for the build at hand. Results are not kept in this document.
 2. Open PixelRelay and look at the emulator's card and page.
 3. Play and save again.
 4. Look at the saves folder and at the server.
-5. Move the game's file into its console's folder in the games folder, open PixelRelay and wait.
+5. Add the game's folder under Settings, Games, Add folder, and wait.
 
-**Expected result.** The app does not treat the new save as left over: it leaves the file alone, shows the emulator as Not synced, and sends the save to no game. Once the game is in the games folder the save is tied to that game and synced.
+**Expected result.** The app does not treat the new save as left over: it leaves the file alone, shows the emulator as Not synced, and sends the save to no game. Once the game's folder is added the save is tied to that game and synced.
 
 ### PR-MATCH-5 Only the emulators on the device count
 
@@ -3719,11 +3719,11 @@ for the build at hand. Results are not kept in this document.
 
 ## Games
 
-### PR-GAME-1 Games are the files in the games folder
+### PR-GAME-1 Games are the files in the games folders
 
 #### TS-GAME-1.1 Automated tests
 
-**Objective.** Prove by automated tests that: There is one games folder, and the player picks it. The app counts as games only the files in it that an emulator of that system can open.
+**Objective.** Prove by automated tests that: The app finds the games folders itself and counts as games only the files that an emulator of that system can open.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -3770,7 +3770,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-GAME-1.2 On a handheld
 
-**Objective.** Prove on a real handheld that: There is one games folder, and the player picks it. The app counts as games only the files in it that an emulator of that system can open.
+**Objective.** Prove on a real handheld that: The app finds the games folders itself and counts as games only the files that an emulator of that system can open.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
@@ -3794,13 +3794,13 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-GAME-1.3 By hand
 
-**Objective.** Prove by hand, on a handheld, that: There is one games folder, and the player picks it. The app counts as games only the files in it that an emulator of that system can open.
+**Objective.** Prove by hand, on a handheld, that: The app finds the games folders itself and counts as games only the files that an emulator of that system can open.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-GAME-025 | manual | PR-GAME-1.5 | The games are found the same way whether or not a front end is installed |
-| TC-GAME-1720 | manual | PR-GAME-1.6 | The player picks the games folder among those found, and nothing in it is moved or changed |
-| TC-GAME-1721 | manual | PR-GAME-1.7 | The same file in two places of the games folder is one game in the lists |
+| TC-GAME-1720 | manual | PR-GAME-1.6 | A games folder the app finds is added once, and nothing in it is moved or changed |
+| TC-GAME-1721 | manual | PR-GAME-1.7 | The same file in two games folders is one game in the lists |
 
 **TC-GAME-025.** The games are found the same way whether or not a front end is installed.
 
@@ -3809,30 +3809,29 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Run setup to the end.
-2. Open Settings, then "Games", and note the path on the row "Games folder". Press B and note the number of games on the row "Games".
+2. Open Settings, then "Games", and note the folder's row and its number of games.
 3. Install a front end and let it list the same games folder.
 4. Open Settings, then "Games" again.
-5. Press "Change" on that row. Games folder opens, with the pick ticked.
+5. Press "Change" on that row. The folder browser opens in that folder. Press "Select".
 
 **Expected result.** Setup and Settings never ask which front end is used and show no choice of front end. The folder and the number of games are the same before and after the front end is installed.
 
-**TC-GAME-1720.** The player picks the games folder among those found, and nothing in it is moved or changed.
+**TC-GAME-1720.** A games folder the app finds is added once, and nothing in it is moved or changed.
 
-**Precondition.** The app is set up. Two folders on the handheld hold folders named after consoles, with different games in them, as somebody has who copied games twice. The files of both are listed with their sizes and dates.
+**Precondition.** The app is set up. A second folder with folders named after consoles, and games in them, lies in the storage and is not among the games folders. Its files are listed with their sizes and dates.
 
 **Steps.**
 
-1. Open Settings, then "Games", and press "Change".
-2. Read the rows, and press "Select" on the folder without the tick.
-3. Go back, open an emulator that plays those games, and look at "On device".
-4. Download a small game there under "On server", and see where its file is.
-5. List the files of both folders again.
+1. Close the app, open it again and wait for the first look to end.
+2. Open Activity, and press A on the row "Folder added". Then press B.
+3. List the files of the folder again.
+4. In Settings, "Games", take the folder out with "Change" and "Remove". Close the app, open it again and wait.
 
-**Expected result.** Each of the two folders has a row with its full path, and one has the tick. After "Select" the tick is on the other one, and its path stands on the row "Games folder". "On device" shows the games of the picked folder, and the download is in its console's folder there. All other files are the same, with the same sizes and dates.
+**Expected result.** Activity has one row "Folder added" with the folder's name and place. A opens the part "Games" of Settings, where the folder has its row, and B leads back to the row. The files are the same, with the same sizes and dates. Taken out, the folder does not come back.
 
-**TC-GAME-1721.** The same file in two places of the games folder is one game in the lists.
+**TC-GAME-1721.** The same file in two games folders is one game in the lists.
 
-**Precondition.** The games folder holds the same file of one game twice, in two folders of one console, that is on the server and has a save.
+**Precondition.** Two games folders hold the same file of one game that is on the server and has a save.
 
 **Steps.**
 
@@ -4384,7 +4383,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-027 | manual | PR-DISKO-1.4 | Disko says that the game being played is missing on the server |
 | TC-DISKO-028 | manual | PR-DISKO-1.6 | Disko never opens by himself and never comes up outside an emulator |
 | TC-DISKO-029 | manual | PR-DISKO-1.7 | In the emulator's menu Disko speaks of the emulator, and in a game of that game, however it was started |
-| TC-DISKO-1720 | manual | PR-DISKO-1.4 | A game from outside the games folder is named, and said to be not in the games folder |
+| TC-DISKO-1720 | manual | PR-DISKO-1.4 | A game from a folder the player took out is named, and said to be not in the games folders |
 | TC-DISKO-1300 | manual | PR-DISKO-1.9 | Disko shows that he works from the moment a save is found until it is synced |
 | TC-DISKO-1900 | manual | PR-DISKO-1.12 | After the emulator is left Disko shows what became of its save, and nothing else |
 | TC-DISKO-1901 | manual | PR-DISKO-1.7 | After Android ended the app in the middle of a game Disko is back with the same game |
@@ -4432,17 +4431,17 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** On the emulator's menu the bubble names the emulator and lists its last synced saves, and its Sync is for the whole emulator. In both games the bubble names the game being played and says how its save stands, before any save is made. No other game is named while a game runs. Where he cannot tell which game it is, the card says "Unknown game" and his line is "I can't tell which game this is."
 
-**TC-DISKO-1720.** A game from outside the games folder is named, and said to be not in the games folder.
+**TC-DISKO-1720.** A game from a folder the player took out is named, and said to be not in the games folders.
 
-**Precondition.** RetroArch is set up and Disko is on. A second folder with games lies on the handheld, and is not the games folder.
+**Precondition.** RetroArch is set up and Disko is on. A folder of games was added by the app and then taken out in Settings, Games.
 
 **Steps.**
 
-1. Start a game of that folder in RetroArch that is not in the games folder.
+1. Start a game of that folder in RetroArch that is in no other games folder.
 2. Tap Disko.
 3. Close the bubble and open Settings, then "Games".
 
-**Expected result.** The bubble has the game's name, a gray cartridge, the gray mark and "Not in your games folder. Saves won't sync." In Settings the games folder has the path it had.
+**Expected result.** The bubble has the game's name, a gray cartridge, the gray mark and "Not in your games folders. Saves won't sync." There is no Sync and no other game. The folder was not added again.
 
 **TC-DISKO-1300.** Disko shows that he works from the moment a save is found until it is synced.
 
@@ -4692,11 +4691,11 @@ for the build at hand. Results are not kept in this document.
 
 **TC-SCREEN-004.** Every button does what its words say, and a number counts what is behind it.
 
-**Precondition.** The app is set up with a games folder, games and saves.
+**Precondition.** The app is set up with several games folders, games and saves.
 
 **Steps.**
 
-1. Open Settings and note every number beside a word, such as the games on the row "Games".
+1. Open Settings and note every number beside a word, such as the games beside a games folder.
 2. Open what each number stands beside and count the things there.
 3. On Home, an emulator's page, a game's page, Settings and the folder browser, press each button once and note what happens.
 
@@ -4845,17 +4844,17 @@ for the build at hand. Results are not kept in this document.
 
 **TC-SCREEN-1591.** A page that is still reading says so, and says that there is nothing only once it is known.
 
-**Precondition.** The app is set up. The server holds a save of a game that has none on this device. A folder with many games is on the device and is not the games folder.
+**Precondition.** The app is set up. The server holds a save of a game that has none on this device. A folder with many games is on the device and is not a games folder of the app.
 
 **Steps.**
 
 1. Open the page of the game whose save is only on the server, and watch the place of its saves.
 2. Turn Wi-Fi off, close the app, open it again and open the same page.
-3. Turn Wi-Fi on. In Settings, Games, press "Change", then "Browse", and walk to the folder with many games. Watch the rows and the bottom card in each folder on the way.
-4. Press "Select", go back to the seven rows and read the row "Games" at once.
+3. Turn Wi-Fi on. In Settings, Games, press "Choose" on "Add folder" and walk to the folder with many games. Watch the rows and the bottom card in each folder on the way.
+4. Press "Select" and read the folder's row at once.
 5. Open an emulator that plays those games, on "On device", before the folder has been read.
 
-**Expected result.** The page of the game never says "No saves yet": it shows "Reading the saves" with the moving bar, or the saves at once, and with Wi-Fi off "Server not reached" or the saves it knew last. In the browser the names come first and the counts follow, and the bottom card always names the folder stood in, with "Counting" until its count is known. The row "Games" says "reading" and never "0 games". The emulator's page says "Reading your games" and never "No games found" before the folder has been read.
+**Expected result.** The page of the game never says "No saves yet": it shows "Reading the saves" with the moving bar, or the saves at once, and with Wi-Fi off "Server not reached" or the saves it knew last. In the browser the names come first and the counts follow, and the bottom card always names the folder stood in, with "Counting" until its count is known. The folder's row says "reading" and never "0 games". The emulator's page says "Reading your games" and never "No games found" before the folder has been read.
 
 **TC-SCREEN-1720.** Every row of Activity opens what it is about, and B leads back to it.
 
@@ -6181,10 +6180,10 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-UX-BROW-01 | manual | UX-BROW-01 to UX-BROW-06, UX-BROW-51, UX-BROW-50, UX-BROW-52 | What is on it |
-| TC-UX-BROW-02 | manual | UX-BROW-07 to UX-BROW-12, UX-BROW-55 | The places to start from |
+| TC-UX-BROW-02 | manual | UX-BROW-07 to UX-BROW-12, UX-BROW-60, UX-BROW-55 | The places to start from |
 | TC-UX-BROW-03 | manual | UX-BROW-13 to UX-BROW-19, UX-BROW-56 to UX-BROW-58 | Inside a folder |
 | TC-UX-BROW-04 | manual | UX-BROW-20 to UX-BROW-21 | Scrolling |
-| TC-UX-BROW-05 | manual | UX-BROW-22 to UX-BROW-30, UX-BROW-53, UX-BROW-61 to UX-BROW-62, UX-BROW-31 | What a press does |
+| TC-UX-BROW-05 | manual | UX-BROW-22 to UX-BROW-30, UX-BROW-53 to UX-BROW-54, UX-BROW-31 | What a press does |
 | TC-UX-BROW-06 | manual | UX-BROW-32, UX-BROW-59, UX-BROW-33 to UX-BROW-38 | The bottom card on this page |
 | TC-UX-BROW-07 | manual | UX-BROW-39 to UX-BROW-42 | States and marks |
 | TC-UX-BROW-08 | manual | UX-BROW-43 to UX-BROW-44 | Warnings |
@@ -6210,7 +6209,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-UX-ACT-01 | manual | UX-ACT-01 to UX-ACT-10 | What is on it |
-| TC-UX-ACT-02 | manual | UX-ACT-11 to UX-ACT-19, UX-ACT-50, UX-ACT-20 to UX-ACT-21 | The kinds of row and their words |
+| TC-UX-ACT-02 | manual | UX-ACT-11 to UX-ACT-19, UX-ACT-49 to UX-ACT-50, UX-ACT-20 to UX-ACT-21 | The kinds of row and their words |
 | TC-UX-ACT-03 | manual | UX-ACT-22 to UX-ACT-25, UX-ACT-45 to UX-ACT-46 | Filter and its three choices |
 | TC-UX-ACT-04 | manual | UX-ACT-26 to UX-ACT-28 | Scrolling |
 | TC-UX-ACT-05 | manual | UX-ACT-29 to UX-ACT-31, UX-ACT-51 to UX-ACT-52, UX-ACT-32 to UX-ACT-33, UX-ACT-53, UX-ACT-47 to UX-ACT-48, UX-ACT-34 to UX-ACT-35 | What a press does |
@@ -6241,7 +6240,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SET-03 | manual | UX-SET-11 to UX-SET-12, UX-SET-56, UX-SET-13 to UX-SET-17 | Emulators |
 | TC-UX-SET-04 | manual | UX-SET-77 to UX-SET-83 | Disko |
 | TC-UX-SET-05 | manual | UX-SET-18 to UX-SET-21 | Server |
-| TC-UX-SET-06 | manual | UX-SET-22, UX-SET-74, UX-SET-55 | Games |
+| TC-UX-SET-06 | manual | UX-SET-22 to UX-SET-23, UX-SET-74, UX-SET-57 to UX-SET-58, UX-SET-76, UX-SET-55 | Games |
 | TC-UX-SET-07 | manual | UX-SET-24 to UX-SET-25 | Appearance |
 | TC-UX-SET-08 | manual | UX-SET-26 to UX-SET-29 | Permissions |
 | TC-UX-SET-09 | manual | UX-SET-86 to UX-SET-89, UX-SET-59, UX-SET-90 to UX-SET-91 | Help |
@@ -6439,35 +6438,6 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SSRV-08 | manual | UX-SSRV-50 to UX-SSRV-54 | What it hands on, memory, and what is not on it |
 | TC-UX-SSRV-09 | manual | UX-SSRV-58 to UX-SSRV-61 | The same page from Settings (drawings 3.14 and 3.15) |
 
-### Setup: Games folder
-
-#### TS-UX-GFOL.1 Walk of the page
-
-**Objective.** Prove that this page looks and behaves as the UXR guide says.
-
-**Precondition.** The build is installed on a handheld held sideways, set up, and connected to a server that has games and saves.
-
-**Steps.**
-
-1. Bring the page into the state the test case names.
-2. Compare the screen with the figures of that part of the UXR guide.
-3. Check each statement the test case covers, with touch and with the controller.
-
-**Expected result.** Every statement holds, and the screen matches its figures.
-
-| TCID | Type | Covers | Test case |
-| --- | --- | --- | --- |
-| TC-UX-GFOL-01 | manual | UX-GFOL-01 to UX-GFOL-11 | What is on it |
-| TC-UX-GFOL-02 | manual | UX-GFOL-12 to UX-GFOL-15 | Several folders found |
-| TC-UX-GFOL-03 | manual | UX-GFOL-16 to UX-GFOL-19 | One is picked |
-| TC-UX-GFOL-04 | manual | UX-GFOL-20 to UX-GFOL-22 | Only one folder found |
-| TC-UX-GFOL-05 | manual | UX-GFOL-23, UX-GFOL-52, UX-GFOL-24 to UX-GFOL-27 | While it searches |
-| TC-UX-GFOL-06 | manual | UX-GFOL-28 to UX-GFOL-31 | No folder found |
-| TC-UX-GFOL-07 | manual | UX-GFOL-32 to UX-GFOL-37 | What a press does |
-| TC-UX-GFOL-08 | manual | UX-GFOL-38 to UX-GFOL-44 | Which folders are listed |
-| TC-UX-GFOL-09 | manual | UX-GFOL-45 to UX-GFOL-47 | What it hands on, and memory |
-| TC-UX-GFOL-10 | manual | UX-GFOL-48 to UX-GFOL-51 | Opened from Settings, or from a card |
-
 ### Setup: Set up game library
 
 #### TS-UX-SLIB.1 Walk of the page
@@ -6490,7 +6460,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SLIB-02 | manual | UX-SLIB-05 to UX-SLIB-08 | Reading the games (drawing 4.1) |
 | TC-UX-SLIB-03 | manual | UX-SLIB-14 to UX-SLIB-16 | A folder whose console is not known (drawing 4.2) |
 | TC-UX-SLIB-04 | manual | UX-SLIB-17 to UX-SLIB-19 | Comparing with the server (drawings 4.3 and 4.4) |
-| TC-UX-SLIB-05 | manual | UX-SLIB-20, UX-SLIB-25, UX-SLIB-21, UX-SLIB-128 to UX-SLIB-129, UX-SLIB-23, UX-SLIB-26, UX-SLIB-75, UX-SLIB-24, UX-SLIB-127, UX-SLIB-38 | The page: the consoles on your server (drawing 4.5) |
+| TC-UX-SLIB-05 | manual | UX-SLIB-20, UX-SLIB-25, UX-SLIB-21 to UX-SLIB-23, UX-SLIB-26, UX-SLIB-75, UX-SLIB-24, UX-SLIB-127, UX-SLIB-38 | The page: the consoles on your server (drawing 4.5) |
 | TC-UX-SLIB-06 | manual | UX-SLIB-30 to UX-SLIB-32, UX-SLIB-34 to UX-SLIB-36, UX-SLIB-41 | Ticking consoles (drawings 4.6 and 4.7) |
 | TC-UX-SLIB-07 | manual | UX-SLIB-76 to UX-SLIB-82 | Downloading (drawings 4.8 and 4.9) |
 | TC-UX-SLIB-08 | manual | UX-SLIB-09 to UX-SLIB-10, UX-SLIB-83, UX-SLIB-11 to UX-SLIB-13 | A new handheld with no games folder (drawing 4.10) |
@@ -6689,140 +6659,135 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-017 | manual | setup 3.19 | Server: Wi-Fi is off |
 | TC-FLOW-SETUP-018 | manual | setup 3.20 | I need a server: Wi-Fi is off |
 | TC-FLOW-SETUP-019 | manual | setup 3.13 | Server: the code is refused |
-| TC-FLOW-SETUP-020 | manual | setup 4.32 | Games folder: searching |
-| TC-FLOW-SETUP-021 | manual | setup 4.31 | Games folder: only one found |
-| TC-FLOW-SETUP-022 | manual | setup 4.29 | Games folder: several found |
-| TC-FLOW-SETUP-023 | manual | setup 4.30 | Games folder: one is picked |
-| TC-FLOW-SETUP-024 | manual | setup 4.33 | Games folder: none found |
-| TC-FLOW-SETUP-025 | manual | setup 4.1 | Set up game library: reading |
-| TC-FLOW-SETUP-026 | manual | setup 4.2 | Set up game library: a console is not known |
-| TC-FLOW-SETUP-027 | manual | setup 4.3 | Set up game library: comparing |
-| TC-FLOW-SETUP-028 | manual | setup 4.4 | Set up game library: server not reached |
-| TC-FLOW-SETUP-029 | manual | setup 4.5 | Set up game library: the consoles |
-| TC-FLOW-SETUP-030 | manual | setup 4.28 | Set up game library: only on device |
-| TC-FLOW-SETUP-031 | manual | setup 4.6 | Set up game library: consoles ticked |
-| TC-FLOW-SETUP-032 | manual | setup 4.7 | Set up game library: not enough storage |
-| TC-FLOW-SETUP-033 | manual | setup 4.8 | Set up game library: downloading |
-| TC-FLOW-SETUP-034 | manual | setup 4.9 | Set up game library: a console has arrived |
-| TC-FLOW-SETUP-035 | manual | setup 4.10 | Set up game library: no games folder |
-| TC-FLOW-SETUP-036 | manual | setup 4.11 | Set up game library: a server with no games |
-| TC-FLOW-SETUP-037 | manual | setup 4.12 | Set up game library: the games of a console missing on the server |
-| TC-FLOW-SETUP-038 | manual | setup 4.14 | Use helper: the three steps |
-| TC-FLOW-SETUP-039 | manual | setup 4.24 | Use helper: the helper sees this handheld |
-| TC-FLOW-SETUP-040 | manual | setup 4.27 | Use helper: the helper works with another handheld |
-| TC-FLOW-SETUP-041 | manual | setup 4.15 | Use helper: games are being copied |
-| TC-FLOW-SETUP-042 | manual | setup 4.16 | Use helper: every game has arrived |
-| TC-FLOW-SETUP-043 | manual | setup 4.26 | Use helper: some games were not copied |
-| TC-FLOW-SETUP-044 | manual | setup 4.17 | Use helper: the copying stopped early |
-| TC-FLOW-SETUP-045 | manual | setup 4.25 | Use helper: the server has more games |
-| TC-FLOW-SETUP-046 | manual | setup 4.18 | Set up game library: everything in place |
-| TC-FLOW-SETUP-047 | manual | setup 4.19 | Set up game library, opened from Settings |
-| TC-FLOW-SETUP-048 | manual | setup 5 | Appearance |
-| TC-FLOW-SETUP-049 | manual | setup 6.1 | Your saves |
-| TC-FLOW-SETUP-050 | manual | setup 6.2 | Your saves: syncing |
-| TC-FLOW-SETUP-051 | manual | setup 6.3 | Your saves: some are locked |
-| TC-FLOW-SETUP-052 | manual | setup 6.4 | Your saves: done |
-| TC-FLOW-SETUP-053 | manual | setup 6.5 | Your saves: server not reached |
-| TC-FLOW-SETUP-054 | manual | setup 6.6 | Your saves: an emulator with no save yet |
-| TC-FLOW-SETUP-055 | manual | setup 6.7 | Your saves: no emulator found |
-| TC-FLOW-SETUP-056 | manual | setup 6.8 | Your saves: a save needs a decision |
-| TC-FLOW-SETUP-057 | manual | setup 6.9 | Your saves: some saves not synced |
-| TC-FLOW-SETUP-058 | manual | setup 6.10 | Your saves: games missing on the server |
-| TC-FLOW-SETUP-059 | manual | setup 6.11 | Your saves: some synced, games missing on the server |
-| TC-FLOW-SETUP-060 | manual | setup Ua | The Unlock page |
-| TC-FLOW-SETUP-061 | manual | setup Ub | The Unlock page: every row ticked |
-| TC-FLOW-SETUP-062 | manual | setup Uc | The Unlock page: no Wi-Fi |
-| TC-FLOW-SETUP-063 | manual | setup Ud | The Unlock page: what Unlock is used for |
-| TC-FLOW-SETUP-064 | manual | setup 3.14 | The server page, opened from Settings |
-| TC-FLOW-SETUP-065 | manual | setup 3.15 | The server page from Settings: not connected |
-| TC-FLOW-SETUP-066 | manual | helper 1 | PixelRelay Helper: start |
-| TC-FLOW-SETUP-067 | manual | helper 2 | PixelRelay Helper: looking at the PC |
-| TC-FLOW-SETUP-068 | manual | helper 3 | PixelRelay Helper: where the server goes |
-| TC-FLOW-SETUP-069 | manual | helper 4 | PixelRelay Helper: installation steps, first page |
-| TC-FLOW-SETUP-070 | manual | helper 5 | PixelRelay Helper: virtualization is on already |
-| TC-FLOW-SETUP-071 | manual | helper 6 | PixelRelay Helper: installation steps, second page |
-| TC-FLOW-SETUP-072 | manual | helper 7 | PixelRelay Helper: options |
-| TC-FLOW-SETUP-073 | manual | helper 8 | PixelRelay Helper: permission required |
-| TC-FLOW-SETUP-074 | manual | helper 9 | PixelRelay Helper: turning on virtualization |
-| TC-FLOW-SETUP-075 | manual | helper 10 | PixelRelay Helper: installing Docker |
-| TC-FLOW-SETUP-076 | manual | helper 11 | PixelRelay Helper: installing, second page |
-| TC-FLOW-SETUP-077 | manual | helper 12 | PixelRelay Helper: the restart |
-| TC-FLOW-SETUP-078 | manual | helper 13 | PixelRelay Helper: the account |
-| TC-FLOW-SETUP-079 | manual | helper 14 | PixelRelay Helper: a new server is ready |
-| TC-FLOW-SETUP-080 | manual | helper 15 | PixelRelay Helper: a server that is stopped |
-| TC-FLOW-SETUP-081 | manual | helper 16 | PixelRelay Helper: starting, Docker |
-| TC-FLOW-SETUP-082 | manual | helper 17 | PixelRelay Helper: starting, RomM |
-| TC-FLOW-SETUP-083 | manual | helper 18 | PixelRelay Helper: starting, the address |
-| TC-FLOW-SETUP-084 | manual | helper 19 | PixelRelay Helper: stop the installation |
-| TC-FLOW-SETUP-085 | manual | helper 20 | PixelRelay Helper: a folder that does not fit |
-| TC-FLOW-SETUP-086 | manual | helper 21 | PixelRelay Helper: a server is there already |
-| TC-FLOW-SETUP-087 | manual | helper 22 | PixelRelay Helper: data of an earlier server |
-| TC-FLOW-SETUP-088 | manual | helper 23 | PixelRelay Helper: virtualization is off |
-| TC-FLOW-SETUP-089 | manual | helper 24 | PixelRelay Helper: Docker action required |
-| TC-FLOW-SETUP-090 | manual | helper 25 | PixelRelay Helper: handhelds cannot reach it yet |
-| TC-FLOW-SETUP-091 | manual | helper 26 | PixelRelay Helper: ready, for this PC only |
-| TC-FLOW-SETUP-092 | manual | helper 27 | PixelRelay Helper: a known problem |
-| TC-FLOW-SETUP-093 | manual | helper 28 | PixelRelay Helper: something went wrong |
-| TC-FLOW-SETUP-094 | manual | helper 29 | PixelRelay Helper: connect server, RomM is on this PC |
-| TC-FLOW-SETUP-095 | manual | helper 30 | PixelRelay Helper: connect server, looking on this PC |
-| TC-FLOW-SETUP-096 | manual | helper 31 | PixelRelay Helper: connect server |
-| TC-FLOW-SETUP-097 | manual | helper 32 | PixelRelay Helper: connect server, both are right |
-| TC-FLOW-SETUP-098 | manual | helper 33 | PixelRelay Helper: connect server, not reached |
-| TC-FLOW-SETUP-099 | manual | helper 34 | PixelRelay Helper: connect server, another folder |
-| TC-FLOW-SETUP-100 | manual | helper 35 | PixelRelay Helper: the connected server is ready |
-| TC-FLOW-SETUP-101 | manual | helper 36 | PixelRelay Helper: looking for the connected server |
-| TC-FLOW-SETUP-102 | manual | helper 37 | PixelRelay Helper: server not reached |
-| TC-FLOW-SETUP-103 | manual | helper 38 | PixelRelay Helper: transfer games |
-| TC-FLOW-SETUP-104 | manual | helper 39 | PixelRelay Helper: transfer games, no server yet |
-| TC-FLOW-SETUP-105 | manual | helper 40 | PixelRelay Helper: add to server, the source |
-| TC-FLOW-SETUP-106 | manual | helper 41 | PixelRelay Helper: add to server, a USB drive is there |
-| TC-FLOW-SETUP-107 | manual | helper 42 | PixelRelay Helper: USB drive, none there yet |
-| TC-FLOW-SETUP-108 | manual | helper 43 | PixelRelay Helper: USB drive, which drive |
-| TC-FLOW-SETUP-109 | manual | helper 44 | PixelRelay Helper: searching |
-| TC-FLOW-SETUP-110 | manual | helper 45 | PixelRelay Helper: what was found |
-| TC-FLOW-SETUP-111 | manual | helper 46 | PixelRelay Helper: what was found, the second time |
-| TC-FLOW-SETUP-112 | manual | helper 47 | PixelRelay Helper: move asks first |
-| TC-FLOW-SETUP-113 | manual | helper 48 | PixelRelay Helper: games go to the server |
-| TC-FLOW-SETUP-114 | manual | helper 49 | PixelRelay Helper: copied |
-| TC-FLOW-SETUP-115 | manual | helper 50 | PixelRelay Helper: moved |
-| TC-FLOW-SETUP-116 | manual | helper 51 | PixelRelay Helper: not enough storage |
-| TC-FLOW-SETUP-117 | manual | helper 52 | PixelRelay Helper: nothing to copy |
-| TC-FLOW-SETUP-118 | manual | helper 53 | PixelRelay Helper: folders to check |
-| TC-FLOW-SETUP-119 | manual | helper 54 | PixelRelay Helper: files not included |
-| TC-FLOW-SETUP-120 | manual | helper 55 | PixelRelay Helper: stopped |
-| TC-FLOW-SETUP-121 | manual | helper 56 | PixelRelay Helper: cable or Wi-Fi |
-| TC-FLOW-SETUP-122 | manual | helper 57 | PixelRelay Helper: cable or Wi-Fi, handhelds on the cable |
-| TC-FLOW-SETUP-123 | manual | helper 58 | PixelRelay Helper: cable or Wi-Fi, the server on another device |
-| TC-FLOW-SETUP-124 | manual | helper 59 | PixelRelay Helper: cable, no handheld yet |
-| TC-FLOW-SETUP-125 | manual | helper 60 | PixelRelay Helper: cable, which handheld |
-| TC-FLOW-SETUP-126 | manual | helper 61 | PixelRelay Helper: cable, more than three |
-| TC-FLOW-SETUP-127 | manual | helper 62 | PixelRelay Helper: Wi-Fi, searching |
-| TC-FLOW-SETUP-128 | manual | helper 63 | PixelRelay Helper: Wi-Fi, the handheld is there |
-| TC-FLOW-SETUP-129 | manual | helper 64 | PixelRelay Helper: Wi-Fi, blocked by Windows |
-| TC-FLOW-SETUP-130 | manual | helper 65 | PixelRelay Helper: Wi-Fi, the port in use |
-| TC-FLOW-SETUP-131 | manual | helper 66 | PixelRelay Helper: its games folder |
-| TC-FLOW-SETUP-132 | manual | helper 67 | PixelRelay Helper: a handheld with no games |
-| TC-FLOW-SETUP-133 | manual | helper 68 | PixelRelay Helper: comparing |
-| TC-FLOW-SETUP-134 | manual | helper 69 | PixelRelay Helper: what is missing where |
-| TC-FLOW-SETUP-135 | manual | helper 70 | PixelRelay Helper: the games do not fit on the server |
-| TC-FLOW-SETUP-136 | manual | helper 71 | PixelRelay Helper: the handheld on Wi-Fi has gone |
-| TC-FLOW-SETUP-137 | manual | helper 72 | PixelRelay Helper: upload |
-| TC-FLOW-SETUP-138 | manual | helper 73 | PixelRelay Helper: uploaded |
-| TC-FLOW-SETUP-139 | manual | helper 74 | PixelRelay Helper: uploaded, over Wi-Fi |
-| TC-FLOW-SETUP-140 | manual | helper 75 | PixelRelay Helper: download, which consoles |
-| TC-FLOW-SETUP-141 | manual | helper 76 | PixelRelay Helper: download, more is ticked than fits |
-| TC-FLOW-SETUP-142 | manual | helper 77 | PixelRelay Helper: download |
-| TC-FLOW-SETUP-143 | manual | helper 78 | PixelRelay Helper: downloaded, by cable |
-| TC-FLOW-SETUP-144 | manual | helper 79 | PixelRelay Helper: downloaded, over Wi-Fi |
-| TC-FLOW-SETUP-145 | manual | helper 80 | PixelRelay Helper: cable pulled out |
-| TC-FLOW-SETUP-146 | manual | helper 81 | PixelRelay Helper: a RomM the app cannot use |
-| TC-FLOW-SETUP-147 | manual | helper 82 | PixelRelay Helper: a server that was ready before |
-| TC-FLOW-SETUP-148 | manual | helper 83 | PixelRelay Helper: options of a server that is ready |
-| TC-FLOW-SETUP-149 | manual | helper 84 | PixelRelay Helper: what is missing where, over Wi-Fi |
-| TC-FLOW-SETUP-150 | manual | helper 85 | PixelRelay Helper: Allow, permission required |
-| TC-FLOW-SETUP-151 | manual | helper 86 | PixelRelay Helper: some games were not copied |
-| TC-FLOW-SETUP-152 | manual | helper 87 | PixelRelay Helper: games of several files |
-| TC-FLOW-SETUP-153 | manual | helper 88 | PixelRelay Helper: games that were not copied |
+| TC-FLOW-SETUP-020 | manual | setup 4.1 | Set up game library: reading |
+| TC-FLOW-SETUP-021 | manual | setup 4.2 | Set up game library: a console is not known |
+| TC-FLOW-SETUP-022 | manual | setup 4.3 | Set up game library: comparing |
+| TC-FLOW-SETUP-023 | manual | setup 4.4 | Set up game library: server not reached |
+| TC-FLOW-SETUP-024 | manual | setup 4.5 | Set up game library: the consoles |
+| TC-FLOW-SETUP-025 | manual | setup 4.28 | Set up game library: only on device |
+| TC-FLOW-SETUP-026 | manual | setup 4.6 | Set up game library: consoles ticked |
+| TC-FLOW-SETUP-027 | manual | setup 4.7 | Set up game library: not enough storage |
+| TC-FLOW-SETUP-028 | manual | setup 4.8 | Set up game library: downloading |
+| TC-FLOW-SETUP-029 | manual | setup 4.9 | Set up game library: a console has arrived |
+| TC-FLOW-SETUP-030 | manual | setup 4.10 | Set up game library: no games folder |
+| TC-FLOW-SETUP-031 | manual | setup 4.11 | Set up game library: a server with no games |
+| TC-FLOW-SETUP-032 | manual | setup 4.12 | Set up game library: the games of a console missing on the server |
+| TC-FLOW-SETUP-033 | manual | setup 4.14 | Use helper: the three steps |
+| TC-FLOW-SETUP-034 | manual | setup 4.24 | Use helper: the helper sees this handheld |
+| TC-FLOW-SETUP-035 | manual | setup 4.27 | Use helper: the helper works with another handheld |
+| TC-FLOW-SETUP-036 | manual | setup 4.15 | Use helper: games are being copied |
+| TC-FLOW-SETUP-037 | manual | setup 4.16 | Use helper: every game has arrived |
+| TC-FLOW-SETUP-038 | manual | setup 4.26 | Use helper: some games were not copied |
+| TC-FLOW-SETUP-039 | manual | setup 4.17 | Use helper: the copying stopped early |
+| TC-FLOW-SETUP-040 | manual | setup 4.25 | Use helper: the server has more games |
+| TC-FLOW-SETUP-041 | manual | setup 4.18 | Set up game library: everything in place |
+| TC-FLOW-SETUP-042 | manual | setup 4.19 | Set up game library, opened from Settings |
+| TC-FLOW-SETUP-043 | manual | setup 5 | Appearance |
+| TC-FLOW-SETUP-044 | manual | setup 6.1 | Your saves |
+| TC-FLOW-SETUP-045 | manual | setup 6.2 | Your saves: syncing |
+| TC-FLOW-SETUP-046 | manual | setup 6.3 | Your saves: some are locked |
+| TC-FLOW-SETUP-047 | manual | setup 6.4 | Your saves: done |
+| TC-FLOW-SETUP-048 | manual | setup 6.5 | Your saves: server not reached |
+| TC-FLOW-SETUP-049 | manual | setup 6.6 | Your saves: an emulator with no save yet |
+| TC-FLOW-SETUP-050 | manual | setup 6.7 | Your saves: no emulator found |
+| TC-FLOW-SETUP-051 | manual | setup 6.8 | Your saves: a save needs a decision |
+| TC-FLOW-SETUP-052 | manual | setup 6.9 | Your saves: some saves not synced |
+| TC-FLOW-SETUP-053 | manual | setup 6.10 | Your saves: games missing on the server |
+| TC-FLOW-SETUP-054 | manual | setup 6.11 | Your saves: some synced, games missing on the server |
+| TC-FLOW-SETUP-055 | manual | setup Ua | The Unlock page |
+| TC-FLOW-SETUP-056 | manual | setup Ub | The Unlock page: every row ticked |
+| TC-FLOW-SETUP-057 | manual | setup Uc | The Unlock page: no Wi-Fi |
+| TC-FLOW-SETUP-058 | manual | setup Ud | The Unlock page: what Unlock is used for |
+| TC-FLOW-SETUP-059 | manual | setup 3.14 | The server page, opened from Settings |
+| TC-FLOW-SETUP-060 | manual | setup 3.15 | The server page from Settings: not connected |
+| TC-FLOW-SETUP-061 | manual | helper 1 | PixelRelay Helper: start |
+| TC-FLOW-SETUP-062 | manual | helper 2 | PixelRelay Helper: looking at the PC |
+| TC-FLOW-SETUP-063 | manual | helper 3 | PixelRelay Helper: where the server goes |
+| TC-FLOW-SETUP-064 | manual | helper 4 | PixelRelay Helper: installation steps, first page |
+| TC-FLOW-SETUP-065 | manual | helper 5 | PixelRelay Helper: virtualization is on already |
+| TC-FLOW-SETUP-066 | manual | helper 6 | PixelRelay Helper: installation steps, second page |
+| TC-FLOW-SETUP-067 | manual | helper 7 | PixelRelay Helper: options |
+| TC-FLOW-SETUP-068 | manual | helper 8 | PixelRelay Helper: permission required |
+| TC-FLOW-SETUP-069 | manual | helper 9 | PixelRelay Helper: turning on virtualization |
+| TC-FLOW-SETUP-070 | manual | helper 10 | PixelRelay Helper: installing Docker |
+| TC-FLOW-SETUP-071 | manual | helper 11 | PixelRelay Helper: installing, second page |
+| TC-FLOW-SETUP-072 | manual | helper 12 | PixelRelay Helper: the restart |
+| TC-FLOW-SETUP-073 | manual | helper 13 | PixelRelay Helper: the account |
+| TC-FLOW-SETUP-074 | manual | helper 14 | PixelRelay Helper: a new server is ready |
+| TC-FLOW-SETUP-075 | manual | helper 15 | PixelRelay Helper: a server that is stopped |
+| TC-FLOW-SETUP-076 | manual | helper 16 | PixelRelay Helper: starting, Docker |
+| TC-FLOW-SETUP-077 | manual | helper 17 | PixelRelay Helper: starting, RomM |
+| TC-FLOW-SETUP-078 | manual | helper 18 | PixelRelay Helper: starting, the address |
+| TC-FLOW-SETUP-079 | manual | helper 19 | PixelRelay Helper: stop the installation |
+| TC-FLOW-SETUP-080 | manual | helper 20 | PixelRelay Helper: a folder that does not fit |
+| TC-FLOW-SETUP-081 | manual | helper 21 | PixelRelay Helper: a server is there already |
+| TC-FLOW-SETUP-082 | manual | helper 22 | PixelRelay Helper: data of an earlier server |
+| TC-FLOW-SETUP-083 | manual | helper 23 | PixelRelay Helper: virtualization is off |
+| TC-FLOW-SETUP-084 | manual | helper 24 | PixelRelay Helper: Docker action required |
+| TC-FLOW-SETUP-085 | manual | helper 25 | PixelRelay Helper: handhelds cannot reach it yet |
+| TC-FLOW-SETUP-086 | manual | helper 26 | PixelRelay Helper: ready, for this PC only |
+| TC-FLOW-SETUP-087 | manual | helper 27 | PixelRelay Helper: a known problem |
+| TC-FLOW-SETUP-088 | manual | helper 28 | PixelRelay Helper: something went wrong |
+| TC-FLOW-SETUP-089 | manual | helper 29 | PixelRelay Helper: connect server, RomM is on this PC |
+| TC-FLOW-SETUP-090 | manual | helper 30 | PixelRelay Helper: connect server, looking on this PC |
+| TC-FLOW-SETUP-091 | manual | helper 31 | PixelRelay Helper: connect server |
+| TC-FLOW-SETUP-092 | manual | helper 32 | PixelRelay Helper: connect server, both are right |
+| TC-FLOW-SETUP-093 | manual | helper 33 | PixelRelay Helper: connect server, not reached |
+| TC-FLOW-SETUP-094 | manual | helper 34 | PixelRelay Helper: connect server, another folder |
+| TC-FLOW-SETUP-095 | manual | helper 35 | PixelRelay Helper: the connected server is ready |
+| TC-FLOW-SETUP-096 | manual | helper 36 | PixelRelay Helper: looking for the connected server |
+| TC-FLOW-SETUP-097 | manual | helper 37 | PixelRelay Helper: server not reached |
+| TC-FLOW-SETUP-098 | manual | helper 38 | PixelRelay Helper: transfer games |
+| TC-FLOW-SETUP-099 | manual | helper 39 | PixelRelay Helper: transfer games, no server yet |
+| TC-FLOW-SETUP-100 | manual | helper 40 | PixelRelay Helper: add to server, the source |
+| TC-FLOW-SETUP-101 | manual | helper 41 | PixelRelay Helper: add to server, a USB drive is there |
+| TC-FLOW-SETUP-102 | manual | helper 42 | PixelRelay Helper: USB drive, none there yet |
+| TC-FLOW-SETUP-103 | manual | helper 43 | PixelRelay Helper: USB drive, which drive |
+| TC-FLOW-SETUP-104 | manual | helper 44 | PixelRelay Helper: searching |
+| TC-FLOW-SETUP-105 | manual | helper 45 | PixelRelay Helper: what was found |
+| TC-FLOW-SETUP-106 | manual | helper 46 | PixelRelay Helper: what was found, the second time |
+| TC-FLOW-SETUP-107 | manual | helper 47 | PixelRelay Helper: move asks first |
+| TC-FLOW-SETUP-108 | manual | helper 48 | PixelRelay Helper: games go to the server |
+| TC-FLOW-SETUP-109 | manual | helper 49 | PixelRelay Helper: copied |
+| TC-FLOW-SETUP-110 | manual | helper 50 | PixelRelay Helper: moved |
+| TC-FLOW-SETUP-111 | manual | helper 51 | PixelRelay Helper: not enough storage |
+| TC-FLOW-SETUP-112 | manual | helper 52 | PixelRelay Helper: nothing to copy |
+| TC-FLOW-SETUP-113 | manual | helper 53 | PixelRelay Helper: folders to check |
+| TC-FLOW-SETUP-114 | manual | helper 54 | PixelRelay Helper: files not included |
+| TC-FLOW-SETUP-115 | manual | helper 55 | PixelRelay Helper: stopped |
+| TC-FLOW-SETUP-116 | manual | helper 56 | PixelRelay Helper: cable or Wi-Fi |
+| TC-FLOW-SETUP-117 | manual | helper 57 | PixelRelay Helper: cable or Wi-Fi, handhelds on the cable |
+| TC-FLOW-SETUP-118 | manual | helper 58 | PixelRelay Helper: cable or Wi-Fi, the server on another device |
+| TC-FLOW-SETUP-119 | manual | helper 59 | PixelRelay Helper: cable, no handheld yet |
+| TC-FLOW-SETUP-120 | manual | helper 60 | PixelRelay Helper: cable, which handheld |
+| TC-FLOW-SETUP-121 | manual | helper 61 | PixelRelay Helper: cable, more than three |
+| TC-FLOW-SETUP-122 | manual | helper 62 | PixelRelay Helper: Wi-Fi, searching |
+| TC-FLOW-SETUP-123 | manual | helper 63 | PixelRelay Helper: Wi-Fi, the handheld is there |
+| TC-FLOW-SETUP-124 | manual | helper 64 | PixelRelay Helper: Wi-Fi, blocked by Windows |
+| TC-FLOW-SETUP-125 | manual | helper 65 | PixelRelay Helper: Wi-Fi, the port in use |
+| TC-FLOW-SETUP-126 | manual | helper 66 | PixelRelay Helper: its games folder |
+| TC-FLOW-SETUP-127 | manual | helper 67 | PixelRelay Helper: a handheld with no games |
+| TC-FLOW-SETUP-128 | manual | helper 68 | PixelRelay Helper: comparing |
+| TC-FLOW-SETUP-129 | manual | helper 69 | PixelRelay Helper: what is missing where |
+| TC-FLOW-SETUP-130 | manual | helper 70 | PixelRelay Helper: the games do not fit on the server |
+| TC-FLOW-SETUP-131 | manual | helper 71 | PixelRelay Helper: the handheld on Wi-Fi has gone |
+| TC-FLOW-SETUP-132 | manual | helper 72 | PixelRelay Helper: upload |
+| TC-FLOW-SETUP-133 | manual | helper 73 | PixelRelay Helper: uploaded |
+| TC-FLOW-SETUP-134 | manual | helper 74 | PixelRelay Helper: uploaded, over Wi-Fi |
+| TC-FLOW-SETUP-135 | manual | helper 75 | PixelRelay Helper: download, which consoles |
+| TC-FLOW-SETUP-136 | manual | helper 76 | PixelRelay Helper: download, more is ticked than fits |
+| TC-FLOW-SETUP-137 | manual | helper 77 | PixelRelay Helper: download |
+| TC-FLOW-SETUP-138 | manual | helper 78 | PixelRelay Helper: downloaded, by cable |
+| TC-FLOW-SETUP-139 | manual | helper 79 | PixelRelay Helper: downloaded, over Wi-Fi |
+| TC-FLOW-SETUP-140 | manual | helper 80 | PixelRelay Helper: cable pulled out |
+| TC-FLOW-SETUP-141 | manual | helper 81 | PixelRelay Helper: a RomM the app cannot use |
+| TC-FLOW-SETUP-142 | manual | helper 82 | PixelRelay Helper: a server that was ready before |
+| TC-FLOW-SETUP-143 | manual | helper 83 | PixelRelay Helper: options of a server that is ready |
+| TC-FLOW-SETUP-144 | manual | helper 84 | PixelRelay Helper: what is missing where, over Wi-Fi |
+| TC-FLOW-SETUP-145 | manual | helper 85 | PixelRelay Helper: Allow, permission required |
+| TC-FLOW-SETUP-146 | manual | helper 86 | PixelRelay Helper: some games were not copied |
+| TC-FLOW-SETUP-147 | manual | helper 87 | PixelRelay Helper: games of several files |
+| TC-FLOW-SETUP-148 | manual | helper 88 | PixelRelay Helper: games that were not copied |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -6904,7 +6869,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Next: Games folder opens, and the handheld is searched. The screen is then "Games folder: searching".
+1. Presses Next: Set up game library opens. The screen is then "Set up game library: reading".
 
 **TC-FLOW-SETUP-008.** I need a server: the two steps.
 
@@ -7042,93 +7007,27 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Try again: The app asks the server for a new code and shows it, with Open here and a new QR code. The screen is then "Server: approve this code".
 2. Presses Back: The first page of the step. The screen is then "Server: searching".
 
-**TC-FLOW-SETUP-020.** Games folder: searching.
-
-**Precondition.** The screen of drawing setup 4.32 is shown.
-
-**Steps and expected results.**
-
-1. When "What was found?" is answered "one folder": It is ticked already. The screen is then "Games folder: only one found".
-2. When "What was found?" is answered "several": Each has a row, and none is ticked. The screen is then "Games folder: several found".
-3. When "What was found?" is answered "none": The page says "No games folder found". The screen is then "Games folder: none found".
-4. When "What was found?" is answered "one was picked before": The tick stays on it. The screen is then "Games folder: one is picked".
-5. When "Is it the first search?" is answered "yes": The page has no rows yet, and Next is dim.
-6. When "Is it the first search?" is answered "no": The rows and the tick stay, and Next stays as it was.
-7. Presses Next: Set up game library, which reads the games in that folder. The screen is then "Set up game library: reading".
-8. Presses Back: The server step. The screen is then "Server: connected".
-
-**TC-FLOW-SETUP-021.** Games folder: only one found.
-
-**Precondition.** The screen of drawing setup 4.31 is shown.
-
-**Steps and expected results.**
-
-1. Presses Next: Set up game library, which reads the games in that folder. The screen is then "Set up game library: reading".
-2. Presses Browse: The folder browser opens on the storages. Select there leads back here, with that folder ticked.
-3. Presses Rescan: This handheld is searched again. The screen is then "Games folder: searching".
-4. Presses Back: The server step. The screen is then "Server: connected".
-
-**TC-FLOW-SETUP-022.** Games folder: several found.
-
-**Precondition.** The screen of drawing setup 4.29 is shown.
-
-**Steps and expected results.**
-
-1. Presses A on the first folder: It is picked: the tick stands in the place of Select. The screen is then "Games folder: one is picked".
-2. Presses A on the second folder: It is picked. The screen is then "Games folder: one is picked".
-3. Presses A on the third folder: It is picked. The screen is then "Games folder: one is picked".
-4. Presses Browse: The folder browser opens on the storages. Select there leads back here, with that folder ticked.
-5. Presses Rescan: This handheld is searched again. The screen is then "Games folder: searching".
-6. Presses Back: The server step. The screen is then "Server: connected".
-
-**TC-FLOW-SETUP-023.** Games folder: one is picked.
-
-**Precondition.** The screen of drawing setup 4.30 is shown.
-
-**Steps and expected results.**
-
-1. Presses Next: Set up game library, which reads the games in that folder. The screen is then "Set up game library: reading".
-2. Presses A on another folder: The tick moves there.
-3. Presses Browse: The folder browser opens on the storages. Select there leads back here, with that folder ticked.
-4. Presses Rescan: This handheld is searched again. The screen is then "Games folder: searching".
-5. When "What was picked in Browse?" is answered "the games folder": Its row has the tick.
-6. When "What was picked in Browse?" is answered "a folder above it": The games folder inside is taken, and its row shows that path.
-7. When "What was picked in Browse?" is answered "a folder with several inside": All of them are listed, and none is ticked. The screen is then "Games folder: several found".
-8. When "What was picked in Browse?" is answered "the folder of one console": The folder above it is taken, and its row shows that path.
-9. Presses Back: The server step. The screen is then "Server: connected".
-
-**TC-FLOW-SETUP-024.** Games folder: none found.
-
-**Precondition.** The screen of drawing setup 4.33 is shown.
-
-**Steps and expected results.**
-
-1. Presses Browse: The folder browser opens on the storages. Select there leads back here, with that folder ticked.
-2. Presses Rescan: This handheld is searched again. The screen is then "Games folder: searching".
-3. Presses Skip: Set up game library, which offers to make a folder. The screen is then "Set up game library: no games folder".
-4. Presses Back: The server step. The screen is then "Server: connected".
-
-**TC-FLOW-SETUP-025.** Set up game library: reading.
+**TC-FLOW-SETUP-020.** Set up game library: reading.
 
 **Precondition.** The screen of drawing setup 4.1 is shown.
 
 **Steps and expected results.**
 
-1. When "Is a games folder picked?" is answered "yes": The page compares the games with the server. The screen is then "Set up game library: comparing".
-2. When "Is a games folder picked?" is answered "no, it was skipped": The page looks at the server alone, then offers Create folder. The screen is then "Set up game library: no games folder".
-3. When "Is a games folder picked?" is answered "a console not known": That folder asks, with Choose. The screen is then "Set up game library: a console is not known".
+1. When "Games folder found?" is answered "yes": The page compares the games with the server. The screen is then "Set up game library: comparing".
+2. When "Games folder found?" is answered "no": The page looks at the server alone, then offers Create. The screen is then "Set up game library: no games folder".
+3. When "Games folder found?" is answered "a console not known": That folder asks, with Choose. The screen is then "Set up game library: a console is not known".
 
-**TC-FLOW-SETUP-026.** Set up game library: a console is not known.
+**TC-FLOW-SETUP-021.** Set up game library: a console is not known.
 
 **Precondition.** The screen of drawing setup 4.2 is shown.
 
 **Steps and expected results.**
 
 1. Presses Choose: A list of consoles opens, and one press answers it.
-2. Presses Change: Games folder opens. With another folder picked, the page reads it. The screen is then "Games folder: one is picked".
+2. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
 3. Presses Next: The page goes on. Those games are left out until the console is chosen. The screen is then "Set up game library: comparing".
 
-**TC-FLOW-SETUP-027.** Set up game library: comparing.
+**TC-FLOW-SETUP-022.** Set up game library: comparing.
 
 **Precondition.** The screen of drawing setup 4.3 is shown.
 
@@ -7139,7 +7038,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Comparing done?" is answered "yes, and every game is in both places": Every tile has its green tick, the other tab says "None", and the highlight is on Next. The screen is then "Set up game library: everything in place".
 4. When "Comparing done?" is answered "server not reached": The strip says "Server not reached" and carries Retry. Next goes on without the comparison. The screen is then "Set up game library: server not reached".
 
-**TC-FLOW-SETUP-028.** Set up game library: server not reached.
+**TC-FLOW-SETUP-023.** Set up game library: server not reached.
 
 **Precondition.** The screen of drawing setup 4.4 is shown.
 
@@ -7147,11 +7046,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Retry: The page compares again. The screen is then "Set up game library: comparing".
 2. Presses Next: Appearance. Nothing is compared and nothing is downloaded. The screen is then "Appearance".
-3. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
+3. Presses Back: The server step. The screen is then "Server: connected".
 4. When "Does the server answer again?" is answered "yes": The page compares by itself. The screen is then "Set up game library: comparing".
 5. When "Does the server answer again?" is answered "not yet": The strip goes on saying "Server not reached".
 
-**TC-FLOW-SETUP-029.** Set up game library: the consoles.
+**TC-FLOW-SETUP-024.** Set up game library: the consoles.
 
 **Precondition.** The screen of drawing setup 4.5 is shown.
 
@@ -7160,12 +7059,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Use helper: the three steps".
 2. Presses Skip: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
 3. Presses A on a console: Its tile is ticked, and Download stands where Use helper was. The screen is then "Set up game library: consoles ticked".
-4. Presses RB, wherever the highlight is, or taps the tab: The other tab opens. The screen is then "Set up game library: only on device".
-5. When "Do new games come to the server?" is answered "yes": They come onto the page by themselves.
-6. When "Do new games come to the server?" is answered "no": The page stays as it is.
-7. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
+4. Presses the storage: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+5. Presses RB, wherever the highlight is, or taps the tab: The other tab opens. The screen is then "Set up game library: only on device".
+6. When "Do new games come to the server?" is answered "yes": They come onto the page by themselves.
+7. When "Do new games come to the server?" is answered "no": The page stays as it is.
+8. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-030.** Set up game library: only on device.
+**TC-FLOW-SETUP-025.** Set up game library: only on device.
 
 **Precondition.** The screen of drawing setup 4.28 is shown.
 
@@ -7177,9 +7077,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Presses A on a console: Its games that the server lacks, by name. Nothing is ticked there. The screen is then "Set up game library: the games of a console missing on the server".
 5. When "Is something on its way?" is answered "yes": Next stands there with the accent, and Use helper beside it as a plain button.
 6. When "Is something on its way?" is answered "no": Skip and Use helper.
-7. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
+7. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-031.** Set up game library: consoles ticked.
+**TC-FLOW-SETUP-026.** Set up game library: consoles ticked.
 
 **Precondition.** The screen of drawing setup 4.6 is shown.
 
@@ -7191,19 +7091,20 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Room for what is ticked?" is answered "no": The storage says "Not enough storage", and Download is dim. The screen is then "Set up game library: not enough storage".
 5. Presses Download: The games of the ticked consoles are fetched in the app, over the network. Each tile fills as its games arrive. The screen is then "Set up game library: downloading".
 6. Presses Skip: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
-7. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
+7. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-032.** Set up game library: not enough storage.
+**TC-FLOW-SETUP-027.** Set up game library: not enough storage.
 
 **Precondition.** The screen of drawing setup 4.7 is shown.
 
 **Steps and expected results.**
 
 1. Presses A on a ticked console: Its tick is taken away. When the rest fits, the room is stated again and Download is lit. The screen is then "Set up game library: consoles ticked".
-2. Presses Skip: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
-3. Presses Back: Games folder. A folder with more room can be picked there. The screen is then "Games folder: one is picked".
+2. Presses the storage: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+3. Presses Skip: Appearance. Nothing is downloaded and nothing is moved. The screen is then "Appearance".
+4. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-033.** Set up game library: downloading.
+**TC-FLOW-SETUP-028.** Set up game library: downloading.
 
 **Precondition.** The screen of drawing setup 4.8 is shown.
 
@@ -7214,9 +7115,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Every game of a console arrived?" is answered "not yet": The tile says how many have arrived, as in "88 of 212 games", and fills.
 4. Presses Use helper: The helper's page opens, for more games. What is on its way goes on. The screen is then "Use helper: the three steps".
 5. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
-6. Presses Back: Games folder. The downloads go on. The screen is then "Games folder: one is picked".
+6. Presses Back: The server step. The downloads go on. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-034.** Set up game library: a console has arrived.
+**TC-FLOW-SETUP-029.** Set up game library: a console has arrived.
 
 **Precondition.** The screen of drawing setup 4.9 is shown.
 
@@ -7226,9 +7127,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on the console that is still downloading: Its downloads stop, and its tick is gone.
 3. Presses Use helper: The helper's page opens, for more games. What is on its way goes on. The screen is then "Use helper: the three steps".
 4. Presses Next: Appearance. The downloads go on. The screen is then "Appearance".
-5. Presses Back: Games folder. The downloads go on. The screen is then "Games folder: one is picked".
+5. Presses Back: The server step. The downloads go on. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-035.** Set up game library: no games folder.
+**TC-FLOW-SETUP-030.** Set up game library: no games folder.
 
 **Precondition.** The screen of drawing setup 4.10 is shown.
 
@@ -7237,9 +7138,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Create folder: A folder named ROMs is made on the SD card, or on internal storage when there is no card. The storage and the room there stand in its place, and the tiles can be ticked. The screen is then "Set up game library: the consoles".
 2. Presses Use helper: Nothing is copied yet. The helper's page opens. The screen is then "Use helper: the three steps".
 3. Presses Skip: Appearance. No folder is made and nothing is downloaded. The screen is then "Appearance".
-4. Presses Back: Games folder, where none was found. The screen is then "Games folder: none found".
+4. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-036.** Set up game library: a server with no games.
+**TC-FLOW-SETUP-031.** Set up game library: a server with no games.
 
 **Precondition.** The screen of drawing setup 4.11 is shown.
 
@@ -7250,10 +7151,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses Use helper: Nothing is copied yet. The helper's page opens. Games on the PC are chosen there. The screen is then "Use helper: the three steps".
 4. When "Do new games come to the server?" is answered "yes": Their consoles stand there as tiles, by themselves. The screen is then "Set up game library: the consoles".
 5. When "Do new games come to the server?" is answered "not yet": The page stays as it is.
-6. Presses Skip: Appearance. Nothing is copied. The screen is then "Appearance".
-7. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
+6. Presses the storage: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+7. Presses Skip: Appearance. Nothing is copied. The screen is then "Appearance".
+8. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-037.** Set up game library: the games of a console missing on the server.
+**TC-FLOW-SETUP-032.** Set up game library: the games of a console missing on the server.
 
 **Precondition.** The screen of drawing setup 4.12 is shown.
 
@@ -7262,7 +7164,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Use helper: the three steps".
 2. Presses Back: The tab "Only on device", as it was left. The screen is then "Set up game library: only on device".
 
-**TC-FLOW-SETUP-038.** Use helper: the three steps.
+**TC-FLOW-SETUP-033.** Use helper: the three steps.
 
 **Precondition.** The screen of drawing setup 4.14 is shown.
 
@@ -7278,7 +7180,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Has the server new games?" is answered "not yet": The app asks the server to look through its library every two minutes.
 9. Presses Back: The page "Use helper" was pressed on. The game library reads and compares again. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-039.** Use helper: the helper sees this handheld.
+**TC-FLOW-SETUP-034.** Use helper: the helper sees this handheld.
 
 **Precondition.** The screen of drawing setup 4.24 is shown.
 
@@ -7290,7 +7192,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is the helper still there?" is answered "no": The three steps are back. The screen is then "Use helper: the three steps".
 5. Presses Back: The page "Use helper" was pressed on. The game library reads and compares again. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-040.** Use helper: the helper works with another handheld.
+**TC-FLOW-SETUP-035.** Use helper: the helper works with another handheld.
 
 **Precondition.** The screen of drawing setup 4.27 is shown.
 
@@ -7300,7 +7202,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is the helper free?" is answered "not yet": The page stays as it is.
 3. Presses Back: The page "Use helper" was pressed on. The game library reads and compares again. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-041.** Use helper: games are being copied.
+**TC-FLOW-SETUP-036.** Use helper: games are being copied.
 
 **Precondition.** The screen of drawing setup 4.15 is shown.
 
@@ -7312,7 +7214,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Every game arrived?" is answered "Wi-Fi lost, or the handheld asleep": The page says "Stopped". The games that arrived whole are kept. The screen is then "Use helper: the copying stopped early".
 5. Presses Back: The page "Use helper" was pressed on. The games go on moving, also when the player goes on with setup. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-042.** Use helper: every game has arrived.
+**TC-FLOW-SETUP-037.** Use helper: every game has arrived.
 
 **Precondition.** The screen of drawing setup 4.16 is shown.
 
@@ -7323,7 +7225,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses Continue: The game library, which reads and compares again, with the new games in it. The screen is then "Set up game library: the consoles".
 4. Presses Back: The three steps, for more games. The screen is then "Use helper: the three steps".
 
-**TC-FLOW-SETUP-043.** Use helper: some games were not copied.
+**TC-FLOW-SETUP-038.** Use helper: some games were not copied.
 
 **Precondition.** The screen of drawing setup 4.26 is shown.
 
@@ -7334,7 +7236,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses Continue: The game library, which reads and compares again, with the new games in it. The screen is then "Set up game library: the consoles".
 4. Presses Back: The three steps, for more games. The screen is then "Use helper: the three steps".
 
-**TC-FLOW-SETUP-044.** Use helper: the copying stopped early.
+**TC-FLOW-SETUP-039.** Use helper: the copying stopped early.
 
 **Precondition.** The screen of drawing setup 4.17 is shown.
 
@@ -7345,7 +7247,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses Continue: The game library, which reads and compares again, with the new games in it. The screen is then "Set up game library: the consoles".
 4. Presses Back: The three steps, for more games. The screen is then "Use helper: the three steps".
 
-**TC-FLOW-SETUP-045.** Use helper: the server has more games.
+**TC-FLOW-SETUP-040.** Use helper: the server has more games.
 
 **Precondition.** The screen of drawing setup 4.25 is shown.
 
@@ -7356,27 +7258,29 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses Continue: The game library, which reads and compares again, with the new games in it. The screen is then "Set up game library: the consoles".
 4. Presses Back: The three steps, for more games. The screen is then "Use helper: the three steps".
 
-**TC-FLOW-SETUP-046.** Set up game library: everything in place.
+**TC-FLOW-SETUP-041.** Set up game library: everything in place.
 
 **Precondition.** The screen of drawing setup 4.18 is shown.
 
 **Steps and expected results.**
 
-1. Presses Next: Appearance. The screen is then "Appearance".
-2. Presses Back: Games folder, with the pick ticked. The screen is then "Games folder: one is picked".
+1. Presses the storage: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+2. Presses Next: Appearance. The screen is then "Appearance".
+3. Presses Back: The server step. The screen is then "Server: connected".
 
-**TC-FLOW-SETUP-047.** Set up game library, opened from Settings.
+**TC-FLOW-SETUP-042.** Set up game library, opened from Settings.
 
 **Precondition.** The screen of drawing setup 4.19 is shown.
 
 **Steps and expected results.**
 
 1. Presses A on a console: Its tile is ticked, and Download stands where Use helper was. The screen is then "Set up game library: consoles ticked".
-2. Presses RB, wherever the highlight is, or taps the tab: The other tab opens. The screen is then "Set up game library: only on device".
-3. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Use helper: the three steps".
-4. Presses Back: Settings, at "Games".
+2. Presses the storage: The folder browser opens, for a folder on the SD card or on this device. With another folder chosen, the page reads and compares again.
+3. Presses RB, wherever the highlight is, or taps the tab: The other tab opens. The screen is then "Set up game library: only on device".
+4. Presses Use helper: Nothing is copied yet. The helper's page opens. Which way games go is chosen on the PC. The screen is then "Use helper: the three steps".
+5. Presses Back: Settings, at "Games".
 
-**TC-FLOW-SETUP-048.** Appearance.
+**TC-FLOW-SETUP-043.** Appearance.
 
 **Precondition.** The screen of drawing setup 5 is shown.
 
@@ -7385,7 +7289,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Next: Your saves. What was picked is kept. With nothing picked the look stays as it is. The screen is then "Your saves".
 2. Presses Back: Set up game library, as it was left. The screen is then "Set up game library: the consoles".
 
-**TC-FLOW-SETUP-049.** Your saves.
+**TC-FLOW-SETUP-044.** Your saves.
 
 **Precondition.** The screen of drawing setup 6.1 is shown.
 
@@ -7396,7 +7300,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses Sync: The app looks through each emulator and shows it as it goes. The screen is then "Your saves: syncing".
 4. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-050.** Your saves: syncing.
+**TC-FLOW-SETUP-045.** Your saves: syncing.
 
 **Precondition.** The screen of drawing setup 6.2 is shown.
 
@@ -7412,7 +7316,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "An emulator with no save yet?" is answered "yes": Its card carries the gray mark. The screen is then "Your saves: an emulator with no save yet".
 9. When "An emulator with no save yet?" is answered "no": Its card has its tick.
 
-**TC-FLOW-SETUP-051.** Your saves: some are locked.
+**TC-FLOW-SETUP-046.** Your saves: some are locked.
 
 **Precondition.** The screen of drawing setup 6.3 is shown.
 
@@ -7423,7 +7327,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Are games missing on the server as well?" is answered "no": Nothing is said of games.
 4. Presses Done: Home. The locked emulators stay locked, and Home says so.
 
-**TC-FLOW-SETUP-052.** Your saves: done.
+**TC-FLOW-SETUP-047.** Your saves: done.
 
 **Precondition.** The screen of drawing setup 6.4 is shown.
 
@@ -7431,7 +7335,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Done: Home.
 
-**TC-FLOW-SETUP-053.** Your saves: server not reached.
+**TC-FLOW-SETUP-048.** Your saves: server not reached.
 
 **Precondition.** The screen of drawing setup 6.5 is shown.
 
@@ -7444,7 +7348,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Did a sync go through here before?" is answered "yes, and the step was opened again": The strip says "Server not reached", and the main button is "Done". Setup ends and Home opens.
 6. When "Did a sync go through here before?" is answered "no": The main button is "Sync".
 
-**TC-FLOW-SETUP-054.** Your saves: an emulator with no save yet.
+**TC-FLOW-SETUP-049.** Your saves: an emulator with no save yet.
 
 **Precondition.** The screen of drawing setup 6.6 is shown.
 
@@ -7452,7 +7356,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Done: Home. The emulator with the gray mark waits for its first save.
 
-**TC-FLOW-SETUP-055.** Your saves: no emulator found.
+**TC-FLOW-SETUP-050.** Your saves: no emulator found.
 
 **Precondition.** The screen of drawing setup 6.7 is shown.
 
@@ -7461,7 +7365,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Done: Home, which says "No emulators found".
 2. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-056.** Your saves: a save needs a decision.
+**TC-FLOW-SETUP-051.** Your saves: a save needs a decision.
 
 **Precondition.** The screen of drawing setup 6.8 is shown.
 
@@ -7470,7 +7374,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Done: Home. Its bottom card shows the game and "Two different saves", with the two saves to press.
 2. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-057.** Your saves: some saves not synced.
+**TC-FLOW-SETUP-052.** Your saves: some saves not synced.
 
 **Precondition.** The screen of drawing setup 6.9 is shown.
 
@@ -7479,7 +7383,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Done: Home. The app tries those saves again by itself.
 2. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-058.** Your saves: games missing on the server.
+**TC-FLOW-SETUP-053.** Your saves: games missing on the server.
 
 **Precondition.** The screen of drawing setup 6.10 is shown.
 
@@ -7493,7 +7397,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. Presses Done: Home. The saves of those games sync once the server has the games.
 7. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-059.** Your saves: some synced, games missing on the server.
+**TC-FLOW-SETUP-054.** Your saves: some synced, games missing on the server.
 
 **Precondition.** The screen of drawing setup 6.11 is shown.
 
@@ -7507,7 +7411,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. Presses Done: Home. The saves of those games sync once the server has the games.
 7. Presses Back: Appearance. The screen is then "Appearance".
 
-**TC-FLOW-SETUP-060.** The Unlock page.
+**TC-FLOW-SETUP-055.** The Unlock page.
 
 **Precondition.** The screen of drawing setup Ua is shown.
 
@@ -7519,7 +7423,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Every step done?" is answered "no Wi-Fi": Row 3 says "Turn Wi-Fi on" and has no button until it is on. The screen is then "The Unlock page: no Wi-Fi".
 5. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
 
-**TC-FLOW-SETUP-061.** The Unlock page: every row ticked.
+**TC-FLOW-SETUP-056.** The Unlock page: every row ticked.
 
 **Precondition.** The screen of drawing setup Ub is shown.
 
@@ -7528,7 +7432,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Done: Back to where it was opened from. Your saves shows the unlocked emulators being looked at, then their marks. The screen is then "Your saves: syncing".
 2. Presses B: Done is pressed with it. The screen is then "Your saves: syncing".
 
-**TC-FLOW-SETUP-062.** The Unlock page: no Wi-Fi.
+**TC-FLOW-SETUP-057.** The Unlock page: no Wi-Fi.
 
 **Precondition.** The screen of drawing setup Uc is shown.
 
@@ -7538,7 +7442,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Wi-Fi on?" is answered "not yet": Row 3 says "Turn Wi-Fi on" and has no button.
 3. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
 
-**TC-FLOW-SETUP-063.** The Unlock page: what Unlock is used for.
+**TC-FLOW-SETUP-058.** The Unlock page: what Unlock is used for.
 
 **Precondition.** The screen of drawing setup Ud is shown.
 
@@ -7547,7 +7451,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Open, on Enter the pairing code: Android's own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed.
 2. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
 
-**TC-FLOW-SETUP-064.** The server page, opened from Settings.
+**TC-FLOW-SETUP-059.** The server page, opened from Settings.
 
 **Precondition.** The screen of drawing setup 3.14 is shown.
 
@@ -7558,7 +7462,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "What is pressed in the warning?" is answered "Cancel, or B": The warning closes. The server stays connected.
 4. When "What is pressed in the warning?" is answered "Sign out": The app forgets the server. Saves, games and earlier saves stay. The page shows the two ways to a server. The screen is then "The server page from Settings: not connected".
 
-**TC-FLOW-SETUP-065.** The server page from Settings: not connected.
+**TC-FLOW-SETUP-060.** The server page from Settings: not connected.
 
 **Precondition.** The screen of drawing setup 3.15 is shown.
 
@@ -7572,7 +7476,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Code approved?" is answered "yes": The page shows the "Connected" row, with "Use another". The screen is then "The server page, opened from Settings".
 7. When "Code approved?" is answered "refused, or run out": The row says so, with "Try again".
 
-**TC-FLOW-SETUP-066.** PixelRelay Helper: start.
+**TC-FLOW-SETUP-061.** PixelRelay Helper: start.
 
 **Precondition.** The screen of drawing helper 1 is shown.
 
@@ -7591,7 +7495,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 11. When "Is there a server for the games?" is answered "it does not answer": The page says what is not reached. The screen is then "PixelRelay Helper: server not reached".
 12. Presses Tab, then Space: Tab goes from one thing to the next, with a thin frame on it. Space presses it.
 
-**TC-FLOW-SETUP-067.** PixelRelay Helper: looking at the PC.
+**TC-FLOW-SETUP-062.** PixelRelay Helper: looking at the PC.
 
 **Precondition.** The screen of drawing helper 2 is shown.
 
@@ -7605,7 +7509,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "What is on this PC?" is answered "a server that is stopped": The page with Start server. The screen is then "PixelRelay Helper: a server that is stopped".
 7. When "What is on this PC?" is answered "a setup that was begun": It goes on at the step it was at. The screen is then "PixelRelay Helper: installing Docker".
 
-**TC-FLOW-SETUP-068.** PixelRelay Helper: where the server goes.
+**TC-FLOW-SETUP-063.** PixelRelay Helper: where the server goes.
 
 **Precondition.** The screen of drawing helper 3 is shown.
 
@@ -7623,7 +7527,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 10. When "Is Docker there, and virtualization on?" is answered "yes": The first page does not come. The second has Install. The screen is then "PixelRelay Helper: installation steps, second page".
 11. When "Is Docker there, and virtualization on?" is answered "no": The first page. The screen is then "PixelRelay Helper: installation steps, first page".
 
-**TC-FLOW-SETUP-069.** PixelRelay Helper: installation steps, first page.
+**TC-FLOW-SETUP-064.** PixelRelay Helper: installation steps, first page.
 
 **Precondition.** The screen of drawing helper 4 is shown.
 
@@ -7642,7 +7546,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 11. When "Is Docker there, but closed?" is answered "it finds a server": The player is asked which one. The screen is then "PixelRelay Helper: a server is there already".
 12. When "Is Docker there, but closed?" is answered "it finds data of an earlier one": The player is asked what to do with it. The screen is then "PixelRelay Helper: data of an earlier server".
 
-**TC-FLOW-SETUP-070.** PixelRelay Helper: virtualization is on already.
+**TC-FLOW-SETUP-065.** PixelRelay Helper: virtualization is on already.
 
 **Precondition.** The screen of drawing helper 5 is shown.
 
@@ -7652,7 +7556,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Install, once it is lit: Docker is installed. The screen is then "PixelRelay Helper: installing Docker".
 3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
 
-**TC-FLOW-SETUP-071.** PixelRelay Helper: installation steps, second page.
+**TC-FLOW-SETUP-066.** PixelRelay Helper: installation steps, second page.
 
 **Precondition.** The screen of drawing helper 6 is shown.
 
@@ -7662,7 +7566,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Options: The two options. The screen is then "PixelRelay Helper: options".
 3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
 
-**TC-FLOW-SETUP-072.** PixelRelay Helper: options.
+**TC-FLOW-SETUP-067.** PixelRelay Helper: options.
 
 **Precondition.** The screen of drawing helper 7 is shown.
 
@@ -7672,7 +7576,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the row: Its switch changes. The line says what off means.
 3. Clicks Back, or presses Esc: The page it was opened from. The switches stay as they are. The screen is then "PixelRelay Helper: installation steps, first page".
 
-**TC-FLOW-SETUP-073.** PixelRelay Helper: permission required.
+**TC-FLOW-SETUP-068.** PixelRelay Helper: permission required.
 
 **Precondition.** The screen of drawing helper 8 is shown.
 
@@ -7683,7 +7587,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "What does the player tell Windows?" is answered "yes, but only after Cancel and Stop": Nothing is changed.
 4. When "What does the player tell Windows?" is answered "no": The page "Permission denied". Nothing was changed. The screen is then "PixelRelay Helper: a known problem".
 
-**TC-FLOW-SETUP-074.** PixelRelay Helper: turning on virtualization.
+**TC-FLOW-SETUP-069.** PixelRelay Helper: turning on virtualization.
 
 **Precondition.** The screen of drawing helper 9 is shown.
 
@@ -7698,7 +7602,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Did something go wrong?" is answered "anything else": The step is named, with the log. The screen is then "PixelRelay Helper: something went wrong".
 8. When "Did something go wrong?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-075.** PixelRelay Helper: installing Docker.
+**TC-FLOW-SETUP-070.** PixelRelay Helper: installing Docker.
 
 **Precondition.** The screen of drawing helper 10 is shown.
 
@@ -7713,7 +7617,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Does Docker run?" is answered "yes": The second page comes and goes on by itself. The screen is then "PixelRelay Helper: installing, second page".
 8. When "Does Docker run?" is answered "not yet": The ring at Docker turns.
 
-**TC-FLOW-SETUP-076.** PixelRelay Helper: installing, second page.
+**TC-FLOW-SETUP-071.** PixelRelay Helper: installing, second page.
 
 **Precondition.** The screen of drawing helper 11 is shown.
 
@@ -7726,7 +7630,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Does RomM have an account?" is answered "not yet": RomM opens in the browser. The screen is then "PixelRelay Helper: the account".
 6. When "Does RomM have an account?" is answered "yes": The page with the address. The screen is then "PixelRelay Helper: a new server is ready".
 
-**TC-FLOW-SETUP-077.** PixelRelay Helper: the restart.
+**TC-FLOW-SETUP-072.** PixelRelay Helper: the restart.
 
 **Precondition.** The screen of drawing helper 12 is shown.
 
@@ -7737,7 +7641,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Opened again, was the PC restarted?" is answered "yes": Set up server goes on with Docker. The screen is then "PixelRelay Helper: installing Docker".
 4. When "Opened again, was the PC restarted?" is answered "no, or only shut down": Set up server leads to this page again.
 
-**TC-FLOW-SETUP-078.** PixelRelay Helper: the account.
+**TC-FLOW-SETUP-073.** PixelRelay Helper: the account.
 
 **Precondition.** The screen of drawing helper 13 is shown.
 
@@ -7748,7 +7652,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the account made?" is answered "yes": It goes on by itself. The screen is then "PixelRelay Helper: a new server is ready".
 4. When "Is the account made?" is answered "not yet": The page waits.
 
-**TC-FLOW-SETUP-079.** PixelRelay Helper: a new server is ready.
+**TC-FLOW-SETUP-074.** PixelRelay Helper: a new server is ready.
 
 **Precondition.** The screen of drawing helper 14 is shown.
 
@@ -7765,7 +7669,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Can handhelds reach it?" is answered "no": The page says what blocks them, with Allow. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
 10. When "Can handhelds reach it?" is answered "they are not to": The address is for this PC only. The screen is then "PixelRelay Helper: ready, for this PC only".
 
-**TC-FLOW-SETUP-080.** PixelRelay Helper: a server that is stopped.
+**TC-FLOW-SETUP-075.** PixelRelay Helper: a server that is stopped.
 
 **Precondition.** The screen of drawing helper 15 is shown.
 
@@ -7776,7 +7680,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Options: The two options, or one for a server somebody else set up. The screen is then "PixelRelay Helper: options".
 4. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-081.** PixelRelay Helper: starting, Docker.
+**TC-FLOW-SETUP-076.** PixelRelay Helper: starting, Docker.
 
 **Precondition.** The screen of drawing helper 16 is shown.
 
@@ -7787,7 +7691,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Does Docker answer?" is answered "it waits for the player": The page says what it may ask. The screen is then "PixelRelay Helper: Docker action required".
 4. When "Does Docker answer?" is answered "no": The page for a known problem. The screen is then "PixelRelay Helper: a known problem".
 
-**TC-FLOW-SETUP-082.** PixelRelay Helper: starting, RomM.
+**TC-FLOW-SETUP-077.** PixelRelay Helper: starting, RomM.
 
 **Precondition.** The screen of drawing helper 17 is shown.
 
@@ -7797,7 +7701,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Does RomM answer?" is answered "yes": Its row has the tick, and the address is looked up. The screen is then "PixelRelay Helper: starting, the address".
 3. When "Does RomM answer?" is answered "no": The page for a known problem. The screen is then "PixelRelay Helper: a known problem".
 
-**TC-FLOW-SETUP-083.** PixelRelay Helper: starting, the address.
+**TC-FLOW-SETUP-078.** PixelRelay Helper: starting, the address.
 
 **Precondition.** The screen of drawing helper 18 is shown.
 
@@ -7808,7 +7712,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is there an account?" is answered "no": RomM opens in the browser. The screen is then "PixelRelay Helper: the account".
 4. When "Is there an account?" is answered "its RomM is older than 5.5": The page says which version is needed. The screen is then "PixelRelay Helper: a RomM the app cannot use".
 
-**TC-FLOW-SETUP-084.** PixelRelay Helper: stop the installation.
+**TC-FLOW-SETUP-079.** PixelRelay Helper: stop the installation.
 
 **Precondition.** The screen of drawing helper 19 is shown.
 
@@ -7817,7 +7721,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Stop: The installation steps, where those that are done have their ticks. The screen is then "PixelRelay Helper: installation steps, first page".
 2. Clicks Continue, or presses Enter: The installation goes on. The screen is then "PixelRelay Helper: installing Docker".
 
-**TC-FLOW-SETUP-085.** PixelRelay Helper: a folder that does not fit.
+**TC-FLOW-SETUP-080.** PixelRelay Helper: a folder that does not fit.
 
 **Precondition.** The screen of drawing helper 20 is shown.
 
@@ -7826,7 +7730,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Change: Windows' own window for choosing a folder opens. With one that fits, Next is lit. The screen is then "PixelRelay Helper: where the server goes".
 2. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-086.** PixelRelay Helper: a server is there already.
+**TC-FLOW-SETUP-081.** PixelRelay Helper: a server is there already.
 
 **Precondition.** The screen of drawing helper 21 is shown.
 
@@ -7836,7 +7740,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Select at Install new server: The setup goes on with a folder of its own. Both stay. The screen is then "PixelRelay Helper: installation steps, first page".
 3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
 
-**TC-FLOW-SETUP-087.** PixelRelay Helper: data of an earlier server.
+**TC-FLOW-SETUP-082.** PixelRelay Helper: data of an earlier server.
 
 **Precondition.** The screen of drawing helper 22 is shown.
 
@@ -7846,7 +7750,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Change at Use existing server: Windows' own window for choosing a folder opens. With the folder of that server, it is used as it is.
 3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
 
-**TC-FLOW-SETUP-088.** PixelRelay Helper: virtualization is off.
+**TC-FLOW-SETUP-083.** PixelRelay Helper: virtualization is off.
 
 **Precondition.** The screen of drawing helper 23 is shown.
 
@@ -7857,7 +7761,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is it on afterward?" is answered "yes": Set up server goes on. The screen is then "PixelRelay Helper: installing Docker".
 4. When "Is it on afterward?" is answered "no": The same page, and its heading is "Virtualization still disabled".
 
-**TC-FLOW-SETUP-089.** PixelRelay Helper: Docker action required.
+**TC-FLOW-SETUP-084.** PixelRelay Helper: Docker action required.
 
 **Precondition.** The screen of drawing helper 24 is shown.
 
@@ -7868,7 +7772,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Does Docker run now?" is answered "yes": It goes on by itself with RomM. The screen is then "PixelRelay Helper: installing, second page".
 4. When "Does Docker run now?" is answered "its window was closed": The page "Docker not running". The screen is then "PixelRelay Helper: a known problem".
 
-**TC-FLOW-SETUP-090.** PixelRelay Helper: handhelds cannot reach it yet.
+**TC-FLOW-SETUP-085.** PixelRelay Helper: handhelds cannot reach it yet.
 
 **Precondition.** The screen of drawing helper 25 is shown.
 
@@ -7878,7 +7782,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Options: The two options. The screen is then "PixelRelay Helper: options".
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-091.** PixelRelay Helper: ready, for this PC only.
+**TC-FLOW-SETUP-086.** PixelRelay Helper: ready, for this PC only.
 
 **Precondition.** The screen of drawing helper 26 is shown.
 
@@ -7889,7 +7793,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Options: The two options, and the folder the server is in. The screen is then "PixelRelay Helper: options of a server that is ready".
 4. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-092.** PixelRelay Helper: a known problem.
+**TC-FLOW-SETUP-087.** PixelRelay Helper: a known problem.
 
 **Precondition.** The screen of drawing helper 27 is shown.
 
@@ -7899,7 +7803,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Details: The last lines of the log.
 3. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps, first page".
 
-**TC-FLOW-SETUP-093.** PixelRelay Helper: something went wrong.
+**TC-FLOW-SETUP-088.** PixelRelay Helper: something went wrong.
 
 **Precondition.** The screen of drawing helper 28 is shown.
 
@@ -7910,7 +7814,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Open log: The whole log opens.
 4. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps, first page".
 
-**TC-FLOW-SETUP-094.** PixelRelay Helper: connect server, RomM is on this PC.
+**TC-FLOW-SETUP-089.** PixelRelay Helper: connect server, RomM is on this PC.
 
 **Precondition.** The screen of drawing helper 29 is shown.
 
@@ -7923,7 +7827,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Does the server on this PC run?" is answered "no": "Server stopped", with one press to start it. The screen is then "PixelRelay Helper: a server that is stopped".
 6. When "Does the server on this PC run?" is answered "its RomM is older than 5.5": The page says which version is needed. The screen is then "PixelRelay Helper: a RomM the app cannot use".
 
-**TC-FLOW-SETUP-095.** PixelRelay Helper: connect server, looking on this PC.
+**TC-FLOW-SETUP-090.** PixelRelay Helper: connect server, looking on this PC.
 
 **Precondition.** The screen of drawing helper 30 is shown.
 
@@ -7934,7 +7838,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is RomM on this PC?" is answered "no": The two fields. The screen is then "PixelRelay Helper: connect server".
 4. When "Is RomM on this PC?" is answered "not known yet": The ring goes on turning.
 
-**TC-FLOW-SETUP-096.** PixelRelay Helper: connect server.
+**TC-FLOW-SETUP-091.** PixelRelay Helper: connect server.
 
 **Precondition.** The screen of drawing helper 31 is shown.
 
@@ -7951,7 +7855,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Is the folder this server's library?" is answered "no": One line under the field says what it is. The screen is then "PixelRelay Helper: connect server, another folder".
 10. When "Is the folder this server's library?" is answered "it cannot be written in": The line says "No write access".
 
-**TC-FLOW-SETUP-097.** PixelRelay Helper: connect server, both are right.
+**TC-FLOW-SETUP-092.** PixelRelay Helper: connect server, both are right.
 
 **Precondition.** The screen of drawing helper 32 is shown.
 
@@ -7960,7 +7864,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Connect, or presses Enter: The server is connected and remembered. The screen is then "PixelRelay Helper: the connected server is ready".
 2. Clicks Back, or presses Esc: The two cards when RomM is on this PC, else the start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-098.** PixelRelay Helper: connect server, not reached.
+**TC-FLOW-SETUP-093.** PixelRelay Helper: connect server, not reached.
 
 **Precondition.** The screen of drawing helper 33 is shown.
 
@@ -7969,7 +7873,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Changes the address and clicks Check: The helper asks again. The screen is then "PixelRelay Helper: connect server".
 2. Clicks Back, or presses Esc: The two cards when RomM is on this PC, else the start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-099.** PixelRelay Helper: connect server, another folder.
+**TC-FLOW-SETUP-094.** PixelRelay Helper: connect server, another folder.
 
 **Precondition.** The screen of drawing helper 34 is shown.
 
@@ -7978,7 +7882,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Browse: Another folder can be chosen. The screen is then "PixelRelay Helper: connect server".
 2. Clicks Back, or presses Esc: The two cards when RomM is on this PC, else the start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-100.** PixelRelay Helper: the connected server is ready.
+**TC-FLOW-SETUP-095.** PixelRelay Helper: the connected server is ready.
 
 **Precondition.** The screen of drawing helper 35 is shown.
 
@@ -7992,7 +7896,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is RomM on this PC as well?" is answered "no": It leads to the two fields. The screen is then "PixelRelay Helper: connect server".
 7. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-101.** PixelRelay Helper: looking for the connected server.
+**TC-FLOW-SETUP-096.** PixelRelay Helper: looking for the connected server.
 
 **Precondition.** The screen of drawing helper 36 is shown.
 
@@ -8002,7 +7906,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Do the address and the folder answer?" is answered "one of them, or neither": The page says what is not reached. The screen is then "PixelRelay Helper: server not reached".
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-102.** PixelRelay Helper: server not reached.
+**TC-FLOW-SETUP-097.** PixelRelay Helper: server not reached.
 
 **Precondition.** The screen of drawing helper 37 is shown.
 
@@ -8017,7 +7921,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Is RomM on this PC as well?" is answered "no": It leads to the two fields. The screen is then "PixelRelay Helper: connect server".
 8. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-103.** PixelRelay Helper: transfer games.
+**TC-FLOW-SETUP-098.** PixelRelay Helper: transfer games.
 
 **Precondition.** The screen of drawing helper 38 is shown.
 
@@ -8027,7 +7931,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the card Sync with handheld: Which handheld. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-104.** PixelRelay Helper: transfer games, no server yet.
+**TC-FLOW-SETUP-099.** PixelRelay Helper: transfer games, no server yet.
 
 **Precondition.** The screen of drawing helper 39 is shown.
 
@@ -8037,7 +7941,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the card Connect server: The address and the games folder, since no RomM is on this PC. The screen is then "PixelRelay Helper: connect server".
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-105.** PixelRelay Helper: add to server, the source.
+**TC-FLOW-SETUP-100.** PixelRelay Helper: add to server, the source.
 
 **Precondition.** The screen of drawing helper 40 is shown.
 
@@ -8054,7 +7958,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Is a USB drive there already?" is answered "yes": Its card says how many. The screen is then "PixelRelay Helper: add to server, a USB drive is there".
 10. When "Is a USB drive there already?" is answered "no": It says "Plug a USB drive into this PC".
 
-**TC-FLOW-SETUP-106.** PixelRelay Helper: add to server, a USB drive is there.
+**TC-FLOW-SETUP-101.** PixelRelay Helper: add to server, a USB drive is there.
 
 **Precondition.** The screen of drawing helper 41 is shown.
 
@@ -8065,7 +7969,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks the card USB drive: Its list. The screen is then "PixelRelay Helper: USB drive, which drive".
 4. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
 
-**TC-FLOW-SETUP-107.** PixelRelay Helper: USB drive, none there yet.
+**TC-FLOW-SETUP-102.** PixelRelay Helper: USB drive, none there yet.
 
 **Precondition.** The screen of drawing helper 42 is shown.
 
@@ -8075,7 +7979,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is a drive plugged in?" is answered "yes": Its row comes by itself. The screen is then "PixelRelay Helper: USB drive, which drive".
 3. When "Is a drive plugged in?" is answered "not yet": The page stays as it is.
 
-**TC-FLOW-SETUP-108.** PixelRelay Helper: USB drive, which drive.
+**TC-FLOW-SETUP-103.** PixelRelay Helper: USB drive, which drive.
 
 **Precondition.** The screen of drawing helper 43 is shown.
 
@@ -8088,7 +7992,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Was the last drive taken out?" is answered "yes": The page says again what to do. The screen is then "PixelRelay Helper: USB drive, none there yet".
 6. When "Was the last drive taken out?" is answered "no": The list stays.
 
-**TC-FLOW-SETUP-109.** PixelRelay Helper: searching.
+**TC-FLOW-SETUP-104.** PixelRelay Helper: searching.
 
 **Precondition.** The screen of drawing helper 44 is shown.
 
@@ -8100,7 +8004,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "What was found?" is answered "every game is there already": The page says "No games to copy". The screen is then "PixelRelay Helper: nothing to copy".
 5. When "What was found?" is answered "no games": The line says "No games in folder".
 
-**TC-FLOW-SETUP-110.** PixelRelay Helper: what was found.
+**TC-FLOW-SETUP-105.** PixelRelay Helper: what was found.
 
 **Precondition.** The screen of drawing helper 45 is shown.
 
@@ -8117,7 +8021,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "May they be moved?" is answered "both folders on drives of this PC": Move stands beside Copy.
 10. When "May they be moved?" is answered "network, OneDrive, or a server elsewhere": Copy stands alone.
 
-**TC-FLOW-SETUP-111.** PixelRelay Helper: what was found, the second time.
+**TC-FLOW-SETUP-106.** PixelRelay Helper: what was found, the second time.
 
 **Precondition.** The screen of drawing helper 46 is shown.
 
@@ -8128,7 +8032,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Add folder: Another folder is looked through as well, and the numbers grow. The screen is then "PixelRelay Helper: searching".
 4. Clicks Back, or presses Esc: The choice of the source. Nothing was copied. The screen is then "PixelRelay Helper: add to server, the source".
 
-**TC-FLOW-SETUP-112.** PixelRelay Helper: move asks first.
+**TC-FLOW-SETUP-107.** PixelRelay Helper: move asks first.
 
 **Precondition.** The screen of drawing helper 47 is shown.
 
@@ -8139,7 +8043,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the copy the same as the game?" is answered "yes": The game leaves its old folder.
 4. When "Is the copy the same as the game?" is answered "no, or it cannot be compared": The game stays, with its reason.
 
-**TC-FLOW-SETUP-113.** PixelRelay Helper: games go to the server.
+**TC-FLOW-SETUP-108.** PixelRelay Helper: games go to the server.
 
 **Precondition.** The screen of drawing helper 48 is shown.
 
@@ -8153,7 +8057,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is a folder or a drive gone?" is answered "yes": It stops, and "Not found" stands on that side. The screen is then "PixelRelay Helper: stopped".
 7. When "Is a folder or a drive gone?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-114.** PixelRelay Helper: copied.
+**TC-FLOW-SETUP-109.** PixelRelay Helper: copied.
 
 **Precondition.** The screen of drawing helper 49 is shown.
 
@@ -8164,7 +8068,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
 4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 
-**TC-FLOW-SETUP-115.** PixelRelay Helper: moved.
+**TC-FLOW-SETUP-110.** PixelRelay Helper: moved.
 
 **Precondition.** The screen of drawing helper 50 is shown.
 
@@ -8175,7 +8079,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
 4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 
-**TC-FLOW-SETUP-116.** PixelRelay Helper: not enough storage.
+**TC-FLOW-SETUP-111.** PixelRelay Helper: not enough storage.
 
 **Precondition.** The screen of drawing helper 51 is shown.
 
@@ -8186,7 +8090,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Are both folders on the same drive?" is answered "yes": Move is lit when the largest game fits. The screen is then "PixelRelay Helper: move asks first".
 4. When "Are both folders on the same drive?" is answered "no": Copy and Move are dim.
 
-**TC-FLOW-SETUP-117.** PixelRelay Helper: nothing to copy.
+**TC-FLOW-SETUP-112.** PixelRelay Helper: nothing to copy.
 
 **Precondition.** The screen of drawing helper 52 is shown.
 
@@ -8195,7 +8099,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Add folder: Another folder is looked through as well, and the numbers grow. The screen is then "PixelRelay Helper: searching".
 2. Clicks Back, or presses Esc: The choice of the source. The screen is then "PixelRelay Helper: add to server, the source".
 
-**TC-FLOW-SETUP-118.** PixelRelay Helper: folders to check.
+**TC-FLOW-SETUP-113.** PixelRelay Helper: folders to check.
 
 **Precondition.** The screen of drawing helper 53 is shown.
 
@@ -8204,7 +8108,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Console and picks one: One answer is for the whole folder, and its games are counted.
 2. Clicks Back, or presses Esc: The page from which Show was pressed. The screen is then "PixelRelay Helper: what was found".
 
-**TC-FLOW-SETUP-119.** PixelRelay Helper: files not included.
+**TC-FLOW-SETUP-114.** PixelRelay Helper: files not included.
 
 **Precondition.** The screen of drawing helper 54 is shown.
 
@@ -8212,7 +8116,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks Back, or presses Esc: The page from which Show was pressed. The screen is then "PixelRelay Helper: what was found".
 
-**TC-FLOW-SETUP-120.** PixelRelay Helper: stopped.
+**TC-FLOW-SETUP-115.** PixelRelay Helper: stopped.
 
 **Precondition.** The screen of drawing helper 55 is shown.
 
@@ -8221,7 +8125,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Copy, or presses Enter: It goes on with what is left. The screen is then "PixelRelay Helper: games go to the server".
 2. Clicks Back, or presses Esc: The choice of the source. The games that arrived stay. The screen is then "PixelRelay Helper: add to server, the source".
 
-**TC-FLOW-SETUP-121.** PixelRelay Helper: cable or Wi-Fi.
+**TC-FLOW-SETUP-116.** PixelRelay Helper: cable or Wi-Fi.
 
 **Precondition.** The screen of drawing helper 56 is shown.
 
@@ -8235,7 +8139,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is the server on this PC?" is answered "yes": Both ways can be taken.
 7. When "Is the server on this PC?" is answered "no": The card Wi-Fi is paler. The screen is then "PixelRelay Helper: cable or Wi-Fi, the server on another device".
 
-**TC-FLOW-SETUP-122.** PixelRelay Helper: cable or Wi-Fi, handhelds on the cable.
+**TC-FLOW-SETUP-117.** PixelRelay Helper: cable or Wi-Fi, handhelds on the cable.
 
 **Precondition.** The screen of drawing helper 57 is shown.
 
@@ -8245,7 +8149,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the card Wi-Fi: The search begins. Windows may ask about the network. The screen is then "PixelRelay Helper: Wi-Fi, searching".
 3. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
 
-**TC-FLOW-SETUP-123.** PixelRelay Helper: cable or Wi-Fi, the server on another device.
+**TC-FLOW-SETUP-118.** PixelRelay Helper: cable or Wi-Fi, the server on another device.
 
 **Precondition.** The screen of drawing helper 58 is shown.
 
@@ -8255,7 +8159,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the paler card: Nothing.
 3. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
 
-**TC-FLOW-SETUP-124.** PixelRelay Helper: cable, no handheld yet.
+**TC-FLOW-SETUP-119.** PixelRelay Helper: cable, no handheld yet.
 
 **Precondition.** The screen of drawing helper 59 is shown.
 
@@ -8265,7 +8169,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is a handheld set to File transfer?" is answered "yes, connected and unlocked": Its row comes by itself. The screen is then "PixelRelay Helper: cable, which handheld".
 3. When "Is a handheld set to File transfer?" is answered "not yet": The page stays as it is.
 
-**TC-FLOW-SETUP-125.** PixelRelay Helper: cable, which handheld.
+**TC-FLOW-SETUP-120.** PixelRelay Helper: cable, which handheld.
 
 **Precondition.** The screen of drawing helper 60 is shown.
 
@@ -8280,7 +8184,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Was the last one disconnected?" is answered "yes": The page says again where to press. The screen is then "PixelRelay Helper: cable, no handheld yet".
 8. When "Was the last one disconnected?" is answered "no": The list stays.
 
-**TC-FLOW-SETUP-126.** PixelRelay Helper: cable, more than three.
+**TC-FLOW-SETUP-121.** PixelRelay Helper: cable, more than three.
 
 **Precondition.** The screen of drawing helper 61 is shown.
 
@@ -8289,7 +8193,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Select at the handheld: Its games folder. The screen is then "PixelRelay Helper: its games folder".
 2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 
-**TC-FLOW-SETUP-127.** PixelRelay Helper: Wi-Fi, searching.
+**TC-FLOW-SETUP-122.** PixelRelay Helper: Wi-Fi, searching.
 
 **Precondition.** The screen of drawing helper 62 is shown.
 
@@ -8302,7 +8206,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "May the helper use the network?" is answered "Windows was told no": The page says where to allow it. The screen is then "PixelRelay Helper: Wi-Fi, blocked by Windows".
 6. When "May the helper use the network?" is answered "another program has the port": The page says so. The screen is then "PixelRelay Helper: Wi-Fi, the port in use".
 
-**TC-FLOW-SETUP-128.** PixelRelay Helper: Wi-Fi, the handheld is there.
+**TC-FLOW-SETUP-123.** PixelRelay Helper: Wi-Fi, the handheld is there.
 
 **Precondition.** The screen of drawing helper 63 is shown.
 
@@ -8311,7 +8215,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Select at the handheld: No folder is asked for. The two are compared. The screen is then "PixelRelay Helper: comparing".
 2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 
-**TC-FLOW-SETUP-129.** PixelRelay Helper: Wi-Fi, blocked by Windows.
+**TC-FLOW-SETUP-124.** PixelRelay Helper: Wi-Fi, blocked by Windows.
 
 **Precondition.** The screen of drawing helper 64 is shown.
 
@@ -8321,7 +8225,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is the helper allowed in the firewall now?" is answered "yes": The search goes on. The screen is then "PixelRelay Helper: Wi-Fi, searching".
 3. When "Is the helper allowed in the firewall now?" is answered "no": The page stays as it is.
 
-**TC-FLOW-SETUP-130.** PixelRelay Helper: Wi-Fi, the port in use.
+**TC-FLOW-SETUP-125.** PixelRelay Helper: Wi-Fi, the port in use.
 
 **Precondition.** The screen of drawing helper 65 is shown.
 
@@ -8330,7 +8234,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Try again: The helper asks for the port once more. The screen is then "PixelRelay Helper: Wi-Fi, searching".
 2. Clicks Back, or presses Esc: The two ways, cable and Wi-Fi. The screen is then "PixelRelay Helper: cable or Wi-Fi".
 
-**TC-FLOW-SETUP-131.** PixelRelay Helper: its games folder.
+**TC-FLOW-SETUP-126.** PixelRelay Helper: its games folder.
 
 **Precondition.** The screen of drawing helper 66 is shown.
 
@@ -8340,7 +8244,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Browse: Windows' own window, at the handheld. The screen is then "PixelRelay Helper: comparing".
 3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-132.** PixelRelay Helper: a handheld with no games.
+**TC-FLOW-SETUP-127.** PixelRelay Helper: a handheld with no games.
 
 **Precondition.** The screen of drawing helper 67 is shown.
 
@@ -8351,7 +8255,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Browse: Windows' own window, at the handheld. The screen is then "PixelRelay Helper: comparing".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-133.** PixelRelay Helper: comparing.
+**TC-FLOW-SETUP-128.** PixelRelay Helper: comparing.
 
 **Precondition.** The screen of drawing helper 68 is shown.
 
@@ -8361,7 +8265,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Done?" is answered "yes": Three rows say what is missing where. The screen is then "PixelRelay Helper: what is missing where".
 3. When "Done?" is answered "not yet": The count goes on.
 
-**TC-FLOW-SETUP-134.** PixelRelay Helper: what is missing where.
+**TC-FLOW-SETUP-129.** PixelRelay Helper: what is missing where.
 
 **Precondition.** The screen of drawing helper 69 is shown.
 
@@ -8379,7 +8283,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 10. When "Is the handheld still there?" is answered "no, over Wi-Fi": The foot says where to press on it. The screen is then "PixelRelay Helper: the handheld on Wi-Fi has gone".
 11. When "Is the handheld still there?" is answered "no, by cable": Under its name stands "Not connected", and the buttons are dim.
 
-**TC-FLOW-SETUP-135.** PixelRelay Helper: the games do not fit on the server.
+**TC-FLOW-SETUP-130.** PixelRelay Helper: the games do not fit on the server.
 
 **Precondition.** The screen of drawing helper 70 is shown.
 
@@ -8390,7 +8294,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is there room on the server now?" is answered "yes": Upload is lit. The screen is then "PixelRelay Helper: what is missing where".
 4. When "Is there room on the server now?" is answered "no": The page stays as it is.
 
-**TC-FLOW-SETUP-136.** PixelRelay Helper: the handheld on Wi-Fi has gone.
+**TC-FLOW-SETUP-131.** PixelRelay Helper: the handheld on Wi-Fi has gone.
 
 **Precondition.** The screen of drawing helper 71 is shown.
 
@@ -8401,7 +8305,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is "Use helper" open on it again?" is answered "yes": The buttons are lit again. The screen is then "PixelRelay Helper: what is missing where".
 4. When "Is "Use helper" open on it again?" is answered "not yet": The page stays as it is.
 
-**TC-FLOW-SETUP-137.** PixelRelay Helper: upload.
+**TC-FLOW-SETUP-132.** PixelRelay Helper: upload.
 
 **Precondition.** The screen of drawing helper 72 is shown.
 
@@ -8416,7 +8320,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 8. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-138.** PixelRelay Helper: uploaded.
+**TC-FLOW-SETUP-133.** PixelRelay Helper: uploaded.
 
 **Precondition.** The screen of drawing helper 73 is shown.
 
@@ -8427,7 +8331,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-139.** PixelRelay Helper: uploaded, over Wi-Fi.
+**TC-FLOW-SETUP-134.** PixelRelay Helper: uploaded, over Wi-Fi.
 
 **Precondition.** The screen of drawing helper 74 is shown.
 
@@ -8438,7 +8342,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-140.** PixelRelay Helper: download, which consoles.
+**TC-FLOW-SETUP-135.** PixelRelay Helper: download, which consoles.
 
 **Precondition.** The screen of drawing helper 75 is shown.
 
@@ -8452,7 +8356,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is a console ticked, and does it fit?" is answered "none is ticked": Download is dim.
 7. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says how little is free, and Download is dim until a tick is taken off. The screen is then "PixelRelay Helper: download, more is ticked than fits".
 
-**TC-FLOW-SETUP-141.** PixelRelay Helper: download, more is ticked than fits.
+**TC-FLOW-SETUP-136.** PixelRelay Helper: download, more is ticked than fits.
 
 **Precondition.** The screen of drawing helper 76 is shown.
 
@@ -8463,7 +8367,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Does the rest fit?" is answered "no": Download stays dim.
 4. Clicks Back, or presses Esc: The three rows. Nothing was copied. The screen is then "PixelRelay Helper: what is missing where".
 
-**TC-FLOW-SETUP-142.** PixelRelay Helper: download.
+**TC-FLOW-SETUP-137.** PixelRelay Helper: download.
 
 **Precondition.** The screen of drawing helper 77 is shown.
 
@@ -8478,7 +8382,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Was the cable pulled out?" is answered "yes": It stops. What arrived whole stays. The screen is then "PixelRelay Helper: cable pulled out".
 8. When "Was the cable pulled out?" is answered "no": It goes on.
 
-**TC-FLOW-SETUP-143.** PixelRelay Helper: downloaded, by cable.
+**TC-FLOW-SETUP-138.** PixelRelay Helper: downloaded, by cable.
 
 **Precondition.** The screen of drawing helper 78 is shown.
 
@@ -8489,7 +8393,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-144.** PixelRelay Helper: downloaded, over Wi-Fi.
+**TC-FLOW-SETUP-139.** PixelRelay Helper: downloaded, over Wi-Fi.
 
 **Precondition.** The screen of drawing helper 79 is shown.
 
@@ -8499,7 +8403,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Close, or presses Enter: The window closes.
 3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-145.** PixelRelay Helper: cable pulled out.
+**TC-FLOW-SETUP-140.** PixelRelay Helper: cable pulled out.
 
 **Precondition.** The screen of drawing helper 80 is shown.
 
@@ -8508,7 +8412,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Connects the cable again: The button is lit, and goes on with what is left. The screen is then "PixelRelay Helper: upload".
 2. Clicks Back, or presses Esc: Which handheld. The games that arrived stay. The screen is then "PixelRelay Helper: cable, which handheld".
 
-**TC-FLOW-SETUP-146.** PixelRelay Helper: a RomM the app cannot use.
+**TC-FLOW-SETUP-141.** PixelRelay Helper: a RomM the app cannot use.
 
 **Precondition.** The screen of drawing helper 81 is shown.
 
@@ -8522,7 +8426,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. Clicks Open folder: The server's folder opens in Windows, for the update.
 7. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-147.** PixelRelay Helper: a server that was ready before.
+**TC-FLOW-SETUP-142.** PixelRelay Helper: a server that was ready before.
 
 **Precondition.** The screen of drawing helper 82 is shown.
 
@@ -8536,7 +8440,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Can handhelds reach it?" is answered "no": The page says what blocks them, with Allow. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
 7. When "Can handhelds reach it?" is answered "they are not to": The address is for this PC only. The screen is then "PixelRelay Helper: ready, for this PC only".
 
-**TC-FLOW-SETUP-148.** PixelRelay Helper: options of a server that is ready.
+**TC-FLOW-SETUP-143.** PixelRelay Helper: options of a server that is ready.
 
 **Precondition.** The screen of drawing helper 83 is shown.
 
@@ -8547,7 +8451,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Open folder: The folder opens in Windows.
 4. Clicks Back, or presses Esc: The page it was opened from. The switches stay as they are. The screen is then "PixelRelay Helper: a server that was ready before".
 
-**TC-FLOW-SETUP-149.** PixelRelay Helper: what is missing where, over Wi-Fi.
+**TC-FLOW-SETUP-144.** PixelRelay Helper: what is missing where, over Wi-Fi.
 
 **Precondition.** The screen of drawing helper 84 is shown.
 
@@ -8562,7 +8466,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Is the handheld still there?" is answered "no": The foot says where to press on it. The screen is then "PixelRelay Helper: the handheld on Wi-Fi has gone".
 8. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: Wi-Fi, the handheld is there".
 
-**TC-FLOW-SETUP-150.** PixelRelay Helper: Allow, permission required.
+**TC-FLOW-SETUP-145.** PixelRelay Helper: Allow, permission required.
 
 **Precondition.** The screen of drawing helper 85 is shown.
 
@@ -8574,7 +8478,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "What does the player tell Windows?" is answered "no, or it did not go through": The page before is back, with "Change failed". The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
 5. When "What does the player tell Windows?" is answered "not yet": The ring goes on turning.
 
-**TC-FLOW-SETUP-151.** PixelRelay Helper: some games were not copied.
+**TC-FLOW-SETUP-146.** PixelRelay Helper: some games were not copied.
 
 **Precondition.** The screen of drawing helper 86 is shown.
 
@@ -8586,7 +8490,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 5. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: Wi-Fi, the handheld is there".
 
-**TC-FLOW-SETUP-152.** PixelRelay Helper: games of several files.
+**TC-FLOW-SETUP-147.** PixelRelay Helper: games of several files.
 
 **Precondition.** The screen of drawing helper 87 is shown.
 
@@ -8594,7 +8498,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks Back, or presses Esc: The three rows. The screen is then "PixelRelay Helper: what is missing where, over Wi-Fi".
 
-**TC-FLOW-SETUP-153.** PixelRelay Helper: games that were not copied.
+**TC-FLOW-SETUP-148.** PixelRelay Helper: games that were not copied.
 
 **Precondition.** The screen of drawing helper 88 is shown.
 
@@ -8658,7 +8562,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-044 | manual | browser 5b | The folder browser: an added save states folder |
 | TC-FLOW-APP-045 | manual | browser 5c | The folder browser: a place cannot be opened |
 | TC-FLOW-APP-046 | manual | browser 6 | The folder browser: a save states folder |
-| TC-FLOW-APP-047 | manual | browser 7 | The folder browser: in a folder of games |
+| TC-FLOW-APP-047 | manual | browser 7 | The folder browser: a games folder, changed |
 | TC-FLOW-APP-048 | manual | browser 8 | The folder browser: no save states here |
 | TC-FLOW-APP-049 | manual | activity 1 | Activity |
 | TC-FLOW-APP-050 | manual | activity 2 | Activity: Saves |
@@ -8672,7 +8576,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-058 | manual | settings 3d | Settings: Permissions |
 | TC-FLOW-APP-059 | manual | settings 3e | Settings: More |
 | TC-FLOW-APP-060 | manual | settings 4 | Settings: the warning |
-| TC-FLOW-APP-061 | manual | settings 5 | Settings: Games, no games folder |
+| TC-FLOW-APP-061 | manual | settings 5 | Settings: Games, several folders |
 | TC-FLOW-APP-062 | manual | settings 6 | Settings: About |
 | TC-FLOW-APP-063 | manual | settings 7 | Settings: the Sign out warning |
 | TC-FLOW-APP-064 | manual | settings 8 | Settings: the warning for fewer earlier saves |
@@ -8694,24 +8598,23 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-080 | manual | emulator 18 | An emulator: led to by Also in |
 | TC-FLOW-APP-081 | manual | settings 14 | Settings: More, no server connected |
 | TC-FLOW-APP-082 | manual | settings 15 | Settings: Emulators, nothing to unlock |
-| TC-FLOW-APP-083 | manual | setup 4.34 | Games folder, opened from Settings or from a card |
-| TC-FLOW-APP-084 | manual | browser 10 | The folder browser: opened with Browse |
-| TC-FLOW-APP-085 | manual | emulator 19 | An emulator: a game that is not supported |
-| TC-FLOW-APP-086 | manual | emulator 20 | An emulator: not supported, in the grid |
-| TC-FLOW-APP-087 | manual | game 13 | A game: its page, opened from Home |
-| TC-FLOW-APP-088 | manual | game 12 | A game: not supported |
-| TC-FLOW-APP-089 | manual | home 16 | Home: a newer version of the app |
-| TC-FLOW-APP-090 | manual | settings 17 | Settings: Help |
-| TC-FLOW-APP-091 | manual | settings 18 | Settings: Help, the file is being made |
-| TC-FLOW-APP-092 | manual | settings 19 | Settings: Help, no browser, and a file that could not be made |
-| TC-FLOW-APP-093 | manual | settings 16 | Settings: About, a newer version |
-| TC-FLOW-APP-094 | manual | home 17 | Home: a folder was chosen, no save seen there yet |
-| TC-FLOW-APP-095 | manual | bottom-card 1d | Any page: a newer save, with Restart |
-| TC-FLOW-APP-096 | manual | bottom-card 1i | Any page: a newer save, without Unlock |
-| TC-FLOW-APP-097 | manual | bottom-card 1j | Any page: everything is paused |
-| TC-FLOW-APP-098 | manual | bottom-card 1k | Any page: locked after a restart |
-| TC-FLOW-APP-099 | manual | bottom-card 1l | Any page: the SD card is out |
-| TC-FLOW-APP-100 | manual | home 18 | Home: everything is paused |
+| TC-FLOW-APP-083 | manual | browser 10 | The folder browser: add a games folder |
+| TC-FLOW-APP-084 | manual | emulator 19 | An emulator: a game that is not supported |
+| TC-FLOW-APP-085 | manual | emulator 20 | An emulator: not supported, in the grid |
+| TC-FLOW-APP-086 | manual | game 13 | A game: its page, opened from Home |
+| TC-FLOW-APP-087 | manual | game 12 | A game: not supported |
+| TC-FLOW-APP-088 | manual | home 16 | Home: a newer version of the app |
+| TC-FLOW-APP-089 | manual | settings 17 | Settings: Help |
+| TC-FLOW-APP-090 | manual | settings 18 | Settings: Help, the file is being made |
+| TC-FLOW-APP-091 | manual | settings 19 | Settings: Help, no browser, and a file that could not be made |
+| TC-FLOW-APP-092 | manual | settings 16 | Settings: About, a newer version |
+| TC-FLOW-APP-093 | manual | home 17 | Home: a folder was chosen, no save seen there yet |
+| TC-FLOW-APP-094 | manual | bottom-card 1d | Any page: a newer save, with Restart |
+| TC-FLOW-APP-095 | manual | bottom-card 1i | Any page: a newer save, without Unlock |
+| TC-FLOW-APP-096 | manual | bottom-card 1j | Any page: everything is paused |
+| TC-FLOW-APP-097 | manual | bottom-card 1k | Any page: locked after a restart |
+| TC-FLOW-APP-098 | manual | bottom-card 1l | Any page: the SD card is out |
+| TC-FLOW-APP-099 | manual | home 18 | Home: everything is paused |
 
 **TC-FLOW-APP-001.** Home: grid view.
 
@@ -8737,7 +8640,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 16. When "What does the bottom card show?" is answered "save folder to choose": The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator's save folder. The screen is then "The folder browser: places to start from".
 17. When "What does the bottom card show?" is answered "locked after a restart": The emulator, "Not synced" and "Turn Wi-Fi on once". Nothing to press. The screen is then "Any page: locked after a restart".
 18. When "What does the bottom card show?" is answered "the SD card is out": The emulator, "Not synced" and "SD card not found". Nothing to press. The screen is then "Any page: the SD card is out".
-19. When "What does the bottom card show?" is answered "no games folder": "Games not found", with Choose. Choose opens Games folder. The screen is then "Games folder, opened from Settings or from a card".
+19. When "What does the bottom card show?" is answered "no games folder": "Games not found", with Choose. Choose opens the folder browser for the games folder. The screen is then "The folder browser: places to start from".
 20. When "What does the bottom card show?" is answered "background not allowed": "Sync stops in games", with Allow. Allow opens Android's own screen.
 21. When "What does the bottom card show?" is answered "app stopped when closed": "Sync stops when closed", with Unlock. Unlock opens the Unlock page.
 22. When "What does the bottom card show?" is answered "the app itself failed": "This device", "Sync failed", "Trying again by itself". Nothing to press.
@@ -9446,7 +9349,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 13. When "Was it opened from the emulator's settings?" is answered "no, from a bottom card or Disko": Back has no name, and the emulator's icon and name stand at the right, before "Saves folder".
 14. When "Which folder is being chosen?" is answered "a saves folder": The right piece says "Saves folder". A folder says how many saves the app finds in it. The screen is then "The folder browser: inside a folder".
 15. When "Which folder is being chosen?" is answered "a save states folder": The right piece says "Save states folder". A folder says how many save states the app finds in it. The screen is then "The folder browser: a save states folder".
-16. When "Which folder is being chosen?" is answered "a games folder": Back says "Games folder" at the places to start from, and the right piece says "Browse". A folder says how many games the app finds in it. The screen is then "The folder browser: opened with Browse".
+16. When "Which folder is being chosen?" is answered "a games folder": Opened from Settings, Back says "Settings" at the places to start from. The right piece says "Add folder", or the name of the folder that is changed. A folder says how many games the app finds in it. The screen is then "The folder browser: add a games folder".
 
 **TC-FLOW-APP-041.** The folder browser: inside a folder.
 
@@ -9531,20 +9434,23 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Where are the save states?" is answered "none here or below": The card says "No save states here". A folder that holds none says how many files it holds, as any other. The screen is then "The folder browser: no save states here".
 10. When "Where are the save states?" is answered "an added save states folder": The card shows the count, with Remove and Select. The screen is then "The folder browser: an added save states folder".
 
-**TC-FLOW-APP-047.** The folder browser: in a folder of games.
+**TC-FLOW-APP-047.** The folder browser: a games folder, changed.
 
 **Precondition.** The screen of drawing browser 7 is shown.
 
 **Steps and expected results.**
 
-1. Presses X, Select: Games folder again, with the folder stood in ticked. The screen is then "Games folder, opened from Settings or from a card".
-2. Presses A on a folder: The folder opens. The card says how many games the app finds, with "in this folder".
-3. Presses A on a dimmed folder: The folder opens. The app finds no games in it. The card has Select.
-4. Taps a step of the way walked: That folder is shown. The highlight never stands on a step.
-5. Presses B, Back: Up one folder. From the first folder that is the places to start from. The screen is then "The folder browser: opened with Browse".
-6. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View.
-7. When "Is the folder empty?" is answered "yes": It can be picked too. Downloads go into it.
-8. When "Is the folder empty?" is answered "no": The card says how many games are in it and below.
+1. Presses down from the last row, onto Remove, and presses A: The app no longer looks in that folder for games. The folder and its games stay on the handheld. It does not ask first. The "Games" part of Settings is shown again without that folder. The screen is then "Settings: Games".
+2. Presses X, Select: The folder stood in takes the place of that row's folder. The "Games" part of Settings is shown again. The screen is then "Settings: Games, several folders".
+3. Presses A on a folder: The folder opens. The card says how many games the app finds, with "in this folder".
+4. Presses A on a dimmed folder: The folder opens. The app finds no games in it. The card has Select.
+5. Taps a step of the way walked: That folder is shown. The highlight never stands on a step.
+6. Presses B, Back: Up one folder. On the places to start from, B goes back to "Games" in Settings, and nothing is changed. The screen is then "The folder browser: places to start from".
+7. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View.
+8. When "Is the folder in use?" is answered "yes": "Remove" stands on the card beside "Select".
+9. When "Is the folder in use?" is answered "no": The card has "Select" and nothing else.
+10. When "Was it the last games folder?" is answered "yes": In "Games", "Games folder" says "No games folder" and has Choose. On the other pages the bottom card says "Games not found", with Choose. The screen is then "Settings: Games".
+11. When "Was it the last games folder?" is answered "no": "Games" lists the folders that are left. The screen is then "Settings: Games".
 
 **TC-FLOW-APP-048.** The folder browser: no save states here.
 
@@ -9575,10 +9481,12 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 11. When "Is a day older than yesterday?" is answered "no": Its heading is "Today" or "Yesterday".
 12. When "Is the emulator of a row not installed?" is answered "yes": Nothing opens. "Not installed" stands in the row for a moment, in the place of what happened.
 13. When "Is the emulator of a row not installed?" is answered "no": The row opens what it is about.
-14. When "Same thing several times on end?" is answered "yes": One row, with the number after the word, such as "Uploaded ×3". It shows the time of the last of them.
-15. When "Same thing several times on end?" is answered "no": One row each.
-16. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
-17. When "Anything for the bottom card?" is answered "no": No card. No row has a button.
+14. When "Did the app find a games folder?" is answered "yes": A row "Folder added" with its name and where it is. A on it opens the part Games of Settings, and B leads back to the row. The screen is then "Settings: Games".
+15. When "Did the app find a games folder?" is answered "no": No such row.
+16. When "Same thing several times on end?" is answered "yes": One row, with the number after the word, such as "Uploaded ×3". It shows the time of the last of them.
+17. When "Same thing several times on end?" is answered "no": One row each.
+18. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
+19. When "Anything for the bottom card?" is answered "no": No card. No row has a button.
 
 **TC-FLOW-APP-050.** Activity: Saves.
 
@@ -9701,10 +9609,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Games folder: Games folder opens, with the pick ticked. The screen is then "Games folder, opened from Settings or from a card".
-2. Presses A on Set up game library: The game library page of setup opens, by itself. Leaving that page leads back to "Games".
-3. When "Is there a games folder?" is answered "yes": Its row has the icon of its storage and the full path.
-4. When "Is there a games folder?" is answered "no": The row says "No games folder" and has Choose. The screen is then "Settings: Games, no games folder".
+1. Presses A on a games folder: The folder browser opens in that folder, with Remove and Select in view. Its right piece is the folder's name. The screen is then "The folder browser: a games folder, changed".
+2. Presses A on Add folder: The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders. The screen is then "The folder browser: add a games folder".
+3. Presses A on Set up game library: The game library page of setup opens, by itself. Leaving that page leads back to "Games".
+4. When "Did the app find a folder by itself?" is answered "yes": It has its row here like any other, and Activity has a row "Folder added". One that was taken away is not added again by the app.
+5. When "Did the app find a folder by itself?" is answered "no": The rows stay as they are.
+6. When "How many games folders?" is answered "one": One row, named by the folder, with the icon of its storage and how many games are in it. Under it stand "Add folder" and "Set up game library".
+7. When "How many games folders?" is answered "several": One such row for each, with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser. The screen is then "Settings: Games, several folders".
+8. When "How many games folders?" is answered "none found": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "The folder browser: add a games folder".
+9. When "Has the folder been read yet?" is answered "yes": Its row says how many games are in it. "0 games" is said only then.
+10. When "Has the folder been read yet?" is answered "no, it was just added": Its row says "reading" in the place of the number, as in "ROMs" with "reading".
 
 **TC-FLOW-APP-057.** Settings: Appearance.
 
@@ -9753,15 +9667,23 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the button pressed a second time?" is answered "yes": Nothing more. No act is confirmed by a second press.
 4. When "Is the button pressed a second time?" is answered "no": The warning waits in the middle, the page behind it dimmed.
 
-**TC-FLOW-APP-061.** Settings: Games, no games folder.
+**TC-FLOW-APP-061.** Settings: Games, several folders.
 
 **Precondition.** The screen of drawing settings 5 is shown.
 
 **Steps and expected results.**
 
-1. Presses A on Games folder: Games folder opens, and the handheld is searched. The screen is then "Games folder, opened from Settings or from a card".
-2. Presses A on Set up game library: The game library page of setup opens, by itself. It offers "Create folder".
-3. Presses B, Back: The seven rows, with the highlight on "Games". The row says "No games folder". The screen is then "Settings".
+1. Presses A on the first folder: The folder browser opens in that folder. "Select" puts the folder stood in in the place of this row's folder. The screen is then "The folder browser: a games folder, changed".
+2. Presses A on the second folder: The folder browser opens in that folder, the same for this row. The screen is then "The folder browser: a games folder, changed".
+3. Presses A on Add folder: The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders. The screen is then "The folder browser: add a games folder".
+4. Presses A on Set up game library: The game library page of setup opens, by itself. Leaving that page leads back to "Games".
+5. Presses B, Back: The seven rows, with the highlight on "Games". The row says the number of folders and the games of all of them, such as "2 folders · 4,229 games". The screen is then "Settings".
+6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the seven rows first.
+7. When "Is a folder to be taken away?" is answered "yes": "Change" on its row, and then "Remove" on the card of that folder in the folder browser. No row of "Games" has a button that removes. The screen is then "The folder browser: a games folder, changed".
+8. When "Is a folder to be taken away?" is answered "no": The rows stay as they are.
+9. When "How many folders are left?" is answered "several": One row for each.
+10. When "How many folders are left?" is answered "one": One row. "Add folder" and "Set up game library" stay under it. The screen is then "Settings: Games".
+11. When "How many folders are left?" is answered "none": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "Settings: Games".
 
 **TC-FLOW-APP-062.** Settings: About.
 
@@ -9956,7 +9878,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses A on All: The menu closes. Every row is shown, with the highlight on the first. The screen is then "Activity".
 2. Presses A on Saves: The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored, not synced. The highlight is on the first, and the button is filled and says "Saves". The screen is then "Activity: Saves".
-3. Presses A on Games: The menu closes. The rows about games are shown: downloaded, deleted, not downloaded. The highlight is on the first, and the button is filled and says "Games".
+3. Presses A on Games: The menu closes. The rows about games are shown: downloaded, deleted, not downloaded, and the games folders that were added. The highlight is on the first, and the button is filled and says "Games".
 4. Presses up or down: The highlight moves among the three and stops at both ends. It does not leave the menu.
 5. Presses B or Y, or taps beside the menu: The menu closes and nothing is changed. The highlight is back on the row it was on. The screen is then "Activity".
 6. When "Has the picked choice any rows?" is answered "yes": The highlight is on the first row.
@@ -10057,30 +9979,19 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is an emulator found that needs it?" is answered "yes": The row says "Locked by Android" with the red lock and Unlock. The screen is then "Settings: Emulators, app storage locked".
 5. When "Is an emulator found that needs it?" is answered "no": The row stays in its place and says "Not needed".
 
-**TC-FLOW-APP-083.** Games folder, opened from Settings or from a card.
-
-**Precondition.** The screen of drawing setup 4.34 is shown.
-
-**Steps and expected results.**
-
-1. Presses A on a folder: It is the games folder at once. The tick goes to it, and the page stays.
-2. Presses Browse: The folder browser opens on the storages. The screen is then "The folder browser: opened with Browse".
-3. Presses Rescan: This handheld is searched again. The rows and the tick stay.
-4. Presses Back: The page it was opened from: "Games" in Settings, or the page with the card. The screen is then "Settings: Games".
-5. When "Do games come down just now?" is answered "yes": Those on their way begin anew in the new folder.
-6. When "Do games come down just now?" is answered "no": The next download goes into the new folder.
-
-**TC-FLOW-APP-084.** The folder browser: opened with Browse.
+**TC-FLOW-APP-083.** The folder browser: add a games folder.
 
 **Precondition.** The screen of drawing browser 10 is shown.
 
 **Steps and expected results.**
 
-1. Presses A on a place: The place opens. Its folders are listed, each with how many games the app finds in it. The screen is then "The folder browser: in a folder of games".
+1. Presses A on a place: The place opens. Its folders are listed, each with how many games the app finds in it.
 2. Presses A on SD card: The place opens.
-3. Presses B, Back: Games folder. Nothing is changed. The screen is then "Games folder, opened from Settings or from a card".
+3. Presses B, Back: "Games" in Settings. Nothing is changed. The screen is then "Settings: Games".
+4. When "Is "Select" pressed in a folder?" is answered "yes": The folder is added to the games folders, and "Games" is shown with its row. The screen is then "Settings: Games, several folders".
+5. When "Is "Select" pressed in a folder?" is answered "no": Nothing is added.
 
-**TC-FLOW-APP-085.** An emulator: a game that is not supported.
+**TC-FLOW-APP-084.** An emulator: a game that is not supported.
 
 **Precondition.** The screen of drawing emulator 19 is shown.
 
@@ -10096,7 +10007,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Is the game missing on the server?" is answered "yes": It says "Missing on server" and cannot be pressed. The screen is then "An emulator: a game missing on the server".
 9. When "Is the game missing on the server?" is answered "no": It is as drawn.
 
-**TC-FLOW-APP-086.** An emulator: not supported, in the grid.
+**TC-FLOW-APP-085.** An emulator: not supported, in the grid.
 
 **Precondition.** The screen of drawing emulator 20 is shown.
 
@@ -10106,7 +10017,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses Select, View, top right: The same games as a list. The screen is then "An emulator: a game that is not supported".
 3. When "Does the emulator's card on Home change?" is answered "no": Its mark is that of the other games. No bottom card and no notification speaks of this one. The screen is then "Home: grid view".
 
-**TC-FLOW-APP-087.** A game: its page, opened from Home.
+**TC-FLOW-APP-086.** A game: its page, opened from Home.
 
 **Precondition.** The screen of drawing game 13 is shown.
 
@@ -10117,7 +10028,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses A on Delete: The warning comes up, over the page. The screen is then "An emulator: Delete and its warning".
 4. When "What else can be done here?" is answered "all that the page has": It is the one page of this game in this emulator. The screen is then "A game: its page".
 
-**TC-FLOW-APP-088.** A game: not supported.
+**TC-FLOW-APP-087.** A game: not supported.
 
 **Precondition.** The screen of drawing game 12 is shown.
 
@@ -10129,7 +10040,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is the game played?" is answered "yes": Its saves stay on this device. Disko says so when he is tapped.
 5. When "Is the game played?" is answered "no": Nothing changes.
 
-**TC-FLOW-APP-089.** Home: a newer version of the app.
+**TC-FLOW-APP-088.** Home: a newer version of the app.
 
 **Precondition.** The screen of drawing home 16 is shown.
 
@@ -10146,7 +10057,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Does anything need the player?" is answered "yes": That card comes first. The screen is then "Home: grid view".
 10. When "Does anything need the player?" is answered "no": The card is as drawn.
 
-**TC-FLOW-APP-090.** Settings: Help.
+**TC-FLOW-APP-089.** Settings: Help.
 
 **Precondition.** The screen of drawing settings 17 is shown.
 
@@ -10159,7 +10070,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Is there a browser?" is answered "yes": The page of questions opens.
 6. When "Is there a browser?" is answered "no": "Questions" says "No browser found". The button stays Open. The screen is then "Settings: Help, no browser, and a file that could not be made".
 
-**TC-FLOW-APP-091.** Settings: Help, the file is being made.
+**TC-FLOW-APP-090.** Settings: Help, the file is being made.
 
 **Precondition.** The screen of drawing settings 18 is shown.
 
@@ -10172,7 +10083,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Back from Android's page?" is answered "yes": Help is shown as it was left, with the highlight on "Logs". The screen is then "Settings: Help".
 6. When "Back from Android's page?" is answered "no": Android's own page stays open.
 
-**TC-FLOW-APP-092.** Settings: Help, no browser, and a file that could not be made.
+**TC-FLOW-APP-091.** Settings: Help, no browser, and a file that could not be made.
 
 **Precondition.** The screen of drawing settings 19 is shown.
 
@@ -10182,7 +10093,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on Logs: "Preparing file", with a turning circle in the place of the button. The screen is then "Settings: Help, the file is being made".
 3. Presses B, Back: The seven rows, with the highlight on "Help". The screen is then "Settings".
 
-**TC-FLOW-APP-093.** Settings: About, a newer version.
+**TC-FLOW-APP-092.** Settings: About, a newer version.
 
 **Precondition.** The screen of drawing settings 16 is shown.
 
@@ -10193,7 +10104,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is it installed?" is answered "yes": The row shows the new version alone. The screen is then "Settings: About".
 4. When "Is it installed?" is answered "no": The row keeps Update.
 
-**TC-FLOW-APP-094.** Home: a folder was chosen, no save seen there yet.
+**TC-FLOW-APP-093.** Home: a folder was chosen, no save seen there yet.
 
 **Precondition.** The screen of drawing home 17 is shown.
 
@@ -10203,7 +10114,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is a save made in a game?" is answered "yes": The card has the tick. The screen is then "Home: grid view".
 3. When "Is a save made in a game?" is answered "not yet": It goes on saying "Save once in the game". Nothing else is asked.
 
-**TC-FLOW-APP-095.** Any page: a newer save, with Restart.
+**TC-FLOW-APP-094.** Any page: a newer save, with Restart.
 
 **Precondition.** The screen of drawing bottom-card 1d is shown.
 
@@ -10213,7 +10124,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is the emulator closed by the player?" is answered "yes": The newer save is put in place then, and the card goes. The screen is then "Home: grid view".
 3. When "Is the emulator closed by the player?" is answered "no": The card stays.
 
-**TC-FLOW-APP-096.** Any page: a newer save, without Unlock.
+**TC-FLOW-APP-095.** Any page: a newer save, without Unlock.
 
 **Precondition.** The screen of drawing bottom-card 1i is shown.
 
@@ -10224,7 +10135,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the emulator closed by the player?" is answered "yes": The newer save is put in place, and the card goes. The screen is then "Home: grid view".
 4. When "Is the emulator closed by the player?" is answered "not yet": The card stays. There is nothing to press.
 
-**TC-FLOW-APP-097.** Any page: everything is paused.
+**TC-FLOW-APP-096.** Any page: everything is paused.
 
 **Precondition.** The screen of drawing bottom-card 1j is shown.
 
@@ -10234,7 +10145,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is Resume pressed in the notification?" is answered "yes": The card goes here too. The screen is then "Home: grid view".
 3. When "Is Resume pressed in the notification?" is answered "no": The card stays, on every page.
 
-**TC-FLOW-APP-098.** Any page: locked after a restart.
+**TC-FLOW-APP-097.** Any page: locked after a restart.
 
 **Precondition.** The screen of drawing bottom-card 1k is shown.
 
@@ -10243,7 +10154,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. When "Was Wi-Fi on once?" is answered "yes": The saves are reached again. The card goes by itself. The screen is then "Home: grid view".
 2. When "Was Wi-Fi on once?" is answered "not yet": The card stays. There is nothing to press.
 
-**TC-FLOW-APP-099.** Any page: the SD card is out.
+**TC-FLOW-APP-098.** Any page: the SD card is out.
 
 **Precondition.** The screen of drawing bottom-card 1l is shown.
 
@@ -10252,7 +10163,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. When "Is the SD card back?" is answered "yes": The saves are reached again. The card goes by itself. The screen is then "Home: grid view".
 2. When "Is the SD card back?" is answered "not yet": The card stays. There is nothing to press.
 
-**TC-FLOW-APP-100.** Home: everything is paused.
+**TC-FLOW-APP-099.** Home: everything is paused.
 
 **Precondition.** The screen of drawing home 18 is shown.
 
@@ -10311,7 +10222,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-DISKO-034 | manual | disko 10 | A game: not synced, sync failed |
 | TC-FLOW-DISKO-035 | manual | disko-rest 24 | Tapping the card that needs you: a save held back |
 | TC-FLOW-DISKO-036 | manual | disko 14 | A game: he cannot tell which |
-| TC-FLOW-DISKO-037 | manual | disko 15 | A game: from outside the games folder |
+| TC-FLOW-DISKO-037 | manual | disko 15 | A game: from a folder taken out |
 | TC-FLOW-DISKO-038 | manual | disko-rest 31 | At the edge: where the strip stands |
 | TC-FLOW-DISKO-039 | manual | disko 16 | A game: not supported |
 
@@ -10517,7 +10428,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 16. When "Emulator itself needs the player?" is answered "no": The list is shown.
 17. When "Game started and known?" is answered "yes": His bubble is about that game, whichever way it was started, before it has made a save. The screen is then "A game: synced".
 18. When "Game started and known?" is answered "started, and he cannot tell which": The bubble says so. The screen is then "A game: he cannot tell which".
-19. When "Game started and known?" is answered "from outside the games folder": The bubble names the game and says that it is not in the games folder. The screen is then "A game: from outside the games folder".
+19. When "Game started and known?" is answered "started from a folder taken out": The bubble names the game and says that it is not in the games folders. The screen is then "A game: from a folder taken out".
 20. When "Game started and known?" is answered "no": He speaks of the emulator only.
 21. When "Server reached?" is answered "yes": A save that is synced is the newest card and stands first.
 22. When "Server reached?" is answered "no, or sync failed": The list stays as it is. Disko has the gray mark while a save waits, and rests otherwise. The reason is in the app's bottom card.
@@ -10735,7 +10646,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 13. When "Emulator itself needs the player?" is answered "no": The list is shown.
 14. When "Game started and known?" is answered "yes": His bubble is about that game, whichever way it was started, before it has made a save. The screen is then "A game: synced".
 15. When "Game started and known?" is answered "started, and he cannot tell which": The bubble says so. The screen is then "A game: he cannot tell which".
-16. When "Game started and known?" is answered "from outside the games folder": The bubble names the game and says that it is not in the games folder. The screen is then "A game: from outside the games folder".
+16. When "Game started and known?" is answered "started from a folder taken out": The bubble names the game and says that it is not in the games folders. The screen is then "A game: from a folder taken out".
 17. When "Game started and known?" is answered "no": He speaks of the emulator only.
 18. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 19. When "Emulator left?" is answered "no": He stays.
@@ -10937,7 +10848,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Game closed, emulator still open?" is answered "yes": He speaks of the emulator only. The screen is then "Emulator open, no game: the last three saves".
 6. When "Game closed, emulator still open?" is answered "no": The bubble stays.
 
-**TC-FLOW-DISKO-037.** A game: from outside the games folder.
+**TC-FLOW-DISKO-037.** A game: from a folder taken out.
 
 **Precondition.** The screen of drawing disko 15 is shown.
 
@@ -10945,8 +10856,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Taps the game or his line: Nothing. There is nothing to press in this bubble.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The gray mark stays. The screen is then "Disko at rest: the game is missing on the server".
-3. When "Is the game in the games folder now?" is answered "yes, it was moved, or that folder was picked": The game is one of the games here, and the bubble is the usual one. The screen is then "A game: synced".
-4. When "Is the game in the games folder now?" is answered "no": The bubble stays as it is. The folder is not taken.
+3. When "Is the folder added again?" is answered "yes, by the player in Settings": The game is one of the games here, and the bubble is the usual one. The screen is then "A game: synced".
+4. When "Is the folder added again?" is answered "no": The bubble stays as it is. The app does not add the folder by itself.
 5. When "Game closed, emulator still open?" is answered "yes": He speaks of the emulator only. The screen is then "Emulator open, no game: the last three saves".
 6. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
 

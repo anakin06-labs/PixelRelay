@@ -15,7 +15,7 @@ CHAPTERS = [
   ('UX-EMU-09', 'One card for each game: its cover, its name, and one row with its mark, a storage icon, the console and the day it was last saved, such as "PS2 · 25 Dec". The name and the row are centered.', 'PR-SCREEN-3', ''),
   ('UX-EMU-10', 'The storage icon on a game\'s card shows where the game\'s file is: on a card that can be taken out, or on the device itself. Where the save is stands on the game\'s page.', 'PR-SCREEN-3.6', ''),
   ('UX-EMU-11', 'Two games of one name in one list are told apart. In different folders, each shows the folder it is in, in the place of the console. In one folder, the part of the file\'s name that differs stands after the name, as in "(Virtual Console)", wherever the name stands.', 'PR-SCREEN-3.6', ''),
-  ('UX-EMU-96', 'The same file in two places of the games folder is one game: one card and one row.', 'PR-GAME-1.7', ''),
+  ('UX-EMU-96', 'The same file in two games folders is one game: one card and one row.', 'PR-GAME-1.7', ''),
   ('UX-EMU-12', 'The cover is the one the server has for the game. It is shown whole, on a plate in a soft tint of its own color. A game the server has no cover for shows its console\'s small picture on the console\'s own color.', 'PR-GAME-5.2', ''),
   ('UX-EMU-13', 'Four cards stand in a row on the wide screen and three on the nearly square one, as on Home.', 'PR-SCREEN-6.1', ''),
  ], [('emulator', '1', 'Grid view'), ('emulator', '14', 'Grid view on the nearly square screen, with the letters')]),
@@ -119,7 +119,7 @@ CHAPTERS = [
   ('UX-EMU-77', 'An emulator that is not ready has nothing to list, and the bottom card comes up with the one thing to do (UX-EMU-50, UX-EMU-51).', 'PR-FIND-7', ''),
   ('UX-EMU-78', 'Three more lines can stand in the place of the games: "No games found", "No results", and under "On server" "Server not reached".', '', ''),
   ('UX-EMU-79', '"No games found" stands under "On device" when no game on the device opens in this emulator, and under "On server" when the server has no other game for it. While the server cannot be reached, "On server" lists the games it knew last. When it knows none, it says "Server not reached" and never "No games found".', 'PR-SCREEN-2.10, PR-SYNC-4', ''),
-  ('UX-EMU-93', 'Until this emulator\'s games have been read, the place of the games shows "Reading your games" with the moving bar (UX-ALL-66), on every tab and in Search. The same holds after another games folder was picked, until that folder has been read.', 'PR-SCREEN-2.10', ''),
+  ('UX-EMU-93', 'Until this emulator\'s games have been read, the place of the games shows "Reading your games" with the moving bar (UX-ALL-66), on every tab and in Search. The same holds after a games folder was added, until that folder has been read.', 'PR-SCREEN-2.10', ''),
  ], [('emulator', '8a', 'Not ready: nothing to list'), ('emulator', '15', 'The games are still being read'), ('emulator', '16', 'On server, with the server not reached and no list known')]),
 ]),
 ]

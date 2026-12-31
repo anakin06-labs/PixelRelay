@@ -168,7 +168,7 @@ SET = ('Disko, over an emulator', [
   ('?', 'Game started and known?', [
    ('yes', 'His bubble is about that game, whichever way it was started, before it has made a save', 'dg1'),
    ('started, and he cannot tell which', 'The bubble says so', 'dg7'),
-   ('from outside the games folder', 'The bubble names the game and says that it is not in the games folder', 'dg8'),
+   ('started from a folder taken out', 'The bubble names the game and says that it is not in the games folders', 'dg8'),
    ('no', 'He speaks of the emulator only', None)]),
   ('?', 'Server reached?', [
    ('yes', 'A save that is synced is the newest card and stands first', None),
@@ -346,7 +346,7 @@ SET = ('Disko, over an emulator', [
   ('?', 'Game started and known?', [
    ('yes', 'His bubble is about that game, whichever way it was started, before it has made a save', 'dg1'),
    ('started, and he cannot tell which', 'The bubble says so', 'dg7'),
-   ('from outside the games folder', 'The bubble names the game and says that it is not in the games folder', 'dg8'),
+   ('started from a folder taken out', 'The bubble names the game and says that it is not in the games folders', 'dg8'),
    ('no', 'He speaks of the emulator only', None)]),
   ('?', 'Emulator left?', [
    ('yes', 'With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between', None),
@@ -520,12 +520,12 @@ SET = ('Disko, over an emulator', [
   ('?', 'Game closed, emulator still open?', [
    ('yes', 'He speaks of the emulator only', 'd1a'),
    ('no', 'The bubble stays', None)])]),
- ('dg8', 'A game: from outside the games folder', 'disko', '15', [
+ ('dg8', 'A game: from a folder taken out', 'disko', '15', [
   (None, 0, 'Taps the game or his line', 'Nothing. There is nothing to press in this bubble', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The gray mark stays', 'd5f'),
-  ('?', 'Is the game in the games folder now?', [
-   ('yes, it was moved, or that folder was picked', 'The game is one of the games here, and the bubble is the usual one', 'dg1'),
-   ('no', 'The bubble stays as it is. The folder is not taken', None)]),
+  ('?', 'Is the folder added again?', [
+   ('yes, by the player in Settings', 'The game is one of the games here, and the bubble is the usual one', 'dg1'),
+   ('no', 'The bubble stays as it is. The app does not add the folder by itself', None)]),
   ('?', 'Game closed, emulator still open?', [
    ('yes', 'He speaks of the emulator only', 'd1a'),
    ('no', 'The bubble stays about this game', None)])]),

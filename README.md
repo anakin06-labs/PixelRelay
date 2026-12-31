@@ -54,6 +54,8 @@ end and the emulators you already use.
   the emulator. PixelRelay works quietly in the background.
 - **Pick up where you left off.** Play on one handheld, carry on with another.
   They never have to be on at the same time.
+- **Finds your games wherever they are.** The app finds them wherever they lie on the device, with any
+  launcher or none.
 - **Go back to an earlier save.** Several earlier versions of each save are kept. If two
   saves differ, you choose, and the other one is kept.
 - **Save states too,** for nine of the ten [supported emulators](#supported-emulators).
@@ -255,10 +257,9 @@ steps:
    type its address. It shows a code. **Open here** opens RomM's page in the
    browser, or scan the QR code with your phone on the same Wi-Fi, with its VPN off; sign in there and approve the code. With no server yet, **I need a server** says
    what to do with [PixelRelay Helper](#set-up-the-server) on your PC, and finds the new server by itself.
-4. **Games folder and game library.** The app lists the folders with games it finds, each with its
-   full path. Pick yours, or press **Browse** for another one. All your games are in this one
-   folder, and every download goes there. Then the app compares the games with the server and
-   shows your consoles: tick the ones you want here. Both can be skipped and done later.
+4. **Set up game library.** The app reads the games on the handheld, compares
+   them with the server, and shows your consoles. Tick
+   the ones you want here. The step is optional, and can be done later.
 5. **Appearance.** The theme and the accent color. Both can be changed later.
 6. **Your saves.** The emulators found on the handheld. Press **Sync**: the
    app finds each emulator's saves and syncs them. Where Android locks an

@@ -91,7 +91,6 @@ object BottomCards {
         val other: String? = null,
         /** The folder to choose is that of the emulator's save states. */
         val states: Boolean = false,
-        /** The line under the name is a full path, which is shown whole. */ val path: Boolean = false,
     ) {
         /** Something on it can be pressed. */
         val pressable: Boolean get() = button != null || saves.isNotEmpty()
@@ -362,12 +361,12 @@ object BottomCards {
         Kind.NO_SERVER -> "server"
         Kind.LOCKED, Kind.STOPPED -> "pairing"
         Kind.SAVE_FOLDER -> "browse|" + card.emulator + if (card.states) "/states" else ""
-        Kind.GAMES_FOLDER -> GamesFolderPage.ROUTE
+        Kind.GAMES_FOLDER -> FolderBrowser.gamesRoute()
         else -> null
     }
 
     /** The pages that settle what a card asks for, or stand apart from the app's own: no card comes up over them. */
-    private val WITHOUT = setOf("pairing", "server", "library", GamesFolderPage.ROUTE, "mascots")
+    private val WITHOUT = setOf("pairing", "server", "library", "mascots")
     fun onPage(route: String): Boolean = route.substringBefore('|') !in WITHOUT
 
     /** What Disko asks the player for, when the card is something to settle: said by himself, in the bar (PR-DISKO-3). */
@@ -447,7 +446,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
         server = store.paired && !refused,
         locked = locked.map { BottomCards.Emulator(it.emulator.id, it.label) },
         choose = stopped.filter { !it.waits }, held = stopped.filter { it.waits },
-        gamesFolder = library.gamesFolder != null,
+        gamesFolder = library.romsRoots.isNotEmpty(),
         background = backgroundAllowed(context),
         stops = runCatching { StayRunning.stopsWhenClosed(context) }.getOrDefault(false),
         emulators = (installed.map { it.emulator.id } + store.chosenIds()).distinct().count { Emulators.synced(it) && !gone(it) },
@@ -579,7 +578,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp, spoken = null); Words(card.first, 12.sp, bold = true) }
             if (card.second.isNotEmpty()) Words(card.second, Look.Small, color = Px.Dim)
         } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
-            val usual = if (bare) 0.75f else if (card.path) 0.85f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f
+            val usual = if (bare) 0.75f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f
             val measure = androidx.compose.ui.text.rememberTextMeasurer(); val room = constraints.maxWidth
             val share = remember(card.first, card.second, usual, room) {
                 fun wide(words: String, size: androidx.compose.ui.unit.TextUnit, bold: Boolean) = if (words.isEmpty()) 0 else measure.measure(words, androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontSize = size), softWrap = false, maxLines = 1).size.width
@@ -689,7 +688,7 @@ internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
     OnPad(PadKey.X, enabled = card?.pressable == true) { FolderCards.select?.invoke() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardFoot + CardRoom.more else 0.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-            BrowsePage(engine, which, back)
+            BrowsePage(engine, which, "Setup", back)
             BottomCardHost(engine, card, saves, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { FolderCards.select?.invoke() }, other = { FolderCards.remove?.invoke() }) { }
         }
     }

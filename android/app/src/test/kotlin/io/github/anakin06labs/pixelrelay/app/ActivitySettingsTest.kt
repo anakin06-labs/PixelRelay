@@ -156,7 +156,7 @@ class ActivitySettingsTest {
 
     private val facts = SettingsParts.Facts(
         paired = true, address = "http://192.0.2.10:8080", found = 10, appStorage = true, unlocked = true,
-        folder = SettingsParts.Folder("/storage/1A2B-3C4D/ROMs", 4017), dark = true, color = 0, toAllow = listOf(SettingsParts.Permission.USAGE), kept = 10, version = "0.9",
+        folders = listOf(SettingsParts.Folder("ROMs", true, 4017)), dark = true, color = 0, toAllow = listOf(SettingsParts.Permission.USAGE), kept = 10, version = "0.9",
     )
     private fun said(row: SettingsParts.Row) = row.says.joinToString("\n") { it.strong + it.rest }
     private fun button(row: SettingsParts.Row) = (row.control as? SettingsParts.Control.Button)?.word
@@ -171,8 +171,8 @@ class ActivitySettingsTest {
         val bare = SettingsParts.first(SettingsParts.Facts(paired = false, found = 0, dark = false)).associate { it.name to (said(it) to it.mark) }
         assertEquals("Not connected" to Sign.NEEDS, bare["Server"]); assertEquals("No emulators found" to null, bare["Emulators"]); assertEquals("No games folder" to null, bare["Games"])
         assertEquals("Light" to null, bare["Appearance"]); assertEquals("All allowed" to null, bare["Permissions"])
-        val locked = SettingsParts.first(facts.copy(unlocked = false, lockedCount = 2, toAllow = SettingsParts.Permission.entries))
-        assertEquals("10 found · 2 locked" to Sign.LOCKED, locked[1].let { said(it) to it.mark }); assertEquals("5 to allow", said(locked[4]))
+        val locked = SettingsParts.first(facts.copy(unlocked = false, lockedCount = 2, folders = listOf(SettingsParts.Folder("ROMs", true, 4017), SettingsParts.Folder("Games", false, 212)), toAllow = SettingsParts.Permission.entries))
+        assertEquals("10 found · 2 locked" to Sign.LOCKED, locked[1].let { said(it) to it.mark }); assertEquals("2 folders · 4,229 games", said(locked[2])); assertEquals("5 to allow", said(locked[4]))
         // With no emulator that keeps its saves in app storage, nothing is said of Unlock.
         assertEquals("3 found", said(SettingsParts.first(facts.copy(found = 3, appStorage = false))[1]))
         // A part opens with its first row highlighted, and B goes back to the row that was opened.

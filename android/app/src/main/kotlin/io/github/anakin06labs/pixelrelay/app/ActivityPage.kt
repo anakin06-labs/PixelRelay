@@ -11,7 +11,7 @@ import io.github.anakin06labs.pixelrelay.core.ActivityLog
  */
 object ActivityRows {
     /** What a row is about: it decides what stands on its left, and what a press opens. */
-    enum class Of { GAME, EMULATOR, SERVER }
+    enum class Of { GAME, EMULATOR, SERVER, FOLDER }
 
     /** The three choices of "Filter", in their order. The record is narrowed by them and by nothing else. */
     enum class Show(val word: String) { ALL("All"), SAVES("Saves"), GAMES("Games") }
@@ -29,6 +29,7 @@ object ActivityRows {
         NOT_DOWNLOADED("Not downloaded", Of.GAME, Mark.WRONG, Show.GAMES, problem = true),
         FOLDER_CHOSEN("Folder chosen", Of.EMULATOR, null, null),
         FOLDER_FOLLOWED("Folder followed", Of.EMULATOR, null, null),
+        FOLDER_ADDED("Folder added", Of.FOLDER, Mark.DONE, Show.GAMES),
         SYNC_OFF("Sync off", Of.EMULATOR, null, null),
         SYNC_ON("Sync on", Of.EMULATOR, null, null),
         CONNECTED("Connected", Of.SERVER, Mark.DONE, null),
@@ -71,6 +72,7 @@ object ActivityRows {
     private val FOLLOWED_SETTINGS = Regex("^(.+): (saves|save states) folder is now (.+), as its settings say \\(before: .*\\)\\.$")
     private val FOLLOWED_SAVED = Regex("^(.+): saves are now in (.+), where it saved last\\.$")
     private val FOLLOWED_ONE = Regex("^(.+): a save is now in (.+), where it was saved last\\.$")
+    private val ADDED = Regex("^Games folder added: (.+)\\.$")
     private val CHOSEN = Regex("^(.+): saves folder is now (.+), as chosen\\.$")
     private val SWITCHED = Regex("^(.+) is (off|on)\\.$")
     private val CONNECTED = Regex("^(?:Connected to|This device was approved again on) (.+?)\\.$")
@@ -79,6 +81,8 @@ object ActivityRows {
     /** The sentence the log keeps of a save folder the player chose, which makes the row "Folder chosen". */
     fun chosen(label: String, folder: String): String = "$label: saves folder is now ${shortPlace(folder)}, as chosen."
 
+    /** The sentence the log keeps of a games folder the app found by itself and took in (PR-GAME-1). */
+    fun folderAdded(folder: String): String = "Games folder added: ${shortPlace(folder)}."
 
     /** The sentence the log keeps of a game that was downloaded or deleted: with its size and its folder, for its row. */
     fun gameMoved(title: String, deleted: Boolean, bytes: Long, folder: String): String =
@@ -91,12 +95,13 @@ object ActivityRows {
     fun of(record: ActivityLog.Record): Told? {
         val about = About.read(record.about) ?: About()
         val told = said(record.at, record.said) ?: return null
-        return told.copy(about = about).takeIf { when (it.kind.of) { Of.GAME -> about.rom != null; Of.EMULATOR -> about.emulator != null; Of.SERVER -> true } }
+        return told.copy(about = about).takeIf { when (it.kind.of) { Of.GAME -> about.rom != null; Of.EMULATOR -> about.emulator != null; Of.SERVER, Of.FOLDER -> true } }
     }
 
     private fun said(at: Long, said: String): Told? {
         NOT_DOWNLOADED.find(said)?.groupValues?.let { (_, game, why) -> return Told(at, Kind.NOT_DOWNLOADED, game, BottomCards.downloadReason(why, noRoom = "enough storage" in why)) }
         GAME_MOVED.find(said)?.groupValues?.let { (_, game, how, detail) -> return Told(at, if (how == "downloaded") Kind.GAME_DOWNLOADED else Kind.GAME_DELETED, game, detail) }
+        ADDED.find(said)?.groupValues?.let { (_, folder) -> return Told(at, Kind.FOLDER_ADDED, folder.substringAfterLast('/'), folder) }
         CONNECTED.find(said)?.groupValues?.let { (_, server) -> return Told(at, Kind.CONNECTED, SERVER, SettingsParts.address(server)) }
         // The server out of reach is said one way, whatever found it out.
         if (said == "Offline. Will sync later." || said.startsWith("The server could not be reached")) return Told(at, Kind.NOT_SYNCED, SERVER, "It could not be reached")
@@ -174,7 +179,7 @@ object ActivityRows {
     fun route(told: Told, game: (Long, String?) -> String?, found: (String) -> Boolean): String? = when (told.kind.of) {
         Of.GAME -> told.about.rom?.let { game(it, told.about.emulator) }
         Of.EMULATOR -> told.about.emulator?.takeIf(found)?.let { HomePage.route(it) }
-        Of.SERVER -> Section.SETTINGS.page
+        Of.SERVER, Of.FOLDER -> Section.SETTINGS.page
     }
 
     /** The id of the thing the highlight stands on first: the first row, or nothing when there is none. */

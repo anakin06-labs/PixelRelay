@@ -259,10 +259,11 @@ class EmulatorSettingsTest {
         assertEquals(listOf("This device", "App storage on this device"), B.places(device, emptyList(), own, emptyList(), appFirst = false).map { it.spot.title })
         assertEquals(listOf("This device"), B.places(device, emptyList(), null, emptyList(), appFirst = true).map { it.spot.title })
         // The right piece names the folder that is being chosen.
-        assertEquals(listOf("Saves folder", "Save states folder", "Browse"), B.What.entries.map { it.piece })
+        assertEquals(listOf("Saves folder", "Save states folder", "Games folder"), B.What.entries.map { it.piece })
         // What it was opened for is read from the page's own name.
         assertEquals(B.Target("ppsspp", B.What.SAVES), B.target("ppsspp")); assertEquals(B.Target("ppsspp", B.What.STATES), B.target("ppsspp/states"))
-        assertEquals(B.Target(null, B.What.GAMES), B.target("@games")); assertEquals("browse|@games", B.gamesRoute())
+        assertEquals(B.Target(null, B.What.GAMES), B.target("@games")); assertEquals(B.Target(null, B.What.GAMES, "/storage/1A2B-3C4D/ROMs"), B.target("@games|/storage/1A2B-3C4D/ROMs"))
+        assertEquals("browse|@games", B.gamesRoute()); assertEquals("browse|@games|/sd/ROMs", B.gamesRoute("/sd/ROMs"))
     }
 
     @Test
@@ -310,7 +311,7 @@ class EmulatorSettingsTest {
         // An added save states folder: the count, "in this folder", and "Remove" beside "Select".
         assertEquals(listOf<Any?>("sstates", "App storage/sstates", Sign.FOUND, "3 save states", "in this folder", "Remove", "Select"), said(B.card("sstates", "App storage/sstates", B.What.STATES, B.word(B.What.STATES, false), B.Held(3, 3), select = true, remove = true)))
         // The games folder: its name, its path and how many games.
-        assertEquals(listOf<Any?>("ROMs", "/storage/1A2B-3C4D/ROMs", Sign.FOLDER, "4,017 games", "in the folders below", null, "Select"), said(B.card("ROMs", "/storage/1A2B-3C4D/ROMs", B.What.GAMES, B.word(B.What.GAMES, false), B.Held(0, 4017), select = true, remove = false)))
+        assertEquals(listOf<Any?>("ROMs", "SD card/ROMs", Sign.FOLDER, "4,017 games", "in the folders below", "Remove", "Select"), said(B.card("ROMs", "SD card/ROMs", B.What.GAMES, B.word(B.What.GAMES, false), B.Held(0, 4017), select = true, remove = true)))
         // It is the frame's one card: X presses "Select", and it is pressable as any card with a button.
         val card = B.card("PSP", "This device/PSP", B.What.SAVES, word, B.Held(0, 12), select = true, remove = false)
         assertEquals(BottomCards.Kind.FOLDER, card.kind); assertEquals(BottomCards.Act.Select, BottomCards.act(card)); assertTrue(card.pressable)
@@ -324,19 +325,20 @@ class EmulatorSettingsTest {
     }
 
     @Test
-    fun `Remove stands beside Select only in a save states folder that is in use`() {
+    fun `Remove stands beside Select only in a save states folder or a games folder that is in use, and never for saves`() {
         val states = "$device/PSP/PPSSPP_STATE"
-        assertTrue(B.removable(B.target("ppsspp/states"), states, states))
-        assertFalse(B.removable(B.target("ppsspp/states"), "$device/PSP", states))
-        assertFalse(B.removable(B.target("ppsspp/states"), states, null))
+        assertTrue(B.removable(B.target("ppsspp/states"), states, states, emptyList()))
+        assertFalse(B.removable(B.target("ppsspp/states"), "$device/PSP", states, emptyList()))
+        assertFalse(B.removable(B.target("ppsspp/states"), states, null, emptyList()))
         // RetroArch's folders are set in RetroArch: nothing is taken away here.
-        assertFalse(B.removable(B.target("retroarch/states"), states, states))
+        assertFalse(B.removable(B.target("retroarch/states"), states, states, emptyList()))
         // A saves folder is never removed: an emulator is kept out of sync by its switch alone.
-        assertFalse(B.removable(B.target("ppsspp"), states, states))
+        assertFalse(B.removable(B.target("ppsspp"), states, states, listOf(states)))
+        assertTrue(B.removable(B.target("@games"), "/sd/ROMs", null, listOf("/sd/ROMs"))); assertFalse(B.removable(B.target("@games"), "/sd/ROMs/gba", null, listOf("/sd/ROMs")))
         // "Remove" only tells the app to stop looking there: the browser has no call that deletes a file or a folder.
         val page = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/FolderBrowser.kt").readText()
         assertTrue(Regex("\\.delete\\(|deleteRecursively|renameTo|\\brm -|\\bmv ").findAll(page).none(), "the folder browser touches the player's files")
-        assertTrue("engine.giveStatesOf(id, null)" in page)
+        assertTrue("engine.giveStatesOf(id, null)" in page && "engine.library.removeFolder(folder)" in page)
     }
 
     @Test
@@ -364,10 +366,10 @@ class EmulatorSettingsTest {
         assertEquals(listOf("alarms", "Music", "ROMs"), stayed.map { it.name }); assertEquals(4017, stayed.last().count); assertTrue(stayed.all { it.known })
         // The card is the folder stood in from the first moment, and says that it counts, not that nothing is here.
         val word = B.word(B.What.GAMES, false)
-        val soon = B.card("ROMs", "/storage/1A2B-3C4D/ROMs", B.What.GAMES, word, null, select = false, remove = false, counting = true)
+        val soon = B.card("ROMs", "SD card/ROMs", B.What.GAMES, word, null, select = false, remove = false, counting = true)
         assertEquals("Counting", soon.first); assertNull(soon.button); assertEquals("ROMs", soon.name)
-        assertEquals("Select", B.card("ROMs", "/storage/1A2B-3C4D/ROMs", B.What.GAMES, word, null, select = true, remove = false, counting = true).button)
-        assertEquals("", B.card("ROMs", "/storage/1A2B-3C4D/ROMs", B.What.GAMES, word, null, select = true, remove = false).first)
+        assertEquals("Select", B.card("ROMs", "SD card/ROMs", B.What.GAMES, word, null, select = true, remove = false, counting = true).button)
+        assertEquals("", B.card("ROMs", "SD card/ROMs", B.What.GAMES, word, null, select = true, remove = false).first)
     }
 
     @Test
@@ -387,7 +389,7 @@ class EmulatorSettingsTest {
         assertEquals(listOf("melonds"), FolderCards.without("browse|ppsspp", facts).choose.map { it.id })
         assertEquals(listOf("melonds"), FolderCards.without("browse|ppsspp/states", facts).choose.map { it.id })
         assertEquals(facts, FolderCards.without("browse|@games", facts)); assertEquals(facts, FolderCards.without("home", facts))
-        // "Games not found" leads to the page Games folder, in one press.
-        assertEquals(BottomCards.Act.Go("folders"), BottomCards.act(BottomCards.first(BottomCards.Facts(gamesFolder = false))!!))
+        // "Games not found" leads to the folder browser for the games folder, in one press.
+        assertEquals(BottomCards.Act.Go("browse|@games"), BottomCards.act(BottomCards.first(BottomCards.Facts(gamesFolder = false))!!))
     }
 }

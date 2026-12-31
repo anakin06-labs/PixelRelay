@@ -17,8 +17,6 @@ object SettingsParts {
     /** The questions players have, and the logs to share when something went wrong (PR-SCREEN-5.6). */
     const val HELP = "Help"
     const val MORE = "More"
-    /** The row of "Games" that opens the page of that name. */
-    const val FOLDER = "Games folder"
 
     /** A page of its own behind the row Disko of Emulators: how he looks and where he stands (PR-DISKO-1.8). */
     const val DISKO = "Disko"
@@ -70,8 +68,8 @@ object SettingsParts {
         data class NotMade(val full: Boolean) : Logs
     }
 
-    /** The games folder, and how many games are in it. */
-    data class Folder(/** Its full path. */ val path: String, /** Null while its card is out. */ val games: Int?)
+    /** One games folder: its name, whether it is on a card that can be taken out, and how many games are in it. */
+    data class Folder(val name: String, val removable: Boolean, val games: Int)
 
     /** A device that syncs with the server: its name, when it last sent a save, and whether it is this one. */
     data class Device(val name: String, val lastSave: String, val own: Boolean)
@@ -92,8 +90,8 @@ object SettingsParts {
         val found: Int = 0,
         /** One of them keeps its saves in app storage, so Unlock means something here. */
         val appStorage: Boolean = false, val unlocked: Boolean = false, /** How many of those found wait for it. */ val lockedCount: Int = 0,
-        val folder: Folder? = null,
-        /** The games folder has been read: before that, that it has no games is not known. */
+        val folders: List<Folder> = emptyList(),
+        /** The folders linked now have been read: before that, that a folder has no games is not known. */
         val gamesKnown: Boolean = true,
         /** An emulator's games stand in a list, with the game beside it, or in a grid. */
         val dark: Boolean = true, val color: Int = 0,
@@ -118,6 +116,9 @@ object SettingsParts {
         val locked: Boolean get() = appStorage && !unlocked
     }
 
+    /** True for a folder on a card that can be taken out; false for one on the device itself. */
+    fun removable(path: String): Boolean = path.startsWith("/storage/") && !path.startsWith("/storage/emulated/")
+
     /** A server's address as a row shows it: without the way it is reached. */
     fun address(url: String?): String = url.orEmpty().removePrefix("http://").removePrefix("https://").trimEnd('/')
 
@@ -133,11 +134,8 @@ object SettingsParts {
             facts.unlocked -> Row(EMULATORS, PxIcon.Pad, EMULATORS, Said("${facts.found} found", " · App storage unlocked"), Control.Arrow)
             else -> Row(EMULATORS, PxIcon.Pad, EMULATORS, Said("${facts.found} found", " · ${facts.lockedCount.coerceAtLeast(1)} locked"), Control.Arrow, Sign.LOCKED)
         },
-        facts.folder.let { folder ->
-            if (folder == null) Row(GAMES, PxIcon.Folder, GAMES, Said("No games folder"), Control.Arrow)
-            // With its card out nothing is known of its games.
-            else Row(GAMES, PxIcon.Folder, GAMES, Said("1 folder", if (folder.games == null) "" else " · " + games(facts, folder.games)), Control.Arrow)
-        },
+        if (facts.folders.isEmpty()) Row(GAMES, PxIcon.Folder, GAMES, Said("No games folder"), Control.Arrow)
+        else Row(GAMES, PxIcon.Folder, GAMES, Said(count(facts.folders.size, "folder", "folders"), " · " + games(facts, facts.folders.sumOf { it.games })), Control.Arrow),
         Row(APPEARANCE, PxIcon.Palette, APPEARANCE, Said(if (facts.dark) "Dark" else "Light"), Control.Arrow),
         if (facts.toAllow.isEmpty()) Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("All allowed"), Control.Arrow)
         else Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("${facts.toAllow.size} to allow"), Control.Arrow, Sign.NEEDS.takeIf { facts.toAllow.any { it.needed } }),
@@ -219,11 +217,15 @@ object SettingsParts {
     /** How many games there are, or that they are being read: never "0 games" before it is known. */
     private fun games(facts: Facts, games: Int): String = if (games == 0 && !facts.gamesKnown) "reading" else count(games, "game", "games")
 
-    private fun games(facts: Facts): List<Row> = listOfNotNull(
-        // Its icon says which storage it is on, and its full path which folder it is.
-        facts.folder.let { if (it == null) Row(FOLDER, PxIcon.Folder, FOLDER, Said("No games folder"), Control.Button("Choose")) else Row(FOLDER, TilePlace.icon(it.path), FOLDER, Said("", it.path), Control.Button("Change")) },
-        Row("Set up game library", PxIcon.Download, "Set up game library", Said("", "Your games, by console"), Control.Button("Open")).takeIf { facts.library },
-    )
+    private fun games(facts: Facts): List<Row> =
+        (if (facts.folders.isEmpty()) listOf(Row("folder:0", PxIcon.Folder, "Games folder", Said("No games folder"), Control.Button("Choose")))
+        else facts.folders.mapIndexed { at, folder ->
+            // Named by the folder; its icon says which storage it is on.
+            Row("folder:$at", if (folder.removable) PxIcon.Card else PxIcon.Handheld, folder.name, Said("", games(facts, folder.games)), Control.Button("Change"))
+        }) +
+            // A folder is added here and taken away in the folder browser: no row has a button that removes.
+            (if (facts.folders.isEmpty()) emptyList() else listOf(Row("Add folder", PxIcon.Plus, "Add folder", null, Control.Button("Choose")))) +
+            (if (facts.library) listOf(Row("Set up game library", PxIcon.Download, "Set up game library", Said("", "Your games, by console"), Control.Button("Open"))) else emptyList())
 
     /** The next number of earlier saves kept, one step down or up; the same number at either end. */
     fun keptAfter(now: Int, up: Boolean): Int = if (up) KEPT.firstOrNull { it > now } ?: now else KEPT.lastOrNull { it < now } ?: now
@@ -295,6 +297,8 @@ object SettingsParts {
 
     // ---- where a row's button leads ----
 
+    /** The folder browser, for the games folder of a row of "Games": that folder to change, or one to add or to choose. */
+    fun folderPage(row: String, folders: List<String>): String = FolderBrowser.gamesRoute(row.removePrefix("folder:").toIntOrNull()?.let(folders::getOrNull))
     /** The server step of setup, by itself. */
     const val SERVER_PAGE = "server"
     /** The Unlock page. */

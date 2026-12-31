@@ -334,17 +334,7 @@ class HelperMover(
         private fun fetch(key: String, at: Int, game: GamePackage.Down, went: (Long) -> Unit): Boolean {
             val library = engine.library
             if (library.hasAlready(game.rom)) return true
-            while (true) {
-                val picked = library.gamesFolder
-                val folder = library.placeOf(game.system) ?: return false
-                if (fetchInto(folder, key, at, game, went)) return true
-                // Another games folder was picked as it came: it begins anew there (PR-GAME-1.11).
-                if (library.gamesFolder == picked) return false
-            }
-        }
-
-        private fun fetchInto(folder: File, key: String, at: Int, game: GamePackage.Down, went: (Long) -> Unit): Boolean {
-            val library = engine.library
+            val folder = library.placeOf(game.system) ?: return false
             val rom = game.rom
             if (!safeFileName(rom.fileName) || game.parts.any { part -> part.path.split('/').any { !safeFileName(it) } }) return false
             if (!(folder.isDirectory || folder.mkdirs()) || folder.usableSpace < game.bytes + SPARE) return false

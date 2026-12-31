@@ -330,10 +330,6 @@ fun StagePage(
     setup: Boolean = false,
     /** Kept in view under the part that scrolls: what a list comes to, at its foot. */
     under: (@Composable () -> Unit)? = null,
-    /** At the right of the heading and of the line under it: what can be done with the whole page. */
-    aside: (@Composable () -> Unit)? = null,
-    /** The line under the heading says that work goes on: the bar moves beside it. */
-    busy: Boolean = false,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -354,20 +350,11 @@ fun StagePage(
         val left = if (setup && maxWidth < maxHeight * 1.5f) 0.3f else 0.34f
         val main: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(4.5.dp)) {
-                val head: @Composable () -> Unit = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(22.5.dp)) }
-                        Text(title, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    }
-                    if (sub.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(sub, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
-                        if (busy) WorkingBar(Modifier.width(60.dp))
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(22.5.dp)) }
+                    Text(title, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                if (aside == null) head() else Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.5.dp)) { head() }
-                    aside()
-                }
+                if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
                 pinned?.invoke()
                 val scroll = rememberScrollState()
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {

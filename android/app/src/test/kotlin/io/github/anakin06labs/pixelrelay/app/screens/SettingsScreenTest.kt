@@ -298,14 +298,37 @@ class SettingsScreenTest {
         assertTrue(stage.has("UNLOCK"), "A on App storage did not open the Unlock page:\n" + stage.describe())
     }
 
-    // UX-SET-22, UX-SET-55
+    // UX-SET-22, UX-SET-57, UX-SET-55, UX-SET-58
     @Test
-    fun `Games holds the games folder with its full path, then Set up game library`() {
+    fun `Games holds a row named by the games folder with its games, then Add folder and Set up game library, and no button removes`() {
         stage.setUp()
         stage.open("settings")
         openPart("Games")
-        assertEquals(listOf("Games folder " + stage.games.path + " Change", "Set up game library Your games, by console Open"), said())
+        val rows = said()
+        assertEquals(3, rows.size, rows.toString())
+        assertTrue(Regex(Regex.escape(stage.games.name) + " " + games(3).pattern + " Change").matches(rows[0]), rows[0])
+        assertEquals("Add folder Choose", rows[1])
+        assertTrue(rows[2].startsWith("Set up game library ") && rows[2].endsWith(" Open"), rows[2])
+        assertFalse(stage.words().any { it.text in setOf("Remove", "Delete") }, "a row of Games has a button that removes")
         stage.picture("set-up-Games")
+    }
+
+    // UX-SET-23
+    @Test
+    fun `with several games folders Games holds a row for each, and its row among the seven counts the folders and all their games`() {
+        stage.setUp()
+        val second = File(stage.games.parentFile, stage.games.name + "-more").apply { File(this, "gba/Fourth.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 4 }) } }
+        stage.engine.library.addFolder(second.path); stage.engine.library.refreshNow()
+        try {
+            stage.open("settings")
+            assertTrue(Regex("Games 2 folders · " + games(4).pattern).matches(said()[2]), said()[2])
+            openPart("Games")
+            val rows = said()
+            assertEquals(listOf(stage.games.name, second.name), rows().take(2).map { textsIn(it).first() })
+            assertTrue(rows().take(2).all { it.words.endsWith(" Change") })
+            assertEquals(listOf("Add folder Choose"), rows.drop(2).take(1)); assertEquals(4, rows.size)
+            stage.picture("two-folders-Games")
+        } finally { second.deleteRecursively() }
     }
 
     // UX-SET-54, UX-SET-55
@@ -914,21 +937,23 @@ class SettingsScreenTest {
         }
     }
 
-    // UX-SET-22, UX-SET-55, UX-GFOL-48 to UX-GFOL-51
+    // UX-SET-22, UX-SET-57, UX-SET-55, UX-ALL-23
     @Test
-    fun `Change opens the page Games folder, Select there takes the folder at once, and it and Set up game library lead back to Games`() {
-        stage.setUp(); val other = File(stage.sdCard, "Emulation/ROMs"); File(other, "gba/Another.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 4 }) }
-        io.github.anakin06labs.pixelrelay.app.Storage.rootsForTest = listOf(android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }, stage.sdCard)
-        stage.open("settings"); openPart("Games"); moveTo("Games folder"); stage.press(Key.A)
-        stage.until("the folders are listed") { stage.settle(200); stage.things().count { it.pressable && it.words.contains("ROMs") } == 2 }; stage.picture("games-folder")
-        stage.press(Key.UP, 3); stage.press(Key.DOWN); assertTrue("Emulation" in on(), on()); stage.press(Key.A)
-        stage.until("it is the games folder") { stage.engine.library.gamesFolder == other }; stage.settle(); assertTrue(stage.has("GAMES FOLDER"), stage.describe()); stage.picture("games-folder-changed")
-        // Browse: Back names this page at the places, and no page inside a folder, where B goes up one.
-        stage.press(Key.UP, 3); if (!on().contains("Browse")) stage.press(Key.LEFT); assertTrue("Browse" in on(), on()); stage.press(Key.A)
-        assertEquals(listOf("Disko", "Back", "Browse"), bar()); assertEquals("B Games folder", stage.thing("Back").words); stage.picture("games-folder-browse")
-        var steps = 6; while (!on().contains("SD card") && steps-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(600); assertEquals("B", stage.thing("Back").words, stage.describe()); stage.picture("games-folder-browse-inside")
-        stage.press(Key.B); assertEquals("B Games folder", stage.thing("Back").words); stage.press(Key.B); stage.settle(); assertTrue(stage.has("GAMES FOLDER"), stage.describe())
-        stage.press(Key.B); assertEquals(listOf("Disko", "Back", "Games"), bar()); assertTrue(said().first().contains("Emulation"), said().first()); assertTrue(onRow("Games folder"), on())
+    fun `Change opens the folder browser in that folder and under its name, Choose opens it as Add folder, and Set up game library opens by itself and leads back to Games`() {
+        stage.setUp()
+        stage.open("settings")
+        openPart("Games")
+        for ((name, called) in listOf(stage.games.name to stage.games.name, "Add folder" to "Add folder")) {
+            moveTo(name); stage.press(Key.A)
+            assertEquals(listOf("Disko", "Back", called), bar().take(2) + bar().last(), "'$name' did not open the folder browser")
+            // Opened inside a folder, B goes up one: there Back names no page.
+            assertEquals(if (name == "Add folder") "B Settings" else "B", stage.thing("Back").words)
+            stage.picture("set-up-browser-" + name.replace(' ', '-'))
+            // B goes up from the folder, one after another, to the places and out.
+            repeat(12) { if (bar().last() == called) stage.press(Key.B) }
+            assertEquals(listOf("Disko", "Back", "Games"), bar(), "B in the folder browser did not lead back to Games")
+            assertTrue(onRow(name), "back on Games the highlight is on '${on()}'")
+        }
         moveTo("Set up game library"); stage.press(Key.A)
         assertTrue(stage.has("SET UP GAME LIBRARY"), "Open did not open Set up game library:\n" + stage.describe())
         stage.press(Key.B)
@@ -1191,25 +1216,36 @@ class SettingsScreenTest {
     @Test
     fun `rows that do not fit scroll up and down, and the row the highlight goes to is brought clear of the bar and of the bottom card`() {
         stage.setUp(unlocked = false, emulators = listOf("retroarch" to "RetroArch", "ppsspp" to "PPSSPP", "nethersx2" to "NetherSX2", "armsx2" to "ARMSX2"))
-        stage.open("settings")
-        val card = assertNotNull(stage.card())
-        val scroll = rows().first().scroll!!
-        assertTrue(scroll.most > 0f, "the seven rows fit the nearly square screen: this check needs them not to")
-        val barFoot = stage.thing("Home").bounds.bottom
-        val names = rows().map { textsIn(it).first() }
-        for (name in names + names.reversed().drop(1)) {
-            moveTo(name)
-            val at = rows().single { textsIn(it).first() == name }
-            // A row taller than the room between the bar and the card cannot be clear of both: its top is brought under the bar.
-            val fits = at.bounds.height <= card.bounds.top - barFoot
-            assertTrue(at.bounds.top >= barFoot - 1f, "'$name' has the highlight and lies under the bar by " + (barFoot - at.bounds.top).toInt() + " px")
-            if (fits) assertTrue(at.bounds.bottom <= card.bounds.top + 1f, "'$name' has the highlight and lies under the bottom card by " + (at.bounds.bottom - card.bounds.top).toInt() + " px")
-        }
-        // The bar and the card did not move, and nothing scrolls sideways.
-        assertEquals(card.bounds, stage.card()!!.bounds); assertEquals(barFoot, stage.thing("Home").bounds.bottom)
-        assertTrue(rows().all { it.bounds.left == rows().first().bounds.left })
-        // By the end of the list, the last row is whole above the card or as far up as it goes.
-        moveTo(names.last()); assertTrue(row(names.last()).scroll!!.at > 0f, "the list did not scroll"); stage.picture("locked-last-row")
+        // Seven games folders: with "Add folder" and "Set up game library" under them, more rows than the nearly square screen holds.
+        val more = (2..7).map { File(stage.games.parentFile, stage.games.name + "-$it").apply { File(this, "gba/Game $it.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 4 }) } } }
+        for (folder in more) stage.engine.library.addFolder(folder.path)
+        stage.engine.library.refreshNow()
+        try {
+            stage.open("settings")
+            openPart("Games")
+            val card = assertNotNull(stage.card())
+            val scroll = rows().first().scroll!!
+            assertTrue(scroll.most > 0f, "the rows of Games fit the nearly square screen: this check needs them not to")
+            val barFoot = stage.thing("Back").bounds.bottom
+            val folders = (listOf(stage.games) + more).map { it.name }
+            val down = folders.drop(1) + listOf("Add folder", "Set up game library")
+            for (name in down + down.reversed().drop(1) + folders.first()) {
+                moveTo(name)
+                val at = rows().single { textsIn(it).first() == name }
+                // A row taller than the room between the bar and the card cannot be clear of both: its top is brought under the bar.
+                val fits = at.bounds.height <= card.bounds.top - barFoot
+                assertTrue(at.bounds.top >= barFoot - 1f, "'$name' has the highlight and lies under the bar by " + (barFoot - at.bounds.top).toInt() + " px")
+                if (fits) assertTrue(at.bounds.bottom <= card.bounds.top + 1f, "'$name' has the highlight and lies under the bottom card by " + (at.bounds.bottom - card.bounds.top).toInt() + " px")
+                if (name == "Set up game library") stage.picture("locked-Games-last-row")
+            }
+            // The bar and the card did not move, and nothing scrolls sideways.
+            assertEquals(card.bounds, stage.card()!!.bounds); assertEquals(barFoot, stage.thing("Back").bounds.bottom)
+            assertTrue(rows().all { it.bounds.left == rows().first().bounds.left })
+            // By the end of the list, the last row is whole above the card or as far up as it goes.
+            moveTo("Set up game library")
+            val last = row("Set up game library")
+            assertTrue(last.scroll!!.at > 0f, "the list did not scroll")
+        } finally { more.forEach { it.deleteRecursively() } }
     }
 
     // ---- the layout, at both sizes and in both looks ----

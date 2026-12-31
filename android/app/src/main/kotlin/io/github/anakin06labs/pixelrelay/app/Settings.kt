@@ -344,11 +344,11 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         }
         value = answer?.getOrNull(); devicesSaid = answer?.exceptionOrNull()?.let(LookEnd::of) ?: LookEnd.FINE
     }
-    val facts = remember(tick, snapshot, library.games, library.known, library.romsFolder, toAllow, unlocked, lockedCount, appStorage, devices, devicesSaid, noBrowser, logs, Px.dark, Px.Accent) {
-        val folder = engine.library.gamesFolder
+    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, lockedCount, appStorage, devices, devicesSaid, noBrowser, logs, Px.dark, Px.Accent) {
+        val roots = engine.library.shownRoots
         SettingsParts.Facts(
             paired = store.paired, address = store.serverUrl, found = installed.size, appStorage = appStorage, unlocked = unlocked, lockedCount = lockedCount,
-            folder = folder?.let { SettingsParts.Folder(it.path, if (it.isDirectory) library.games.count { one -> one.here } else null) }, gamesKnown = library.known,
+            folders = roots.map { root -> SettingsParts.Folder(root.name, SettingsParts.removable(root.path), library.games.count { it.here && it.local?.path?.startsWith(root.path + "/") == true }) }, gamesKnown = library.known,
             dark = Px.dark, color = Px.Accents.indexOf(Px.picked), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
             diskoLeft = store.flag(OpenDisko.LEFT), diskoEdge = store.flag(OpenDisko.STARTS_AT_EDGE), diskoSize = OpenDisko.choice(store, OpenDisko.SIZE), diskoClear = OpenDisko.choice(store, OpenDisko.CLEARNESS),
@@ -397,7 +397,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             }
             // Disko over an open emulator (PR-DISKO-1): on unless switched off. Syncing goes on either way.
             now == SettingsParts.DISKO -> { if (row.id == "Show Disko") { store.setFlag("openOff", !store.flag("openOff")); tick++ } }
-            now == SettingsParts.GAMES -> { if (row.id == "Set up game library") SettingsParts.libraryPage()?.let(open) else open(GamesFolderPage.ROUTE) }
+            now == SettingsParts.GAMES -> { if (row.id == "Set up game library") SettingsParts.libraryPage()?.let(open) else open(SettingsParts.folderPage(row.id, engine.library.shownRoots.map { it.path })) }
             now == SettingsParts.PERMISSIONS -> when (SettingsParts.Permission.entries.firstOrNull { it.word == row.id }) {
                 SettingsParts.Permission.FILES -> { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app)) } }
                 SettingsParts.Permission.BACKGROUND -> { runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) } }
@@ -598,6 +598,7 @@ private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, ent
                     if (logo != null) androidx.compose.foundation.Image(logo, contentDescription = null, modifier = Modifier.size(28.5.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)))
                     else Box(Modifier.fillMaxSize().background(Px.PanelHi), contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Pad, 18.dp, Px.Dim) }
                 ActivityRows.Of.SERVER -> PixelLogo(25.5.dp)
+                ActivityRows.Of.FOLDER -> Box(Modifier.fillMaxSize().background(Px.PanelHi), contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Folder, 16.5.dp, Px.Dim) }
             }
         }
         Column(Modifier.weight(1f)) {
@@ -641,6 +642,7 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
     LaunchedEffect(saidAt) { if (notHere != null) { delay(3_000); notHere = null } }
     fun go(told: ActivityRows.Told, to: String) {
         if (told.kind.of == ActivityRows.Of.SERVER) openPart.value = SettingsParts.SERVER
+        if (told.kind.of == ActivityRows.Of.FOLDER) openPart.value = SettingsParts.GAMES
         if (told.kind.of == ActivityRows.Of.GAME) BottomCards.emulatorOf(to)?.let { sticky("emu:$it:games", "").value = EmulatorPage.Tab.SERVER.id }
         open(to)
     }

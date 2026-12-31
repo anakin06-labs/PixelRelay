@@ -397,22 +397,16 @@ Any other emulator can be added by [pull request](https://github.com/anakin06-la
 
 ## Privacy
 
-- PixelRelay has no account of its own, no analytics and no ads.
-- **Your saves and games go to your RomM server and nowhere else.** The app never
-  sees your RomM password; you approve the device in RomM itself.
-- The server that PixelRelay Helper sets up has one of RomM's online services switched on.
-  When RomM scans your games, it sends checksums of the files to Hasheous, to find out which
-  games they are. The games themselves and their file names are not sent to it.
-- PixelRelay Helper, the small Windows program, talks to your handheld and your server at
-  home. When you have it set up a server, it also fetches Docker and RomM, and asks this
-  project's page which version of RomM to use. No game is copied or moved before you press
-  the button for it.
-- Once a day the app downloads the list of emulators it knows from this project's
-  GitHub page. Nothing about you or your games is sent with that.
-- Once a day at most, when you look at the app, and each time you open **About**, it asks the
-  same page whether there is a newer version of PixelRelay. It downloads one only when you
-  press **Update**, and sends nothing about you or your handheld.
-- Crash reports and logs stay on the device unless you share them yourself.
+PixelRelay has no account of its own, no analytics and no ads.
+
+| What | Where it goes |
+| --- | --- |
+| **Your saves and games** | To your own RomM server, and nowhere else. The app never sees your RomM password: you approve the device in RomM itself |
+| **The list of known emulators** | Downloaded once a day from this project's GitHub page. Nothing about you or your games is sent with it |
+| **A check for a new version** | Once a day at most, and when you open **About**, the app asks the same page. It downloads one only when you press **Update**, and sends nothing about you or your handheld |
+| **Checksums of your game files** | On a server set up by PixelRelay Helper, RomM sends them to Hasheous to find out which games they are. The games and their file names are not sent |
+| **Docker and RomM** | Fetched by PixelRelay Helper when it sets up a server. It asks this project's page which version of RomM to use. No game is copied or moved before you press the button for it |
+| **Crash reports and logs** | Stay on the device unless you share them yourself |
 
 ## FAQ
 

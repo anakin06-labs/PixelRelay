@@ -340,6 +340,8 @@ fun StagePage(
     beside: (@Composable () -> Unit)? = null,
     /** A list that goes on under the foot fades out there. */
     fades: Boolean = false,
+    /** How far the part that scrolls has gone, for a page that moves it itself. */
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -376,9 +378,9 @@ fun StagePage(
                     aside()
                 }
                 pinned?.invoke()
-                val scroll = rememberScrollState()
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {
-                    Column((if (fades) Modifier.fadesOut { scroll.canScrollForward } else Modifier).fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+                    val list: @Composable () -> Unit = { Column((if (fades) Modifier.fadesOut { scroll.canScrollForward } else Modifier).fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp), content = content) }
+                    if (fades) ClearOfFade(list) else list()
                     // More below than fits: said, so nothing under the fold is missed.
                     if (scroll.canScrollForward && !setup) Row(
                         Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp, corner = ChipCorner).padding(horizontal = 6.dp, vertical = 2.5.dp),
@@ -447,8 +449,22 @@ fun StageLabel(text: String, color: Color = Px.Dim) {
 /** The floor line a scene stands on, for scenes drawn outside [Stage]. */
 fun DrawScope.floor(color: Color, thickness: Float) = drawRect(color, Offset(0f, size.height - thickness), Size(size.width, thickness))
 
+private val FADE = 22.dp
+
+/** In a list that fades out at its foot what has the highlight is drawn whole: the list goes on until it is clear of the fade. */
+@Composable
+private fun ClearOfFade(content: @Composable () -> Unit) {
+    val fade = with(androidx.compose.ui.platform.LocalDensity.current) { (FADE + 2.dp).toPx() }
+    val spec = remember(fade) {
+        object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = scrollToClear(offset, size, containerSize, 0f, fade)
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec, content = content)
+}
+
 /** The last bit of what goes [on] below is drawn weaker and weaker. */
 private fun Modifier.fadesOut(on: () -> Boolean): Modifier = graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
     drawContent()
-    if (on()) { val high = 22.dp.toPx(); drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - high, size.height), Offset(0f, size.height - high), Size(size.width, high), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }
+    if (on()) { val high = FADE.toPx(); drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - high, size.height), Offset(0f, size.height - high), Size(size.width, high), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }
 }

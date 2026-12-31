@@ -1,5 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -49,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * The parts of Set up game library, drawn (PR-SETUP-3): the consoles as tiles, the room where games go, a console's
+ * The parts of Set up game library, drawn (PR-SETUP-3): the consoles as rows, the room where games go, a console's
  * games that the server lacks, a folder's list of consoles, and the helper's page. What each says is worked out in
  * SetupSteps.kt and GameMove.kt.
  */
@@ -104,7 +106,7 @@ private fun Modifier.outlined(): Modifier = drawBehind {
 
 /** The rows of one group, close together. */
 @Composable
-internal fun ConsoleRows(rows: @Composable () -> Unit) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.5.dp)) { rows() }
+internal fun ConsoleRows(modifier: Modifier = Modifier, rows: @Composable () -> Unit) = Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.5.dp)) { rows() }
 
 private val ROW = 24.dp
 
@@ -122,9 +124,10 @@ private fun ConsoleWords(name: String, line: String, modifier: Modifier, tick: (
  * games arrive it has no tick box and fills from the left. One whose games are all here is translucent, and is neither pressed nor highlighted.
  */
 @Composable
-internal fun ConsoleRow(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, focus: Any?, onFocus: (Boolean) -> Unit, onClick: () -> Unit) {
+internal fun ConsoleRow(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, focus: Any?, onFocus: (Boolean) -> Unit, /** The list was moved on from under the highlight: it is drawn only while the row is in sight. */ past: Boolean = false, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    var whole by remember { mutableStateOf(true) }
     val going = tile.kind == LibraryTiles.Kind.DOWNLOADING || tile.kind == LibraryTiles.Kind.HELPER
     val here = tile.kind == LibraryTiles.Kind.HERE
     val on = ticked || going
@@ -132,10 +135,11 @@ internal fun ConsoleRow(tile: LibraryTiles.Tile, ticked: Boolean, dim: Boolean, 
     val fill = Px.Accent.copy(alpha = if (Px.dark) 0.30f else 0.22f)
     ConsoleWords(
         tile.name, tile.line,
-        Modifier.fillMaxWidth().takesHighlight(focus).onFocusChanged { onFocus(it.isFocused) }.semantics(mergeDescendants = true) { if (live) selected = on }.highlight(focused, Look.RowCorner).alpha(if (here) 0.4f else if (dim) 0.55f else 1f)
+        Modifier.fillMaxWidth().takesHighlight(focus).onFocusChanged { onFocus(it.isFocused) }.semantics(mergeDescendants = true) { if (live) selected = on }.onGloballyPositioned { whole = it.boundsInRoot().height >= it.size.height - 1f }.highlight(focused && (whole || !past), Look.RowCorner).alpha(if (here) 0.4f else if (dim) 0.55f else 1f)
             .pixelPanel(Px.Card, border = if (on) Px.Accent else Px.Rim, shadow = false, borderWidth = 1.5.dp, corner = Look.RowCorner)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(Look.RowCorner)).drawBehind { if (going) drawRect(fill, size = Size(size.width * tile.share.coerceIn(0f, 1f), size.height)) }
-            .then(if (here) Modifier else Modifier.clickable(interactionSource = source, indication = null, enabled = live, role = Role.Checkbox) { onClick() }),
+            // One that becomes complete under the highlight keeps it until the player moves on, and does nothing when pressed.
+            .then(if (here && !focused) Modifier else Modifier.clickable(interactionSource = source, indication = null, enabled = live || focused, role = Role.Checkbox) { if (live || past) onClick() }),
         tick = if (going) null else ({ TickBox(on, here) }),
     )
 }
@@ -174,7 +178,7 @@ internal fun OutlinedLine(text: String) {
     Box(Modifier.fillMaxWidth().outlined().padding(horizontal = 12.dp, vertical = 14.dp)) { Text(text, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp) }
 }
 
-/** The label over a group of tiles, with what stands at its right. */
+/** The label over a group of rows, with what stands at its right. */
 @Composable
 internal fun GroupLabel(text: String, right: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

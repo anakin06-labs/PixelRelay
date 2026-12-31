@@ -336,8 +336,43 @@ class GameLibraryScreenTest {
         LibraryStep.mover = Mover(); stage.library(); for ((at, one) in listOf("psx" to "chd", "ps2" to "iso", "nds" to "nds", "3ds" to "3ds", "n64" to "z64", "ngc" to "iso", "wii" to "iso", "dc" to "chd", "genesis" to "md", "psp" to "iso", "gb" to "gb", "gbc" to "gbc", "saturn" to "chd").withIndex()) stage.server.games += FakeServer.Game(400L + at, one.first, "Far ${one.first}", "Far ${one.first}.${one.second}")
         stage.engine.library.refreshNow()
         for (size in Size.entries) {
-            setup(size); stage.picture("rows-many"); val found = faults(1).toMutableList(); val tops = mutableSetOf<String>(); repeat(18) { stage.press(Key.UP) }; assertTrue(on().startsWith("Dreamcast"), on()); repeat(18) { tops += on(); stage.press(Key.DOWN) }; assertEquals(14, tops.count { " · " in it }, "$tops")
+            setup(size); stage.picture("rows-many"); val found = faults(1).toMutableList(); val tops = mutableSetOf<String>(); repeat(18) { stage.press(Key.UP) }; assertTrue(on().startsWith("Dreamcast"), on()); var lower = false; repeat(18) { tops += on(); val it = stage.highlighted()!!; it.scroll?.takeIf { s -> s.at < s.most - 1 }?.let { s -> assertTrue(it.bounds.bottom + it.bounds.height * 0.9f <= s.seen.bottom, "$size: under the fade: ${it.name}"); if (!lower && s.at > 0f) { lower = true; stage.picture("rows-lower") } }; stage.press(Key.DOWN); stage.settle() }; assertTrue(lower); assertEquals(14, tops.count { " · " in it }, "$tops")
             stage.picture("rows-many-end"); found += faults(1); assertEquals(emptyList(), found.distinct())
+        }
+    }
+
+    @Test
+    fun `a console that becomes complete stays in its place with the highlight, and stands among the complete ones when the page is opened again`() {
+        for (size in Size.entries) {
+            LibraryStep.mover = Mover(); stage.server.games.clear(); stage.library(); stage.server.games += FakeServer.Game(300, "3ds", "Far Card", "Far Card.3ds"); stage.server.gameData["Far Card"] = ByteArray(40_000) { (it * 7).toByte() }; stage.server.games += FakeServer.Game(301, "psx", "Far Disc", "Far Disc.chd"); stage.engine.library.refreshNow()
+            fun top(name: String) = stage.words().single { it.text == name }.bounds.top
+            val half = java.util.concurrent.CountDownLatch(1); stage.server.halfway = half
+            try {
+                setup(size); val was = top("Nintendo 3DS"); assertTrue(was < top("PlayStation")); stage.tap(stage.begins("Nintendo 3DS 1 game")!!); stage.settle(); stage.tap(foot("Download")!!)
+                stage.until("half of it is here") { stage.settle(200); stage.engine.library.flow.value.transfers.any { it.doneBytes == 20_000L } }; var most = 8; while (!on().startsWith("Nintendo 3DS") && most-- > 0) stage.press(Key.UP); if (!on().startsWith("Nintendo 3DS")) { most = 8; while (!on().startsWith("Nintendo 3DS") && most-- > 0) stage.press(Key.DOWN) }
+                assertTrue(on().startsWith("Nintendo 3DS"), stage.describe()); stage.picture("rows-half"); half.countDown(); stage.until("it is complete") { stage.settle(200); stage.words().none { it.text.endsWith(" of 1 games") } }; stage.settle()
+                assertEquals(was, top("Nintendo 3DS"), "$size: the row moved"); assertTrue(on().startsWith("Nintendo 3DS"), on()); stage.picture("rows-complete-in-place"); assertEquals(emptyList(), faults(1))
+                // A does nothing on it, and once left it is not come back to.
+                stage.press(Key.A); assertTrue(foot("Download") == null, stage.describe()); stage.press(Key.DOWN); assertTrue(on().startsWith("PlayStation"), on()); stage.press(Key.UP); assertFalse(on().startsWith("Nintendo 3DS"), on())
+            } finally { stage.server.halfway = null; half.countDown() }
+            setup(size); assertTrue(top("Nintendo 3DS") > top("PlayStation"), "$size: it is not among the complete ones"); stage.close()
+        }
+    }
+
+    @Test
+    fun `down on the last console that can be pressed shows the complete ones to the end of the list, and a highlighted row is clear of the fade`() {
+        LibraryStep.mover = Mover(); stage.library()
+        for ((at, one) in listOf("gb" to "gb", "gbc" to "gbc", "3ds" to "3ds", "n64" to "z64", "nds" to "nds", "psp" to "iso", "genesis" to "md", "gamegear" to "gg", "nes" to "nes", "lynx" to "lnx", "virtualboy" to "vb").withIndex()) {
+            stage.server.games += FakeServer.Game(500L + at, one.first, "Own ${one.first}", "Own ${one.first}.${one.second}"); val data = ByteArray(64) { (at + 1).toByte() }; stage.server.gameData["Own ${one.first}"] = data; File(stage.games, "${one.first}/Own ${one.first}.${one.second}").apply { parentFile!!.mkdirs(); writeBytes(data) }
+        }
+        for ((at, one) in listOf("dc" to "chd", "ngc" to "iso", "psx" to "chd", "ps2" to "iso", "saturn" to "chd", "segacd" to "chd").withIndex()) stage.server.games += FakeServer.Game(600L + at, one.first, "Far ${one.first}", "Far ${one.first}.${one.second}"); stage.engine.library.refreshNow()
+        for (size in Size.entries) {
+            setup(size); repeat(18) { stage.press(Key.UP) }; val rows = stage.words().single { it.text == "Virtual Boy" }.scroll!!; assertTrue(rows.most > 0f, "the list fits: this check needs it not to")
+            var most = 12; while (!on().startsWith("Saturn") && most-- > 0) stage.press(Key.DOWN); val last = stage.highlighted()!!; assertTrue(last.name.startsWith("Saturn"), on()); assertTrue(last.bounds.bottom + 40 <= last.scroll!!.seen.bottom || last.scroll.at >= last.scroll.most, "$size: under the fade: ${last.bounds} in ${last.scroll.seen}"); stage.picture("rows-last-open")
+            most = 6; while (stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600); assertTrue(on().startsWith("Saturn"), on()) }
+            assertTrue(most > 0); stage.picture("rows-end-of-list"); // Up, or A, brings the row back first, and ticks nothing out of sight.
+            for (key in listOf(Key.UP, Key.A)) { stage.press(key); stage.settle(600); assertTrue(stage.highlighted()!!.let { it.name.startsWith("Saturn") && it.selected == false && it.bounds.top >= it.scroll!!.seen.top }, "$size: " + stage.highlighted()); most = 6; while (stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600) } }
+            stage.settle(); val end = stage.words().single { it.text == "Virtual Boy" }; assertTrue(end.seen.height >= end.bounds.height - 1.5f, "the last one is not in sight"); stage.press(Key.DOWN); assertTrue(on() in atFoot(), "down does not lead to the foot: ${on()}")
         }
     }
 
@@ -351,7 +386,7 @@ class GameLibraryScreenTest {
             try {
                 setup(size); stage.tap(stage.begins("PlayStation 1 game")!!); stage.tap(stage.begins("PlayStation 2 1 game")!!); stage.settle(); stage.tap(foot("Download")!!)
                 stage.until("half of it is here") { stage.settle(200); stage.engine.library.flow.value.transfers.any { it.doneBytes == 20_000L } }; stage.settle(); stage.picture("rows-arriving"); found += faults()
-                assertTrue(stage.words().any { it.text == "0 of 1 games" } && stage.words().any { it.text == "Waiting" }, stage.describe()); assertEquals(listOf("B Back", "Use helper", "Next"), atFoot())
+                val moving = stage.things().filter { it.pressable && it.words.startsWith("PlayStation") }.map { it.words }; assertTrue(moving.size == 2 && moving.count { it.endsWith("0 of 1 games") } == 1 && moving.count { it.endsWith("Waiting") } == 1, "$moving"); assertEquals(listOf("B Back", "Use helper", "Next"), atFoot())
                 val waits = stage.things().single { it.pressable && it.words.endsWith("Waiting") }; val name = waits.words.removeSuffix(" Waiting"); stage.tap(waits); stage.until("it can be ticked again") { stage.settle(200); stage.begins("$name 1 game · ") != null }
             } finally { stage.server.halfway = null; half.countDown() }
             stage.until("it is over") { stage.settle(200); stage.engine.library.comingDown().isEmpty() }

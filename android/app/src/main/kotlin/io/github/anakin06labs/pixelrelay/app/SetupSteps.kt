@@ -451,9 +451,11 @@ object LibraryTiles {
     /** Everything the page shows, worked out at once. [free]: the room now, null when it is not known; [left]: what is still to come of what is on its way. */
     data class Page(val tiles: List<Tile>, val missing: List<MoveChoice.Line>, val folder: Boolean, val picked: Set<String>, val free: Long?, val left: Long, val move: MoveState) {
         val open: List<Tile> get() = tiles.filter { it.kind == Kind.OPEN }
-        /** The rows, in two groups: the consoles with games still to get or on their way, and below them those that are complete. Each in the order of the names. */
-        val pending: List<Tile> get() = tiles.filter { it.kind != Kind.HERE }
-        val complete: List<Tile> get() = tiles.filter { it.kind == Kind.HERE }
+        /**
+         * The rows, in two groups, each in the order of the names: the consoles with games still to get or on their way, and below them the complete ones.
+         * One that was among the first since the page was opened ([seen]) stays in its place as it becomes complete: nothing moves under the hand (PR-SCREEN-5.7).
+         */
+        fun rows(seen: Set<String>): Pair<List<Tile>, List<Tile>> = tiles.partition { it.kind != Kind.HERE || it.system in seen }
         /** A console that came whole, or is on its way, is ticked no longer. */
         val ticked: Set<String> = if (!folder) emptySet() else open.map { it.system }.toSet().intersect(picked)
         val bytes: Long = open.filter { it.system in ticked }.sumOf { it.bytes }

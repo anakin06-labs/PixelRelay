@@ -610,14 +610,14 @@ namespace PixelRelayHelper
             if (kept.Handhelds && (found.PublicNetwork != null || found.KeptOut))
             {
                 Guide shut = new Guide { Title = "Handheld access blocked", Under = "Server ready", Says = "One more door to open.", Lights = 4, Wired = true }.Foot("Allow", true, "Back", "Options");
-                if (found.PublicNetwork != null) shut.Row(Mark.None, "Public network", "\u201C" + found.PublicNetwork + "\u201D \u00B7 Select Allow only if this is your own network"); else shut.Row(Mark.None, "Windows firewall", "Handhelds blocked"); return refusedAllow ? shut.Warn("Change failed") : shut.Hint("Access on this PC: available");
+                if (found.PublicNetwork != null) shut.Row(Mark.None, "Public network", "\u201C" + found.PublicNetwork + "\u201D \u00B7 Select Allow only on a home network"); else shut.Row(Mark.None, "Windows firewall", "Handhelds blocked"); return refusedAllow ? shut.Warn("Change failed") : shut.Hint("Access on this PC: available");
             }
             // A new server waits for its first handheld, and that comes before any games. One that was ready before is opened for the games.
             bool next = made != null && Same(made, Where) && kept.Handhelds && found.Address != null; Guide g = new Guide { Title = "Server ready", Leads = next, Says = next ? "I\u2019ll wait here." : "Now, your games.", Lights = 4, Wired = true }.Foot("Transfer games", !next, "Back", "Options"); string copy = WasCopied ? "Copied" : "Copy";
             if (!kept.Handhelds) { g.Under = "Access: this PC only"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else if (found.Address == null) { g.Under = "No network connection"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else { g.Under = next ? "Next: open PixelRelay on your handheld" : "RomM on this PC"; g.Label("Server address").Field(found.Address, copy).Hint("If the server is not found, enter this address in PixelRelay"); }
-            if (kept.Handhelds && found.Address != null && found.Guard != null) g.Hint("If it is still not found, allow port " + found.Address.Substring(found.Address.LastIndexOf(':') + 1) + " in " + found.Guard);
+            if (kept.Handhelds && found.Address != null && found.Guard != null) g.Hint("If still not found: allow port " + found.Address.Substring(found.Address.LastIndexOf(':') + 1) + " in " + found.Guard);
             if (!kept.StartWithWindows) g.Hint("After a restart: start in Set up server"); g.Hint("Setup complete \u00B7 This window can be closed"); return kept.Handhelds ? g.Note("Keep PC on and signed in \u00B7 Required for save sync") : g;
         }
 

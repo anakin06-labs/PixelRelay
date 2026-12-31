@@ -160,6 +160,8 @@ class SyncServiceTest {
 
     @Test
     fun `a locked emulator is asked about while it is open and its save goes up during the game, and not while the server is away`() {
+        // The app's own patience with a break, only shorter.
+        engine = Engine.forTest(app, io.github.anakin06labs.pixelrelay.core.Calm(12_000, 0, 0) { System.nanoTime() / 1_000_000 }).also { it.unlockedForTest = true }; engine.library.refreshNow()
         val own = Files.createTempDirectory("poke").toFile(); val file = File(own, "Other.sav"); fun writes(seed: Int) { file.writeBytes(ByteArray(400) { (it * seed % 250 + 1).toByte() }); file.setLastModified(System.currentTimeMillis() - 3_000) }; writes(3)
         val name = Emulators.known.first { it.id == "pokedaisy" }.packages.first(); val folder = "/storage/emulated/0/Android/data/$name/files/saves"; val asked = java.util.concurrent.atomic.AtomicInteger()
         shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = name; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = name; this.name = "PokeDaisy"; flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED } }); Emulators.forgetForTest(app)
@@ -169,11 +171,18 @@ class SyncServiceTest {
         // At home: noticed while it is open, and up within seconds.
         running!!.destroy(); running = null; Foreground.frontForTest = { name }; start(); pass(6); assertTrue(ProtectedAccess.kept); val began = System.currentTimeMillis(); writes(5)
         until("it goes during the game") { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 2 }; val took = System.currentTimeMillis() - began; assertTrue(took < 12_000, "$took ms")
-        // Away, still in the game: known at the next question to the server. Nothing is kept open, and its folder is not asked about.
-        server.down = true; engine.serverMoved(); assertTrue(engine.away); pass(4); assertFalse(ProtectedAccess.kept, "debugging stays on through the game"); val from = asked.get(); writes(7); pass(8); assertEquals(from, asked.get(), "its folder was asked about with nowhere to send a save")
+        // A short break of the connection at home, which is not said: what is saved in it is noticed as ever, and is not called synced before it is up.
+        fun mark() = engine.tiles().single { it.id == "pokedaisy" }.mark
+        quiet(); assertEquals(Engine.Mark.SYNCED, mark())
+        server.down = true; engine.serverMoved(); assertTrue(engine.away && !engine.standing.away); writes(6); until("it is noticed", 10) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); mark() != Engine.Mark.SYNCED }
+        repeat(25) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); Thread.sleep(40); assertTrue(mark() != Engine.Mark.SYNCED, "called synced in the break") }; assertFalse(engine.standing.away); assertTrue(ProtectedAccess.kept)
+        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); if (engine.serverMoved()) engine.sync()
+        until("it goes after the break", 40) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); val said = mark(); (server.uploads == 3).also { up -> assertTrue(up || said != Engine.Mark.SYNCED, "called synced before it is up") } }; quiet()
+        // Away, still in the game, for so long that it is said. Nothing is kept open, and its folder is not asked about.
+        server.down = true; engine.serverMoved(); until("it is said") { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); engine.standing.away }; pass(4); assertFalse(ProtectedAccess.kept, "debugging stays on through the game"); val from = asked.get(); writes(7); pass(8); assertEquals(from, asked.get(), "its folder was asked about with nowhere to send a save")
         // The server is back in the middle of the game: asked about as before, and what was saved meanwhile goes.
         server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); SyncService.listMillis = 300; running!!.destroy(); running = null; start()
-        until("it goes as the server is back", 40) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 3 }; pass(4); assertTrue(ProtectedAccess.kept)
+        until("it goes as the server is back", 40) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 4 }; pass(4); assertTrue(ProtectedAccess.kept)
     }
 
     @Test

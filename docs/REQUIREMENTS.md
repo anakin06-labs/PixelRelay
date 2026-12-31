@@ -738,8 +738,9 @@ server.
 - **PR-SYNC-4.2** Saves are recorded and go when it is back. Of an emulator behind Unlock the
   last save goes: those made in between are not recorded one by one.
 - **PR-SYNC-4.3** An answer that cannot be understood is never taken for an empty server.
-- **PR-SYNC-4.4** While the server is known to be away, the app does not look into the folders
-  behind Unlock by itself, and keeps nothing open for that through a game. How those emulators
+- **PR-SYNC-4.4** While the app says that the server is away, it does not look into the folders
+  behind Unlock by itself, and keeps nothing open for that through a game. In a short break it
+  goes on: a save made then is noticed, and not called synced before it is up. How those emulators
   stood is kept, and they say what every other says then. As the server answers again a look
   follows by itself: the newest save goes up, or the user is asked (PR-SAFE-2).
 

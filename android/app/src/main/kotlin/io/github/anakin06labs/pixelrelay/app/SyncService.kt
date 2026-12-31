@@ -115,7 +115,7 @@ class SyncService : Service() {
     private fun askUnlock(now: Boolean = false) {
         if (engine.store.pausedAll || !ProtectedAccess.outOfReach(this)) return
         if (PairingService.stage.value.let { it !is PairingService.Stage.Idle && it !is PairingService.Stage.Done && it !is PairingService.Stage.Failed }) return
-        if (engine.away || Foreground.onScreen(this, Engine.EMULATOR_PACKAGES)) { unlockOwed = now || unlockOwed == true; return }
+        if (engine.saidAway || Foreground.onScreen(this, Engine.EMULATOR_PACKAGES)) { unlockOwed = now || unlockOwed == true; return }
         if (runCatching { ProtectedAccess.again(this, now) }.getOrDefault(false)) request(0)
     }
     /** A try that was left out, and whether it was one for a network that came back. Null for none. */
@@ -234,12 +234,12 @@ class SyncService : Service() {
             private fun peek(now: Long) {
                 val open = opened
                 // With the server away there is nowhere to send a save: nothing is kept open for it through the game (PR-SYNC-4.4).
-                if (keeping && (open == null || engine.away)) { keeping = false; scope.launch(Dispatchers.IO) { ProtectedAccess.keep(this@SyncService, false) } }
+                if (keeping && (open == null || engine.saidAway)) { keeping = false; scope.launch(Dispatchers.IO) { ProtectedAccess.keep(this@SyncService, false) } }
                 if (open == null) { if (peekedAny) { peekedAny = false; engine.peekOver() }; return }
                 if (now - peekedAt < PEEK_MILLIS || !peeking.compareAndSet(false, true)) return
                 peekedAt = now
                 peekedAny = true
-                if (!keeping && !engine.away) { keeping = true; ProtectedAccess.keep(this@SyncService, true) }
+                if (!keeping && !engine.saidAway) { keeping = true; ProtectedAccess.keep(this@SyncService, true) }
                 scope.launch(Dispatchers.IO) {
                     try {
                         val id = Emulators.installed(this@SyncService).firstOrNull { it.packageName == open }?.emulator?.id ?: return@launch
@@ -309,7 +309,7 @@ class SyncService : Service() {
                     request(500, runCatching { Emulators.installed(this@SyncService).filter { it.packageName in left }.map { it.emulator.id }.toSet() }.getOrNull()?.ifEmpty { null })
                 }
                 wasFree = gone
-                unlockOwed?.let { owed -> if (!engine.away && !Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) { unlockOwed = null; scope.launch(Dispatchers.IO) { askUnlock(owed) } } }
+                unlockOwed?.let { owed -> if (!engine.saidAway && !Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) { unlockOwed = null; scope.launch(Dispatchers.IO) { askUnlock(owed) } } }
                 watching.postDelayed(this, 1_000)
             }
         }, 1_000)

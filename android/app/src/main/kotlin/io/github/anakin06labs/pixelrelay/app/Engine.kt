@@ -897,7 +897,7 @@ class Engine private constructor(private val context: Context) {
         if (!store.setupDone || !store.paired || store.pausedAll) return emptySet()
         val stands by lazy { ProtectedAccess.standing(context) }
         return unseenEmulators().filter { id ->
-            if (unwatched(id).any(::locked) && (away || !stands)) return@filter false
+            if (unwatched(id).any(::locked) && (saidAway || !stands)) return@filter false
             unseenAsked++
             val now = runCatching { behindUnlock(id) }.getOrNull() ?: return@filter false
             val before = unseenTimes.put(id, now); val seen = lookedAtFor[Emulators.familyOf(id)] ?: 0L
@@ -2187,17 +2187,23 @@ class Engine private constructor(private val context: Context) {
     }
 
     /**
+     * The server is away and that is said. A break that has not lasted yet does not count (PR-SYNC-4.1): a save made in it is noticed as ever, or
+     * it would go on being called synced (PR-SYNC-5.5). As soon as the server answers it is over, though the pages say so after the look.
+     */
+    val saidAway: Boolean get() = away && standing.away
+
+    /**
      * Whether an emulator behind the unlock is left alone now (PR-SYNC-4.4): the server is known to be away, so there is nowhere to send a save, and
      * its folder is not opened. What was last found of it stands, and it is looked at as the server answers again.
      */
-    fun leftAlone(id: String): Boolean = away && (homesOf(id) + gameHomes(id).values).any(::locked)
+    fun leftAlone(id: String): Boolean = saidAway && (homesOf(id) + gameHomes(id).values).any(::locked)
     /** The same for its save states, which may be in another place than its saves. */
-    private fun statesLeftAlone(id: String): Boolean = away && statesFolderOf(id)?.let(::locked) == true
+    private fun statesLeftAlone(id: String): Boolean = saidAway && statesFolderOf(id)?.let(::locked) == true
     /** The emulators the last look left alone: it says nothing of them. */
     @Volatile private var passedBy: Set<String> = emptySet()
 
     /** Whether an open emulator is one whose saves have to be asked about, as Android cannot tell the app of them. Not while the server is away, where that goes through the unlock. */
-    fun peeks(id: String): Boolean = !leftAlone(id) && !(away && (store.chosen(id) == null || store.flag("again:$id")) && ProtectedAccess.paired(context)) && store.paired && !skipped(id) && (store.chosen(id) == null || store.flag("again:$id") || chosen(id) && unwatched(id).isNotEmpty())
+    fun peeks(id: String): Boolean = !leftAlone(id) && !(saidAway && (store.chosen(id) == null || store.flag("again:$id")) && ProtectedAccess.paired(context)) && store.paired && !skipped(id) && (store.chosen(id) == null || store.flag("again:$id") || chosen(id) && unwatched(id).isNotEmpty())
 
     /** Whether an open emulator has written a save or a save state since this was last asked. The app's own writing is not one. */
     fun peek(id: String): Boolean {

@@ -108,6 +108,26 @@ private fun madeBy(version: ServerVersion): String {
 internal fun packedName(data: ByteArray): String? = runCatching { saveNameOf(SaveBundle.unpack(data).keys) }.getOrNull()
 
 /**
+ * The same of a package on this device: only the headers in it are read, never the saves, however large they are. What a header holds
+ * is said by [SaveBundle].
+ */
+internal fun packedName(file: java.io.File): String? = runCatching {
+    java.io.RandomAccessFile(file, "r").use { from ->
+        val names = mutableListOf<String>(); val header = ByteArray(512); var at = 0L
+        while (at + header.size <= from.length()) {
+            from.seek(at); from.readFully(header)
+            if (header.all { it.toInt() == 0 }) break
+            fun text(start: Int, length: Int) = String(header, start, length, Charsets.UTF_8).substringBefore('\u0000')
+            val size = text(124, 12).trim().toLong(8)
+            require(size >= 0 && at + header.size + size <= from.length()) { "the package is cut short" }
+            if (header[156].toInt().let { it == '0'.code || it == 0 }) names += (text(345, 155).let { if (it.isEmpty()) "" else "$it/" } + text(0, 100)).replace('\\', '/')
+            at += header.size + (size + header.size - 1) / header.size * header.size
+        }
+        saveNameOf(names)
+    }
+}.getOrNull()
+
+/**
  * The name of a save's file, as its emulator wrote it, for wherever a save is shown (PR-SCREEN-3.8). One that travels as a package of
  * this app's is named by what is in the package, and always as the file is called on this device. Empty where it is not known, and for a save on a memory card,
  * which has no file of its own. May read the package: not for the screen's thread.
@@ -118,7 +138,7 @@ internal fun Engine.saveFileOf(status: GameStatus): String = when {
     else -> runCatching {
         fileOf(status)?.takeIf { it.isFile }?.let { file ->
             val stamp = file.lastModified() to file.length()
-            val name = packages[file.path]?.takeIf { it.first == stamp }?.second ?: packedName(file.readBytes()).orEmpty().also { packages[file.path] = stamp to it }
+            val name = packages[file.path]?.takeIf { it.first == stamp }?.second ?: packedName(file).orEmpty().also { packages[file.path] = stamp to it }
             // Where the game's file is called otherwise here than where the save was first sent from, the package has that other name in it.
             val here = file.name.substringBeforeLast('.'); val sent = sentAs(file.parentFile!!)[here]
             if (sent != null && name.startsWith(sent)) here + name.drop(sent.length) else name

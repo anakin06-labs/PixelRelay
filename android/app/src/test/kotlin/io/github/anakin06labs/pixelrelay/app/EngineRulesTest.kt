@@ -7010,6 +7010,15 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a package on this device is named by its headers alone as by all of it, and one that is broken has no name`() {
+        val bundle = io.github.anakin06labs.pixelrelay.core.SaveBundle; val file = File.createTempFile("package", ".prsave"); val long = "deep/".repeat(20) + "folder/" + "Long name ".repeat(8) + ".sav"
+        for (one in listOf(mapOf("roms/Game.sav" to ByteArray(400)), mapOf("Pokémon.sav" to ByteArray(512)), mapOf("A/x.bin" to ByteArray(0), "A/y.bin" to ByteArray(513)), mapOf("ULUS1/DATA.BIN" to ByteArray(3_000), "ULUS2/DATA.BIN" to ByteArray(5)), mapOf(long to ByteArray(1_024)))) {
+            val data = bundle.pack(one); file.writeBytes(data); assertNotNull(packedName(file)); assertEquals(packedName(data), packedName(file), one.keys.toString())
+        }
+        file.writeBytes(bundle.pack(mapOf("Game.sav" to ByteArray(4_000))).copyOf(2_000)); assertNull(packedName(file)); file.writeBytes(ByteArray(3_000) { 7 }); assertNull(packedName(file)); file.delete(); assertNull(packedName(file))
+    }
+
+    @Test
     fun `in a game Disko never names another game's save, also while the game is not known`() {
         val file = synced(onTop = true); Thread.sleep(20); save(saves, "Snes9x/Third.srm", 9); engine.sync()
         until("both are on the server") { server.uploads >= 3 && !engine.snapshot.value.running }

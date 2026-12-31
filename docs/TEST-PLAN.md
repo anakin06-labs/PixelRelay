@@ -4959,6 +4959,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-2006 | app | PR-SCREEN-3.8 | the time beside Synced is that of the save in use, also after an earlier one was put back |
 | TC-SCREEN-3105 | app | PR-SCREEN-3.8 | a save and a save state that moved are named by their files, on both screens |
 | TC-SCREEN-3106 | app | PR-SCREEN-3.8 | the bottom card names the file of the save it asks about on one line, also a long one, on both screens |
+| TC-SCREEN-3107 | app | PR-SCREEN-3.8 | a package on this device is named by its headers alone as by all of it, and one that is broken has no name |
 
 #### TS-SCREEN-3.2 By hand
 

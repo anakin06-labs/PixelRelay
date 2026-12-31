@@ -380,7 +380,14 @@ and sync carries on in the background.
 - A save state opens only in the same version of the emulator that made it.
 - A save state larger than 128 MB is not synced. The game's saves are.
 
-Missing yours? [Ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).
+**Planned**
+
+- **New emulators:** DraStic, SeedlessDS, Joey64, Eden, ARMSX1, ARMSX3
+- **More in the emulators above:** Wii games in Dolphin · Saturn (YabaSanshiro), arcade and
+  other systems in RetroArch
+- **Regular updates** for new versions of the emulators above
+- **Any other emulator:** [ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose),
+  or send a pull request
 
 </td>
 </tr>

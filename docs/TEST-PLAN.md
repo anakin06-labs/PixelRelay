@@ -4347,6 +4347,8 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1727 | app | PR-DISKO-1 | Disko's list with the longest names is whole on a nearly square screen |
 | TC-DISKO-1728 | app | PR-DISKO-1 | Disko's list with the longest names is whole on a wide screen |
 | TC-DISKO-1729 | app | PR-DISKO-1 | Disko's list with the longest names is whole on a low screen |
+| TC-DISKO-2090 | app | PR-DISKO-1.10 | wherever Disko stands his whole bubble clears the screen's edges and Android's bars, on a nearly square screen |
+| TC-DISKO-2091 | app | PR-DISKO-1.10 | wherever Disko stands his whole bubble clears the screen's edges and Android's bars, on a wide screen |
 | TC-DISKO-1730 | app | PR-DISKO-1.8 | Disko starts as the player chose at every opening, and is as large and as see-through as chosen |
 | TC-DISKO-1731 | app | PR-DISKO-1.8 | Disko's page holds his five choices, each changed by left and right or a tap, kept at once, and in step with where he was dragged |
 | TC-DISKO-1722 | app | PR-DISKO-1.7 | the game being played is known again when this app was stopped in the middle of it and started anew |

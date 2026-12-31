@@ -148,6 +148,49 @@ class DiskoScreenTest {
         }
     }
 
+    /**
+     * His bubble as it opens beside him on a screen of [name], wherever he stands on either side: at an emulator's menu, where Android's bars take
+     * their part of the screen and his window lies between them, and over a game, where they are gone. All of it is seen, down to its last button.
+     */
+    private fun clears(name: String) {
+        val app = org.robolectric.RuntimeEnvironment.getApplication(); org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        val store = io.github.anakin06labs.pixelrelay.app.Engine.forTest(app).store; val screen = app.resources.displayMetrics; val bar = (24 * screen.density).toInt(); val least = (4 * screen.density).toInt()
+        val games = listOf("The Legend of Zelda - The Wind Waker", "Paper Mario - The Thousand-Year Door", "Teenage Mutant Ninja Turtles - Danger of the Ooze")
+        val dolphin = DiskoBubbles.Emulator("dolphin", "Dolphin Emulator"); val saves = games.mapIndexed { at, game -> DiskoBubbles.Synced("ngc/$at", game, now - at * 90_000_000L, if (at == 1) "Retroid Pocket Duo" else "This device", false) }
+        fun needing(many: Int) = games.take(many).mapIndexed { at, game -> GameFacts("ngc/x$at", game, "$game.gci", Stand.TWO, now, tiles = listOf(here, there)) }
+        val bubbles = listOf("list" to Facts(dolphin, synced = saves), "list-1-needs" to Facts(dolphin, needs = needing(1), synced = saves), "list-3-need" to Facts(dolphin, needs = needing(3), synced = saves),
+            "game" to Facts(dolphin, game(Stand.SYNCED).copy(name = games[2])), "two-saves" to Facts(dolphin, game(Stand.TWO, listOf(here, there)).copy(name = games[2])), "older-save" to Facts(dolphin, game(Stand.HELD, listOf(here, there.copy(from = "Last synced"))).copy(name = games[2], matter = "Older save")),
+            "newer-save" to Facts(dolphin, game(Stand.NEWER, listOf(there)).copy(name = games[2])))
+        val most = screen.heightPixels / 2 - (40 * screen.density).toInt(); val faults = mutableListOf<String>()
+        try {
+            for ((what, facts) in bubbles) for (bars in listOf(true, false)) for (left in listOf(false, true)) for ((where, at) in listOf("default" to 0, "his" to (40 * screen.density).toInt(), "low" to most, "high" to -most)) {
+                OpenDisko.reset(); OpenDisko.barsForTest = 2 * bar; store.setText("diskoAt", "$at"); store.setFlag(OpenDisko.LEFT, left); OpenDisko.over(app, facts); pass(50); OpenDisko.press(); pass(50)
+                // His window, as Android lays it out: between the bars where they are, else the whole screen.
+                val frame = OpenDisko.row!!.parent as FrameLayout; val high = if (bars) screen.heightPixels - 2 * bar else screen.heightPixels
+                frame.measure(View.MeasureSpec.makeMeasureSpec(screen.widthPixels, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(high, View.MeasureSpec.EXACTLY)); frame.layout(0, 0, screen.widthPixels, high)
+                val row = OpenDisko.row!!; val bubble = row.getChildAt(if (left) 1 else 0) as ViewGroup; val top = row.top + row.translationY + bubble.top
+                if (!left || what == "list") Bitmap.createBitmap(screen.widthPixels, screen.heightPixels, Bitmap.Config.ARGB_8888).let { picture ->
+                    val on = Canvas(picture); on.drawColor(0xFF343A4A.toInt())
+                    if (bars) android.graphics.Paint().apply { color = 0xFF101216.toInt() }.let { on.drawRect(0f, 0f, screen.widthPixels.toFloat(), bar.toFloat(), it); on.drawRect(0f, (screen.heightPixels - bar).toFloat(), screen.widthPixels.toFloat(), screen.heightPixels.toFloat(), it) }
+                    on.save(); on.translate(0f, if (bars) bar.toFloat() else 0f); on.clipRect(0, 0, screen.widthPixels, high); frame.draw(on); on.restore()
+                    File("../../private/qa/out/screens", "disko-clears-$name-$what-${if (bars) "bars" else "game"}-$where${if (left) "-left" else ""}.png").also { it.parentFile!!.mkdirs() }.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+                // Measured with all the room it wants: a bubble pressed into less has lost something.
+                val wants = bubble.let { it.measure(View.MeasureSpec.makeMeasureSpec(dp(OpenDisko.BUBBLE_WIDE).coerceAtLeast(it.width), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.measuredHeight }
+                if (top < least || top + wants > high - least) faults += "$name, $what, ${if (bars) "bars" else "game"}, $where${if (left) ", left" else ""}: from ${top.toInt()} to ${(top + wants).toInt()} in $high"
+                if (what.startsWith("list") && texts(bubble).none { it.text == "Sync" }) faults += "$name, $what: no Sync"
+                for (text in texts(bubble)) if (text.text.toString() in games && (0 until text.layout.lineCount).any { text.layout.getEllipsisCount(it) > 0 }) faults += "$name, $what: '${text.text}' is cut"
+            }
+        } finally { OpenDisko.barsForTest = null; store.setText("diskoAt", "0"); store.setFlag(OpenDisko.LEFT, false) }
+        assertTrue(faults.isEmpty(), "${faults.size} faults\n" + faults.joinToString("\n"))
+    }
+
+    @Test @Config(qualifiers = "w640dp-h480dp-land-xhdpi")
+    fun `wherever Disko stands his whole bubble clears the screen's edges and Android's bars, on a nearly square screen`() = clears("nova")
+
+    @Test @Config(qualifiers = "w832dp-h468dp-land-369dpi")
+    fun `wherever Disko stands his whole bubble clears the screen's edges and Android's bars, on a wide screen`() = clears("duo")
+
     @Test @Config(qualifiers = "w640dp-h480dp-land-xhdpi")
     fun `Disko's list with the longest names is whole on a nearly square screen`() = fits("1280x960")
 

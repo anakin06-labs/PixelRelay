@@ -359,7 +359,7 @@ object OpenDisko {
         if (!Feedback.canShowPill(app)) return
         val look = DiskoBubbles.look(known, goesUp(), done)
         drawnWith = pictured
-        val frame = window ?: FrameLayout(app)
+        val frame = window ?: Room(app)
         val row = line ?: LinearLayout(app).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val away = tucked && !open
         val figure = if (away) sliver(app, look) else figure(app, look)
@@ -375,12 +375,7 @@ object OpenDisko {
         // Open, his window is the whole screen: a tap anywhere else closes the bubble, and is not passed to the emulator.
         val inside = FrameLayout.LayoutParams(wrap, wrap, side or Gravity.CENTER_VERTICAL).apply { if (open) { if (onLeft) leftMargin = dp(6) else rightMargin = dp(6) } }
         if (row.parent == null) frame.addView(row, inside) else row.layoutParams = inside
-        // His bubble opens where he stands, and is kept whole on the screen.
-        row.translationY = if (!open) 0f else {
-            row.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-            val most = ((app.resources.displayMetrics.heightPixels - row.measuredHeight) / 2).coerceAtLeast(0)
-            height.coerceIn(-most, most).toFloat()
-        }
+        if (!open) row.translationY = 0f
         if (open) frame.setOnClickListener { show(false) } else { frame.setOnClickListener(null); frame.isClickable = false }
         val fresh = window == null
         val at = params ?: WindowManager.LayoutParams(
@@ -402,6 +397,31 @@ object OpenDisko {
             // He is shown: what he has is not a notification as well (PR-DISKO-2).
             if (going == null && !rehearsing && shownOver != emulator) { shownOver = emulator; tell(); runCatching { Notes.needs(app, known.emulator, diskoShows = true) } }
         }.onFailure { Diag.error("Disko over an emulator", it) }
+    }
+
+    /**
+     * His window. His bubble opens where he stands, and is kept whole in it, wherever that is. The window lies between Android's bars while they are
+     * on the screen, and takes all of it over a game: how high it is, it knows only itself, as it is laid out.
+     */
+    private class Room(app: Context) : FrameLayout(app) {
+        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            super.onLayout(changed, left, top, right, bottom)
+            val row = line?.takeIf { open && it.parent === this } ?: return
+            val most = ((bottom - top - row.height) / 2 - dp(DiskoBubbles.CLEAR)).coerceAtLeast(0)
+            row.translationY = height.coerceIn(-most, most).toFloat()
+        }
+    }
+
+    /** The height that is free also while Android's bars are on the screen: a bubble is made for that, so that it is the same with and without them. */
+    private fun free(app: Context): Int {
+        val whole = app.resources.displayMetrics.heightPixels
+        barsForTest?.let { return whole - it }
+        return runCatching {
+            val screen = app.getSystemService(WindowManager::class.java).maximumWindowMetrics
+            val bars = screen.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars())
+            // An answer with no screen in it is none.
+            (screen.bounds.height() - bars.top - bars.bottom).takeIf { it > 0 }?.coerceAtMost(whole)
+        }.getOrNull() ?: whole
     }
 
     /**
@@ -554,7 +574,7 @@ object OpenDisko {
         }
         var plain = false
         // The cards of a list are all as high as each other, and as high as leaves the whole list on the screen.
-        val fit = if (bubble.header != null && !bubble.back) DiskoBubbles.fit((app.resources.displayMetrics.heightPixels / app.resources.displayMetrics.density).toInt(), bubble.cards.count { it.needs }) else null
+        val fit = if (bubble.header != null && !bubble.back) DiskoBubbles.fit((free(app) / app.resources.displayMetrics.density).toInt(), bubble.cards.count { it.needs }) else null
         bubble.cards.forEachIndexed { at, card ->
             if (bubble.rule && !card.needs && bubble.cards.getOrNull(at - 1)?.needs == true) ruled(strong = true) else if (plain && !card.needs) ruled()
             addView(cardView(app, card, id, fit?.names ?: 2), LinearLayout.LayoutParams(match, fit?.let { dp(it.card) } ?: wrap).apply { if (card.needs) setMargins(dp(8), dp(8), dp(8), if (bubble.cards.getOrNull(at + 1)?.needs == true) 0 else dp(8)) })
@@ -776,6 +796,11 @@ object OpenDisko {
         main.post { remove(); shownIn = context.applicationContext; light = one; facts = known; rehearsing = true; draw(); main.postDelayed({ if (rehearsing) { remove(); light = null; facts = null } }, 20_000) }
         return name
     }
+
+    /** For checks: he stands over the screen with [known], as over an emulator. */
+    internal fun over(context: Context, known: DiskoBubbles.Facts) { remove(); shownIn = context.applicationContext; light = REHEARSALS[0].second; facts = known; rehearsing = true; draw() }
+    /** For checks: how much of the screen's height Android's bars take, in pixels, in place of asking Android. */
+    @Volatile internal var barsForTest: Int? = null
 
     /** For checks: as if no emulator had been open yet. */
     internal fun reset() {

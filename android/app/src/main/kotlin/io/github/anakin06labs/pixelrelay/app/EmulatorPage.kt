@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.anakin06labs.pixelrelay.core.LibraryGame
-import io.github.anakin06labs.pixelrelay.core.RomFolders
 import io.github.anakin06labs.pixelrelay.core.Systems
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -419,7 +418,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
 
     // The room left where games are downloaded to, and where they go.
     val free by produceState<Long?>(null, library.games) { value = withContext(Dispatchers.IO) { engine.library.freeBytes() } }
-    val roots = remember(library.games, library.romsFolder) { engine.library.romsRoots }
+    val roots = remember(library.games, library.romsFolder) { listOfNotNull(engine.library.romsRoot) }
     val shownNow = LocalShown.current
     // The games ticked under "On server": the bottom card has their count, their size and Download. Out of sight there are none.
     val inView = listOf(tab.id, list, searchOpen).joinToString()
@@ -870,7 +869,7 @@ private fun ReadGame(engine: Engine, id: String, key: String, side: RightSide) {
 @Composable
 private fun ReadServer(engine: Engine, model: EmulatorModel, item: EmulatorPage.Item, roots: List<java.io.File>, side: RightSide) {
     val facts by produceState<ServerFacts?>(null, item, roots) {
-        val goesTo = withContext(Dispatchers.IO) { if (roots.isEmpty()) null else runCatching { RomFolders.folderFor(roots, item.system).invariantSeparatorsPath }.getOrNull() }
+        val goesTo = withContext(Dispatchers.IO) { if (roots.isEmpty()) null else runCatching { engine.library.placeOf(item.system)?.invariantSeparatorsPath }.getOrNull() }
         value = ServerFacts(item, goesTo, null, false)
         val rom = model.files[item.key]?.rom?.id ?: return@produceState
         delay(350)

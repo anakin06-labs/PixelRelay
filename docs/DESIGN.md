@@ -1218,10 +1218,16 @@ game goes never depends on how many games lie where. In the main folder the app 
 system's folder (`RomFolders.folderFor`), the same for every front end and emulator, and none is
 asked for. It is known however its name is written: short (`gba`), in full (`Game Boy Advance`),
 with its maker (`Nintendo - Game Boy Advance`), whatever the capitals, spaces and dashes. No front
-end is named or treated apart, so one nobody has heard of works the same. When there is no folder
-for the system one is made, under the short name in widest use (`gc`, not `ngc`). A game in
+end is named or treated apart, so one nobody has heard of works the same. When several there are the
+system's, it is the one with the most games. When there is no folder for the system one is made, under the short name in widest use (`gc`, not `ngc`). A game in
 another folder is tied to the server's by its contents, as any game is: its save syncs, and one
-the server lacks is missing there until it is added, from where it lies. A device with no games is a normal start, not a fault. System folders
+the server lacks is missing there until it is added, from where it lies.
+
+**Which folder is the main one changes only by the player.** "Change" on it puts the picked folder
+in its place and leaves the others as they are (`Library.changeMain`), and "Create folder" makes
+the main one. While its card is out a new game waits, and goes into no other folder (PR-GAME-4.4).
+
+A device with no games is a normal start, not a fault. System folders
 made ahead by a front end are found while they are still empty: three or more of them
 side by side, with nothing in them but lists and notes, and only when no games were
 found at all. With no folder at all, a new one is offered on each storage with its free

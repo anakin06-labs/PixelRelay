@@ -1171,7 +1171,8 @@ that failed says why and is not tried again unasked.
 - **PR-GAME-4.2** Each can be canceled for good on its own.
 - **PR-GAME-4.3** One that failed stays, says why in plain words, and is tried again when
   the user asks for it, not by itself at every look.
-- **PR-GAME-4.4** A game for a card that is out keeps its place.
+- **PR-GAME-4.4** A game for a card that is out keeps its place, and one that is asked for
+  meanwhile waits for the card as well.
 - **PR-GAME-4.5** A file that arrives is compared with the server's before it is put in
   place.
 - **PR-GAME-4.6** Pause holds them all.

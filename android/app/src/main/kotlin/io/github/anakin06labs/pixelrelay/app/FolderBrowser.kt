@@ -484,8 +484,9 @@ fun BrowsePage(engine: Engine, which: String, /** Where Back leads, by name, out
                 }
                 FolderBrowser.What.STATES -> if (id != null) engine.giveStatesOf(id, folder)
                 FolderBrowser.What.GAMES -> {
-                    target.change?.takeIf { File(it) != File(folder) }?.let { engine.library.removeFolder(it) }
-                    engine.library.addFolder(folder)
+                    val was = target.change?.takeIf { File(it) != File(folder) }
+                    if (was != null && engine.store.romsFolder?.let(::File) == File(was)) engine.library.changeMain(folder)
+                    else { was?.let { engine.library.removeFolder(it) }; engine.library.addFolder(folder) }
                 }
             }
             back()

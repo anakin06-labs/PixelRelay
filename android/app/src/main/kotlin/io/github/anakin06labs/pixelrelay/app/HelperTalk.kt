@@ -100,7 +100,7 @@ class HelperMover(
                 // One the server cannot tell the files of is left out. With no answer at all there is nothing to say of any.
                 try { client.romFiles(rom.id) } catch (error: IOException) { throw error } catch (error: Exception) { Diag.error("the files of a game", error); emptyList() }
             }
-        }, download = engine.library.romsRoots.isNotEmpty()), games.mapNotNull { it.rom })
+        }, download = engine.library.romsRoot != null), games.mapNotNull { it.rom })
     }.onFailure { Diag.error("what the helper is to move", it) }.getOrNull()
 
     @Synchronized override fun open(run: GamePackage.Run) {

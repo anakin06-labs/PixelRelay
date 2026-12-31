@@ -233,6 +233,15 @@ class HelperTalkTest {
     }
 
     @Test
+    fun `what the helper brings goes into the main games folder, also when another one has more of that console`() {
+        val other = java.nio.file.Files.createTempDirectory("other").toFile(); for (n in 1..9) File(other, "snes/Apart $n.sfc").apply { parentFile!!.mkdirs(); writeBytes(bytes(20 + n)) }
+        engine.library.addFolder(other.path); engine.library.refreshNow(); val before = other.walkTopDown().toSet()
+        val helper = helper(); val mover = mover(helper); mover.open(assertNotNull(mover.prepare())); until("the helper knows this handheld") { helper.hello != null }
+        helper.take = setOf("snes"); helper.started = true; until("the run is over") { mover.state.value.ended }
+        assertTrue(File(games, "snes/Third.sfc").isFile && File(games, "snes/Fourth.sfc").isFile, "not in the main folder"); assertEquals(before, other.walkTopDown().toSet())
+    }
+
+    @Test
     fun `the helper is told of every console and of the free room, one game that cannot be read is left out, and without a games folder nothing is to come`() {
         server.games += FakeServer.Game(14, "psx", "In Pieces", "In Pieces").apply { files += Triple(1L, "a.chd", bytes(3)) }; engine.library.refreshNow(); server.trouble = { if (it == "GET /api/roms/14") io.github.anakin06labs.pixelrelay.core.HttpResponse(500, ByteArray(0)) else null }
         val helper = helper(); val mover = mover(helper); mover.open(assertNotNull(mover.prepare(), "one game that cannot be read closes the page")); until("the helper knows this handheld") { helper.free.size > 2 }

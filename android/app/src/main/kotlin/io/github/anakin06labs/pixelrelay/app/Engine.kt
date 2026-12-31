@@ -4062,11 +4062,9 @@ class Engine private constructor(private val context: Context) {
         // Another server connected in setup makes the device new: nothing goes either way before "Sync", and the app opens in setup until
         // then. Before the server is known here, so that no look slips in between. One connected from Settings has no such page, and is
         // synced with at once.
-        if (inSetup && store.text(SetupSession.SYNCED_WITH) != serverUrl) {
-            // That it was set up before stays known: its games folders are kept, whichever is picked now (PR-SETUP-1.4).
-            if (store.setupDone) store.setFlag(Library.SET_UP_BEFORE, true)
-            store.setupDone = false
-        }
+        // That it was set up before stays known: its games folders are kept, whichever is picked now (PR-SETUP-1.4).
+        if (inSetup && store.setupDone && store.text(SetupSession.SYNCED_WITH) != serverUrl) store.setFlag(Library.SET_UP_BEFORE, true)
+        if (inSetup && store.text(SetupSession.SYNCED_WITH) != serverUrl) store.setupDone = false
         store.scopes = scopes.toSet()
         store.serverUrl = serverUrl
         store.token = token

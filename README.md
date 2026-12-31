@@ -435,7 +435,7 @@ you. I also tried front ends with sync built in, but they only cover what is sta
 
 Nothing handled all of it, so I made PixelRelay.
 
-I am a software QA engineer and work with Android every day. I design PixelRelay around how it
+I am a software QA engineer and work with Android every day. I designed PixelRelay around how it
 feels to use, and I test every release on my own handhelds. It is built with Claude as my coding
 partner.
 

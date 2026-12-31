@@ -112,7 +112,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     var helper by mutableStateOf(false)
 
     /** What the page Games folder lists. */
-    val folders = FolderList(engine.library)
+    val folders = FolderList(engine)
 
     // ---- Set up game library ----
     /** The page has asked for the games to be read and compared, and that is not over. */
@@ -193,7 +193,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     /** "Create" (PR-SETUP-3.20): a folder named ROMs on the SD card, or on internal storage when there is no card. The games are then read and compared again. */
     fun create() {
         scope.launch {
-            if (withContext(Dispatchers.IO) { engine.library.newFolders().any(engine.library::createFolder) }) compare()
+            if (withContext(Dispatchers.IO) { var made = false; engine.changeFolders { made = engine.library.newFolders().any(engine.library::createFolder) }; made }) compare()
         }
     }
 

@@ -485,7 +485,7 @@ fun BrowsePage(engine: Engine, which: String, /** Where Back leads, by name, out
                 FolderBrowser.What.STATES -> if (id != null) engine.giveStatesOf(id, folder)
                 FolderBrowser.What.GAMES -> {
                     val was = target.change?.takeIf { File(it) != File(folder) }
-                    if (was != null && engine.store.romsFolder?.let(::File) == File(was)) engine.library.changeMain(folder)
+                    if (was != null && engine.store.romsFolder?.let(::File) == File(was)) kotlin.concurrent.thread(name = "pixelrelay-games-folder", isDaemon = true) { engine.changeFolders { engine.library.changeMain(folder) } }
                     else { was?.let { engine.library.removeFolder(it) }; engine.library.addFolder(folder) }
                 }
             }

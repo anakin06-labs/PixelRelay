@@ -3664,6 +3664,12 @@ class Engine private constructor(private val context: Context) {
         try { return synchronized(lock) { waiting = false; presses.decrementAndGet(); work() } } finally { if (waiting) presses.decrementAndGet() }
     }
 
+    /**
+     * Another main games folder is picked: between two looks, never under one, and RetroArch's folder is followed before the next. A look with the names of
+     * the folders as they were and the files as they are would take one game's save for another's, where RetroArch keeps them beside the games. Not for the screen's thread.
+     */
+    fun changeFolders(work: () -> Unit) = atOnce { work(); runCatching { followRetroArch() }.onFailure { Diag.error("RetroArch's folder after a change of the games folder", it) }; Unit }
+
     private fun look(reason: String, only: Set<String>? = null) = synchronized(lock) {
         val began = System.currentTimeMillis()
         // A look asked for one game is for that game alone only while it is a look at that game's emulator alone (PR-DISKO-1).

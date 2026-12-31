@@ -23,17 +23,30 @@ class GamesFolderScreenTest {
     @get:Rule val rule = createEmptyComposeRule()
     private val stage = Stage(rule)
     private val library get() = stage.engine.library
+    /** Three games in a console's folder, and 94 of a library that lies deeper. */
+    private fun deep(): File = File(stage.sdCard, "Everything").also { top ->
+        for (n in 1..3) File(top, "gba/Top $n.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
+        for (n in 1..94) File(top, "lib/old/ROMs/snes/Deep $n.sfc").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
+    }
+    private fun into(name: String) { var most = 20; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(1_200) }
+
     @Test
-    fun `the browser counts the games of all folders below, not of the first level alone, on both screens`() {
+    fun `in setup the browser counts the games of all folders below, on both screens`() {
         for (size in Size.entries) {
-            stage.library(); val top = File(stage.sdCard, "Everything")
-            for (n in 1..3) File(top, "gba/Top $n.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
-            for (n in 1..94) File(top, "lib/old/ROMs/snes/Deep $n.sfc").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
-            stage.open("browse|@games", size); stage.settle(600)
-            fun into(name: String) { var most = 20; while (!(stage.highlighted()?.name ?: "").startsWith(name) && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(1_200) }
+            step(); deep(); open(size); var most = 9; while (on() != "Browse" && most-- > 0) stage.press(Key.UP); stage.press(Key.A); stage.settle(800)
             into("SD card"); into("Everything")
             assertTrue(stage.words().any { it.text == "97 games" } && stage.words().any { it.text == "in the folders below" }, stage.describe()); assertTrue(stage.words().any { it.text == "94 games" }, stage.describe())
             stage.picture("all-below"); stage.close()
+        }
+    }
+
+    @Test
+    fun `Add folder counts what the app reads in the folder, and no more`() {
+        for (size in Size.entries) {
+            stage.library(); library.romsRoots.map { it.path }.forEach(library::removeFolder); val top = deep(); stage.open("browse|@games", size); stage.settle(600); into("SD card"); into("Everything")
+            assertTrue(stage.words().count { it.text == "3 games" } == 2 && stage.words().any { it.text == "in the folders below" } && stage.words().none { it.text == "97 games" }, stage.describe()); stage.picture("add-folder")
+            stage.press(Key.X); stage.until("it is added") { library.romsRoots == listOf(top) }; library.refreshNow(); assertEquals(3, library.flow.value.games.count { it.here })
+            stage.close()
         }
     }
 

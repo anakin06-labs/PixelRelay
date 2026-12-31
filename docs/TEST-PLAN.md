@@ -3817,7 +3817,8 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-3112 | pc | PR-GAME-1.1 | what is no game's place adds nothing to that count, at any depth |
 | TC-GAME-3113 | pc | PR-GAME-1.1 | a folder with more folders than can be read in a moment has no count, and none that is wrong |
 | TC-GAME-3114 | pc | PR-GAME-1.1 | three thousand games in many folders are counted in a moment |
-| TC-GAME-3115 | app | PR-GAME-1.1 | the browser counts the games of all folders below, not of the first level alone, on both screens |
+| TC-GAME-3115 | app | PR-GAME-1.1, PR-SETUP-1.4 | in setup the browser counts the games of all folders below, on both screens |
+| TC-GAME-3116 | app | PR-GAME-1.1 | Add folder counts what the app reads in the folder, and no more |
 
 #### TS-GAME-1.2 On a handheld
 

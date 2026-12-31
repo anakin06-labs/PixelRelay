@@ -323,8 +323,9 @@ fun BrowsePage(engine: Engine, which: String, /** Where Back leads, by name, out
     fun look(folder: String, names: (List<String>) -> Unit, each: (FolderBrowser.Folder) -> Unit): Seen? {
         if (target.what == FolderBrowser.What.GAMES) {
             val top = File(folder).takeIf { it.isDirectory } ?: return null
-            // Counted as the app finds games, by the games folders' own layout, in all the folders below. Null for one too large to count.
-            fun games(dir: File) = runCatching { RomFolders.below(dir) { !closed(it) } }.getOrDefault(emptyList())
+            // Counted by the games folders' own layout. In setup the games folder may lie in the one that is picked, so all the folders below count, and null
+            // is one too large for that. A folder that is added is taken as it is: what the app reads in it, and no more.
+            fun games(dir: File) = runCatching { if (pick != null) RomFolders.below(dir) { !closed(it) } else RomFolders.shown(dir) }.getOrDefault(emptyList())
             fun files(dir: File): Int? = dir.walkTopDown().maxDepth(4).onEnter { !closed(it) }.filter { it.isFile }.take(1_001).count().takeIf { it <= 1_000 }
             val folders = top.listFiles().orEmpty().filter { it.isDirectory && !closed(it) }.also { subs -> names(subs.map { it.name }) }
                 .map { sub -> games(sub)?.size.let { count -> FolderBrowser.Folder(sub.name, count ?: 0, if (count != 0) null else files(sub)) }.also(each) }

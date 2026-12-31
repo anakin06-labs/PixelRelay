@@ -80,22 +80,31 @@ by, affiliated with or endorsed by the RomM project.
 - **Your RomM stays as it is.** Nothing is installed on the server, and nothing in it is
   changed.
 
-<a name="meet-disko"></a>
 <a name="pixelrelay-helper"></a>
 **PixelRelay Helper**
 
 A small program for a Windows PC that does the PC side for you. It is one file, with nothing to install.
 
-| | |
-| --- | --- |
-| **Set up server** | Installs RomM on your PC. No command line, no configuration files |
-| **Connect server** | Already have RomM, on a PC or a NAS? The helper finds it and connects it |
-| **Transfer games** | Brings games from a PC, a NAS, a USB drive or a handheld onto the server, sorted by console, and sends each handheld the ones it is missing |
+<table>
+  <tr>
+    <td align="left" width="150"><b>Set up server</b></td>
+    <td align="left" width="590">Installs RomM on your PC. No command line, no configuration files</td>
+  </tr>
+  <tr>
+    <td align="left" width="150"><b>Connect server</b></td>
+    <td align="left" width="590">Already have RomM, on a PC or a NAS? The helper finds it and connects it</td>
+  </tr>
+  <tr>
+    <td align="left" width="150"><b>Transfer games</b></td>
+    <td align="left" width="590">Brings games from a PC, a NAS, a USB drive or a handheld onto the server, sorted by console, and sends each handheld the ones it is missing</td>
+  </tr>
+</table>
 
 <p align="center"><img src="docs/img/helper.png" alt="PixelRelay Helper's first page: Disko beside three choices, Set up server, Connect server and Transfer games" width="520"></p>
 
 <p align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe">Download PixelRelay Helper</a> · <a href="#set-up-the-server">How to use it</a></p>
 
+<a name="meet-disko"></a>
 **Meet Disko**
 
 Disko is the save disk with a face and two feet. **Whatever Disko is doing, the app is doing.**

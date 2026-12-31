@@ -360,6 +360,27 @@ object RomFolders {
      */
     fun shown(folder: File, consoles: Map<String, String> = emptyMap()): List<LocalGame> = if (forGames(folder)) scanAny(folder, consoles) else emptyList()
 
+    /** The most folders that are gone through for a count: a library has a few hundred, as the folders of single games are not among them. */
+    const val MOST_FOLDERS = 3_000
+
+    /**
+     * The games in a folder and in every folder below it, each once: for the count where folders are browsed (PR-GAME-1), where a library may lie
+     * deeper than [shown] looks. Each folder is gone through by the same rules, and [into] keeps out what cannot be opened. Null for one
+     * with more than [MOST_FOLDERS] below it: a count of a part would be a wrong number.
+     */
+    fun below(folder: File, into: (File) -> Boolean = { true }): List<LocalGame>? {
+        val found = LinkedHashMap<String, LocalGame>(); val next = ArrayDeque(listOf(folder)); var gone = 0
+        while (true) {
+            val here = next.removeFirstOrNull() ?: return found.values.toList()
+            if (++gone > MOST_FOLDERS) return null
+            for (game in shown(here)) found.putIfAbsent(game.path, game)
+            val library = score(here) > 0
+            // In one console's own folder every folder is a game's, and was seen to with it.
+            if (Systems.of(here.name) != null && !library) continue
+            for (one in here.listFiles().orEmpty()) if (one.isDirectory && forGames(one) && into(one) && (Systems.of(one.name) == null || score(one) > 0)) next += one
+        }
+    }
+
     /** Every ending any system's games have. */
     private val ANY_GAME: Set<String> by lazy { PLAYED.values.flatten().toSet() }
 

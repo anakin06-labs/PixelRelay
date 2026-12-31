@@ -3813,6 +3813,11 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1604 | app | PR-GAME-1.1 | a games folder the user gave an emulator is a games folder here too, once |
 | TC-GAME-1700 | app | PR-GAME-1 | a games folder nobody named is found and taken in once, its games are known, and the same file in two folders is one game |
 | TC-GAME-2000 | app | PR-GAME-1.8 | a console's games stand with the emulator that works, and not with one that is only planned |
+| TC-GAME-3111 | pc | PR-GAME-1.1 | the games of every folder below count, however deep a library lies, and each once |
+| TC-GAME-3112 | pc | PR-GAME-1.1 | what is no game's place adds nothing to that count, at any depth |
+| TC-GAME-3113 | pc | PR-GAME-1.1 | a folder with more folders than can be read in a moment has no count, and none that is wrong |
+| TC-GAME-3114 | pc | PR-GAME-1.1 | three thousand games in many folders are counted in a moment |
+| TC-GAME-3115 | app | PR-GAME-1.1 | the browser counts the games of all folders below, not of the first level alone, on both screens |
 
 #### TS-GAME-1.2 On a handheld
 

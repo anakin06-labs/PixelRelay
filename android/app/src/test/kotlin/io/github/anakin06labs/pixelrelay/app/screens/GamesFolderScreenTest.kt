@@ -23,6 +23,20 @@ class GamesFolderScreenTest {
     @get:Rule val rule = createEmptyComposeRule()
     private val stage = Stage(rule)
     private val library get() = stage.engine.library
+    @Test
+    fun `the browser counts the games of all folders below, not of the first level alone, on both screens`() {
+        for (size in Size.entries) {
+            stage.library(); val top = File(stage.sdCard, "Everything")
+            for (n in 1..3) File(top, "gba/Top $n.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
+            for (n in 1..94) File(top, "lib/old/ROMs/snes/Deep $n.sfc").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8) { 1 }) }
+            stage.open("browse|@games", size); stage.settle(600)
+            fun into(name: String) { var most = 20; while (!(stage.highlighted()?.name ?: "").startsWith(name) && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(1_200) }
+            into("SD card"); into("Everything")
+            assertTrue(stage.words().any { it.text == "97 games" } && stage.words().any { it.text == "in the folders below" }, stage.describe()); assertTrue(stage.words().any { it.text == "94 games" }, stage.describe())
+            stage.picture("all-below"); stage.close()
+        }
+    }
+
     @After fun close() { stage.close() }
 
     private fun on() = stage.highlighted()?.name ?: "(nothing)"

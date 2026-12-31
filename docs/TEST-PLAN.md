@@ -6251,7 +6251,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SET-13 | manual | UX-SET-42 | Scrolling |
 | TC-UX-SET-14 | manual | UX-SET-43 to UX-SET-50 | What a press does |
 | TC-UX-SET-15 | manual | UX-SET-51 to UX-SET-52 | What needs the player |
-| TC-UX-SET-16 | manual | UX-SET-53, UX-SET-63, UX-SET-54 | Empty and first moments |
+| TC-UX-SET-16 | manual | UX-SET-53, UX-SET-92, UX-SET-63, UX-SET-54 | Empty and first moments |
 
 ### Disko in a game
 
@@ -8677,40 +8677,41 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-063 | manual | settings 7 | Settings: the Sign out warning |
 | TC-FLOW-APP-064 | manual | settings 8 | Settings: the warning for fewer earlier saves |
 | TC-FLOW-APP-065 | manual | settings 9 | Settings: Server, no server connected |
-| TC-FLOW-APP-066 | manual | settings 10 | Settings: Emulators, app storage locked |
-| TC-FLOW-APP-067 | manual | settings 11 | Settings: Developer tools, development build |
-| TC-FLOW-APP-068 | manual | settings 12 | Settings: Mascot |
-| TC-FLOW-APP-069 | manual | home 12 | Home: carousel view, an emulator in the middle |
-| TC-FLOW-APP-070 | manual | emulator 15 | An emulator: the games are being read |
-| TC-FLOW-APP-071 | manual | emulator 16 | An emulator: On server, server not reached |
-| TC-FLOW-APP-072 | manual | game 11 | A game: the saves are being read |
-| TC-FLOW-APP-073 | manual | browser 9 | The folder browser: being counted |
-| TC-FLOW-APP-074 | manual | activity 6 | Activity: the menu of Filter |
-| TC-FLOW-APP-075 | manual | home 13 | Home: an emulator that is not installed |
-| TC-FLOW-APP-076 | manual | home 14 | Home: not installed, grid view |
-| TC-FLOW-APP-077 | manual | home 15 | Home: hide the card? |
-| TC-FLOW-APP-078 | manual | settings 13 | Settings: Disko |
-| TC-FLOW-APP-079 | manual | emulator 18 | An emulator: led to by Also in |
-| TC-FLOW-APP-080 | manual | settings 14 | Settings: More, no server connected |
-| TC-FLOW-APP-081 | manual | settings 15 | Settings: Emulators, nothing to unlock |
-| TC-FLOW-APP-082 | manual | setup 4.34 | Games folder, opened from Settings or from a card |
-| TC-FLOW-APP-083 | manual | browser 10 | The folder browser: opened with Browse |
-| TC-FLOW-APP-084 | manual | emulator 19 | An emulator: a game that is not supported |
-| TC-FLOW-APP-085 | manual | emulator 20 | An emulator: not supported, in the grid |
-| TC-FLOW-APP-086 | manual | game 13 | A game: its page, opened from Home |
-| TC-FLOW-APP-087 | manual | game 12 | A game: not supported |
-| TC-FLOW-APP-088 | manual | home 16 | Home: a newer version of the app |
-| TC-FLOW-APP-089 | manual | settings 17 | Settings: Help |
-| TC-FLOW-APP-090 | manual | settings 18 | Settings: Help, the file is being made |
-| TC-FLOW-APP-091 | manual | settings 19 | Settings: Help, no browser, and a file that could not be made |
-| TC-FLOW-APP-092 | manual | settings 16 | Settings: About, a newer version |
-| TC-FLOW-APP-093 | manual | home 17 | Home: a folder was chosen, no save seen there yet |
-| TC-FLOW-APP-094 | manual | bottom-card 1d | Any page: a newer save, with Restart |
-| TC-FLOW-APP-095 | manual | bottom-card 1i | Any page: a newer save, without Unlock |
-| TC-FLOW-APP-096 | manual | bottom-card 1j | Any page: everything is paused |
-| TC-FLOW-APP-097 | manual | bottom-card 1k | Any page: locked after a restart |
-| TC-FLOW-APP-098 | manual | bottom-card 1l | Any page: the SD card is out |
-| TC-FLOW-APP-099 | manual | home 18 | Home: everything is paused |
+| TC-FLOW-APP-066 | manual | settings 20 | Settings: Server, it no longer accepts this device |
+| TC-FLOW-APP-067 | manual | settings 10 | Settings: Emulators, app storage locked |
+| TC-FLOW-APP-068 | manual | settings 11 | Settings: Developer tools, development build |
+| TC-FLOW-APP-069 | manual | settings 12 | Settings: Mascot |
+| TC-FLOW-APP-070 | manual | home 12 | Home: carousel view, an emulator in the middle |
+| TC-FLOW-APP-071 | manual | emulator 15 | An emulator: the games are being read |
+| TC-FLOW-APP-072 | manual | emulator 16 | An emulator: On server, server not reached |
+| TC-FLOW-APP-073 | manual | game 11 | A game: the saves are being read |
+| TC-FLOW-APP-074 | manual | browser 9 | The folder browser: being counted |
+| TC-FLOW-APP-075 | manual | activity 6 | Activity: the menu of Filter |
+| TC-FLOW-APP-076 | manual | home 13 | Home: an emulator that is not installed |
+| TC-FLOW-APP-077 | manual | home 14 | Home: not installed, grid view |
+| TC-FLOW-APP-078 | manual | home 15 | Home: hide the card? |
+| TC-FLOW-APP-079 | manual | settings 13 | Settings: Disko |
+| TC-FLOW-APP-080 | manual | emulator 18 | An emulator: led to by Also in |
+| TC-FLOW-APP-081 | manual | settings 14 | Settings: More, no server connected |
+| TC-FLOW-APP-082 | manual | settings 15 | Settings: Emulators, nothing to unlock |
+| TC-FLOW-APP-083 | manual | setup 4.34 | Games folder, opened from Settings or from a card |
+| TC-FLOW-APP-084 | manual | browser 10 | The folder browser: opened with Browse |
+| TC-FLOW-APP-085 | manual | emulator 19 | An emulator: a game that is not supported |
+| TC-FLOW-APP-086 | manual | emulator 20 | An emulator: not supported, in the grid |
+| TC-FLOW-APP-087 | manual | game 13 | A game: its page, opened from Home |
+| TC-FLOW-APP-088 | manual | game 12 | A game: not supported |
+| TC-FLOW-APP-089 | manual | home 16 | Home: a newer version of the app |
+| TC-FLOW-APP-090 | manual | settings 17 | Settings: Help |
+| TC-FLOW-APP-091 | manual | settings 18 | Settings: Help, the file is being made |
+| TC-FLOW-APP-092 | manual | settings 19 | Settings: Help, no browser, and a file that could not be made |
+| TC-FLOW-APP-093 | manual | settings 16 | Settings: About, a newer version |
+| TC-FLOW-APP-094 | manual | home 17 | Home: a folder was chosen, no save seen there yet |
+| TC-FLOW-APP-095 | manual | bottom-card 1d | Any page: a newer save, with Restart |
+| TC-FLOW-APP-096 | manual | bottom-card 1i | Any page: a newer save, without Unlock |
+| TC-FLOW-APP-097 | manual | bottom-card 1j | Any page: everything is paused |
+| TC-FLOW-APP-098 | manual | bottom-card 1k | Any page: locked after a restart |
+| TC-FLOW-APP-099 | manual | bottom-card 1l | Any page: the SD card is out |
+| TC-FLOW-APP-100 | manual | home 18 | Home: everything is paused |
 
 **TC-FLOW-APP-001.** Home: grid view.
 
@@ -9691,7 +9692,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Opened from a row of Activity?" is answered "yes": B leads back to that row. The screen is then "Activity".
 5. When "Opened from a row of Activity?" is answered "no": B leads back to the seven rows. The screen is then "Settings".
 6. When "Is a server connected?" is answered "yes": Address shows it. Devices lists each device.
-7. When "Is a server connected?" is answered "no": "Address" says "Not connected", carries the red mark and has the button Connect, which opens the server page. "Server website" and "Devices" are not shown. The screen is then "Settings: Server, no server connected".
+7. When "Is a server connected?" is answered "it no longer accepts this device": A row "Server" stands first, with the red mark, "Not connected" and Connect. The screen is then "Settings: Server, it no longer accepts this device".
+8. When "Is a server connected?" is answered "no": "Address" says "Not connected", carries the red mark and has the button Connect, which opens the server page. "Server website" and "Devices" are not shown. The screen is then "Settings: Server, no server connected".
 
 **TC-FLOW-APP-056.** Settings: Games.
 
@@ -9815,7 +9817,20 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is a server connected now?" is answered "yes": "Address" shows the server's address and has "Change". "Server website" and "Devices" are shown. The mark is gone. The screen is then "Settings: Server".
 5. When "Is a server connected now?" is answered "no": "Address" says "Not connected" with the red mark and Connect. No bottom card says it here a second time.
 
-**TC-FLOW-APP-066.** Settings: Emulators, app storage locked.
+**TC-FLOW-APP-066.** Settings: Server, it no longer accepts this device.
+
+**Precondition.** The screen of drawing settings 20 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Server: The server page opens, by itself, with a code for that same server. Back leads to "Server".
+2. Presses A on Address: The warning "Sign out?" comes up. After Sign out the server page opens, for another server. Cancel changes nothing.
+3. Presses A on Server website: The server's website opens in the browser.
+4. Presses B, Back: The seven rows. "Server" says "Not connected" and carries the red mark. The screen is then "Settings".
+5. When "Is the code approved?" is answered "yes": The row "Server" is gone, and "Devices" lists each device. The screen is then "Settings: Server".
+6. When "Is the code approved?" is answered "no": The rows stay as they are.
+
+**TC-FLOW-APP-067.** Settings: Emulators, app storage locked.
 
 **Precondition.** The screen of drawing settings 10 is shown.
 
@@ -9830,7 +9845,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Is app storage unlocked now?" is answered "yes": The row says "Unlocked" and has no button. The red lock is gone. The screen is then "Settings: inside a part, Emulators".
 8. When "Is app storage unlocked now?" is answered "no": The row says "Locked by Android" with the red lock and "Unlock". No bottom card says it here a second time.
 
-**TC-FLOW-APP-067.** Settings: Developer tools, development build.
+**TC-FLOW-APP-068.** Settings: Developer tools, development build.
 
 **Precondition.** The screen of drawing settings 11 is shown.
 
@@ -9850,7 +9865,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 12. When "Is it a development build?" is answered "yes": About has the row that opens this page.
 13. When "Is it a development build?" is answered "no": There is no way to this page, and it is not in the app.
 
-**TC-FLOW-APP-068.** Settings: Mascot.
+**TC-FLOW-APP-069.** Settings: Mascot.
 
 **Precondition.** The screen of drawing settings 12 is shown.
 
@@ -9862,7 +9877,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Which screen is it?" is answered "wide": Four cards in a row, then three. In order: "Playing", "Syncing", "Carrying", "Done", "Decision needed", "Asleep", "Happy".
 5. When "Which screen is it?" is answered "nearly square": Three cards in a row, then three, then one, in the same order.
 
-**TC-FLOW-APP-069.** Home: carousel view, an emulator in the middle.
+**TC-FLOW-APP-070.** Home: carousel view, an emulator in the middle.
 
 **Precondition.** The screen of drawing home 12 is shown.
 
@@ -9876,7 +9891,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "What does the middle card add?" is answered "it is an emulator": How many games were played in it, and its last save.
 7. When "What does the middle card add?" is answered "it is Last played": Nothing more than its mark, "Last played" and the time. The screen is then "Home: carousel view, as Home opens".
 
-**TC-FLOW-APP-070.** An emulator: the games are being read.
+**TC-FLOW-APP-071.** An emulator: the games are being read.
 
 **Precondition.** The screen of drawing emulator 15 is shown.
 
@@ -9891,7 +9906,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Does it take longer than a moment?" is answered "yes": The sign comes up after a quarter of a second.
 8. When "Does it take longer than a moment?" is answered "no": The games are there and no sign is seen. The screen is then "An emulator: list view, as it opens".
 
-**TC-FLOW-APP-071.** An emulator: On server, server not reached.
+**TC-FLOW-APP-072.** An emulator: On server, server not reached.
 
 **Precondition.** The screen of drawing emulator 16 is shown.
 
@@ -9904,7 +9919,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Is the server back?" is answered "yes": The games of the server are listed, and the card goes. The screen is then "An emulator: On server".
 6. When "Is the server back?" is answered "no": The line and the card stay. "No games found" is never said while the server cannot be asked.
 
-**TC-FLOW-APP-072.** A game: the saves are being read.
+**TC-FLOW-APP-073.** A game: the saves are being read.
 
 **Precondition.** The screen of drawing game 11 is shown.
 
@@ -9918,7 +9933,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is a save on this device?" is answered "yes": It is listed at once, and what the server holds joins it. No sign is shown. The screen is then "A game: its page".
 7. When "Is a save on this device?" is answered "no": The sign stands until the server has answered.
 
-**TC-FLOW-APP-073.** The folder browser: being counted.
+**TC-FLOW-APP-074.** The folder browser: being counted.
 
 **Precondition.** The screen of drawing browser 9 is shown.
 
@@ -9933,7 +9948,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Are the names read yet?" is answered "yes": They are listed, A to Z.
 8. When "Are the names read yet?" is answered "no": After a quarter of a second the place of the rows says "Reading the folder" with the moving bar. "Select" is on the card once the folder is known to open.
 
-**TC-FLOW-APP-074.** Activity: the menu of Filter.
+**TC-FLOW-APP-075.** Activity: the menu of Filter.
 
 **Precondition.** The screen of drawing activity 6 is shown.
 
@@ -9949,7 +9964,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Is Activity left and come back to?" is answered "while the app stays open": The choice is still on, and the button says it.
 9. When "Is Activity left and come back to?" is answered "after the app was closed": Activity opens on "All", and the button says "Filter". The screen is then "Activity".
 
-**TC-FLOW-APP-075.** Home: an emulator that is not installed.
+**TC-FLOW-APP-076.** Home: an emulator that is not installed.
 
 **Precondition.** The screen of drawing home 13 is shown.
 
@@ -9965,7 +9980,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Is it installed again?" is answered "no": The card stays until it is hidden.
 9. When "Is it only being updated, or a card out?" is answered "yes": It counts as installed. Its card does not say "Not installed".
 
-**TC-FLOW-APP-076.** Home: not installed, grid view.
+**TC-FLOW-APP-077.** Home: not installed, grid view.
 
 **Precondition.** The screen of drawing home 14 is shown.
 
@@ -9977,7 +9992,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is it named anywhere else?" is answered ""Also in", Search, counts, cards": No. Nothing leads to it.
 5. When "Is it named anywhere else?" is answered "Activity": Its rows stay and say that it is not installed. The screen is then "Activity".
 
-**TC-FLOW-APP-077.** Home: hide the card?.
+**TC-FLOW-APP-078.** Home: hide the card?.
 
 **Precondition.** The screen of drawing home 15 is shown.
 
@@ -9988,7 +10003,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the emulator installed again?" is answered "yes": Its card is back by itself. The screen is then "Home: grid view".
 4. When "Is the emulator installed again?" is answered "no": The card stays hidden.
 
-**TC-FLOW-APP-078.** Settings: Disko.
+**TC-FLOW-APP-079.** Settings: Disko.
 
 **Precondition.** The screen of drawing settings 13 is shown.
 
@@ -10005,7 +10020,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Does a save need the player?" is answered "yes": That is shown on him, whatever is chosen here.
 10. When "Does a save need the player?" is answered "yes, and he is not shown": It is a notification.
 
-**TC-FLOW-APP-079.** An emulator: led to by Also in.
+**TC-FLOW-APP-080.** An emulator: led to by Also in.
 
 **Precondition.** The screen of drawing emulator 18 is shown.
 
@@ -10018,7 +10033,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Do more emulators have a save of it?" is answered "yes": "Also in" on this page leads to the next one. The screen is then "An emulator: led to by Also in".
 6. When "Do more emulators have a save of it?" is answered "no": "Also in" leads back to the first one. The screen is then "An emulator: list view, as it opens".
 
-**TC-FLOW-APP-080.** Settings: More, no server connected.
+**TC-FLOW-APP-081.** Settings: More, no server connected.
 
 **Precondition.** The screen of drawing settings 14 is shown.
 
@@ -10030,7 +10045,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is a server connected now?" is answered "yes": The row says "Saves, games and earlier saves stay" and has the button "Sign out". The screen is then "Settings: More".
 5. When "Is a server connected now?" is answered "no": The row stays as it is. No bottom card says it here a second time.
 
-**TC-FLOW-APP-081.** Settings: Emulators, nothing to unlock.
+**TC-FLOW-APP-082.** Settings: Emulators, nothing to unlock.
 
 **Precondition.** The screen of drawing settings 15 is shown.
 
@@ -10042,7 +10057,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is an emulator found that needs it?" is answered "yes": The row says "Locked by Android" with the red lock and Unlock. The screen is then "Settings: Emulators, app storage locked".
 5. When "Is an emulator found that needs it?" is answered "no": The row stays in its place and says "Not needed".
 
-**TC-FLOW-APP-082.** Games folder, opened from Settings or from a card.
+**TC-FLOW-APP-083.** Games folder, opened from Settings or from a card.
 
 **Precondition.** The screen of drawing setup 4.34 is shown.
 
@@ -10055,7 +10070,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Do games come down just now?" is answered "yes": Those on their way begin anew in the new folder.
 6. When "Do games come down just now?" is answered "no": The next download goes into the new folder.
 
-**TC-FLOW-APP-083.** The folder browser: opened with Browse.
+**TC-FLOW-APP-084.** The folder browser: opened with Browse.
 
 **Precondition.** The screen of drawing browser 10 is shown.
 
@@ -10065,7 +10080,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on SD card: The place opens.
 3. Presses B, Back: Games folder. Nothing is changed. The screen is then "Games folder, opened from Settings or from a card".
 
-**TC-FLOW-APP-084.** An emulator: a game that is not supported.
+**TC-FLOW-APP-085.** An emulator: a game that is not supported.
 
 **Precondition.** The screen of drawing emulator 19 is shown.
 
@@ -10081,7 +10096,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Is the game missing on the server?" is answered "yes": It says "Missing on server" and cannot be pressed. The screen is then "An emulator: a game missing on the server".
 9. When "Is the game missing on the server?" is answered "no": It is as drawn.
 
-**TC-FLOW-APP-085.** An emulator: not supported, in the grid.
+**TC-FLOW-APP-086.** An emulator: not supported, in the grid.
 
 **Precondition.** The screen of drawing emulator 20 is shown.
 
@@ -10091,7 +10106,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses Select, View, top right: The same games as a list. The screen is then "An emulator: a game that is not supported".
 3. When "Does the emulator's card on Home change?" is answered "no": Its mark is that of the other games. No bottom card and no notification speaks of this one. The screen is then "Home: grid view".
 
-**TC-FLOW-APP-086.** A game: its page, opened from Home.
+**TC-FLOW-APP-087.** A game: its page, opened from Home.
 
 **Precondition.** The screen of drawing game 13 is shown.
 
@@ -10102,7 +10117,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses A on Delete: The warning comes up, over the page. The screen is then "An emulator: Delete and its warning".
 4. When "What else can be done here?" is answered "all that the page has": It is the one page of this game in this emulator. The screen is then "A game: its page".
 
-**TC-FLOW-APP-087.** A game: not supported.
+**TC-FLOW-APP-088.** A game: not supported.
 
 **Precondition.** The screen of drawing game 12 is shown.
 
@@ -10114,7 +10129,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is the game played?" is answered "yes": Its saves stay on this device. Disko says so when he is tapped.
 5. When "Is the game played?" is answered "no": Nothing changes.
 
-**TC-FLOW-APP-088.** Home: a newer version of the app.
+**TC-FLOW-APP-089.** Home: a newer version of the app.
 
 **Precondition.** The screen of drawing home 16 is shown.
 
@@ -10131,7 +10146,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Does anything need the player?" is answered "yes": That card comes first. The screen is then "Home: grid view".
 10. When "Does anything need the player?" is answered "no": The card is as drawn.
 
-**TC-FLOW-APP-089.** Settings: Help.
+**TC-FLOW-APP-090.** Settings: Help.
 
 **Precondition.** The screen of drawing settings 17 is shown.
 
@@ -10144,7 +10159,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Is there a browser?" is answered "yes": The page of questions opens.
 6. When "Is there a browser?" is answered "no": "Questions" says "No browser found". The button stays Open. The screen is then "Settings: Help, no browser, and a file that could not be made".
 
-**TC-FLOW-APP-090.** Settings: Help, the file is being made.
+**TC-FLOW-APP-091.** Settings: Help, the file is being made.
 
 **Precondition.** The screen of drawing settings 18 is shown.
 
@@ -10157,7 +10172,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Back from Android's page?" is answered "yes": Help is shown as it was left, with the highlight on "Logs". The screen is then "Settings: Help".
 6. When "Back from Android's page?" is answered "no": Android's own page stays open.
 
-**TC-FLOW-APP-091.** Settings: Help, no browser, and a file that could not be made.
+**TC-FLOW-APP-092.** Settings: Help, no browser, and a file that could not be made.
 
 **Precondition.** The screen of drawing settings 19 is shown.
 
@@ -10167,7 +10182,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on Logs: "Preparing file", with a turning circle in the place of the button. The screen is then "Settings: Help, the file is being made".
 3. Presses B, Back: The seven rows, with the highlight on "Help". The screen is then "Settings".
 
-**TC-FLOW-APP-092.** Settings: About, a newer version.
+**TC-FLOW-APP-093.** Settings: About, a newer version.
 
 **Precondition.** The screen of drawing settings 16 is shown.
 
@@ -10178,7 +10193,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is it installed?" is answered "yes": The row shows the new version alone. The screen is then "Settings: About".
 4. When "Is it installed?" is answered "no": The row keeps Update.
 
-**TC-FLOW-APP-093.** Home: a folder was chosen, no save seen there yet.
+**TC-FLOW-APP-094.** Home: a folder was chosen, no save seen there yet.
 
 **Precondition.** The screen of drawing home 17 is shown.
 
@@ -10188,7 +10203,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is a save made in a game?" is answered "yes": The card has the tick. The screen is then "Home: grid view".
 3. When "Is a save made in a game?" is answered "not yet": It goes on saying "Save once in the game". Nothing else is asked.
 
-**TC-FLOW-APP-094.** Any page: a newer save, with Restart.
+**TC-FLOW-APP-095.** Any page: a newer save, with Restart.
 
 **Precondition.** The screen of drawing bottom-card 1d is shown.
 
@@ -10198,7 +10213,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is the emulator closed by the player?" is answered "yes": The newer save is put in place then, and the card goes. The screen is then "Home: grid view".
 3. When "Is the emulator closed by the player?" is answered "no": The card stays.
 
-**TC-FLOW-APP-095.** Any page: a newer save, without Unlock.
+**TC-FLOW-APP-096.** Any page: a newer save, without Unlock.
 
 **Precondition.** The screen of drawing bottom-card 1i is shown.
 
@@ -10209,7 +10224,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the emulator closed by the player?" is answered "yes": The newer save is put in place, and the card goes. The screen is then "Home: grid view".
 4. When "Is the emulator closed by the player?" is answered "not yet": The card stays. There is nothing to press.
 
-**TC-FLOW-APP-096.** Any page: everything is paused.
+**TC-FLOW-APP-097.** Any page: everything is paused.
 
 **Precondition.** The screen of drawing bottom-card 1j is shown.
 
@@ -10219,7 +10234,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "Is Resume pressed in the notification?" is answered "yes": The card goes here too. The screen is then "Home: grid view".
 3. When "Is Resume pressed in the notification?" is answered "no": The card stays, on every page.
 
-**TC-FLOW-APP-097.** Any page: locked after a restart.
+**TC-FLOW-APP-098.** Any page: locked after a restart.
 
 **Precondition.** The screen of drawing bottom-card 1k is shown.
 
@@ -10228,7 +10243,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. When "Was Wi-Fi on once?" is answered "yes": The saves are reached again. The card goes by itself. The screen is then "Home: grid view".
 2. When "Was Wi-Fi on once?" is answered "not yet": The card stays. There is nothing to press.
 
-**TC-FLOW-APP-098.** Any page: the SD card is out.
+**TC-FLOW-APP-099.** Any page: the SD card is out.
 
 **Precondition.** The screen of drawing bottom-card 1l is shown.
 
@@ -10237,7 +10252,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. When "Is the SD card back?" is answered "yes": The saves are reached again. The card goes by itself. The screen is then "Home: grid view".
 2. When "Is the SD card back?" is answered "not yet": The card stays. There is nothing to press.
 
-**TC-FLOW-APP-099.** Home: everything is paused.
+**TC-FLOW-APP-100.** Home: everything is paused.
 
 **Precondition.** The screen of drawing home 18 is shown.
 

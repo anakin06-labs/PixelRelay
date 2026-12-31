@@ -305,6 +305,10 @@ happens.
   will be gone from this device and what stays.
 - **PR-SETUP-5.4** Another server is connected from where the address of this one stands, in
   Settings. The app signs out first, and asks before it does.
+- **PR-SETUP-5.5** A server that no longer takes this device is not connected, and every page
+  says so. Its address, its website and its devices stay in Settings, and another server can take
+  its place. Connect asks for a code of that same server, and nothing else is asked again. Once
+  approved it is connected; a save is called synced only after it was looked at again.
 
 ### Finding emulators and saves
 

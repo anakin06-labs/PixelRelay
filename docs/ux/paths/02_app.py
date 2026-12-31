@@ -776,6 +776,7 @@ SET = ('The app\'s pages', [
    ('no', 'B leads back to the seven rows', 'st1')]),
   ('?', 'Is a server connected?', [
    ('yes', 'Address shows it. Devices lists each device', None),
+   ('it no longer accepts this device', 'A row "Server" stands first, with the red mark, "Not connected" and Connect', 'st20'),
    ('no', '"Address" says "Not connected", carries the red mark and has the button Connect, which opens the server page. "Server website" and "Devices" are not shown', 'st9')])]),
  ('st3b', 'Settings: Games', 'settings', '3b', [
   ('Change', 0, 'Presses A on Games folder', 'Games folder opens, with the pick ticked', 'gf1'),
@@ -850,6 +851,14 @@ SET = ('The app\'s pages', [
   ('?', 'Is a server connected now?', [
    ('yes', '"Address" shows the server\'s address and has "Change". "Server website" and "Devices" are shown. The mark is gone', 'st3a'),
    ('no', '"Address" says "Not connected" with the red mark and Connect. No bottom card says it here a second time', None)])]),
+ ('st20', 'Settings: Server, it no longer accepts this device', 'settings', '20', [
+  ('Connect', 0, 'Presses A on Server', 'The server page opens, by itself, with a code for that same server. Back leads to "Server"', None),
+  ('Change', 0, 'Presses A on Address', 'The warning "Sign out?" comes up. After Sign out the server page opens, for another server. Cancel changes nothing', None),
+  ('Open', 0, 'Presses A on Server website', 'The server\'s website opens in the browser', None),
+  ('Settings', 0, 'Presses B, Back', 'The seven rows. "Server" says "Not connected" and carries the red mark', 'st1'),
+  ('?', 'Is the code approved?', [
+   ('yes', 'The row "Server" is gone, and "Devices" lists each device', 'st3a'),
+   ('no', 'The rows stay as they are', None)])]),
  ('st10', 'Settings: Emulators, app storage locked', 'settings', '10', [
   ('Unlock', 0, 'Presses A on App storage', 'The Unlock page opens. Unlock is done once, for all emulators', None),
   ('Save states', 0, 'Presses A on Save states', 'The switch flips, for all supported emulators. The row says "On" or "Off"', None),

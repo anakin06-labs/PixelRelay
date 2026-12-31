@@ -38,7 +38,7 @@ namespace PixelRelayHelper
                 List0(); float y = 0; if (!wired) Hand0(s.Air, "Wi-Fi", "Select air", ref y, delegate { ByAir(s.Air); }); else foreach (Device one in s.Cable) { Device device = one; Hand0(one.Name, "Cable", "Select " + one.Root, ref y, delegate { ByCable0(device); }); }
                 middle.Fits(y - 9); return;
             }
-            Todo todo = wired ? new Todo("", "USB mode: ", "File transfer", false, 20, 0) : s.NoAir ? new Todo("Port in use by another program", "", "", true, 20, 0) : s.Blocked ? new Todo("Blocked by Windows firewall", "Allow PixelRelay Helper there", "", true, 20, 0) : s.Question && Words.WindowsAsks != null ? new Todo(Words.WindowsAsks, "", "", true, 20, 0) : new Todo("In the PixelRelay app:", "Set up game library \u203A ", "Use helper", false, 20, 0);
+            Todo todo = wired ? new Todo("", "On the handheld, set USB to ", "File transfer", false, 20, 0) : s.NoAir ? new Todo("Port in use by another program", "", "", true, 20, 0) : s.Blocked ? new Todo("Blocked by Windows firewall", "Allow PixelRelay Helper there", "", true, 20, 0) : s.Question && Words.WindowsAsks != null ? new Todo(Words.WindowsAsks, "", "", true, 20, 0) : new Todo("In the PixelRelay app:", "Set up game library \u203A ", "Use helper", false, 20, 0);
             Put(todo, Margin0, 296, Inner, 64).Name = "ask"; if (wired) return;
             if (s.NoAir) { float wide = Press.Wide("Try again", true); Button("Try again", false, true, (Wide - wide) / 2, 376, delegate { Search(); }); } else if (!s.Blocked) Put(new Ring("Searching", false), Margin0, 372, Inner, 24).Name = "searching";
         }

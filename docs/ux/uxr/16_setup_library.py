@@ -122,7 +122,7 @@ CHAPTERS = [
   ('UX-SLIB-93', 'Opened from Settings while the server has games this handheld lacks, Disko says "Your server has more games."', 'PR-DISKO-3', ''),
  ], [('setup', '4.19', 'Opened from Settings: no counter, no Next')]),
  ('What it hands on, and memory', [
-  ('UX-SLIB-64', 'The games folder that was found, made or chosen here is the one the rest of the app uses.', 'PR-SETUP-1', ''),
+  ('UX-SLIB-64', 'The games folder that was found, made or chosen here is the main games folder of the app. Other folders with games are found and added beside it (UX-SET-23).', 'PR-SETUP-1, PR-GAME-1.1', ''),
   ('UX-SLIB-65', 'Opened again, the step shows the tiles at once, with what is known (UX-SUP-34). It reads and compares again only what has changed since.', 'PR-SETUP-1.15', ''),
   ('UX-SLIB-66', 'The app uploads no game to the server. A game leaves the handheld only for PixelRelay Helper, after "Upload" was pressed on the PC.', 'PR-GAME-3.7', ''),
   ('UX-SLIB-67', 'No game is downloaded or brought over unless the player ticked its console and pressed "Download" here, or "Download" in the helper\'s window. The step uses no SD card reader.', 'PR-SETUP-3.11, PR-GAME-3.5', ''),

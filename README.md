@@ -55,6 +55,7 @@ end and the emulators you already use.
 - **Pick up where you left off.** Play on one handheld, carry on with another.
   They never have to be on at the same time.
 - **Play from any folder,** with any launcher or none: PixelRelay recognizes the game and syncs its save.
+  A folder it does not find by itself is added in **Settings**, **Games**, with **Add folder**.
 - **Go back to an earlier save.** Several earlier versions of each save are kept. If two
   saves differ, you choose, and the other one is kept.
 - **Save states too,** for nine of the ten [supported emulators](#supported-emulators).

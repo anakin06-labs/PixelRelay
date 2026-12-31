@@ -117,11 +117,17 @@ its saves stay on this handheld. The README names the reason in the block of
 
 The one that has most of your games. It is the main games folder: a console that has no folder on this
 handheld yet gets its folder there. After setup you play from any folder, with any launcher or none:
-PixelRelay recognizes the game and syncs its save.
+PixelRelay recognizes the game and syncs its save. When a folder is not found by itself, see
+[My game is not listed](#my-game-is-not-listed).
 
 ### My game is not listed
 
-- **Is its folder in the app?** See **Settings**, **Games**. **Add folder** adds another.
+- **Is its folder in the app?** **Settings**, **Games** has a row for each folder. PixelRelay finds most by
+  itself: those near the top of the SD card or the internal storage, and the one RetroArch starts a game
+  from. With [Unlock](../README.md#protected-saves) it also finds those that your emulators and your
+  launcher use. A folder that lies deep inside others can stay unseen without Unlock. Press **Choose**
+  beside **Add folder**, open that folder and press **Select**. A folder you took out with **Remove** comes
+  back only this way.
 - **Does the folder's name say the system,** such as `gba` or `Game Boy Advance`? Disc images like
   `.iso` or `.chd` are left out where it does not.
 - **Is an emulator for it installed?** A game is listed with the emulators that open it.

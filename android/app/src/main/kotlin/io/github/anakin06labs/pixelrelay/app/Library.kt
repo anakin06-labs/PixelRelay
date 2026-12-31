@@ -48,7 +48,7 @@ data class LibraryState(
     val loading: Boolean = false,
     /** The games on the device have been read since the app opened: until then an empty list says nothing (PR-SCREEN-2). */
     val read: Boolean = false,
-    /** A games folder was added and has not been read yet: what is counted in it so far says nothing. */
+    /** A games folder was added, or is to be read anew, and that has not been done yet: what is counted in it so far says nothing. */
     val folderNew: Boolean = false,
     val transfers: List<Transfer> = emptyList(),
     /** A few words when the last transfer batch could not start or finish. */
@@ -261,7 +261,7 @@ class Library(private val context: Context, private val engine: Engine) {
         fun same(one: String) = File(one).invariantSeparatorsPath.equals(File(path).invariantSeparatorsPath, ignoreCase = true)
         val before = synchronized(folders) {
             val was = store.romsFolder
-            store.romsAsked = true; if (was != null && same(was)) return
+            store.romsAsked = true; if (was != null && same(was)) { readAnew(); return }
             store.moreRoms = (if (setUp) store.moreRoms + listOfNotNull(was?.takeUnless { passing != null && File(it) == File(passing) }) else store.moreRoms).filterNot(::same).toSet()
             store.romsFolder = path; was
         }
@@ -269,6 +269,9 @@ class Library(private val context: Context, private val engine: Engine) {
         if (before != null && !setUp) beginAnew()
         refresh()
     }
+
+    /** The games folders stay as they are, and what is in them may not: games were copied in meanwhile. What is counted next is what is there now. */
+    fun readAnew() { state.update { it.copy(folderNew = true) }; refresh() }
 
     private fun beginAnew() {
         val again = synchronized(this) {

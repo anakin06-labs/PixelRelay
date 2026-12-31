@@ -162,6 +162,20 @@ class GamesFolderScreenTest {
         stage.press(Key.B); stage.settle(); assertTrue(stage.has("GAMES FOLDER")); stage.press(Key.A); stage.until("the consoles are listed again") { stage.settle(200); stage.words().any { it.text == "PlayStation" } }; stage.settle(); assertEquals(listOf("PlayStation", "Game Boy Advance", "Super Nintendo"), order())
     }
 
+    // PR-SETUP-1.4
+    @Test
+    fun `games copied into the picked folder while setup is open are found with Rescan, and when the same folder is picked again`() {
+        step()
+        fun toLibrary() { stage.tap(stage.things().single { it.name == "Next" }); stage.until("the consoles are listed") { stage.settle(200); stage.has("SET UP GAME LIBRARY") && stage.things().any { it.name == "Upload" } }; stage.settle(); stage.press(Key.RB); stage.settle() }
+        fun back() { stage.press(Key.LB); stage.settle(); stage.press(Key.B); stage.settle(); assertTrue(stage.has("GAMES FOLDER"), stage.describe()) }
+        fun copied(n: Int) = File(stage.games, "gba/Copied $n.gba").apply { writeBytes(ByteArray(900 + n) { (it * n).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
+        toLibrary(); assertTrue(stage.has("None"), stage.describe()); back()
+        copied(1); stage.tap(stage.things().single { it.name == "Rescan" }); stage.until("the search has ended") { stage.settle(300); !stage.has("Searching this handheld") }
+        toLibrary(); assertTrue(stage.begins("Game Boy Advance 1 game") != null, "Rescan does not read the folder anew:\n" + stage.describe()); back()
+        copied(2); stage.tap(row(stage.games)); stage.settle(500); toLibrary(); assertTrue(stage.begins("Game Boy Advance 2 games") != null, "the folder picked again is not read anew:\n" + stage.describe()); back()
+        copied(3); browse("ROMs"); toLibrary(); assertTrue(stage.begins("Game Boy Advance 3 games") != null, "the folder picked again with Browse is not read anew:\n" + stage.describe())
+    }
+
     // UX-GFOL-03, UX-GFOL-41
     @Test
     fun `a folder picked with Browse takes the row of the one picked with Browse before, and Rescan keeps the row of the one that is ticked`() {

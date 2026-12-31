@@ -62,6 +62,9 @@ class FolderList(private val engine: Engine) {
         } catch (error: Exception) { Diag.error("the look for games folders", error); if (found == null) found = emptyList() } finally { searching = false; turn++ } }
     }
 
+    /** "Rescan": the look for folders, and the games in the one that is picked are read anew (PR-SETUP-1.4). */
+    fun rescan() { if (!searching) { library.readAnew(); search() } }
+
     /** The folder just picked, which has the tick at once: it is the games folder as soon as the look that runs is over. */
     var pending by mutableStateOf<String?>(null)
         private set
@@ -78,8 +81,8 @@ class FolderList(private val engine: Engine) {
     @Volatile private var passing: String? = null
 
     private fun main(path: String) = engine.changeFolders {
-        // Picked once more, and still the main one: nothing changes.
-        if (passing?.let { GamesFolderPage.same(it, path) } == true && engine.store.romsFolder?.let { GamesFolderPage.same(it, path) } == true) return@changeFolders
+        // Picked once more, and still the main one: it is only read anew.
+        if (passing?.let { GamesFolderPage.same(it, path) } == true && engine.store.romsFolder?.let { GamesFolderPage.same(it, path) } == true) { library.readAnew(); return@changeFolders }
         val had = library.linkedRoots.any { GamesFolderPage.same(it.path, path) }
         // Games on their way may land in it: it stays then.
         val calm = library.comingDown().isEmpty() && LibraryStep.mover?.state?.value?.moving != true
@@ -190,7 +193,7 @@ internal fun GamesFolderPage(engine: Engine, list: FolderList, step: Int, back: 
         aside = {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FootButton(GamesFolderPage.BROWSE, browse, enabled = !shown.searching, main = shown.none, focus = key.takeIf { to == GamesFolderPage.At.BROWSE }, compact = true, requester = first)
-                FootButton(GamesFolderPage.RESCAN, { list.search() }, enabled = !shown.searching, main = false, compact = true)
+                FootButton(GamesFolderPage.RESCAN, { list.rescan() }, enabled = !shown.searching, main = false, compact = true)
             }
         },
     ) {

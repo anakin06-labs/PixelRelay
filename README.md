@@ -252,8 +252,8 @@ and sync carries on in the background.
 | Emulator | Version tested | Game files | Save states | Not supported |
 | --- | --- | --- | :---: | --- |
 | **RetroArch** | 1.22.2 | Any file type<br>**Supported systems:**<br>NES, SNES, GB, GBC, GBA, N64, NDS, Mega Drive, PS1, PSP, GameCube | ✓ | **Files:** `.gcz` `.ciso` (GameCube)<br>• Multi-disc game opened one disc at a time<br>• GBA save state with and without BIOS |
-| **ARMSX2** | 3.0.2, 3.0.3 | `.iso` `.chd` `.cso` | ✓ | **Files:** `.chd` with Zstandard |
-| **NetherSX2** | v2.1-4248 | `.iso` `.chd` | ✓ | **Files:** `.cso` · `.chd` as DVD image · `.chd` with Zstandard |
+| **ARMSX2** | 3.0.2, 3.0.3 | `.iso` `.chd` `.cso`<br>**Memory cards:** card files (`.ps2`) in slots 1 and 2 | ✓ | **Files:** `.chd` with Zstandard |
+| **NetherSX2** | v2.1-4248 | `.iso` `.chd`<br>**Memory cards:** card files (`.ps2`) in slots 1 and 2 | ✓ | **Files:** `.cso` · `.chd` as DVD image · `.chd` with Zstandard |
 | **PPSSPP** | 2.0.2 | `.iso` `.chd` `.cso` | ✓ | **Files:** `.pbp` · `.chd` with Zstandard |
 | **Dolphin** | 2612 | **GameCube:** `.iso` `.gcm` `.rvz` `.wia` | ✓ | **Files:** `.gcz` `.ciso` |
 | **Azahar** | 2127.1.1 | `.3ds` `.cci` | ✓ | **Files:** `.cia` `.cxi` `.zcci` `.zcxi` `.zcia` |

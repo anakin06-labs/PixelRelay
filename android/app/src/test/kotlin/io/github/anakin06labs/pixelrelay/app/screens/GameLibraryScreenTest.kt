@@ -399,6 +399,24 @@ class GameLibraryScreenTest {
         }
     }
 
+    // UX-SLIB-38
+    @Test
+    fun `a long list in which no console can be pressed scrolls to its end and back with the controller, with every game in place and without a games folder`() {
+        LibraryStep.mover = Mover(); stage.library(); stage.server.games.clear()
+        for ((at, one) in listOf("gb" to "gb", "gbc" to "gbc", "3ds" to "3ds", "n64" to "z64", "nds" to "nds", "psp" to "iso", "genesis" to "md", "gamegear" to "gg", "nes" to "nes", "lynx" to "lnx", "virtualboy" to "vb", "psx" to "chd", "ps2" to "iso", "ngc" to "iso").withIndex()) {
+            stage.server.games += FakeServer.Game(500L + at, one.first, "Own ${one.first}", "Own ${one.first}.${one.second}"); val data = ByteArray(64) { (at + 1).toByte() }; stage.server.gameData["Own ${one.first}"] = data; File(stage.games, "${one.first}/Own ${one.first}.${one.second}").apply { parentFile!!.mkdirs(); writeBytes(data) }
+        }
+        stage.engine.library.refreshNow(); val root = stage.engine.store.romsFolder
+        for (size in Size.entries) for (folder in listOf(true, false)) {
+            stage.engine.library.useFolder(root.takeIf { folder }); stage.engine.library.refreshNow(); setup(size); val stands = on(); assertTrue(if (folder) stands in atFoot() else stands == "Create folder", stage.describe())
+            fun list() = stage.words().single { it.text == "Virtual Boy" }.scroll!!
+            fun shown(name: String) = stage.words().single { it.text == name }.let { it.seen.height >= it.bounds.height - 1.5f }
+            assertTrue(list().most > 0f, "the list fits: this check needs it not to"); assertFalse(shown("Virtual Boy"))
+            var most = 6; while (list().let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600); assertEquals(stands, on(), "$size: the highlight stays where it is") }; assertTrue(shown("Virtual Boy"), "$size, folder $folder: the last one is not in sight"); stage.picture(if (folder) "rows-all-here-end" else "rows-no-folder-end"); assertEquals(emptyList(), faults(1))
+            most = 6; while (list().at > 0f && most-- > 0) { stage.press(Key.UP); stage.settle(600); assertEquals(stands, on()) }; assertTrue(shown("Game Boy"), "$size, folder $folder: it does not go back")
+        }
+    }
+
     // UX-SLIB-25, UX-SLIB-30, UX-SLIB-35, UX-SLIB-77
     @Test
     fun `a download that fails is said on its console's row until that is ticked again, and is not said when the page is opened anew`() {

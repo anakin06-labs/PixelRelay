@@ -1049,7 +1049,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     // The consoles that had games to get since the rows are shown: what was known before the games were read and compared does not count.
     val seen = remember(phase == LibraryStep.Phase.TILES) { mutableSetOf<String>() }
     val (pending, complete) = page.rows(seen)
-    val last = pending.lastOrNull { it.pressable }?.system
+    val last = pending.lastOrNull { it.pressable && page.folder }?.system
     // Under the last row that can be pressed lie the complete ones, which take no highlight. Down goes on through the list, and once the row the highlight
     // is on leaves the sight the highlight goes to the button with the accent: it is always on something that is seen (PR-SCREEN-7.1). Up goes the same way back.
     // [before]: where the list stood when down went on from that row.
@@ -1060,7 +1060,9 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     fun turn(pages: Float, least: Int = 0) { scope.launch { scroll.animateScrollTo((scroll.value + scroll.viewportSize * 0.8f * pages).toInt().coerceIn(least, scroll.maxValue)) } }
     fun turns(key: Key, does: Boolean): Boolean = when {
         !listed -> false
-        key == Key.DirectionDown && scroll.canScrollForward && (if (on != null) pending.indexOfFirst { it.system == on } >= pending.indexOfFirst { it.system == last } else before != null) -> { if (does) { if (before == null) before = scroll.value; turn(1f) }; true }
+        key == Key.DirectionDown && scroll.canScrollForward && (if (on != null) pending.indexOfFirst { it.system == on } >= pending.indexOfFirst { it.system == last } else before != null || last == null) -> { if (does) { if (before == null) before = scroll.value; turn(1f) }; true }
+        // With none that can be pressed, up goes back to the top of the list.
+        key == Key.DirectionUp && on == null && last == null && scroll.value > 0 -> { if (does) turn(-1f); true }
         key == Key.DirectionUp && on == null && sight[last] == false && before.let { it != null && scroll.value > it } -> { if (does) turn(-1f, before ?: 0); true }
         else -> false
     }

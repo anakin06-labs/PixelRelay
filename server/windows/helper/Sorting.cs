@@ -303,7 +303,7 @@ namespace PixelRelayHelper
         /// <summary>Why a folder is not looked through for the server, or null. Without the server's own folder only the folder itself counts.</summary>
         public static string Not(string folder, string server)
         {
-            if (server != null && Below(folder, server)) return "Source is the server library";
+            if (server != null && Below(folder, server)) return "Folder is the server\u2019s games folder";
             return folder.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase) ? "Entire drive not supported" : null;
         }
         static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }

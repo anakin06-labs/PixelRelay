@@ -333,11 +333,26 @@ namespace PixelRelayHelper
         }
     }
 
+    /// <summary>A mark or an icon with a few words after it: "!" for what is wrong or has to be known before, or one of the icons.</summary>
+    sealed class Sign : Drawn
+    {
+        readonly string mark; readonly bool warns;
+        public Sign(string mark, string text, bool warns) { this.mark = mark; this.warns = warns; AccessibleName = text; }
+        public override void Draw(Graphics g)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (mark == "!") { Style.Panel(g, 1, 1, 20, 20, 10, Style.Accent, Style.Accent, 0); Style.Say(g, "!", 14, true, Style.Page, 1, 1, 20, 20, 0); }
+            else Icons.Draw(g, mark, 0, 0, 22, warns ? Style.Ask : Style.Soft, Style.At(Left / Style.Scale + 11, Top / Style.Scale + 11));
+            Style.Say(g, Style.Fit(AccessibleName, 15, warns, W - 30), 15, warns, warns ? Style.Ask : Style.Soft, 30, 0, W, H, -1);
+        }
+    }
+
     /// <summary>One line that says what has to stay as it is.</summary>
     sealed class Note : Drawn
     {
-        public Note(string text) { AccessibleName = text; }
-        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, 10, Style.Low, Style.Low, 0); Style.Fill(g, Style.Low, 0, 0, 12, H); Style.Fill(g, Style.Ahead, 0, 0, 4, H); Style.Say(g, AccessibleName, 15.5f, false, Style.Said, 18, 0, W, H, -1); }
+        readonly string icon;
+        public Note(string text, string icon = null) { AccessibleName = text; this.icon = icon; }
+        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, 10, Style.Low, Style.Low, 0); Style.Fill(g, Style.Low, 0, 0, 12, H); Style.Fill(g, Style.Ahead, 0, 0, 4, H); if (icon != null) Icons.Draw(g, icon, 18, (H - 22) / 2, 22, Style.Said, Style.Low); Style.Say(g, AccessibleName, 15.5f, false, Style.Said, icon == null ? 18 : 50, 0, W, H, -1); }
     }
 
     /// <summary>A field to type in. What is typed is Windows' own to edit: copying, pasting and marking work as anywhere.</summary>
@@ -423,12 +438,15 @@ namespace PixelRelayHelper
         public void Show(string title, string says, Mark mark, string number, bool faint)
         {
             float light = faint ? 0.5f : 1; if (this.title == title && this.says == says && this.mark == mark && this.number == number && t == light) return;
-            this.title = title; this.says = says; this.number = number; this.mark = mark; t = light; Name = "row " + title; Invalidate(); under = Style.Wrapped(says, 15, false, wide - Lead - 16 - (right == 0 ? 0 : right + 28));
-            AccessibleName = title + ". " + says + (mark == Mark.Done ? " Done." : mark == Mark.Works ? " At work." : "");
+            this.title = title; this.says = says; this.number = number; this.mark = mark; t = light; Name = "row " + title; Invalidate(); under = string.IsNullOrEmpty(says) ? new List<string>() : Style.Wrapped(says, 15, false, wide - Lead - 16 - (right == 0 ? 0 : right + 28));
+            AccessibleName = title + (string.IsNullOrEmpty(says) ? "" : ". " + says) + (mark == Mark.Done ? " Done." : mark == Mark.Works ? " At work." : "");
         }
         public float High { get { return Math.Max(57, 16 + 22 + 20 * under.Count) + below; } }
         /// <summary>A picture in the place of a mark, or null.</summary>
         public string Icon;
+        /// <summary>A green tick at the right: it is there and answers.</summary>
+        public bool Ticked { get { return ticked; } set { if (value && !ticked) AccessibleName += " Connected"; ticked = value; Invalidate(); } }
+        bool ticked;
         public float Lead { get { return mark == Mark.None && Icon == null ? 16 : 58; } }
         /// <summary>The ring goes round once in a second.</summary>
         internal override void Pass(double seconds) { base.Pass(seconds); if (mark != Mark.Works) return; turn = (turn + (float)(360 * seconds)) % 360; Invalidate(new Rectangle(Style.S(14), 0, Style.S(34), Height)); }
@@ -447,6 +465,7 @@ namespace PixelRelayHelper
                 if (mark == Mark.Number) Style.Say(g, number, 15, true, over(Color.White), 16, y, 28, 28, 0);
                 else { g.SmoothingMode = SmoothingMode.AntiAlias; Func<float, float, PointF> at = (a, b) => new PointF((16 + a) * Style.Scale, (y + b) * Style.Scale); using (Pen pen = new Pen(Color.White, 2.2f * Style.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(9.4f, 14.6f), at(12.7f, 18.2f), at(18.8f, 10) }); }
             }
+            if (Ticked) { g.SmoothingMode = SmoothingMode.AntiAlias; float x = W - 44, at0 = (high - 24) / 2; Style.Panel(g, x, at0, 24, 24, 12, Style.Good, Style.Good, 0); Func<float, float, PointF> at = (a, b) => new PointF((x + a) * Style.Scale, (at0 + b) * Style.Scale); using (Pen pen = new Pen(Color.White, 2.2f * Style.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(7.4f, 12.6f), at(10.7f, 16.2f), at(16.8f, 8) }); }
             float top = (high - 22 - 20 * under.Count) / 2; Style.Say(g, title, 17, true, over(Style.Ink), Lead, top, W, 22, -1); for (int i = 0; i < under.Count; i++) Style.Say(g, under[i], 15, false, over(Style.Soft), Lead, top + 22 + 20 * i, W, 20, -1);
         }
     }

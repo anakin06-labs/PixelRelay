@@ -299,15 +299,15 @@ namespace PixelRelayHelper
             foreach (Bit one in g.Bits)
             {
                 // Under a row its own space below is part of the space there.
-                if ((one.Kind == BitKind.Hint || one.Kind == BitKind.Warn) && last == BitKind.Row) y -= 7; if (one.Kind == BitKind.Row && last == BitKind.Field) y += 12; BitKind above = last; last = one.Kind;
+                if ((one.Kind == BitKind.Hint || one.Kind == BitKind.Warn) && last == BitKind.Row) y -= 7; if (one.Kind == BitKind.Row && last == BitKind.Field) y += 12; if (one.Kind == BitKind.Row && last == BitKind.Hint) y += 8; BitKind above = last; last = one.Kind;
                 Bit bit = one; string button = bit.Buttons.FirstOrDefault();
                 switch (bit.Kind)
                 {
                     case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : bit.Icon.Contains("|") ? 112 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under), bit.Text), Beside, y, Words1, high).Enabled = desk == null || setup != null || bit.Text != "Set up server"; y += high + 12; break; }
                     case BitKind.Label: label = fields ? bit.Text : null; if (fields) y += 14; else if (above == BitKind.Row) y += 12; y = Text0(bit.Text, 16, 19, true, Style.Ink, y, "label") + 8; break;
-                    case BitKind.Hint: y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
-                    case BitKind.Warn: y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;
-                    case BitKind.Note: if (above == BitKind.Row) y -= 9; Put(new Note(bit.Text), Beside, y + 19, Words1, 44).Name = "note"; y += 63; break;
+                    case BitKind.Hint: if (bit.Icon != null) { Put(new Sign(bit.Icon, bit.Text, false), Beside, y + 8, Words1, 22).Name = "hint"; y += 30; } else y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
+                    case BitKind.Warn: if (bit.Icon != null) { Put(new Sign(bit.Icon, bit.Text, true), Beside, y + 8, Words1, 22).Name = "warn"; y += 30; } else y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;
+                    case BitKind.Note: if (above == BitKind.Row) y -= 9; Put(new Note(bit.Text, bit.Icon), Beside, y + 19, Words1, 44).Name = "note"; y += 63; break;
                     case BitKind.Field:
                     {
                         float wide = Press.Wide(button, true); Press press = Put(Named(new Press(button, false, true) { On = Style.Well }, button), Beside + Words1 - 10 - wide, y + 9, wide, 36);
@@ -317,7 +317,7 @@ namespace PixelRelayHelper
                     }
                     case BitKind.Row:
                     {
-                        bool agrees = bit.Agree != null; float right = agrees ? 0 : bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; string says = bit.Icon == null ? bit.Under : Style.FitPath(bit.Number, 15, false, Words1 - 74 - Style.Wide(" \u00B7 " + bit.Under, 15, false)) + " \u00B7 " + bit.Under; Step row = new Step(bit.Text, says, bit.Mark, bit.Number, bit.Faint, right, Words1, agrees ? Step.Agrees : 0) { Icon = bit.Icon }; float high = row.High;
+                        bool agrees = bit.Agree != null; float right = agrees ? 0 : bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; string says = bit.Icon == null ? bit.Under : Style.FitPath(bit.Number, 15, false, Words1 - 74 - Style.Wide(" \u00B7 " + bit.Under, 15, false)) + " \u00B7 " + bit.Under; Step row = new Step(bit.Text, says, bit.Mark, bit.Number, bit.Faint, right, Words1, agrees ? Step.Agrees : 0) { Icon = bit.Icon, Ticked = bit.Ticked }; float high = row.High;
                         if (agrees)
                         {
                             // The parts that can be pressed lie on the row, and come before it for the keyboard.
@@ -329,7 +329,7 @@ namespace PixelRelayHelper
                     case BitKind.Entry: case BitKind.Place:
                     {
                         float wide = Press.Wide(button, true); Put(Named(new Press(button, false, true) { On = Style.Well }, button), Beside + Words1 - 10 - wide, y + 9, wide, 36); fields = true;
-                        if (bit.Kind == BitKind.Place) Put(new Field(18, true) { Aside = wide + 18 }, Beside, y, Words1, 54).Name = "field Games folder"; else { Typing entry = Put(new Typing(label ?? "Server address", bit.Under, wide + 18), Beside, y, Words1, 54); entry.Name = "entry"; entry.Text0 = bit.Text; entry.Typed += delegate { connect.Write(entry.Text0); Refresh0(); }; }
+                        if (bit.Kind == BitKind.Place) Put(new Field(18, true) { Aside = wide + 18 }, Beside, y, Words1, 54).Name = "field Games folder"; else { Typing entry = Put(new Typing(label ?? "Address", bit.Under, wide + 18), Beside, y, Words1, 54); entry.Name = "entry"; entry.Text0 = bit.Text; entry.Typed += delegate { connect.Write(entry.Text0); Refresh0(); }; }
                         Fill(bit); y += 54; break;
                     }
                     case BitKind.Found: Put(new Verdict(), Beside, y + 9, Words1, 22).Name = "found " + bit.Icon; Fill(bit); y += bit.Icon == "folder" ? 0 : 33; break;
@@ -370,7 +370,7 @@ namespace PixelRelayHelper
 
             if (stage == Stage.Copying)
             {
-                ButtonTo("Stop", false, false, right, Foot, delegate { stopping = true; if (Air) helper.Stop(); else desk.Stop(); Refresh0(); }); string keep = s.OnAir ? "Keep this window and the PixelRelay app open" : s.View.Way == Way.PcToServer ? "Keep this window open" : "Keep cable connected";
+                ButtonTo("Stop", false, false, right, Foot, delegate { stopping = true; if (Air) helper.Stop(); else desk.Stop(); Refresh0(); }); string keep = s.OnAir ? "Keep this window and PixelRelay open" : s.View.Way == Way.PcToServer ? "Keep this window open" : "Keep cable connected";
                 Put(new Line(16, false, -1), left, Foot, keep == null ? right - left - Press.Wide("Stop", false) - 24 : 200, 48).Name = "now"; if (keep != null) Put(new Line(16, false, 0), 240, Foot, 400, 48).Show(keep, Style.Soft, false).Name = "keep"; return;
             }
             if (stage == Stage.Done)
@@ -380,7 +380,6 @@ namespace PixelRelayHelper
             }
             // A move that was broken off goes on as one, and by a press of its own.
             if (stage == Stage.Stopped && s.View.Moves && s.View.All > 0) { MoveButton(right, 124, delegate { Move0(); }); back = Button("Back", false, false, left, Foot, delegate { BackToSource(); }); return; }
-            if (stage == Stage.Stopped && s.View.Gone && !s.View.ServerGone && !s.View.FromPc && !s.OnAir) Put(new Line(16, false, 0), 240, Foot, 340, 48).Show("Reconnect the cable to continue", Style.Soft, false).Name = "reconnect";
             back = Button("Back", false, false, left, Foot, delegate { if (adding) BackToSource(); else { Halfway(); seen = DateTime.UtcNow; Go(Page.Compared); } }); if (stage == Stage.Looking && toServer) return; left += Press.Wide("Back", false) + 12;
             bool halfway = stage == Stage.Stopped && s.View.All > 0; if (s.View.FromPc && !halfway) Button("Add folder", false, false, left, Foot, delegate { AddFolders(); });
             if (ticks) Button("Select all", false, false, left, Foot, delegate { if (Air) helper.TickAll(); else desk.TickAll(); Refresh0(); });
@@ -395,7 +394,7 @@ namespace PixelRelayHelper
 
         static string Nothing(Scene s)
         {
-            if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Number(s.View.Have) + (s.View.ToHandheld ? " already on handheld" : " already on server");
+            if (s.View.Have > 0) return Words.Number(s.View.Have) + (s.View.ToHandheld ? " already on handheld" : " already on server");
             return "No games in folder";
         }
 
@@ -413,7 +412,7 @@ namespace PixelRelayHelper
             }
             foreach (Stay one in s.Stays.Take(Math.Max(0, MostRows - n))) { bool many = one.Files.Count > 1; Middle(new Row(one.Name, many ? Words.Files(one.Files.Count) + " \u00B7 " + Few(one.Files) : null, one.Reason, ++n == all), 0, y, Inner, many ? 64 : 52); y += many ? 64 : 52; }
             if (n < all) { Middle(new Row(Words.Number(all - n) + " more", null, "", true), 0, y, Inner, 52); y += 52; }
-            middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { if (changed) desk.Look(); Go(listOf); }); if (s.Asks.Count > 0) Put(new Line(16, false, 0), 192, Foot, 400, 48).Show("Folders without a console are not copied", Style.Soft, false).Name = "unanswered";
+            middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { if (changed) desk.Look(); Go(listOf); }); if (s.Asks.Count > 0) Put(new Line(16, false, 0), 192, Foot, 400, 48).Show("Without a console: not copied", Style.Soft, false).Name = "unanswered";
         }
         static string Few(List<string> files) { return string.Join(", ", files.Take(4).ToArray()); }
 

@@ -29,7 +29,7 @@ static class WholeTests
     static bool Stays(Func<bool> so) { for (int i = 0; i < 40; i++) { Application.DoEvents(); if (!so()) return false; Thread.Sleep(10); } return true; }
     static bool Is(At at) { return Soon(() => window.Setting.Here == at); }
     static void Open() { Press("Set up server"); Soon(() => window.Setting.Here != At.Looking); }
-    static void Change(string folder) { choose = folder; Press("Change"); Soon(() => Text("field") == folder); }
+    static void Change(string folder) { choose = folder; Press("Browse"); Soon(() => Text("field") == folder); }
     static bool Address(string is0) { return Text("field") == is0; }
 
     static void Case(string name, Action with, Action body)
@@ -140,7 +140,7 @@ static class WholeTests
             {
                 Install(); Check("Windows asks", Title(Permission)); if (how == "Cancel") { Press("Cancel"); Check("Cancel leads back", Title(Next)); } else { window.Close(); Check("it asks", Title("Stop installation?")); if (how == "Stop") { Press("Continue"); Check("Continue waits on", Title(Permission)); window.Close(); Title("Stop installation?"); } Press("Stop"); }
                 Yes.Set(); Check("nothing was changed: " + hands.All, Over.WaitOne(5000) && hands.Did.Count == 0); Check("nothing else was begun", Soon(() => m.All == "rights: features wsl rule=8080")); if (how != "Cancel") return;
-                Soon(() => !window.Setting.Show().Bits.Any(b => b.Mark == Mark.Works)); Check("the page says how it is", Text("under") == "Administrator permission required" && Can("Install") && Files.Length == 0);
+                Soon(() => !window.Setting.Show().Bits.Any(b => b.Mark == Mark.Works)); Check("the page says how it is", Text("hint") == "Administrator" && Can("Install") && Files.Length == 0);
                 Shut(); m.Did.Clear(); Window0(); Open(); Thread.Sleep(100); Check("the next time nothing begins by itself", Title(Folder) && m.Did.Count == 0);
                 Yes.Reset(); Over.Reset(); Install(); Title(Permission); Yes.Set(); Check("Install asks anew, and that Yes counts", Over.WaitOne(5000) && hands.All == "VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux wsl rule:8080");
             });
@@ -163,7 +163,7 @@ static class WholeTests
 
         Case("Docker does not start: what a restart does is said first, and it waits for its own press", delegate { m.UpAfter = 0; m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); Directory.CreateDirectory(Path.Combine(m.Own, "..\\Roaming\\Docker")); File.WriteAllText(Path.Combine(m.Own, "..\\Roaming\\Docker\\settings-store.json"), "{\"LicenseTermsVersion\": 2}"); }, delegate
         {
-            Install(); Check("it did not start", Title("Docker start failed")); Press("Restart now"); Check("first what it does", Title("Restart required") && window.Setting.Show().Bits.Any(b => b.Text == "Save open work")); Thread.Sleep(150); Check("nothing yet", !m.Did.Contains("restart")); Press("Restart now"); Check("then it restarts", Soon(() => m.Did.Contains("restart")));
+            Install(); Check("it did not start", Title("Docker start failed")); Press("Restart"); Check("first what it does", Title("Restart required") && window.Setting.Show().Bits.Any(b => b.Text == "Save open work")); Thread.Sleep(150); Check("nothing yet", !m.Did.Contains("restart")); Press("Restart"); Check("then it restarts", Soon(() => m.Did.Contains("restart")));
         });
 
         // ---- who can reach a server ----
@@ -175,7 +175,7 @@ static class WholeTests
             {
                 string before = File.ReadAllText(file); Open(); Change(In("Servers\\RomM")); Press("Next"); Check("it is one that is there and stopped, not one to be installed", Title(Stopped) && Can("Start server"));
                 Press("Options"); Check(ours ? "its access is shown as it is" : "of one made by hand it is not to be chosen", ours ? !window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value : window.Setting.Show().Bits.All(b => b.Text != "Handheld access")); Press("Back"); Press("Start server");
-                Check("started, its address is the one on this PC", Title(Ready) && Text("under") == "Access: this PC only" && Address("localhost:8080")); Check("its file is as it was, and no rule was made", File.ReadAllText(file) == before && !Rule);
+                Check("started, its address is the one on this PC", Title(Ready) && Text("label") == "Address on this PC" && Address("localhost:8080")); Check("its file is as it was, and no rule was made", File.ReadAllText(file) == before && !Rule);
             });
         }
 
@@ -192,7 +192,7 @@ static class WholeTests
 
         Case("A server that runs is opened to handhelds from its own page, and closed again", delegate { m.Opened = m.Up = true; Ours(m.RomM, m.RomM, false); Answers(8080, Beat); }, delegate
         {
-            Open(); Check("for this PC alone", Title(Ready) && Text("under") == "Access: this PC only" && m.All == ""); Press("Options"); Press("Handheld access"); Press("Back"); Check("its file lets them in, it is started anew, and the rule is made: " + m.All, Soon(() => window.Setting.Here == At.Ready && Rule) && !ServerFile.In(m.RomM).OnlyHere && m.All.Contains(" up -d") && !m.All.Contains(" pull") && Files.Length == 1);
+            Open(); Check("for this PC alone", Title(Ready) && Text("label") == "Address on this PC" && m.All == ""); Press("Options"); Press("Handheld access"); Press("Back"); Check("its file lets them in, it is started anew, and the rule is made: " + m.All, Soon(() => window.Setting.Here == At.Ready && Rule) && !ServerFile.In(m.RomM).OnlyHere && m.All.Contains(" up -d") && !m.All.Contains(" pull") && Files.Length == 1);
         });
 
         // ---- a RomM the app cannot use ----

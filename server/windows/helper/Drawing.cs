@@ -228,6 +228,7 @@ namespace PixelRelayHelper
             all["Folder"] = new[] { Line(2, "M3.2 6h5.8l2 2.5h9.800V18.800H3.200z") };
             all["Save"] = new[] { Line(1.9f, "M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7") };
             all["Equal"] = new[] { Line(2.4f, "M6 9.500h12M6 14.500h12") };
+            all["Shield"] = new[] { Line(1.9f, "M12 2.8l7.2 2.8v5.6c0 4.6 -2.9 8.2 -7.2 10c-4.3 -1.8 -7.2 -5.4 -7.2 -10V5.6z") };
             all["Storage"] = new[] { Line(1.9f, "M6 3h8l4 4v14H6zM9 6v3M12 6v3M15 8v2") };
             all["Right"] = new[] { Line(2.6f, "M4 12h15M13 6l6 6-6 6") };
             all["Left"] = new[] { Line(2.6f, "M20 12H5M11 6l-6 6 6 6") };

@@ -25,7 +25,13 @@
 
 ---
 
-## What it is
+<div align="center">
+<table>
+  <tr>
+    <td align="left" width="761">
+
+<a name="what-it-is"></a>
+**What it is**
 
 **PixelRelay syncs your saves without changing how you play.**
 
@@ -37,11 +43,11 @@ handheld, pick up another, and carry on where you left off.
 - **It knows a game by its file.** Rename a game or move it, and its save still finds it.
 - **It runs by itself.** Set it up once, and you won't need to open it again.
 
-> [!NOTE]
-> PixelRelay is an independent, unofficial companion to RomM. It is not made
-> by, affiliated with or endorsed by the RomM project.
+**Note:** PixelRelay is an independent, unofficial companion to RomM. It is not made
+by, affiliated with or endorsed by the RomM project.
 
-## Key features
+<a name="key-features"></a>
+**Key features**
 
 - **No command line to set up the server.** [PixelRelay Helper](#add-your-games) installs
   RomM on a Windows PC.
@@ -63,6 +69,11 @@ handheld, pick up another, and carry on where you left off.
   that made it.
 - **Your RomM stays as it is.** Nothing is installed on the server, and nothing in it is
   changed.
+
+</td>
+</tr>
+</table>
+</div>
 
 ## Start here
 

@@ -112,6 +112,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2075 | app | PR-GAME-1.11 | another folder picked in setup while games come down takes them all, and nothing of them stays in the one before |
 | TC-SETUP-2076 | app | PR-SETUP-1.4, PR-SETUP-5 | another server connected in setup and another folder picked keep the folders the device had, by whichever build it was set up |
 | TC-SETUP-2079 | app | PR-SETUP-1.4 | on a device that was set up a folder that was only passed on the page does not stay in the list, and the main one of before does |
+| TC-SETUP-2085 | app | PR-SETUP-1.4 | the button B leaves the page as Back does - the folder picked before it stays in the list of a device that was set up |
+| TC-SETUP-2086 | app | PR-SETUP-1.4 | a folder picked while games come down or the helper moves some stays in the list, whatever is picked after it |
 | TC-SETUP-2078 | app | PR-SETUP-1.4 | a folder picked with Browse takes the row of the one picked with Browse before, and Rescan keeps the row of the one that is ticked |
 | TC-SETUP-1717 | app | PR-SETUP-1.5 | Access stays on the screen once everything is allowed, and Next lights up |
 | TC-SETUP-1718 | app | PR-SETUP-1.5 | the server step stays on the screen once the code is approved, and Next lights up |

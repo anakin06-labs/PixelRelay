@@ -71,6 +71,12 @@ Four steps, in this order.
 
 <table>
   <tr>
+    <td align="center"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="190"></a></td>
+    <td align="center"><a href="#add-your-games"><img src="docs/img/step-2.svg" alt="Step 2: your games go onto the server" width="190"></a></td>
+    <td align="center"><a href="#install-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app, on your handheld" width="190"></a></td>
+    <td align="center"><a href="#connect-the-app"><img src="docs/img/step-4.svg" alt="Step 4: the app on your handheld connects to the server on your PC" width="190"></a></td>
+  </tr>
+  <tr>
     <th width="25%">1 · Server</th>
     <th width="25%">2 · Games</th>
     <th width="25%">3 · App</th>

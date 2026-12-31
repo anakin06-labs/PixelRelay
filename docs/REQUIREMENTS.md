@@ -257,9 +257,9 @@ player who has one connects the helper to it. What is there already is left as i
   Docker's terms, which is never given beforehand and stands at Docker. The steps come on two
   pages: first virtualization and Docker, then RomM and the account. One press begins it, and
   the second page goes on by itself. Where nothing of the first page is left to do, it does
-  not come. A step to come is named by what is done, with its reason. While a step runs, its
-  line says what goes on: downloading, installing or starting. Each option says what it does
-  and what it means to turn it off.
+  not come. A step to come is named by what is done. While a step runs, its
+  line says what goes on: downloading, installing or starting. Each option says what holds
+  as it is set.
 - **PR-SETUP-4.10** The server gets a folder of its own inside the one the player chose,
   unless a server is in it already. A folder the server cannot use is refused with its one
   reason before anything is installed, and so is a drive with less than 5 GB free, for the
@@ -287,14 +287,13 @@ player who has one connects the helper to it. What is there already is left as i
   the player has allowed it. While Windows keeps handhelds out, "Handheld access blocked" is
   the heading and "Allow" the one way on. After the press the page says that it waits for
   Windows, and the player can take it back.
-- **PR-SETUP-4.15** At the end of a new server it says first of all where the player goes on:
-  in PixelRelay on the handheld. Games can be transferred from there as well, and that is not
-  the main button. Of a server that was ready before, "Transfer games" is. Both show the
-  address of the server and say what has to stay on for saves to sync, and the options show the
-  folder it is in, which one press opens. All of it is the current one each time "Set up
-  server" is chosen. When handhelds cannot reach the server it says so, with the reason.
-  Whether it starts with Windows and whether handhelds may connect can be changed there, and
-  while it is stopped.
+- **PR-SETUP-4.15** "Set up server" ends on "Server ready", for a new server and for one that
+  was ready before. The page shows the address of the server and says in one note what has to
+  stay on for saves to sync, and "Done" leads back to the start page (PR-PROJECT-2.26). The
+  options show the folder the server is in, which one press opens. All of it is the current
+  one each time "Set up server" is chosen. When handhelds cannot reach the server it says so,
+  with the reason. Whether it starts with Windows and whether handhelds may connect can be
+  changed there, and while it is stopped.
 - **PR-SETUP-4.16** It can be stopped at any step. It asks first, and says what stays and
   what goes on to its end by itself.
 - **PR-SETUP-4.17** No installation that has begun is ever broken off, neither by "Stop" nor
@@ -311,8 +310,10 @@ player who has one connects the helper to it. What is there already is left as i
   that RomM answers, in a version the app can use and with an account, and that the folder is
   this server's library and can be written in. What does not fit is said with its one reason,
   and nothing is connected. Nothing on that server is set up or changed.
-- **PR-SETUP-4.20** The connected server is remembered, and another can be connected in its
-  place, this PC's own among them. The sign-in to a folder in the network is Windows' own: the helper never asks for it,
+- **PR-SETUP-4.20** "Connect server" ends on "Server connected", which shows the server with
+  its address, where its games folder is, and in one note what has to stay on for saves to
+  sync. "Done" leads back to the start page (PR-PROJECT-2.26). The connected server is
+  remembered, and another can be connected in its place, this PC's own among them. The sign-in to a folder in the network is Windows' own: the helper never asks for it,
   keeps it or writes it down.
 - **PR-SETUP-4.21** When the connected server does not answer, the helper says so, for the
   address and for the folder each, and offers to try again or to connect another. The window
@@ -1581,7 +1582,7 @@ move, once the server has them whole.
   the connected server's address and games folder.
 - **PR-PROJECT-2.8** "Transfer games" has two ways. "Add to server" brings games from a folder
   on this PC, from the network or from a USB drive. The player first says which of the three,
-  and each says what is expected of the player. A handheld is no source there. "Sync with handheld" compares a handheld with
+  and each names what it takes: a folder, a shared folder, or a drive that is connected. A handheld is no source there. "Sync with handheld" compares a handheld with
   the server, and the player uploads what the server lacks or downloads what the handheld
   lacks, one way at a time. Games reach a handheld from the server alone. Both need a server:
   without one the page leads to setting one up or connecting one.
@@ -1603,10 +1604,9 @@ move, once the server has them whole.
   handheld with the name the app gives such a folder. A save is never touched.
 - **PR-PROJECT-2.12** RomM shows games that were brought to the server after a scan. The app
   asks the server for it when "Set up game library" is opened, and the helper asks the player
-  for none. After a copy from the PC and after one by cable, also one that was stopped halfway,
-  the helper names that page of the app as the next step, and its main button is "Close".
-  Over Wi-Fi the app is open there already. The saves of those games then start to sync
-  (PR-GAME-3.4).
+  for none. After a copy from the PC and after a way with a handheld the main button is
+  "Done", which leads back to the start page (PR-PROJECT-2.26). The saves of those games then
+  start to sync (PR-GAME-3.4).
 - **PR-PROJECT-2.13** Before it copies, it checks the room where the games go. Where there is
   not enough it says so, with the free room and the size of the games, and copies nothing. It
   is said of what the player has picked, or of the one way that does not fit.
@@ -1641,7 +1641,8 @@ move, once the server has them whole.
   something is searched for that is not there yet.
 - **PR-PROJECT-2.22** Every text in the helper says only what it has measured itself, or
   what stays true when Docker, RomM or Windows change. It names no size, time or price of
-  theirs.
+  theirs. A page says each thing once: its heading is not said again under it, and a mark or
+  an icon stands for what it can show.
 - **PR-PROJECT-2.23** A move loses no game. A game is deleted in its old place only after its
   copy on the server was read again and is the same, and a game of several files only when
   that holds for each of them. Before it begins the helper asks once, and says that the games
@@ -1660,6 +1661,11 @@ move, once the server has them whole.
   go, with "Use cable", and nowhere a second time. Nothing is called complete while a game is
   missing. After each way the numbers stand there
   anew.
+- **PR-PROJECT-2.26** Each of the three things ends on a page of its own, and "Done" there
+  leads back to the start page. No end page leads into another of the three. On the start
+  page a tick says what is done: at "Set up server" while a server on this PC is ready for
+  the handhelds it is meant for, and at "Connect server" while a connected server answers.
+  "Transfer games" has none, since games can always be transferred again.
 
 #### PR-PROJECT-3 What is promised was tested
 **Requirement.** The README and the app promise only what was seen to work, by

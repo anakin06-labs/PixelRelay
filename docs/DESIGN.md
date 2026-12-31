@@ -1938,6 +1938,16 @@ Activity. Nothing is put together before Share is pressed.
 "Connect server" (PR-SETUP-4), and "Transfer games". It is opened, used and closed. It is about
 games and RomM: nothing in it depends on the app.
 
+**Every path comes back to the start page** (PR-PROJECT-2.26). Each of the three ends on a page
+with "Done": "Server ready" (`Setup.Ready`), "Server connected" (`Connect.Show`) and the page
+after a copy or a way with a handheld (`Window.Ends`). "Done" on a server's page makes that
+server the one the games go to, and after a copy it puts the work away as "Back" does; over
+Wi-Fi the helper goes on listening. The ticks of the start page are asked for beside the window
+(`Window.Now`), when the page opens and every ten seconds while it is open: whether RomM
+answers on this PC with its account and no handheld is kept out that is meant to get in
+(`Window.ReadyHere`), and whether the connected server answers (`Connect.Answers`). Nothing is
+started for it, and Windows is asked nothing.
+
 **The server is an address and a games folder, wherever it runs.** That both are on this PC is one
 case. The address answers without a sign-in (`/api/heartbeat`): the version of RomM, whether an
 account is there, and which console folders the server sees. By those the folder that was chosen

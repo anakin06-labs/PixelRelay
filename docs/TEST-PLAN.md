@@ -779,7 +779,7 @@ for the build at hand. Results are not kept in this document.
 2. Answer Windows with no, and read the page again.
 3. Allow PixelRelay Helper in Windows' firewall.
 
-**Expected result.** Does it work: while the question is open the page says "Waiting for permission". After the no it says "Blocked by Windows firewall" and where to allow it. Once it is allowed the search goes on. Would a player complain: no. The page never says blocked before the question was answered.
+**Expected result.** Does it work: while the question is open the page says "Waiting for permission". After the no it says "Blocked by Windows Firewall" and where to allow it. Once it is allowed the search goes on. Would a player complain: no. The page never says blocked before the question was answered.
 
 **TC-SETUP-1300.** The app and the helper find each other, whichever is opened first, and the page says so.
 
@@ -1022,7 +1022,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-067 | manual | PR-SETUP-4.3 | A restart loses nothing, in the middle of the setup and after it |
 | TC-SETUP-070 | manual | PR-SETUP-4.7 | The app waits for the server to appear on the network and says when it has, and when its account is missing |
 | TC-SETUP-071 | manual | PR-SETUP-4.8 | What Windows and Docker ask is answered on the PC, and the helper says when it waits |
-| TC-SETUP-2001 | manual | PR-SETUP-4.9 | Everything is asked before it begins, and each step and option says why |
+| TC-SETUP-2001 | manual | PR-SETUP-4.9 | Everything is asked before it begins, and each step and option is named |
 | TC-SETUP-2002 | manual | PR-SETUP-4.10 | The server gets a folder of its own, and one it cannot use is refused with its reason |
 | TC-SETUP-2003 | manual | PR-SETUP-4.11 | A server and a Docker that are there are used as they are, and nothing of theirs changes |
 | TC-SETUP-2004 | manual | PR-SETUP-4.12 | On a PC with another administrator the server belongs to the person who is signed in |
@@ -1036,6 +1036,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2029 | manual | PR-SETUP-4.19, PR-SETUP-4.20 | Somebody whose RomM is on this PC presses "Connect server" and has it, with nothing typed |
 | TC-SETUP-2112 | manual | PR-SETUP-4.10 | Somebody who wants to open the server days later finds it on the Desktop |
 | TC-SETUP-2084 | manual | PR-SETUP-4.11, PR-SETUP-4.19 | Somebody with an older RomM is told before a game is copied, on every way |
+| TC-SETUP-2164 | manual | PR-SETUP-4.15, PR-PROJECT-2.26 | Somebody who has set up a server presses "Done", and the start page shows that it is done |
+| TC-SETUP-2165 | manual | PR-SETUP-4.20, PR-PROJECT-2.26 | Somebody who connects a server on another device sees where its games folder is, and "Done" leads back to the start page |
 
 **TC-SETUP-066.** Set up server runs on the PC alone, and nothing passes between it and the app while it runs.
 
@@ -1056,7 +1058,7 @@ for the build at hand. Results are not kept in this document.
 
 1. Choose "Set up server", change the folder and one option, and install until "Restart required" stands there. Read it and press "Later".
 2. Open the helper, choose "Set up server" and read the page. Shut the PC down, turn it on, and do the same.
-3. Restart the PC with "Restart now", and wait two minutes without touching anything.
+3. Restart the PC with "Restart", and wait two minutes without touching anything.
 4. Open the helper, choose "Set up server", and go on to the end.
 5. Restart the PC once more, sign in, and copy a game to the server with "Transfer games".
 
@@ -1087,9 +1089,9 @@ for the build at hand. Results are not kept in this document.
 3. Go on until Docker opens a window of its own. Read the helper's window and press "Show Docker".
 4. Watch the handheld's page meanwhile.
 
-**Expected result.** "Installation steps" said before that an administrator's permission is needed. While it waits the window says "Waiting for permission". After no it says "Permission denied", "No changes made". While Docker is installed a note says that its sign-in can be skipped. When Docker waits, "Docker action required" says what for, and the helper goes on by itself afterward. The handheld says nothing about any of it.
+**Expected result.** "Installation steps" had a shield with "Administrator" before. While it waits the window says "Windows prompt". After no it says "Permission denied", "No changes made". While Docker is installed a note says that its sign-in can be skipped. When Docker waits, "Docker action required" says what for, and the helper goes on by itself afterward. The handheld says nothing about any of it.
 
-**TC-SETUP-2001.** Everything is asked before it begins, and each step and option says why.
+**TC-SETUP-2001.** Everything is asked before it begins, and each step and option is named.
 
 **Precondition.** A Windows PC that can be set up anew afterward, with no server, no Docker and virtualization off in Windows.
 
@@ -1099,7 +1101,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Options", read both, turn one off, and go back.
 3. Press "View", accept the terms, and press "Install". Read the page while it works, and touch nothing until the account is asked for.
 
-**Expected result.** The folder is asked for first. Then "Enable virtualization" and "Install Docker" stand there before anything is done, each with its reason. The box is in the row of Docker, empty, and "Install" is dim until it is ticked. Each option says what it does and what off means, and stays as it was set. While it works the same rows show what is done, and the line of the running one says whether it is downloaded, installed or started, with no bar, no number of steps and no time. After Docker the page with "Set up RomM" and "Create RomM account" comes and goes on by itself. From "Install" on nothing is asked but what Windows, Docker and RomM ask themselves.
+**Expected result.** The folder is asked for first. Then "Enable virtualization" and "Install Docker" stand there before anything is done. The box is in the row of Docker, empty, and "Install" is dim until it is ticked. Each option says what holds as it is set, and stays as it was set. While it works the same rows show what is done, and the line of the running one says whether it is downloaded, installed or started, with no bar, no number of steps and no time. After Docker the page with "Install RomM" and "Create RomM account" comes and goes on by itself. From "Install" on nothing is asked but what Windows, Docker and RomM ask themselves.
 
 **TC-SETUP-2002.** The server gets a folder of its own, and one it cannot use is refused with its reason.
 
@@ -1107,10 +1109,10 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Choose "Set up server". Choose each of these folders in turn with "Change" and read the line under the field.
+1. Choose "Set up server". Choose each of these folders in turn with "Browse" and read the line under the field.
 2. Choose the folder with games, go on to the end, and look at the field, the folder and the Desktop.
 
-**Expected result.** Each folder that cannot be used has its one reason under the field, and "Next" is dim. With less than 5 GB free it names the measured room. When that is the drive Docker goes to, it says so and does not say to choose another, whichever folder is chosen. With 5 to 20 GB the room stands in orange, and "Next" is lit. For the folder with games the field shows a new folder inside it. Nothing of the server lies between the games, no file that was there changed, and the only thing new on the Desktop is the shortcut "RomM".
+**Expected result.** Each folder that cannot be used has its one reason under the field, and "Next" is dim. With less than 5 GB free it names the measured room. When that is the drive Docker goes to, it says so, whichever folder is chosen. With 5 to 20 GB the room stands in orange, and "Next" is lit. For the folder with games the field shows a new folder inside it. Nothing of the server lies between the games, no file that was there changed, and the only thing new on the Desktop is the shortcut "RomM".
 
 **TC-SETUP-2112.** Somebody who wants to open the server days later finds it on the Desktop.
 
@@ -1149,7 +1151,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Install", and have the administrator's password typed when Windows asks. Go on to the end.
 3. Look at who owns the server's folder, where Docker is, and what starts at sign-in for each person.
 
-**Expected result.** The page says "Administrator password required". The server, Docker and the start at sign-in belong to the person who is signed in, who can open and change the games folder. Nothing was put into the administrator's account.
+**Expected result.** The page has a shield with "Administrator password". The server, Docker and the start at sign-in belong to the person who is signed in, who can open and change the games folder. Nothing was put into the administrator's account.
 
 **TC-SETUP-2005.** What stands in the way is said by its name, and trying again begins there.
 
@@ -1174,7 +1176,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Allow" and try again. Delete the server's rule in Windows' firewall, choose "Set up server" again, and press "Allow".
 3. Stop the server in Docker, set up another with "Install new server" and the option off, and open its address on the PC and on the handheld.
 
-**Expected result.** While the network is public the page says "Handheld access blocked", and why. After "Allow" the handheld opens it. When the rule in Windows' firewall is deleted on the now private network, the page says "Windows firewall", "Handhelds blocked", and "Allow" puts it back. With the option off the PC opens the server and the handheld does not, the page says "Access: this PC only", and it names no address for handhelds.
+**Expected result.** While the network is public the page says "Handheld access blocked", and why. After "Allow" the handheld opens it. When the rule in Windows' firewall is deleted on the now private network, the page says "Windows firewall", "Allow adds a rule", and "Allow" puts it back. With the option off the PC opens the server and the handheld does not, the address stands under "Address on this PC", and the page names no address for handhelds.
 
 **TC-SETUP-2007.** The current address is there at the end and whenever Set up server is chosen.
 
@@ -1197,7 +1199,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Cancel" again, then "Stop". Close the window and open it again. Choose "Set up server".
 3. Close the window with its X while RomM is fetched.
 
-**Expected result.** "Stop installation?" says what is done and stays, and what Windows finishes by itself. "Continue" changes nothing. After "Stop", and after the window was closed, what is done has its tick and the rest is done when the setup goes on. When nothing that is left needs an administrator, "Installation steps" says "Ready to install". No half installation is left that keeps it from going on.
+**Expected result.** "Stop installation?" says what is done and stays, and what Windows finishes by itself. "Continue" changes nothing. After "Stop", and after the window was closed, what is done has its tick and the rest is done when the setup goes on. When nothing that is left needs an administrator, "Installation steps" has no shield. No half installation is left that keeps it from going on.
 
 **TC-SETUP-2019.** No installation is broken off, and the PC stays awake until it is over.
 
@@ -1234,7 +1236,7 @@ for the build at hand. Results are not kept in this document.
 3. Close the helper, switch the server off, open the helper and choose "Connect server". Move the window while it waits.
 4. Switch the server on and press "Try again". Then press "Other server".
 
-**Expected result.** The guide opens in the browser. Each wrong entry has one line under its field, and "Connect" is dim until both are right. Windows asks for the sign-in, and the helper does not. "Server ready" names the device. Later "Server not reached" says it for the address and the folder, and the window can be moved. "Try again" leads to "Server ready" with nothing typed, and "Other server" to both fields, with the address filled in. Nothing on that server was changed.
+**Expected result.** The guide opens in the browser. Each wrong entry has one line under its field, and "Connect" is dim until both are right. Windows asks for the sign-in, and the helper does not. "Server connected" names the device. Later "Server not reached" says it for the address and the folder, and the window can be moved. "Try again" leads to "Server connected" with nothing typed, and "Other server" to both fields, with the address filled in. Nothing on that server was changed.
 
 **TC-SETUP-2029.** Somebody whose RomM is on this PC presses "Connect server" and has it, with nothing typed.
 
@@ -1250,7 +1252,7 @@ for the build at hand. Results are not kept in this document.
 4. Press "Connect server" and "NAS or another PC", go "Back", choose it again and connect the second server. Then press "Other server".
 5. Do step 1 on a PC that has no RomM.
 
-**Expected result.** Does it work: "RomM found on this PC" comes at once, or after a page that says that it is looked for. "This PC" has the folder the server is really in and leads to "Server ready" with its address, or to "Server stopped", which was not started by the looking. Nothing was typed. "Back" from the two fields and "Other server" lead to the two cards. Without RomM on the PC the two fields come, and no card names this PC. Would a player complain: no. The person takes "This PC" without a doubt, and is never asked for an address the helper could find itself.
+**Expected result.** Does it work: the cards "This PC" and "NAS or another PC" come at once, or after a page that says that it is looked for. "This PC" has the folder the server is really in and leads to "Server ready" with its address, or to "Server stopped", which was not started by the looking. Nothing was typed. "Back" from the two fields and "Other server" lead to the two cards. Without RomM on the PC the two fields come, and no card names this PC. Would a player complain: no. The person takes "This PC" without a doubt, and is never asked for an address the helper could find itself.
 
 **TC-SETUP-2084.** Somebody with an older RomM is told before a game is copied, on every way.
 
@@ -1267,6 +1269,36 @@ for the build at hand. Results are not kept in this document.
 5. Put the older RomM back and open the helper again. Press "Set up server", update RomM, and press "Try again".
 
 **Expected result.** Does it work: while RomM is too old every way leads to "RomM 5.5 or newer required" with the version that is there, never to "Server ready", and no game could be chosen before. The guide and the server's folder open. "Try again" stays on the page until RomM is updated. Then the person goes on where they pressed: from "Transfer games" to its two cards, and from "Set up server" to "Server ready". Would a player complain: no. The person knows that RomM is what has to be updated, and has lost no time with copying.
+
+**TC-SETUP-2164.** Somebody who has set up a server presses "Done", and the start page shows that it is done.
+
+**Priority.** A. **Minutes.** 4.
+
+**Precondition.** Somebody goes through "Set up server" for the first time on a PC in a home network, with "Handheld access" on, and has just made the RomM account.
+
+**Steps.**
+
+1. Read "Server ready" and say what is left to do on the PC.
+2. Press "Done" and read the start page.
+3. Press "Set up server" again, read the page, and press "Done".
+4. Stop the server in Docker, and look at the start page for half a minute.
+
+**Expected result.** Does it work: "Server ready" has the address under "Address, if PixelRelay asks", one note, "Keep on and signed in to sync", and "Back", "Options" and "Done". "Done" leads to the start page, where "Set up server" has a green tick and the other two cards have none. The second time "Server ready" comes straight away with the same address. With the server stopped the tick goes. Would a player complain: no. The person sees that the server part is over, and nothing on the page sends them elsewhere.
+
+**TC-SETUP-2165.** Somebody who connects a server on another device sees where its games folder is, and "Done" leads back to the start page.
+
+**Priority.** B. **Minutes.** 4.
+
+**Precondition.** A RomM server on another device of the network, with an account and games, whose library is a shared folder. Somebody has typed its address and chosen its games folder in "Connect server", and both have their ticks.
+
+**Steps.**
+
+1. Press "Connect" and read the page.
+2. Press "Done" and read the start page.
+3. Press "Transfer games" and read the right end of the bar on the next pages.
+4. Go back to the start page, press "Connect server", and read the page.
+
+**Expected result.** Does it work: "Server connected" has the row "RomM" with the device and its address, the row "Games folder" with where it is, each with a green tick, the note "Keep server on to sync", and "Back", "Other server" and "Done". "Done" leads to the start page, where "Connect server" has a green tick. The games go to that server. Pressed again, the card leads to "Server connected". Would a player complain: no. The person sees which server and which folder were taken, and that this part is over.
 
 ### PR-SETUP-5 Another server gets everything
 
@@ -5695,6 +5727,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2031 | manual | PR-PROJECT-2.25 | Over Wi-Fi the games that need a cable are counted as missing, once |
 | TC-PROJECT-2151 | manual | PR-PROJECT-2.19 | Somebody who picks the folder above the server's library is told why nothing is copied |
 | TC-PROJECT-2152 | manual | PR-PROJECT-2.15 | Somebody whose handheld leaves the Wi-Fi in the middle of a copy sees it on the PC within seconds |
+| TC-PROJECT-2166 | manual | PR-PROJECT-2.12, PR-PROJECT-2.26 | After a copy and after a way with a handheld "Done" leads back to the start page, and the window stays open |
 
 **TC-PROJECT-019.** Before it copies, the helper says how many games it will copy, and passes over those the server has.
 
@@ -5856,9 +5889,9 @@ for the build at hand. Results are not kept in this document.
 
 1. Open the helper, choose "Connect server", connect the server, and copy the folder with "Add to server".
 2. With "Sync with handheld" upload the handheld's games, then download a console.
-3. Close the window, compare the list, and open the helper again. Choose "Transfer games".
+3. Press "Done", close the window, compare the list, and open the helper again. Choose "Transfer games".
 
-**Expected result.** Each way brings the games to where they were to go, without a server being set up. After "Close" the program has ended. It has kept the address and the folder of the server and nothing else, and no sign-in. Opened again it has the start page, and "Not selected" stands where the source was.
+**Expected result.** Each way brings the games to where they were to go, without a server being set up. After "Done" the start page is there, and the program ends when its window is closed. It has kept the address and the folder of the server and nothing else, and no sign-in. Opened again it has the start page, and "Not selected" stands where the source was.
 
 **TC-PROJECT-2011.** After games were copied to the server the app asks it to look, and their saves start to sync.
 
@@ -5882,7 +5915,7 @@ for the build at hand. Results are not kept in this document.
 2. Read the window when it is done, and press "Show".
 3. Close the other program. Press "Back" and "Add more", and copy the folder again.
 
-**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with "Read error". "Next: Set up game library in the PixelRelay app" stands beside "Close", and nothing is said of a scan. No file of it is on the server under its name. The second run copies that one game.
+**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with "Read error". "Done" is the main button, and nothing is said of a scan. No file of it is on the server under its name. The second run copies that one game.
 
 **TC-PROJECT-2013.** While it looks the helper says so, and when nothing is left to copy it says that too.
 
@@ -5893,7 +5926,7 @@ for the build at hand. Results are not kept in this document.
 1. Open the helper, choose "Transfer games", "Add to server" and the folder, and read the window while it looks.
 2. Read it when it is done, and press "Show".
 
-**Expected result.** The count says "Searching" with a number that grows. Then it says "0 games", one line says "No games to copy" with how many are on the server already, and "Copy" and "Move" are dim. "Show" has the one file, and none of the games.
+**Expected result.** The count says "Searching" with a number that grows. Then it says "0 games", one line says how many are on the server already, and "Copy" and "Move" are dim. "Show" has the one file, and none of the games.
 
 **TC-PROJECT-2017.** The pages of Transfer games stay as they are, whatever comes and goes.
 
@@ -6012,7 +6045,7 @@ for the build at hand. Results are not kept in this document.
 1. Choose "Transfer games", "Add to server", "This PC" and the folder the server is in.
 2. Read the line on the page.
 
-**Expected result.** Does it work: the page says "Source is the server library", and nothing is copied. Would a player complain: no. It is clear that these games are on the server already.
+**Expected result.** Does it work: the page says "Folder is the server's games folder", and nothing is copied. Would a player complain: no. It is clear that these games are on the server already.
 
 **TC-PROJECT-2152.** Somebody whose handheld leaves the Wi-Fi in the middle of a copy sees it on the PC within seconds.
 
@@ -6022,11 +6055,26 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Switch the handheld's Wi-Fi off in the middle of the large game, and look at the PC.
+1. Switch the handheld's Wi-Fi off in the middle of the large game, and look at the PC for up to 15 seconds.
 2. Switch it on again, open "Use helper" and press "Upload" once more.
 3. Compare the games on the server with those on the handheld by checksum.
 
-**Expected result.** Does it work: the PC says "Stopped" with how many games were uploaded, within seconds. The second run brings what was left, and every game is the same on both sides. Would a player complain: no. Nobody waits before a count that stands still.
+**Expected result.** Does it work: the PC says "Stopped" with how many games were uploaded, and "Not connected" under the handheld, within 15 seconds. The second run brings what was left, and every game is the same on both sides. Would a player complain: no. Nobody waits before a count that stands still.
+
+**TC-PROJECT-2166.** After a copy and after a way with a handheld "Done" leads back to the start page, and the window stays open.
+
+**Priority.** A. **Minutes.** 5.
+
+**Precondition.** A server on this PC, a folder with a few games the server lacks, and a handheld on the cable with a few games the server lacks. Somebody wants all of them on the server.
+
+**Steps.**
+
+1. Choose "Transfer games", "Add to server", "This PC" and the folder, and press "Copy". Read the page when it is done.
+2. Press "Done" and read the start page.
+3. Choose "Transfer games", "Sync with handheld" and "USB cable", select the handheld and its folder, and press "Upload". Read the page when it is done.
+4. Press "Done".
+
+**Expected result.** Does it work: after the copy the count says how many were copied, and the foot has "Add more" and "Done", the main button. After the upload the three rows are back with their new numbers, with "Back" and "Done". "Done" leads to the start page both times, the window stays open, and "Transfer games" has no tick. Would a player complain: no. The person sees that each way is over, and is back where the next one begins.
 
 ### PR-PROJECT-3 What is promised was tested
 
@@ -6653,8 +6701,8 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-HELP-01 | manual | UX-HELP-01 to UX-HELP-02, UX-HELP-162, UX-HELP-03, UX-HELP-69 to UX-HELP-70, UX-HELP-148 | What it is |
-| TC-UX-HELP-02 | manual | UX-HELP-07 to UX-HELP-08 | Start |
+| TC-UX-HELP-01 | manual | UX-HELP-01 to UX-HELP-02, UX-HELP-162, UX-HELP-03, UX-HELP-69 to UX-HELP-70, UX-HELP-148, UX-HELP-216 to UX-HELP-217 | What it is |
+| TC-UX-HELP-02 | manual | UX-HELP-07 to UX-HELP-08, UX-HELP-215 | Start |
 | TC-UX-HELP-03 | manual | UX-HELP-71 to UX-HELP-73 | The scene beside the pages |
 | TC-UX-HELP-04 | manual | UX-HELP-156 to UX-HELP-158 | After the press on Set up server |
 | TC-UX-HELP-05 | manual | UX-HELP-74 to UX-HELP-77, UX-HELP-88 | Set up server: where it goes |
@@ -6665,7 +6713,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-10 | manual | UX-HELP-93 to UX-HELP-94, UX-HELP-163, UX-HELP-95, UX-HELP-164, UX-HELP-96 | While it is installed |
 | TC-UX-HELP-11 | manual | UX-HELP-159 to UX-HELP-161 | A server that is started |
 | TC-UX-HELP-12 | manual | UX-HELP-97 to UX-HELP-99 | The restart |
-| TC-UX-HELP-13 | manual | UX-HELP-100 to UX-HELP-103 | Virtualization that is off in the PC itself |
+| TC-UX-HELP-13 | manual | UX-HELP-100, UX-HELP-102 to UX-HELP-103 | Virtualization that is off in the PC itself |
 | TC-UX-HELP-14 | manual | UX-HELP-104 to UX-HELP-105, UX-HELP-197 | Docker wants an answer |
 | TC-UX-HELP-15 | manual | UX-HELP-106 to UX-HELP-107 | The account |
 | TC-UX-HELP-16 | manual | UX-HELP-108, UX-HELP-155, UX-HELP-209, UX-HELP-214, UX-HELP-165, UX-HELP-109 to UX-HELP-110, UX-HELP-210, UX-HELP-111 to UX-HELP-112, UX-HELP-211 | The server is ready |
@@ -6904,7 +6952,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-101 | manual | helper 32 | PixelRelay Helper: connect server, both are right |
 | TC-FLOW-SETUP-102 | manual | helper 33 | PixelRelay Helper: connect server, not reached |
 | TC-FLOW-SETUP-103 | manual | helper 34 | PixelRelay Helper: connect server, another folder |
-| TC-FLOW-SETUP-104 | manual | helper 35 | PixelRelay Helper: the connected server is ready |
+| TC-FLOW-SETUP-104 | manual | helper 35 | PixelRelay Helper: server connected |
 | TC-FLOW-SETUP-105 | manual | helper 36 | PixelRelay Helper: looking for the connected server |
 | TC-FLOW-SETUP-106 | manual | helper 37 | PixelRelay Helper: server not reached |
 | TC-FLOW-SETUP-107 | manual | helper 38 | PixelRelay Helper: transfer games |
@@ -6959,6 +7007,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-156 | manual | helper 86 | PixelRelay Helper: some games were not copied |
 | TC-FLOW-SETUP-157 | manual | helper 87 | PixelRelay Helper: games of several files |
 | TC-FLOW-SETUP-158 | manual | helper 88 | PixelRelay Helper: games that were not copied |
+| TC-FLOW-SETUP-159 | manual | helper 90 | PixelRelay Helper: start, a server on this PC is ready |
+| TC-FLOW-SETUP-160 | manual | helper 91 | PixelRelay Helper: start, a connected server answers |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -7773,7 +7823,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Is there a server for the games?" is answered "no": The page says that one is needed. The screen is then "PixelRelay Helper: transfer games, no server yet".
 10. When "Is there a server for the games?" is answered "its RomM is older than 5.5": The page says which version is needed. The screen is then "PixelRelay Helper: a RomM the app cannot use".
 11. When "Is there a server for the games?" is answered "it does not answer": The page says what is not reached. The screen is then "PixelRelay Helper: server not reached".
-12. Presses Tab, then Space: Tab goes from one thing to the next, with a thin frame on it. Space presses it.
+12. When "Is the job of a card done already?" is answered "a server on this PC is ready": The card Set up server has a green tick. The screen is then "PixelRelay Helper: start, a server on this PC is ready".
+13. When "Is the job of a card done already?" is answered "a connected server answers": The card Connect server has a green tick. The screen is then "PixelRelay Helper: start, a connected server answers".
+14. When "Is the job of a card done already?" is answered "neither": No card has a tick.
+15. Presses Tab, then Space: Tab goes from one thing to the next, with a thin frame on it. Space presses it.
 
 **TC-FLOW-SETUP-071.** PixelRelay Helper: looking at the PC.
 
@@ -7795,8 +7848,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Change: Windows' own window for choosing a folder opens.
-2. Clicks Next, or presses Enter: The first page of the installation steps, each with its reason. The screen is then "PixelRelay Helper: installation steps, first page".
+1. Clicks Browse: Windows' own window for choosing a folder opens.
+2. Clicks Next, or presses Enter: The first page of the installation steps. The screen is then "PixelRelay Helper: installation steps, first page".
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 4. When "Can the folder be used?" is answered "yes": A line says what happens to it, with the free room.
 5. When "Can the folder be used?" is answered "no": One line says what is wrong, and Next is dim. The screen is then "PixelRelay Helper: a folder that does not fit".
@@ -7852,8 +7905,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks the row: Its switch changes. The line says what off means.
-2. Clicks the row: Its switch changes. The line says what off means.
+1. Clicks the row: Its switch changes, and its line says what holds now.
+2. Clicks the row: Its switch changes, and its line says what holds now.
 3. Clicks Back, or presses Esc: The page it was opened from. The switches stay as they are. The screen is then "PixelRelay Helper: installation steps, first page".
 
 **TC-FLOW-SETUP-077.** PixelRelay Helper: permission required.
@@ -7916,7 +7969,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Restart now: The PC restarts. The helper does not open by itself.
+1. Clicks Restart: The PC restarts. The helper does not open by itself.
 2. Clicks Later: The window closes. Nothing is lost.
 3. When "Opened again, was the PC restarted?" is answered "yes": Set up server goes on with Docker. The screen is then "PixelRelay Helper: installing Docker".
 4. When "Opened again, was the PC restarted?" is answered "no, or only shut down": Set up server leads to this page again.
@@ -7939,7 +7992,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Copy: The address is copied, and the button says Copied.
-2. Clicks Transfer games: Two ways, with this server, for a player who copies games first. The screen is then "PixelRelay Helper: transfer games".
+2. Clicks Done: The path ends. The start page comes back, and Set up server has its tick. The screen is then "PixelRelay Helper: start, a server on this PC is ready".
 3. Clicks Options: The two options, and the folder the server is in. The screen is then "PixelRelay Helper: options of a server that is ready".
 4. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 5. When "Is PixelRelay opened on the handheld?" is answered "yes": It finds the server by itself. The screen is then "Server: found".
@@ -8007,7 +8060,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Change: Windows' own window for choosing a folder opens. With one that fits, Next is lit. The screen is then "PixelRelay Helper: where the server goes".
+1. Clicks Browse: Windows' own window for choosing a folder opens. With one that fits, Next is lit. The screen is then "PixelRelay Helper: where the server goes".
 2. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
 **TC-FLOW-SETUP-090.** PixelRelay Helper: a server is there already.
@@ -8027,7 +8080,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Select at Install new server: The setup goes on with a folder of its own. The previous data is kept. The screen is then "PixelRelay Helper: installation steps, first page".
-2. Clicks Change at Use existing server: Windows' own window for choosing a folder opens. With the folder of that server, it is used as it is.
+2. Clicks Browse at Use existing server: Windows' own window for choosing a folder opens. With the folder of that server, it is used as it is.
 3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
 
 **TC-FLOW-SETUP-092.** PixelRelay Helper: virtualization is off.
@@ -8069,7 +8122,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Copy: The address is copied, and the button says Copied.
-2. Clicks Transfer games, or presses Enter: Two ways, with this server. The screen is then "PixelRelay Helper: transfer games".
+2. Clicks Done, or presses Enter: The path ends. The start page comes back, and Set up server has its tick. The screen is then "PixelRelay Helper: start, a server on this PC is ready".
 3. Clicks Options: The two options, and the folder the server is in. The screen is then "PixelRelay Helper: options of a server that is ready".
 4. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
@@ -8141,7 +8194,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Connect, or presses Enter: The server is connected and remembered. The screen is then "PixelRelay Helper: the connected server is ready".
+1. Clicks Connect, or presses Enter: The server is connected and remembered. The screen is then "PixelRelay Helper: server connected".
 2. Clicks Back, or presses Esc: The two cards when RomM is on this PC, else the start page. The screen is then "PixelRelay Helper: start".
 
 **TC-FLOW-SETUP-102.** PixelRelay Helper: connect server, not reached.
@@ -8162,19 +8215,17 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Browse: Another folder can be chosen. The screen is then "PixelRelay Helper: connect server".
 2. Clicks Back, or presses Esc: The two cards when RomM is on this PC, else the start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-104.** PixelRelay Helper: the connected server is ready.
+**TC-FLOW-SETUP-104.** PixelRelay Helper: server connected.
 
 **Precondition.** The screen of drawing helper 35 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Copy: The address is copied, and the button says Copied.
-2. Clicks Open folder: The games folder opens in Windows.
-3. Clicks Transfer games, or presses Enter: Two ways, with this server. The screen is then "PixelRelay Helper: transfer games".
-4. Clicks Other server: The two cards when RomM is on this PC, else the two fields with the address of today. The screen is then "PixelRelay Helper: connect server".
-5. When "Is RomM on this PC as well?" is answered "yes": "Other server" leads to the two cards. The screen is then "PixelRelay Helper: connect server, RomM is on this PC".
-6. When "Is RomM on this PC as well?" is answered "no": It leads to the two fields. The screen is then "PixelRelay Helper: connect server".
-7. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+1. Clicks Done, or presses Enter: The path ends. The start page comes back, and Connect server has its tick. The screen is then "PixelRelay Helper: start, a connected server answers".
+2. Clicks Other server: The two cards when RomM is on this PC, else the two fields with the address of today. The screen is then "PixelRelay Helper: connect server".
+3. When "Is RomM on this PC as well?" is answered "yes": "Other server" leads to the two cards. The screen is then "PixelRelay Helper: connect server, RomM is on this PC".
+4. When "Is RomM on this PC as well?" is answered "no": It leads to the two fields. The screen is then "PixelRelay Helper: connect server".
+5. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
 **TC-FLOW-SETUP-105.** PixelRelay Helper: looking for the connected server.
 
@@ -8182,7 +8233,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Do the address and the folder answer?" is answered "both": Its page, with the address and the folder. The screen is then "PixelRelay Helper: the connected server is ready".
+1. When "Do the address and the folder answer?" is answered "both": "Server connected", with the server and its games folder. The screen is then "PixelRelay Helper: server connected".
 2. When "Do the address and the folder answer?" is answered "one of them, or neither": The page says what is not reached. The screen is then "PixelRelay Helper: server not reached".
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
@@ -8193,7 +8244,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Try again, or presses Enter: The helper asks again.
-2. When "Do the address and the folder answer?" is answered "both": It goes on where it was to go. The screen is then "PixelRelay Helper: the connected server is ready".
+2. When "Do the address and the folder answer?" is answered "both": It goes on where it was to go. The screen is then "PixelRelay Helper: server connected".
 3. When "Do the address and the folder answer?" is answered "one of them": That one has a green tick and "Reached".
 4. When "Do the address and the folder answer?" is answered "neither": The page stays as it is.
 5. Clicks Other server: The two cards when RomM is on this PC, else the two fields with the address of today. The screen is then "PixelRelay Helper: connect server".
@@ -8236,7 +8287,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Can the folder be used?" is answered "yes": It is looked through. The screen is then "PixelRelay Helper: searching".
 8. When "Can the folder be used?" is answered "no": One line says why.
 9. When "Is a USB drive there already?" is answered "yes": Its card says how many. The screen is then "PixelRelay Helper: add to server, a USB drive is there".
-10. When "Is a USB drive there already?" is answered "no": It says "Plug a USB drive into this PC".
+10. When "Is a USB drive there already?" is answered "no": It says "Not connected".
 
 **TC-FLOW-SETUP-110.** PixelRelay Helper: add to server, a USB drive is there.
 
@@ -8281,7 +8332,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Back, or presses Esc: The choice of the source. The searching ends. The screen is then "PixelRelay Helper: add to server, the source".
 2. When "What was found?" is answered "games": They stand there by console. The screen is then "PixelRelay Helper: what was found".
 3. When "What was found?" is answered "some, and others are there already": The new ones, with how many are there already. The screen is then "PixelRelay Helper: what was found, the second time".
-4. When "What was found?" is answered "every game is there already": The page says "No games to copy". The screen is then "PixelRelay Helper: nothing to copy".
+4. When "What was found?" is answered "every game is there already": One line says how many are there already. The screen is then "PixelRelay Helper: nothing to copy".
 5. When "What was found?" is answered "no games": The line says "No games in folder".
 
 **TC-FLOW-SETUP-114.** PixelRelay Helper: what was found.
@@ -8343,7 +8394,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Close, or presses Enter: The window closes. The player goes on at the handheld: "Set up game library" shows the new games. The screen is then "Set up game library: the consoles".
+1. Clicks Done, or presses Enter: The path ends. The start page comes back, and the window stays open. The screen is then "PixelRelay Helper: start".
 2. Clicks Add more: The choice of the source. The screen is then "PixelRelay Helper: add to server, the source".
 3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
 4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
@@ -8354,7 +8405,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Close, or presses Enter: The window closes. The player goes on at the handheld: "Set up game library" shows the new games. The screen is then "Set up game library: the consoles".
+1. Clicks Done, or presses Enter: The path ends. The start page comes back, and the window stays open. The screen is then "PixelRelay Helper: start".
 2. Clicks Add more: The choice of the source. The screen is then "PixelRelay Helper: add to server, the source".
 3. Clicks Show at the folders: The folders to check. The screen is then "PixelRelay Helper: folders to check".
 4. Clicks Show at the files: The files that are not included. The screen is then "PixelRelay Helper: files not included".
@@ -8415,7 +8466,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the card Wi-Fi: The search begins. Windows may ask about the network. The screen is then "PixelRelay Helper: Wi-Fi, searching".
 3. Clicks Back, or presses Esc: The two tasks. The screen is then "PixelRelay Helper: transfer games".
 4. When "Is a handheld on the cable already?" is answered "yes": The first card says how many. The screen is then "PixelRelay Helper: cable or Wi-Fi, handhelds on the cable".
-5. When "Is a handheld on the cable already?" is answered "no": It says "Plug your handheld into this PC".
+5. When "Is a handheld on the cable already?" is answered "no": It says "Not connected".
 6. When "Is the server on this PC?" is answered "yes": Both ways can be taken.
 7. When "Is the server on this PC?" is answered "no": The card Wi-Fi is paler. The screen is then "PixelRelay Helper: cable or Wi-Fi, the server on another device".
 
@@ -8603,8 +8654,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Stop: Disko stands still. What arrived whole stays.
-2. When "Is every game there?" is answered "yes, by cable": The three rows, with new numbers. The player goes on at the handheld. The screen is then "PixelRelay Helper: uploaded".
-3. When "Is every game there?" is answered "yes, over Wi-Fi": The three rows, with new numbers. Nothing is left to do. The screen is then "PixelRelay Helper: uploaded, over Wi-Fi".
+2. When "Is every game there?" is answered "yes, by cable": The three rows, with new numbers. The screen is then "PixelRelay Helper: uploaded".
+3. When "Is every game there?" is answered "yes, over Wi-Fi": The three rows, with new numbers, and "Wi-Fi" under the handheld. The screen is then "PixelRelay Helper: uploaded, over Wi-Fi".
 4. When "Is every game there?" is answered "all but some, over Wi-Fi": The three rows, with "305 of 308 copied" at the bar. The screen is then "PixelRelay Helper: some games were not copied".
 5. When "Is every game there?" is answered "all but some, by cable": The three rows, with both numbers at the bar. Show has each reason. The screen is then "PixelRelay Helper: uploaded".
 6. When "Is every game there?" is answered "not yet": Disko goes on along the line.
@@ -8617,7 +8668,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Close, or presses Enter: The window closes. The player goes on at the handheld: "Set up game library" shows the new games. The screen is then "Set up game library: the consoles".
+1. Clicks Done, or presses Enter: The path ends. The start page comes back, and the window stays open. The screen is then "PixelRelay Helper: start".
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
@@ -8628,7 +8679,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Close, or presses Enter: The window closes.
+1. Clicks Done, or presses Enter: The path ends. The start page comes back, and the helper goes on listening. The screen is then "PixelRelay Helper: start".
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
@@ -8665,8 +8716,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Stop: Disko stands still. What arrived whole stays.
-2. When "Is every game there?" is answered "yes, by cable": The three rows. The player goes on at the handheld. The screen is then "PixelRelay Helper: downloaded, by cable".
-3. When "Is every game there?" is answered "yes, over Wi-Fi": The three rows. The screen is then "PixelRelay Helper: downloaded, over Wi-Fi".
+2. When "Is every game there?" is answered "yes, by cable": The three rows, with new numbers. The screen is then "PixelRelay Helper: downloaded, by cable".
+3. When "Is every game there?" is answered "yes, over Wi-Fi": The three rows, with new numbers, and "Wi-Fi" under the handheld. The screen is then "PixelRelay Helper: downloaded, over Wi-Fi".
 4. When "Is every game there?" is answered "all but some, over Wi-Fi": The three rows, with "305 of 308 copied" at the bar. The screen is then "PixelRelay Helper: some games were not copied".
 5. When "Is every game there?" is answered "all but some, by cable": The three rows, with both numbers at the bar. Show has each reason. The screen is then "PixelRelay Helper: downloaded, by cable".
 6. When "Is every game there?" is answered "not yet": Disko goes on, from the right to the left.
@@ -8679,7 +8730,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Close, or presses Enter: The window closes. The player goes on at the handheld: "Set up game library" shows the new games. The screen is then "Set up game library: the consoles".
+1. Clicks Done, or presses Enter: The path ends. The start page comes back, and the window stays open. The screen is then "PixelRelay Helper: start".
 2. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
 3. Clicks Show: The files that are not included. The screen is then "PixelRelay Helper: files not included".
 4. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
@@ -8691,7 +8742,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
-2. Clicks Close, or presses Enter: The window closes.
+2. Clicks Done, or presses Enter: The path ends. The start page comes back, and the helper goes on listening. The screen is then "PixelRelay Helper: start".
 3. Clicks Back, or presses Esc: Which handheld. The screen is then "PixelRelay Helper: cable, which handheld".
 
 **TC-FLOW-SETUP-150.** PixelRelay Helper: cable pulled out.
@@ -8710,12 +8761,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Try again, or presses Enter: The server is looked at once more.
-2. When "Is its RomM 5.5 or newer now?" is answered "yes, from Set up server or Connect server": "Server ready". The screen is then "PixelRelay Helper: a server that was ready before".
-3. When "Is its RomM 5.5 or newer now?" is answered "yes, from Transfer games": The two ways games go. The screen is then "PixelRelay Helper: transfer games".
-4. When "Is its RomM 5.5 or newer now?" is answered "not yet": The page stays as it is.
-5. Clicks RomM guide: RomM's own guide opens in the browser.
-6. Clicks Open folder: The server's folder opens in Windows, for the update.
-7. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
+2. When "Is its RomM 5.5 or newer now?" is answered "yes, from Set up server": "Server ready". The screen is then "PixelRelay Helper: a server that was ready before".
+3. When "Is its RomM 5.5 or newer now?" is answered "yes, with a connected server": "Server connected". The screen is then "PixelRelay Helper: server connected".
+4. When "Is its RomM 5.5 or newer now?" is answered "yes, from Transfer games": The two ways games go. The screen is then "PixelRelay Helper: transfer games".
+5. When "Is its RomM 5.5 or newer now?" is answered "not yet": The page stays as it is.
+6. Clicks RomM guide: RomM's own guide opens in the browser.
+7. Clicks Open folder: The server's folder opens in Windows, for the update.
+8. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
 **TC-FLOW-SETUP-152.** PixelRelay Helper: a server that was ready before.
 
@@ -8723,7 +8775,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Transfer games, or presses Enter: Two ways, with this server. The screen is then "PixelRelay Helper: transfer games".
+1. Clicks Done, or presses Enter: The path ends. The start page comes back, and Set up server has its tick. The screen is then "PixelRelay Helper: start, a server on this PC is ready".
 2. Clicks Copy: The address is copied, and the button says Copied.
 3. Clicks Options: The two options, and the folder the server is in. The screen is then "PixelRelay Helper: options of a server that is ready".
 4. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
@@ -8737,8 +8789,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Start with Windows: Its switch changes. The line says what off means.
-2. Clicks Handheld access: Its switch changes. The line says what off means.
+1. Clicks Start with Windows: Its switch changes, and its line says what holds now.
+2. Clicks Handheld access: Its switch changes, and its line says what holds now.
 3. Clicks Open folder: The folder opens in Windows.
 4. Clicks Back, or presses Esc: The page it was opened from. The switches stay as they are. The screen is then "PixelRelay Helper: a server that was ready before".
 
@@ -8764,7 +8816,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Cancel: The page before. A late Yes to Windows changes nothing. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
-2. When "What does the player tell Windows?" is answered "yes, for a new server": Its address is there, and the handheld comes next. The screen is then "PixelRelay Helper: a new server is ready".
+2. When "What does the player tell Windows?" is answered "yes, for a new server": Its address is there. The screen is then "PixelRelay Helper: a new server is ready".
 3. When "What does the player tell Windows?" is answered "yes, for one that was there": Its address is there. The screen is then "PixelRelay Helper: a server that was ready before".
 4. When "What does the player tell Windows?" is answered "no, or it did not go through": The page before is back, with "Change failed". The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
 5. When "What does the player tell Windows?" is answered "not yet": The ring goes on turning.
@@ -8775,7 +8827,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Close, or presses Enter: The window closes.
+1. Clicks Done, or presses Enter: The path ends. The start page comes back, and the helper goes on listening. The screen is then "PixelRelay Helper: start".
 2. Clicks Show: The games that were not copied, each with its reason. The screen is then "PixelRelay Helper: games that were not copied".
 3. Clicks Upload: The games the server still lacks go to it. The screen is then "PixelRelay Helper: upload".
 4. Clicks Download: Which consoles. The screen is then "PixelRelay Helper: download, which consoles".
@@ -8796,6 +8848,30 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Back, or presses Esc: The three rows. The screen is then "PixelRelay Helper: some games were not copied".
+
+**TC-FLOW-SETUP-159.** PixelRelay Helper: start, a server on this PC is ready.
+
+**Precondition.** The screen of drawing helper 90 is shown.
+
+**Steps and expected results.**
+
+1. Clicks the card Set up server: The helper looks at the PC, and "Server ready" comes with the address of today. The screen is then "PixelRelay Helper: looking at the PC".
+2. Clicks the card Connect server: Two cards: this PC, or another. The screen is then "PixelRelay Helper: connect server, RomM is on this PC".
+3. Clicks the card Transfer games: The two ways games go, with this server. The screen is then "PixelRelay Helper: transfer games".
+4. When "Is the server still ready?" is answered "yes": The tick stays.
+5. When "Is the server still ready?" is answered "no, it was stopped": The tick goes within seconds. The screen is then "PixelRelay Helper: start".
+
+**TC-FLOW-SETUP-160.** PixelRelay Helper: start, a connected server answers.
+
+**Precondition.** The screen of drawing helper 91 is shown.
+
+**Steps and expected results.**
+
+1. Clicks the card Connect server: The connected server is looked for. The screen is then "PixelRelay Helper: looking for the connected server".
+2. Clicks the card Set up server: A page comes at once: the helper looks at the PC. The screen is then "PixelRelay Helper: looking at the PC".
+3. Clicks the card Transfer games: The two ways games go, with the server that was used last. The screen is then "PixelRelay Helper: transfer games".
+4. When "Does the server still answer?" is answered "yes": The tick stays.
+5. When "Does the server still answer?" is answered "no": The tick goes within seconds. The screen is then "PixelRelay Helper: start".
 
 ### The app's pages
 

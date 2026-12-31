@@ -47,6 +47,18 @@ class GameLibraryScreenTest {
     private fun faults(highlights: Int = 0) = LayoutChecks.all(stage, highlights = highlights)
 
     @Test
+    fun `beside the longest console name the line about the saves of its missing games is whole, in both shapes`() {
+        stage.library(); java.io.File(stage.games, "nes/Long Name.nes").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 9 }) }; stage.engine.library.refreshNow()
+        for (size in Size.entries) {
+            stage.open("library", size); stage.press(Key.RB); stage.settle()
+            stage.tap(stage.begins("Nintendo Entertainment System 1 game")!!); stage.settle(); stage.picture("missing-long-name")
+            val line = stage.words().singleOrNull { it.text == "Saves of these games are not synced" }
+            assertTrue(line != null && !line.dots && !line.runs && line.lines == 1 && line.seen.width >= line.bounds.width, size.word + ": " + stage.describe())
+            assertTrue(stage.words().any { it.text == "NINTENDO ENTERTAINMENT SYSTEM" && !it.dots }, size.word + ": " + stage.describe()); assertEquals(emptyList(), faults())
+        }
+    }
+
+    @Test
     fun `on the page itself a console is ticked and downloaded, and the page says what is missing on the server`() {
         val mover = Mover(); LibraryStep.mover = mover
         stage.library(); stage.server.games += FakeServer.Game(300, "psx", "Far Disc", "Far Disc.chd"); stage.engine.library.refreshNow()

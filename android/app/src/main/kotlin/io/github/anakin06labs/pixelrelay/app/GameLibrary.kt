@@ -246,7 +246,9 @@ internal fun MissingPage(engine: Engine, session: SetupSession, step: Int?, syst
         Mood.HAPPY to LibraryStep.MISSING_SAYS, Prop.BOOKS, LibraryStep.HEADING, "", step,
         leave, Main(LibraryStep.HELPER, helper), Unit, onMain = useHelper,
     ) {
-        GroupLabel(io.github.anakin06labs.pixelrelay.core.Systems.fullName(system)) { MissingMark(false) }
+        GroupLabel(io.github.anakin06labs.pixelrelay.core.Systems.fullName(system)) { }
+        // Under the name, where it has the whole width: beside a long name it would be cut.
+        Row(Modifier.padding(start = 2.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) { MissingMark(false) }
         Column(Modifier.fillMaxWidth().pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (game in games.take(LibraryTiles.NAMED)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(game.title, color = Px.Ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

@@ -95,6 +95,12 @@ static class ConnectTests
             Shut(); memory.Server = null; Window0(pc); window.Connecting.Mine = () => "192.0.2.40"; connect(); Check("on this PC", Text("under") == "RomM on this PC" && Soon(() => made() == 1) && pc.Shortcuts[0] == "http://" + Address);
         });
 
+        Case("With a server on this PC as well, Done after Connect server makes the connected one the server in use", delegate
+        {
+            string local = Path.Combine(home, "RomM", "library", "roms"); Directory.CreateDirectory(Path.Combine(local, "gba")); Shut(); memory.Server = new Server("http://" + Address, GamesFolder.Of(roms), new Whose { Name = "DISKSTATION" }); memory.IsUsed = false; Window0(); desk.Server = GamesFolder.Of(local);
+            Press("Connect server"); Check("the connected one is ready", Title("Server ready") && Text("under") == "RomM on DISKSTATION"); Press("Done"); Check("the first page", window.Here == Page.Start); Press("Transfer games"); Check("the games go to it, and not to this PC's", Soon(() => window.Here == Page.Games) && desk.Server != null && desk.Server.Address == "http://" + Address && memory.IsUsed);
+        });
+
         Case("A server on this PC is offered first, and nothing is typed for it", delegate
         {
             MadeUpPc pc = new MadeUpPc { Has = true, There = new Standing { Address = "192.0.2.20:8080", Server = "C:\\RomM", Runs = true, Account = true, Docker = true, Virtualization = true } }; Shut(); Window0(pc); Press("Connect server");

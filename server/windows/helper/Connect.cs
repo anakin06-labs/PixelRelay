@@ -44,7 +44,7 @@ namespace PixelRelayHelper
         /// <summary>The server that is asked where it is not the connected one, and the version of one that is too old for the app.</summary>
         Server about; string old;
 
-        /// <summary>Told when the player leaves for the first page, and when they go on to their games with this server.</summary>
+        /// <summary>Told when the player leaves for the first page, and when they are done with this server, which is the one in use from then on.</summary>
         public Action Leaves = delegate { }, Transfers = delegate { };
         /// <summary>Opens something in the browser or in Windows. False when that did not work.</summary>
         public Func<string, bool> Opens = delegate { return false; };
@@ -181,7 +181,7 @@ namespace PixelRelayHelper
                         break;
                     case At.Away: if (what == "Back") after = Leaves; else if (what == "Other server") Other(); else if (what == "Try again") Look(); break;
                     default:
-                        if (what == "Back") after = Leaves; else if (what == "Other server") Other(); else if (what == "Done") after = Leaves;
+                        if (what == "Back") after = Leaves; else if (what == "Other server") Other(); else if (what == "Done") after = Transfers;
                         else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Shown(memory.Server.Address); after = delegate { Clip(text); }; } else if (what == "Open folder") { string its = memory.Server.Library; after = delegate { bool there = Opens(its); lock (gate) noFolder = !there; }; }
                         break;
                 }

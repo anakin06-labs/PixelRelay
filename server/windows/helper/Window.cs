@@ -105,7 +105,7 @@ namespace PixelRelayHelper
             Opens = delegate(string what) { try { System.Diagnostics.Process.Start(what); } catch (System.ComponentModel.Win32Exception) { } };
             Listens = delegate { return helper.TryListen(System.Net.IPAddress.Any, Helper.Port); };
             if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Ends = AfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false, null); return one.Length == 0 ? null : one[0]; } };
-            connect = new Connect(this.memory) { Leaves = delegate { Go(Page.Start); }, Transfers = WithConnected, Clip = text => Clip(text), Chooses = delegate { string[] one = Folders("Select RomM library", false, PixelRelay.FolderWindow.Network); return one.Length == 0 ? null : one[0]; }, Opens = delegate(string what) { bool web = what.StartsWith("http"); if (web || Directory.Exists(what)) { Opens(what); return true; } return false; } };
+            connect = new Connect(this.memory) { Leaves = delegate { Go(Page.Start); }, Transfers = AfterConnect, Clip = text => Clip(text), Chooses = delegate { string[] one = Folders("Select RomM library", false, PixelRelay.FolderWindow.Network); return one.Length == 0 ? null : one[0]; }, Opens = delegate(string what) { bool web = what.StartsWith("http"); if (web || Directory.Exists(what)) { Opens(what); return true; } return false; } };
             // "This PC" goes where "Set up server" goes when a server is there: ready, or stopped. Both find it the same way.
             if (setup != null) { connect.OnThisPc = delegate { return pc.Look().Server; }; connect.IsHere = address => System.Threading.ThreadPool.QueueUserWorkItem(delegate { pc.Shortcut(address); }); } connect.TakesThis = delegate { if (setup == null) return; page = Page.Setup; setup.Begin(); };
             timer.Tick += delegate { Refresh0(); }; timer.Start();
@@ -272,6 +272,8 @@ namespace PixelRelayHelper
         /// <summary>The server that was just connected is the one from now on.</summary>
         void Connected() { if (memory.IsUsed && desk.Server != memory.Server) Serve(memory.Server); }
         /// <summary>To the games, with the connected server. One that was looked for and is there goes on only while that page is open still.</summary>
+        /// <summary>The player is done with a connected server that is ready: it is the one the games go to from now on, and the first page is next.</summary>
+        void AfterConnect() { if (page != Page.Connect) return; memory.IsUsed = true; Serve(memory.Server); fits = desk.Server; Go(Page.Start); }
         void WithConnected() { if (page != Page.Connect) return; memory.IsUsed = true; Serve(memory.Server); fits = desk.Server; Go(Page.Games); }
 
         // ---- when the program itself fails ----

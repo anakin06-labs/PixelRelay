@@ -53,6 +53,8 @@ namespace PixelRelayHelper
         public Func<string> Mine = () => null;
         /// <summary>The folder of the server on this PC, or null. Without it only a server elsewhere can be connected. And what takes that one.</summary>
         public Func<string> OnThisPc; public Action TakesThis = delegate { };
+        /// <summary>Told when a connected server that runs on this PC is ready, with its address.</summary>
+        public Action<string> IsHere = delegate { };
         internal Func<string, int, Said> Asks = Web.Ask; internal Func<string, Whose> WhoseIs = Whose.Of;
 
         public Connect(Memory memory) { this.memory = memory; }
@@ -151,7 +153,7 @@ namespace PixelRelayHelper
         {
             int mine; Server its; lock (gate) { mine = ++turn; at = At.Looking; its = memory.Server; about = null; old = ""; noFolder = reachedAddress = reachedFolder = false; } ManualResetEvent[] ends = { new ManualResetEvent(false), new ManualResetEvent(false) };
             Beside0(delegate { Dictionary<string, object> romm = Romm(Asks(its.Address + Beat, 10).Text); lock (gate) if (mine == turn) { reachedAddress = romm != null; old = Version0(romm); } ends[0].Set(); }); Beside0(delegate { bool ok = Files.IsFolder(its.Root); lock (gate) if (mine == turn) reachedFolder = ok; ends[1].Set(); });
-            Beside0(delegate { foreach (ManualResetEvent one in ends) one.WaitOne(20000); Action goes = null; lock (gate) { if (mine != turn) return; at = IsOld(old) ? At.Old : reachedAddress && reachedFolder ? At.Ready : At.Away; if (at == At.Ready) { goes = then; then = null; } } if (goes != null) goes(); });
+            Beside0(delegate { foreach (ManualResetEvent one in ends) one.WaitOne(20000); Action goes = null; lock (gate) { if (mine != turn) return; at = IsOld(old) ? At.Old : reachedAddress && reachedFolder ? At.Ready : At.Away; if (at == At.Ready) { if (its.Here) IsHere(its.Address); goes = then; then = null; } } if (goes != null) goes(); });
         }
 
         // ---- what the player does ----
@@ -169,7 +171,7 @@ namespace PixelRelayHelper
                     case At.Form:
                         if (what == "Back") { if (here != null) at = At.Choice; else if (memory.Server != null) Look(); else after = Leaves; } else if (what == "Check") after = delegate { Check(true); }; else if (what == "RomM guide") after = delegate { Opens(Guide0); };
                         else if (what == "Browse") after = delegate { string one = Chooses(); if (one == null) return; bool open; lock (gate) { chosen = one; open = address.Address == null; } Check(open); };
-                        else if (what == "Connect" && Fits) { memory.Server = Made(); at = At.Ready; after = then; then = null; }
+                        else if (what == "Connect" && Fits) { memory.Server = Made(); at = At.Ready; if (memory.Server.Here) IsHere(memory.Server.Address); after = then; then = null; }
                         break;
                     case At.Choice: if (what == "Back") { if (memory.Server != null) Look(); else after = Leaves; } else if (what == ThisPc0) { turn++; after = TakesThis; } else if (what == Else0) Form(typed); break;
                     case At.Searching: case At.Looking: if (what == "Back") { turn++; after = Leaves; } break;

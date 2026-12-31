@@ -88,7 +88,7 @@ namespace PixelRelayHelper
             if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Copies = CopyAfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false, null); return one.Length == 0 ? null : one[0]; } };
             connect = new Connect(this.memory) { Leaves = delegate { Go(Page.Start); }, Transfers = WithConnected, Clip = text => Clip(text), Chooses = delegate { string[] one = Folders("Select RomM library", false, PixelRelay.FolderWindow.Network); return one.Length == 0 ? null : one[0]; }, Opens = delegate(string what) { bool web = what.StartsWith("http"); if (web || Directory.Exists(what)) { Opens(what); return true; } return false; } };
             // "This PC" goes where "Set up server" goes when a server is there: ready, or stopped. Both find it the same way.
-            if (setup != null) connect.OnThisPc = delegate { return pc.Look().Server; }; connect.TakesThis = delegate { if (setup == null) return; page = Page.Setup; setup.Begin(); };
+            if (setup != null) { connect.OnThisPc = delegate { return pc.Look().Server; }; connect.IsHere = address => System.Threading.ThreadPool.QueueUserWorkItem(delegate { pc.Shortcut(address); }); } connect.TakesThis = delegate { if (setup == null) return; page = Page.Setup; setup.Begin(); };
             timer.Tick += delegate { Refresh0(); }; timer.Start();
             // Everything that moves is moved from here, by the time that has really passed. After a longer wait it goes on from where it was seen last.
             moves.Tick += delegate { double passed = Math.Min(0.1, since.Elapsed.TotalSeconds); since.Restart(); if (WindowState != FormWindowState.Minimized) foreach (Drawn one in Every().ToList()) one.Pass(passed); }; since.Start(); moves.Start();
@@ -233,7 +233,8 @@ namespace PixelRelayHelper
         {
             if (bit.Kind == BitKind.Entry) { Typing entry = (Typing)Part("entry"); if (entry.Text0 != bit.Text) entry.Text0 = bit.Text; }
             else if (bit.Kind == BitKind.Place) { Field field = (Field)Part("field Games folder"); field.Show(bit.Text.Length > 0 ? bit.Text : bit.Under, bit.Text.Length > 0, bit.Text.Length == 0); Tell(field, field.Cut ? bit.Text : null); }
-            else if (bit.Kind == BitKind.Found) ((Verdict)Part("found " + bit.Icon)).Show(bit.Text, bit.Mark, bit.Faint);
+            // With nothing to say it is not there: every part is a window of its own and covers what lies in the same place.
+            else if (bit.Kind == BitKind.Found) { Verdict found = (Verdict)Part("found " + bit.Icon); found.Show(bit.Text, bit.Mark, bit.Faint); found.Off = bit.Text.Length == 0; found.Visible = !found.Off; }
             else { Drawn text = Part("aside"), link = Part(bit.Buttons[0]); if (link.Off != bit.Faint) { text.Off = link.Off = bit.Faint; text.Visible = link.Visible = !bit.Faint; } }
         }
 

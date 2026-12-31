@@ -134,6 +134,7 @@ namespace PixelRelayHelper
         /// <summary>How the PC is looked at. A test lets it take its time.</summary>
         public Action Looks = delegate { };
         public Standing Look(string folder = null) { Looks(); return There; }
+        public readonly List<string> Shortcuts = new List<string>(); public void Shortcut(string address = null) { lock (Shortcuts) Shortcuts.Add(address ?? There.Here); }
         public Spot Spot(string folder) { return Its ?? new Spot { Folder = folder ?? @"C:\RomM", Free = 420L << 30, Is = There.Server != null && There.Server == (folder ?? @"C:\RomM") ? SpotIs.Server : SpotIs.New }; }
         public Answer Do(Work work, Kept with, Action<string> write) { Note(work.ToString()); if (Holds == work) Free.WaitOne(); if (Takes > 0) Thread.Sleep(Takes); if (Writes != null) write(Writes); Answer said; return Says.TryGetValue(work, out said) ? said : Answer.Ok; }
         /// <summary>How long each part takes, in milliseconds.</summary>

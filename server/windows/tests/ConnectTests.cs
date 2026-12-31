@@ -49,6 +49,18 @@ static class ConnectTests
         // The folder of the test stands for one on another device.
         window.Connecting.Asks = Net; window.Connecting.WhoseIs = folder => new Whose { Name = "DISKSTATION" }; window.Connecting.Mine = () => "192.0.2.20"; window.Show();
     }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr to, uint how);
+    /// <summary>Whether a part can be seen in the window as Windows draws it, with whatever lies over it: its place there is as the part draws itself.</summary>
+    static bool Seen(string name)
+    {
+        Drawn one = window.Part(name); if (one == null || !Soon(() => one.Seen >= 1)) return false; window.Update();
+        using (Bitmap whole = new Bitmap(window.Width, window.Height)) using (Bitmap alone = new Bitmap(window.Width, window.Height))
+        {
+            using (Graphics g = Graphics.FromImage(whole)) { IntPtr to = g.GetHdc(); try { if (!PrintWindow(window.Handle, to, 2)) return false; } finally { g.ReleaseHdc(to); } } one.DrawToBitmap(alone, one.Bounds);
+            int differ = 0, ink = 0; Color page = alone.GetPixel(one.Left, one.Top); for (int y = one.Top; y < one.Bottom; y++) for (int x = one.Left; x < one.Right; x++) { Color a = whole.GetPixel(x, y), b = alone.GetPixel(x, y); if (Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 60) differ++; if (Math.Abs(page.R - b.R) + Math.Abs(page.G - b.G) + Math.Abs(page.B - b.B) > 60) ink++; }
+            System.Console.WriteLine("        " + name + ": " + ink + " points of ink, " + differ + " not in the window"); return ink > 50 && differ * 20 < ink;
+        }
+    }
     static void Shut() { if (sleeps != null) sleeps.Set(); window.Close(); window.Dispose(); }
 
     [STAThread]
@@ -62,6 +74,18 @@ static class ConnectTests
             Type("http://" + Address + "/login?next=/"); Check("an address as it stands in the browser", Says("address", Found) && !Can("Connect") && Text("RomM guide") == null); Browse(Path.Combine(home, "romm")); Check("its folder, also from above it, with what was measured", Soon(() => (Text("found folder") ?? "").EndsWith(" free \u00B7 Writing allowed")) && Can("Connect")); Check("nothing was left in it", Directory.GetDirectories(roms).Length == 2);
             Press("Connect"); Check("ready, by the name of its device", Title("Server ready") && Text("under") == "RomM on DISKSTATION" && Text("field") == Address && Text("field Games folder") == Path.GetDirectoryName(roms) && Text("note") == "Keep server on \u00B7 Required for save sync"); Check("games go there", desk.Server.Address == "http://" + Address && memory.IsUsed);
             Shut(); memory = new Memory(Path.Combine(home, "server.json")); Window0(); Press("Connect server"); Check("opened again, one press leads to it, with nothing typed", Title("Server ready") && Text("field") == Address); Press("Other server"); Check("another can take its place", Text("title") == "Connect server" && Field.Text0 == Address); Press("Back"); Check("Back keeps the one there is", Title("Server ready")); Press("Back"); Check("and leads out", window.Here == Page.Start);
+        });
+
+        Case("What stands on the page can be seen in the window, and not only in a picture of it", delegate
+        {
+            Press("Connect server"); Check("a part that nothing lies over", Seen("title")); Check("the line about a NAS", Seen("aside")); Check("the link to RomM's guide", Seen("RomM guide")); Type(Address); Says("address", Found); Browse(roms); Soon(() => (Text("found folder") ?? "").EndsWith("Writing allowed")); Check("what was found, in its place", Seen("found address") && Seen("found folder") && Text("RomM guide") == null);
+        });
+
+        Case("A connected server on this PC gets a shortcut, and one on another device none", delegate
+        {
+            MadeUpPc pc = new MadeUpPc(); Func<int> made = () => { lock (pc.Shortcuts) return pc.Shortcuts.Count; }; Action connect = delegate { Press("Connect server"); Soon(() => Field0 != null); Type(Address); Says("address", Found); Browse(roms); Soon(() => Can("Connect")); Press("Connect"); Title("Server ready"); Thread.Sleep(100); };
+            Shut(); Window0(pc); connect(); Check("on a NAS: none", Text("under") == "RomM on DISKSTATION" && made() == 0);
+            Shut(); memory.Server = null; Window0(pc); window.Connecting.Mine = () => "192.0.2.40"; connect(); Check("on this PC", Text("under") == "RomM on this PC" && Soon(() => made() == 1) && pc.Shortcuts[0] == "http://" + Address);
         });
 
         Case("A server on this PC is offered first, and nothing is typed for it", delegate

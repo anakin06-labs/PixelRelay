@@ -151,6 +151,8 @@ namespace PixelRelayHelper
         Answer SwitchDocker();
         /// <summary>Opens something for the player. False when that did not work.</summary>
         bool Open(Thing what);
+        /// <summary>A shortcut on the Desktop that opens RomM: of the server that was looked at, or of the one at an address of this PC. Made once.</summary>
+        void Shortcut(string address = null);
         /// <summary>Opens a folder in Windows. False when it is not there.</summary>
         bool OpenFolder(string folder);
         /// <summary>Restarts the PC, or restarts it into its own settings, for which Windows asks the player. Ok when Windows goes about it.</summary>
@@ -240,7 +242,7 @@ namespace PixelRelayHelper
         Action Leads()
         {
             if (!Its) { at = At.Next; return null; } if (!found.Runs) { at = At.Stopped; return null; } if (!found.Account && found.TooOld == null) return Go;
-            at = At.Ready; if (kept.Begun) { kept.Begun = false; pc.Remembered = kept; } return null;
+            at = At.Ready; if (found.TooOld == null) pc.Shortcut(); if (kept.Begun) { kept.Begun = false; pc.Remembered = kept; } return null;
         }
         // What is there is not done again.
         void Settle() { done.Clear(); if (found.Virtualization) done.Add(Work.Virtualization); if (Its && found.Runs) foreach (Work one in Enum.GetValues(typeof(Work))) done.Add(one); if (!Permits) done.Add(Work.Permission); }
@@ -343,7 +345,7 @@ namespace PixelRelayHelper
                 if (has == false && first) { first = false; fresh = true; lock (gate) if (at != At.Account) Linger(); lock (gate) if (closed || stopping) { worker = null; return; } bool there = pc.Open(Thing.Account); lock (gate) { opened = there; over = false; if (at != At.Stop) at = At.Account; } }
                 lock (gate) if (!closed && !stopping) Monitor.Wait(gate, Every);
             }
-            Standing all = pc.Look(); lock (gate) { if (!closed && !stopping) Linger(); worker = null; if (closed || stopping) return; found = all; kept.Begun = false; pc.Remembered = kept; at = At.Ready; if (fresh) made = kept.Folder; }
+            Standing all = pc.Look(); lock (gate) { if (!closed && !stopping) Linger(); worker = null; if (closed || stopping) return; found = all; kept.Begun = false; pc.Remembered = kept; at = At.Ready; if (all.TooOld == null) pc.Shortcut(); if (fresh) made = kept.Folder; }
         }
 
         /// <summary>What Windows still asks, or still does with administrator rights, is not wanted any more.</summary>

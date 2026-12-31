@@ -382,7 +382,7 @@ and sync carries on in the background.
 
 **Planned**
 
-- **New emulators:** DraStic, SeedlessDS, Joey64, Eden, ARMSX1, ARMSX3
+- **New emulators:** DraStic, SeedlessDS, Joey64, Eden, ARMSX1
 - **More in the emulators above:** Wii games in Dolphin · Saturn (YabaSanshiro), arcade and
   other systems in RetroArch
 - **Regular updates** for new versions of the emulators above

@@ -94,6 +94,10 @@ namespace PixelRelayHelper
 
         /// <summary>How long a handheld may be silent, in milliseconds.</summary>
         public int Silence = 30000, SilenceBeforeHello = 5000;
+        /// <summary>After how many seconds a handheld that answers nothing at all is taken to be gone.</summary>
+        public int Away = 6;
+        /// <summary>For tests: the line to the handheld that is on.</summary>
+        internal Socket Line { get { lock (gate) return on == null ? null : on.Client; } }
         /// <summary>For tests: the free room on this PC in place of Windows' answer.</summary>
         public Func<string, long> Free = Files.Free;
 
@@ -277,12 +281,32 @@ namespace PixelRelayHelper
 
         static void Close(TcpClient client) { if (client != null) try { client.Close(); } catch (SocketException) { } }
 
+        /// <summary>
+        /// A handheld that left its Wi-Fi says nothing, and a line on which nothing comes looks the same as one that is slow. So Windows asks
+        /// by itself whether the other side is there, after two seconds without a word and then every second, and gives up what it sent
+        /// after the same time without an answer. One that is there answers by itself however slow or silent it is, and is kept.
+        /// </summary>
+        internal static void Watch(Socket line, int seconds)
+        {
+            const int Idle = 2, Apart = 1; int times = Math.Max(3, (seconds - Idle) / Apart);
+            try { line.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true); } catch (SocketException) { return; }
+            // By their numbers, as this framework has no names for them: 3 the seconds without a word, 17 the seconds apart, 16 how many times, 5 the seconds for what was sent.
+            try { line.SetSocketOption(SocketOptionLevel.Tcp, (SocketOptionName)3, Idle); line.SetSocketOption(SocketOptionLevel.Tcp, (SocketOptionName)17, Apart); line.SetSocketOption(SocketOptionLevel.Tcp, (SocketOptionName)16, times); }
+            catch (SocketException)
+            {
+                // A Windows that does not know these takes the first two in the older way, and asks ten times.
+                byte[] values = new byte[12]; BitConverter.GetBytes(1u).CopyTo(values, 0); BitConverter.GetBytes((uint)Idle * 1000).CopyTo(values, 4); BitConverter.GetBytes((uint)Apart * 1000).CopyTo(values, 8);
+                try { line.IOControl(IOControlCode.KeepAliveValues, values, null); } catch (SocketException) { }
+            }
+            try { line.SetSocketOption(SocketOptionLevel.Tcp, (SocketOptionName)5, seconds); } catch (SocketException) { }
+        }
+
         void Serve(TcpClient client)
         {
             bool mine = false;
             try
             {
-                client.NoDelay = true; client.ReceiveTimeout = SilenceBeforeHello; client.SendTimeout = Silence;
+                client.NoDelay = true; client.ReceiveTimeout = SilenceBeforeHello; client.SendTimeout = Silence; Watch(client.Client, Away);
                 NetworkStream stream = client.GetStream();
                 Dictionary<string, object> hello = Read(stream, LongestHello);
                 if (Text(hello, "say") != "hello") return;

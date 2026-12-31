@@ -11,7 +11,7 @@ CHAPTERS = [
   ('UX-BROW-51', 'Opened for save states, a folder says how many save states the app finds in it, as in "4 save states", and the card of the folder stood in counts them the same way. A folder that holds none says how many files it holds, as any other.', 'PR-STATE-2', ''),
   ('UX-BROW-50', 'Opened from a row of "Games" in Settings, the browser is the same page. Back says "Settings" at the places to start from, and has no name inside a folder, since B goes up one folder (UX-ALL-79). A folder says how many games the app finds in it. The right piece says "Add folder" when a folder is to be added, and the name of the folder, as in "ROMs", when it was opened from "Change".', 'PR-GAME-1, PR-SCREEN-5.8', ''),
   ('UX-BROW-52', 'For the games folder, the card of the folder stood in shows its name, its path, as in "SD card/ROMs", and how many games, as in "4,017 games" with "in the folders below" or "in this folder". To press: "Select".', 'PR-GAME-1', ''),
- ], [('browser', '6', 'Opened for a save states folder'), ('browser', '7', 'Opened by Change, in the games folder it is about'), ('browser', '10', 'Opened to add a games folder')]),
+ ], [('browser', '6', 'Opened for a save states folder'), ('browser', '7', 'Opened by Change, in the games folder it is about'), ('browser', '10', 'Opened to add a games folder'), ('browser', '11', 'In setup, opened with Browse, on the storages'), ('browser', '12', 'In setup, opened with Browse, in a folder of games')]),
  ('The places to start from', [
   ('UX-BROW-07', 'The browser opens on the places to start from: "This device", "SD card", "App storage on this device", "App storage on the SD card".', '', ''),
   ('UX-BROW-08', 'The place this emulator normally saves in is listed first.', '', ''),
@@ -50,6 +50,8 @@ CHAPTERS = [
   ('UX-BROW-30', '"Remove" stands on the card beside "Select". Down from the last row moves the highlight onto it, and A presses it. The app then no longer looks in that folder for save states. The folder and its files stay on the handheld. It does not ask first.', 'PR-SCREEN-7', ''),
   ('UX-BROW-53', 'For the games folder, "Select" after "Change" puts the folder stood in in the place of that row\'s folder, and "Select" after "Choose" adds it to the games folders. The "Games" part of Settings is then shown again.', 'PR-GAME-1.1', ''),
   ('UX-BROW-54', 'In a games folder that is in use, "Remove" stands on the card beside "Select", and is reached as in UX-BROW-30. The app then no longer looks in that folder for games. The folder and its games stay on the handheld. It does not ask first, and the "Games" part of Settings is shown again without that folder.', 'PR-GAME-1', ''),
+  ('UX-BROW-61', 'Opened with "Browse" on Games folder, in setup, the page opens on "This device" and "SD card". Back says "Games folder" there, and has no name inside a folder (UX-ALL-79). The right piece says "Browse". The card shows the folder\'s full path, as in "/storage/1A2B-3C4D/Emulation/ROMs", and has "Select" alone. "Select" leads back to Games folder with the folder ticked (UX-GFOL-41 to UX-GFOL-44), and B from the first page leads back with nothing changed.', 'PR-SETUP-1.4, PR-SCREEN-5.8', ''),
+  ('UX-BROW-62', 'An empty folder can be picked as the games folder too. Downloads go into it.', 'PR-SETUP-1.4', ''),
   ('UX-BROW-31', 'LB, RB, Y, Select and Start do nothing on this page, which has no tabs, no Search and no View.', 'PR-SCREEN-7', ''),
  ]),
  ('The bottom card on this page', [

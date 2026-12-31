@@ -109,7 +109,10 @@ object SettingsParts {
         val version: String = "",
         /** Whether the page Set up game library can be opened by itself. */
         val library: Boolean = false,
+        /** The server that is known no longer takes this device: to the player it is not connected. */
+        val refused: Boolean = false,
     ) {
+        val connected: Boolean get() = paired && !refused && !address.isNullOrEmpty()
         val locked: Boolean get() = appStorage && !unlocked
     }
 
@@ -123,7 +126,7 @@ object SettingsParts {
 
     /** The seven rows of the first page (PR-SCREEN-5): each says how its part stands, and carries a mark only when it needs the player. */
     fun first(facts: Facts): List<Row> = listOf(
-        if (facts.paired && !facts.address.isNullOrEmpty()) Row(SERVER, PxIcon.Server, SERVER, Said(address(facts.address)), Control.Arrow)
+        if (facts.connected) Row(SERVER, PxIcon.Server, SERVER, Said(address(facts.address)), Control.Arrow)
         else Row(SERVER, PxIcon.Server, SERVER, Said("Not connected"), Control.Arrow, Sign.NEEDS),
         when {
             facts.found == 0 -> Row(EMULATORS, PxIcon.Pad, EMULATORS, Said("No emulators found"), Control.Arrow)
@@ -176,8 +179,10 @@ object SettingsParts {
 
     private fun server(facts: Facts): List<Row> =
         // With no server connected there is one row, and it connects one.
-        if (!facts.paired || facts.address.isNullOrEmpty()) listOf(Row("Address", PxIcon.Server, "Address", Said("Not connected"), Control.Button("Connect"), Sign.NEEDS))
-        else listOf(
+        if (!facts.connected && !facts.refused) listOf(Row("Address", PxIcon.Server, "Address", Said("Not connected"), Control.Button("Connect"), Sign.NEEDS))
+        else listOfNotNull(
+            // A server that refuses this device is known all the same: it is connected again here, and all that is of it stays.
+            Row("Connect", PxIcon.Server, SERVER, Said("Not connected"), Control.Button("Connect"), Sign.NEEDS).takeIf { facts.refused },
             Row("Address", PxIcon.Server, "Address", Said(address(facts.address)), Control.Button("Change")),
             Row("Server website", PxIcon.Web, "Server website", null, Control.Button("Open")),
             // Each device by its name: another one with its last save, this one as itself. While they are asked for, the row says so.
@@ -281,8 +286,9 @@ object SettingsParts {
     var shown by androidx.compose.runtime.mutableStateOf<String?>(null)
 
     /** The cards a part leaves out: those whose button stands on a row of its own (PR-SCREEN-2.8). */
-    fun carries(part: String?): Set<BottomCards.Kind> = when (part) {
-        SERVER, MORE -> setOf(BottomCards.Kind.NO_SERVER)
+    fun carries(part: String?, /** A server that refuses this device is still known: "Sign out" is what More has then, and no "Connect". */ known: Boolean = false): Set<BottomCards.Kind> = when (part) {
+        SERVER -> setOf(BottomCards.Kind.NO_SERVER)
+        MORE -> if (known) emptySet() else setOf(BottomCards.Kind.NO_SERVER)
         EMULATORS -> setOf(BottomCards.Kind.LOCKED)
         GAMES -> setOf(BottomCards.Kind.GAMES_FOLDER)
         PERMISSIONS -> setOf(BottomCards.Kind.BACKGROUND)

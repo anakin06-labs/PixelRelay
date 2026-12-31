@@ -49,6 +49,8 @@ namespace PixelRelayHelper
         /// <summary>It cannot be moved as it was announced: a name that cannot be used here.</summary>
         public bool Unusable;
         public bool Arrived, Left;
+        /// <summary>Why it was not copied, in the words of the talk, or null.</summary>
+        public string Why;
     }
 
     /// <summary>How it all stands, for the window: one picture of one moment.</summary>
@@ -69,6 +71,8 @@ namespace PixelRelayHelper
         /// <summary>The last run was stopped early, and this handheld is back: Start moves what is left.</summary>
         public bool Again;
         public int AgainArrived, AgainTotal;
+        /// <summary>The last run went to its end, and some of its games were not copied: nobody stopped it.</summary>
+        public bool Through;
         /// <summary>The game that is on its way, and how much of it has come, from 0 to 1.</summary>
         public string Now; public double Part;
         /// <summary>For each console of this way, by its id: how many games there are, how many have arrived, and whether it is ticked. Only when asked for.</summary>
@@ -115,18 +119,24 @@ namespace PixelRelayHelper
         bool stop;
         string key;
         // What the run before this one came to, when it was stopped early, and whose it was.
-        string stoppedOf; bool stoppedToServer; Picture stopped;
+        string stoppedOf; bool stoppedToServer, through; Picture stopped;
+
+        /// <summary>The games a run went through and did not copy, each with its reason. They are kept while the handheld calls again, and until the next run is through.</summary>
+        readonly Dictionary<string, string> failed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); string failedOf;
+        static string Key0(bool up, Game game) { return (up ? "up/" : "down/") + game.Console + "/" + game.Name; }
+        /// <summary>The words are those a copy by cable has.</summary>
+        static string Reason(string why) { return why == "there" ? "Name used by another game" : why == "room" ? "Not enough storage" : why == "name" ? "Name not allowed in Windows" : why == "read" ? "Read error" : "Copy error"; }
 
         // ---- the window's side ----
 
         public GamesFolder Folder
         {
             get { lock (gate) return folder; }
-            set { lock (gate) if (!started) folder = value; }
+            set { lock (gate) if (!started) { if (folder == null || value == null || folder.Root != value.Root) failed.Clear(); folder = value; } }
         }
 
         /// <summary>Which way games go. What was ticked before, and what a run before came to, is forgotten.</summary>
-        public void Take(bool upward) { lock (gate) { if (started) return; ticked.Clear(); toServer = upward; stoppedOf = null; if (stand == Stand.Done || stand == Stand.Stopped) stand = on == null ? Stand.Waiting : stand; } }
+        public void Take(bool upward) { lock (gate) { if (started) return; ticked.Clear(); toServer = upward; stoppedOf = null; through = false; if (stand == Stand.Done || stand == Stand.Stopped) stand = on == null ? Stand.Waiting : stand; } }
 
         /// <summary>To a handheld: a console is taken along, or no longer.</summary>
         public void Tick(string console) { lock (gate) if (!started && stand == Stand.Ready && !toServer && !ticked.Remove(console)) ticked.Add(console); }
@@ -166,7 +176,7 @@ namespace PixelRelayHelper
                 List<Game> all = toServer ? up : down, chosen = Chosen(); p.All = all.Count; p.Total = chosen.Count; p.Bytes = Bytes(chosen);
                 foreach (Game one in chosen) if (one.Arrived) p.Arrived++;
                 if (consoles) p.Consoles = Count(all);
-                if (stand != Stand.Ready) return p;
+                p.Through = through && (stand == Stand.Stopped || stand == Stand.Ready && stoppedOf == name); if (stand != Stand.Ready) return p;
                 p.Again = stoppedOf != null && stoppedOf == name && stoppedToServer == toServer; if (p.Again) { p.AgainArrived = stopped.Arrived; p.AgainTotal = stopped.Total; if (consoles) p.Consoles = stopped.Consoles; }
                 if (!toServer && p.Total > 0 && (freeThere < 0 ? !roomThere : freeThere - SpareThere < p.Bytes)) p.NoRoom = name;
             }
@@ -185,12 +195,15 @@ namespace PixelRelayHelper
                 if (its)
                 {
                     List<Game> goes = up.FindAll(g => !g.Arrived), comes = down.FindAll(g => !g.Arrived); p = new Pair { Up = goes.Count, UpSize = Bytes(goes), Down = comes.Count, DownSize = Bytes(comes), Both = both == null ? (int?)null : both.Value + up.Count - goes.Count + down.Count - comes.Count, Connected = on != null && stand == Stand.Ready };
-                    p.Out.AddRange(leaves.Select(n => new Stay { Name = Called(n), Reason = "Several files \u00B7 Use cable" })); pair = p; pairOf = handheld;
+                    p.Several.AddRange(leaves.Select(n => new Stay { Name = Called(n), Reason = "Several files \u00B7 Use cable" })); p.Out.AddRange(Failed(true, goes)); p.Out.AddRange(Failed(false, comes)); pair = p; pairOf = handheld;
                 }
                 else if (pairOf == handheld && pair != null) { p = pair; p.Connected = false; }
             }
             if (p != null && at != null) p.Fits = p.UpSize == 0 || Room(at) - Spare >= p.UpSize; return p;
         }
+
+        /// <summary>Those of the missing games that a run could not copy.</summary>
+        IEnumerable<Stay> Failed(bool upward, List<Game> missing) { return missing.Where(g => failed.ContainsKey(Key0(upward, g))).Select(g => new Stay { Name = Called(g.Name), Reason = failed[Key0(upward, g)] }).ToList(); }
 
         public void TickAll() { lock (gate) if (!started && stand == Stand.Ready && !toServer) foreach (Game one in down) ticked.Add(Id(one.Console)); }
 
@@ -201,7 +214,7 @@ namespace PixelRelayHelper
             GamesFolder at = Folder; if (at != null) v.Free = Room(at); long there = p.Free < 0 || !its ? long.MaxValue : p.Free; if (p.ToServer) v.FreeFrom = there; else v.Free = there;
             // Until it comes, or comes back, there is nothing to say of its games.
             v.Gone = !its || !p.Connected; if (!its || p.Stand == Stand.Waiting) return v;
-            v.Stage = p.Stand == Stand.Moving ? Stage.Copying : p.Stand == Stand.Done ? Stage.Done : p.Stand == Stand.Stopped || p.Again ? Stage.Stopped : Stage.Ready; if (v.Stage == Stage.Done) v.Gone = false;
+            v.Stage = p.Stand == Stand.Moving ? Stage.Copying : p.Stand == Stand.Done || p.Through ? Stage.Done : p.Stand == Stand.Stopped || p.Again ? Stage.Stopped : Stage.Ready; if (v.Stage == Stage.Done) v.Gone = false;
             v.All = p.All; v.Games = p.Again ? p.AgainTotal : p.Total; v.Arrived = p.Again ? p.AgainArrived : p.Arrived; v.Size = p.Bytes; v.Now = p.Now == null ? null : Path.GetFileNameWithoutExtension(p.Now); v.Part = p.Part;
             v.NoRoom = p.NoRoom != null; v.CanCopy = p.Stand == Stand.Ready && p.CanStart;
             foreach (KeyValuePair<string, int[]> one in p.Consoles) v.Tiles.Add(new Tile { Id = one.Key, Count = one.Value[0], Done = one.Value[1], Ticked = one.Value[2] == 1 });
@@ -280,7 +293,7 @@ namespace PixelRelayHelper
                 {
                     if (on == null && !closed)
                     {
-                        mine = true; on = client; name = called; up = goesUp; down = goesDown; both = hello.ContainsKey("both") ? (int)Math.Max(0, Number(hello, "both")) : (int?)null; leaves = List(hello, "left").OfType<string>().Take(MostGames).ToList(); if (called != ticksOf) ticked.Clear(); ticksOf = called;
+                        mine = true; on = client; name = called; up = goesUp; down = goesDown; both = hello.ContainsKey("both") ? (int)Math.Max(0, Number(hello, "both")) : (int?)null; leaves = List(hello, "left").OfType<string>().Take(MostGames).ToList(); if (called != ticksOf) ticked.Clear(); ticksOf = called; if (called != failedOf) failed.Clear(); failedOf = called;
                         roomThere = Flag(hello, "room"); freeThere = Room(hello); stand = Stand.Ready; stop = false; key = null;
                     }
                 }
@@ -301,7 +314,7 @@ namespace PixelRelayHelper
                 if (mine)
                 {
                     now = null;
-                    if (last.Stand == Stand.Moving) Ended(false, last);
+                    if (last.Stand == Stand.Moving) Ended(false, last, false);
                     lock (gate)
                     {
                         on = null; key = null;
@@ -377,12 +390,12 @@ namespace PixelRelayHelper
                     case "fetch": Give(stream, Pick(down, said), said); break;
                     case "got":
                         Game got = Pick(down, said);
-                        lock (gate) { if (Flag(said, "ok")) got.Arrived = true; else got.Left = true; }
+                        lock (gate) { if (Flag(said, "ok")) got.Arrived = true; else { got.Left = true; got.Why = got.Why ?? "write"; } }
                         now = null;
                         Say(stream, "ok", true); break;
                     case "end":
                         Picture end = Look(true);
-                        Ended(end.Arrived >= end.Total, end);
+                        Ended(end.Arrived >= end.Total, end, true);
                         runs = false; Awake(false);
                         Say(stream, "state", end.Arrived >= end.Total ? "done" : "stopped"); break;
                     default: throw new TalkException("not a message");
@@ -390,11 +403,14 @@ namespace PixelRelayHelper
             }
         }
 
-        /// <summary>The run is over, and its key with it.</summary>
-        void Ended(bool whole, Picture last)
+        /// <summary>The run is over, and its key with it. One that went to its end was not stopped, also when not all of its games were copied.</summary>
+        void Ended(bool whole, Picture last, bool toItsEnd)
         {
             lock (gate)
             {
+                through = toItsEnd && !whole;
+                // What the handheld did not even send it could not read.
+                if (toItsEnd) foreach (Game one in Chosen()) if (one.Arrived) failed.Remove(Key0(toServer, one)); else failed[Key0(toServer, one)] = Reason(one.Why ?? "read");
                 stand = whole ? Stand.Done : Stand.Stopped; key = null; started = false;
                 stoppedOf = whole ? null : name; stoppedToServer = toServer; stopped = last;
             }
@@ -422,21 +438,21 @@ namespace PixelRelayHelper
             List<object> goUp = new List<object>(), goDown = new List<object>();
             for (int i = 0; i < up.Count; i++)
             {
-                Game game = up[i]; bool arrived = false, left = !chosen.Contains(game) || game.Unusable;
+                Game game = up[i]; bool arrived = false, left = !chosen.Contains(game) || game.Unusable; string why = game.Unusable ? "name" : null;
                 if (!left)
                 {
                     string place = PlaceOf(at, game, false);
                     if (place == null || !Files.There(place)) goUp.Add(i);
-                    else if (IsAsSaid(place, game)) arrived = true; else left = true;
+                    else if (IsAsSaid(place, game)) arrived = true; else { left = true; why = "there"; }
                 }
-                lock (gate) { game.Arrived = arrived; game.Left = left; }
+                lock (gate) { game.Arrived = arrived; game.Left = left; game.Why = why; }
             }
             for (int i = 0; i < down.Count; i++)
             {
                 Game game = down[i]; bool left = !chosen.Contains(game) || game.Unusable;
                 if (!left) { string place = PlaceOf(at, game, false); left = place == null || !IsAsSaid(place, game); }
                 if (!left) goDown.Add(i);
-                lock (gate) { game.Arrived = false; game.Left = left; }
+                lock (gate) { game.Arrived = false; game.Left = left; game.Why = !left ? null : game.Unusable ? "name" : "read"; }
             }
             Picture now = Look();
             Dictionary<string, object> answer = new Dictionary<string, object>();
@@ -506,7 +522,7 @@ namespace PixelRelayHelper
             }
             // The server's folder went away: the run ends, and its games did not fail one by one.
             if (why != null && Copying.IsGone(at.Root)) throw new TalkException("the folder is gone");
-            lock (gate) { if (why == null) game.Arrived = true; else game.Left = true; }
+            lock (gate) { if (why == null) game.Arrived = true; else { game.Left = true; game.Why = why; } }
             now = null;
             Dictionary<string, object> answer = new Dictionary<string, object>(); answer["ok"] = why == null; if (why != null) answer["why"] = why;
             Send(stream, answer);
@@ -549,7 +565,7 @@ namespace PixelRelayHelper
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
-            if (from == null) { if (Copying.IsGone(Folder.Root)) throw new TalkException("the folder is gone"); Say(stream, "state", "none"); return; }
+            if (from == null) { if (Copying.IsGone(Folder.Root)) throw new TalkException("the folder is gone"); lock (gate) game.Why = "read"; Say(stream, "state", "none"); return; }
             using (from)
             using (SHA256 sha = new SHA256CryptoServiceProvider())
             {

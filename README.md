@@ -54,8 +54,7 @@ end and the emulators you already use.
   the emulator. PixelRelay works quietly in the background.
 - **Pick up where you left off.** Play on one handheld, carry on with another.
   They never have to be on at the same time.
-- **Finds your games wherever they are.** The app finds them wherever they lie on the device, with any
-  launcher or none.
+- **Play from any folder,** with any launcher or none: PixelRelay recognizes the game and syncs its save.
 - **Go back to an earlier save.** Several earlier versions of each save are kept. If two
   saves differ, you choose, and the other one is kept.
 - **Save states too,** for nine of the ten [supported emulators](#supported-emulators).
@@ -257,9 +256,10 @@ steps:
    type its address. It shows a code. **Open here** opens RomM's page in the
    browser, or scan the QR code with your phone on the same Wi-Fi, with its VPN off; sign in there and approve the code. With no server yet, **I need a server** says
    what to do with [PixelRelay Helper](#set-up-the-server) on your PC, and finds the new server by itself.
-4. **Set up game library.** The app reads the games on the handheld, compares
-   them with the server, and shows your consoles. Tick
-   the ones you want here. The step is optional, and can be done later.
+4. **Games folder,** then **Set up game library.** The app lists the folders with games it finds, each
+   with its full path. Pick your main one, or press **Browse** for another. Then the app compares its
+   games with the server and shows your consoles: tick the ones you want here. Both pages can be
+   passed. After setup the app finds your other folders with games by itself.
 5. **Appearance.** The theme and the accent color. Both can be changed later.
 6. **Your saves.** The emulators found on the handheld. Press **Sync**: the
    app finds each emulator's saves and syncs them. Where Android locks an
@@ -566,6 +566,11 @@ emulator's settings, and under **Settings**, **Emulators**.
 After a restart of the device, the emulators behind Unlock wait until Wi-Fi
 has been on once, and say so. When PixelRelay is taken off the paired devices in
 Android's settings, Unlock is offered again.
+
+**Use Unlock on networks you trust.** While one of these emulators is open and your server can be
+reached, Android's debugging is on. Without the server it goes off after a moment. With USB
+debugging on it can stay on until a restart. Other devices on the same Wi-Fi can see it. Keep
+Android up to date: its May 2026 security update closes a known hole there (CVE-2026-0073).
 
 ## What it does
 

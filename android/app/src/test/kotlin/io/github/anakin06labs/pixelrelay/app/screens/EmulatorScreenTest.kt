@@ -216,6 +216,47 @@ class EmulatorScreenTest {
         none(wrong)
     }
 
+    /** The files of the games of [Stage.THERE] that came to the handheld. */
+    private fun came() = Stage.THERE.filter { File(stage.games, "gba/$it.gba").isFile }
+
+    @Test
+    fun `a tick under On server is gone with its card once the player leaves the tab, the grid or the emulator, and in the list X does nothing of its own`() {
+        val wrong = mutableListOf<String>()
+        library(); stage.open("emu|retroarch"); stage.press(Key.RB, 2)
+        fun tick(where: String) { stage.press(Key.A); if (stage.card()?.name?.contains("1 game chosen") != true) wrong += "$where: a game could not be ticked: ${stage.card()}" }
+        fun none(where: String) { stage.settle(600); if (stage.card()?.name?.contains("chosen") == true) wrong += "$where the card of the ticked games is still up" }
+        for ((where, away, back) in listOf(Triple("on another tab", Key.LB, Key.RB), Triple("in the list", Key.SELECT, Key.SELECT))) {
+            tick(where); stage.press(away); none(where); stage.press(back); if (tab() != "On server") { wrong += "$where: back is on ${tab()}"; return none(wrong) }; none("come back from $where,")
+        }
+        // A page opened on top is no leaving: come back to, this one is as it was left. The card is not that page's.
+        tick("before the settings"); stage.press(Key.START); stage.settle(600); if (stage.card()?.name?.contains("chosen") == true) wrong += "the card of the ticked games is over the emulator's settings"
+        stage.press(Key.B); stage.settle(1_000); if (stage.card()?.name?.contains("1 game chosen") != true) wrong += "back from the settings the tick is gone: ${stage.card()?.name}"
+        stage.press(Key.A); none("taken back,")
+        // Search is another list: it begins with nothing ticked, and what is ticked in it goes as it closes.
+        tick("before Search"); stage.press(Key.Y); none("in Search"); stage.type("tower"); stage.toResults { it.startsWith("Glass Tower") }?.let { wrong += it }; tick("in Search"); stage.press(Key.B); none("with Search closed")
+        tick("before Home"); stage.press(Key.B); none("on Home"); stage.open("emu|retroarch")
+        // In the list nothing is ticked, and X is the bottom card's button alone: with no card it downloads nothing.
+        stage.press(Key.RB, 2); tick("before the list"); stage.press(Key.SELECT); stage.press(Key.DOWN); stage.settle(1_000)
+        if (!on().startsWith("Desert Bloom")) wrong += "the highlight is on '${on()}'"
+        stage.press(Key.X); stage.settle(1_000)
+        if (came().isNotEmpty() || stage.engine.library.flow.value.transfers.isNotEmpty()) wrong += "X on Desert Bloom in the list downloaded ${came()} ${stage.engine.library.flow.value.transfers.map { it.title }}"
+        none(wrong)
+    }
+
+    @Test
+    fun `the card of the games ticked on one emulator's page stays when the room on the device changes while another emulator's page lies under it`() {
+        stage.library(); stage.engine.store.setFlag("emu:list", true); stage.open("emu|pokedaisy")
+        // "Also in" leads to the other emulator's page, on top of this one.
+        stage.press(Key.RIGHT); var most = 4; while (!on().startsWith("Also in") && most-- > 0) stage.press(Key.RIGHT); assertTrue(on().startsWith("Also in"), on()); stage.press(Key.A); stage.settle(1_500)
+        assertTrue("RetroArch" in stage.begins("Back")!!.name, stage.describe())
+        stage.press(Key.SELECT); stage.press(Key.RB); assertEquals("On server", tab()); stage.press(Key.A); assertTrue("1 game chosen" in stage.card()?.name.orEmpty(), "${stage.card()}")
+        // A game comes in from outside the app: the room is another, and both pages are told.
+        File(stage.games, "gba/Large.gba").writeBytes(ByteArray(30_000_000) { (it % 251).toByte() }); stage.engine.library.refreshNow(); stage.settle(2_000)
+        assertTrue("1 game chosen" in stage.card()?.name.orEmpty(), "the card is gone: ${stage.card()}")
+        // And back on the page below, with its own nothing ticked, the card is gone.
+        stage.press(Key.B); stage.settle(1_000); assertTrue("chosen" !in stage.card()?.name.orEmpty(), "${stage.card()}")
+    }
+
     @Test
     fun `Search on an emulator's page finds games of all its tabs, a result acts as on its tab, and B leads back to the results and then to the tab`() {
         library(); stage.open("emu|retroarch"); stage.press(Key.RB)
@@ -433,7 +474,6 @@ class EmulatorScreenTest {
             // Where the highlight is while words are typed is looked at by the test of Search.
             wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$size, search: $it" }
             stage.press(Key.B)
-            stage.engine.library.toggle(stage.engine.library.picked.value.toList(), false)
         }
         none(wrong)
     }

@@ -113,6 +113,12 @@ PixelRelay cannot sync the saves of that game. You can play, download and delete
 its saves stay on this handheld. The README names the reason in the block of
 [your emulator](../README.md#supported-emulators).
 
+### Which folder do I pick in setup?
+
+The one that has most of your games. It is the main games folder: a console that has no folder on this
+handheld yet gets its folder there. After setup you play from any folder, with any launcher or none:
+PixelRelay recognizes the game and syncs its save.
+
 ### My game is not listed
 
 - **Is its folder in the app?** See **Settings**, **Games**. **Add folder** adds another.

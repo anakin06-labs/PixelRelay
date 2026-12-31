@@ -209,6 +209,12 @@ object EmulatorPage {
         return null
     }
 
+    /**
+     * Where games are ticked: in the grid, under "On server" and in Search. A tick stands where it was made and nowhere else: left
+     * for another tab, the list, Search or another page, all of them are gone, and so is their card (PR-GAME-5.4).
+     */
+    fun ticks(tab: Tab, list: Boolean, searching: Boolean): Boolean = !list && (tab == Tab.SERVER || searching)
+
     /** The games ticked that can still be downloaded: one that began to download meanwhile is no longer among them. */
     fun ticked(items: List<Item>, picked: Set<String>, moves: Map<String, Moving>): List<Item> = items.filter { it.onServer && it.key in picked && it.key !in moves }.distinctBy { it.key }
 
@@ -236,11 +242,11 @@ object EmulatorPage {
      * The one line in the place of the games when there are none. Null while the games have not been read: the page then
      * says that it is reading. Under "On server" an empty list says that the server is not reached, when it is not.
      */
-    fun empty(tab: Tab, searching: Boolean, typed: Boolean, read: Boolean, standing: LookEnd): String? = when {
+    fun empty(tab: Tab, searching: Boolean, typed: Boolean, read: Boolean, standing: LookEnd, /** The server took this device again, and is being asked. */ checking: Boolean = false): String? = when {
         searching && !typed -> SEARCH_HINT
         !read -> null
         searching -> NO_RESULTS
-        tab == Tab.SERVER && standing != LookEnd.FINE -> standing.words
+        tab == Tab.SERVER && standing != LookEnd.FINE -> if (checking) Engine.CHECKING else standing.words
         else -> if (tab == Tab.PLAYED) "No games played" else "No games found"
     }
 
@@ -267,6 +273,12 @@ object EmulatorPage {
  */
 object PageCards {
     var ticked by mutableStateOf<BottomCards.Ticked?>(null)
+        private set
+    /** The page whose ticked games they are: several emulators' pages can lie on each other, and only the one that is shown has a card. */
+    private var ticksOf: Any? = null
+    fun ticks(page: Any, games: BottomCards.Ticked?, get: () -> Unit) { ticksOf = page; ticked = games; download = get }
+    /** [page] is hidden or gone: its card goes with it, and never another page's. */
+    fun left(page: Any) { if (ticksOf === page) { ticksOf = null; ticked = null; download = null } }
     var notDeleted by mutableStateOf<BottomCards.GameFile?>(null)
         private set
     var notRestored by mutableStateOf<BottomCards.GameSave?>(null)
@@ -332,7 +344,6 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val scope = rememberCoroutineScope()
     val library by engine.library.flow.collectAsState()
     val entries = rememberEntries(engine)
-    val picked by engine.library.picked.collectAsState()
     val stateStatuses by engine.states.collectAsState()
     val facts = LocalCardFacts.current
     val found = remember { Emulators.installed(context).firstOrNull { it.emulator.id == id } }
@@ -351,25 +362,28 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
 
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    // The games ticked, and the list they were ticked in. They are the page's own: it keeps them under a page opened on top, and they go with it.
+    var picks by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var picksOf by rememberSaveable { mutableStateOf("") }
     val tabKept = remember(id) { sticky("emu:$id:games", EmulatorPage.Tab.PLAYED.id) }
     var tab by remember { mutableStateOf(EmulatorPage.Tab.kept(tabKept.value)) }
     LaunchedEffect(tab) { tabKept.value = tab.id }
     // The game the highlight is on in the list view: the right side follows it.
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    // Led to by "Also in": the page begins on that game, whatever it showed before. Taken once.
+    // Led to by "Also in", or by a result of Home's Search: the page begins on that game, whatever it showed before. Taken once.
     var arrival by remember { mutableStateOf<Arrival?>(null) }
     var toPlace by remember { mutableStateOf<AlsoIn.Which?>(null) }
     AlsoIn.wanted?.takeIf { it.first == id }?.let { (_, game) ->
-        if (toPlace != game) { arrival = Arrival(game.key); toPlace = game; tab = EmulatorPage.Tab.DEVICE; selected = game.key; searchOpen = false; query = "" }
+        if (toPlace != game) { arrival = Arrival(game.key); toPlace = game; tab = if (game.fetch) EmulatorPage.Tab.SERVER else EmulatorPage.Tab.DEVICE; selected = game.key; searchOpen = false; query = "" }
         androidx.compose.runtime.SideEffect { AlsoIn.taken() }
     }
     // Where it stands on this page, once its games are known: the same file, or the same game of the server's from another folder.
     if (toPlace != null && model != null) {
         val game = toPlace!!
         fun isIt(entry: Entry?): Boolean = entry != null && (game.rom != null && (entry.game?.rom?.id ?: entry.status?.let(engine::romIdOf)) == game.rom || game.file != null && (entry.game?.local?.path ?: entry.status?.game) == game.file)
-        val here = items.filter { !it.missing && !it.onServer }
+        val here = items.filter { !it.missing && it.onServer == game.fetch }
         val one = here.firstOrNull { it.key == game.key } ?: here.firstOrNull { isIt(model!!.entry(it)) }
-        if (one != null) { selected = one.key; if (EmulatorPage.listed(EmulatorPage.Tab.DEVICE, items).none { it.key == one.key }) tab = EmulatorPage.Tab.PLAYED; if (arrival?.game != one.key) arrival = Arrival(one.key) } else arrival = null
+        if (one != null) { selected = one.key; if (!game.fetch && EmulatorPage.listed(EmulatorPage.Tab.DEVICE, items).none { it.key == one.key }) tab = EmulatorPage.Tab.PLAYED; if (arrival?.game != one.key) arrival = Arrival(one.key) } else arrival = null
         toPlace = null
     }
     val order = EmulatorPage.order(tab)
@@ -384,12 +398,14 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val first = EmulatorPage.first(shown)?.key
     var stood by remember { mutableStateOf(false) }
     var led by remember(arrival) { mutableStateOf(false) }
+    // A game to go to, such as a chosen letter's first, is told to the list or the grid that is shown.
+    val jump = remember { mutableStateOf<String?>(null) }
     // The highlight is always on something: the first game as the page opens and as a tab is gone to. Come back to, it stands where it stood.
     androidx.compose.runtime.SideEffect { place?.first = first?.let { "game:$it" } }
     LaunchedEffect(tab, list, searchOpen, first != null, arrival) {
         if (first == null) return@LaunchedEffect
         val to = arrival?.game?.takeIf { game -> shown.any { it.key == game } }
-        if (to != null && !led) { led = true; stood = true; place?.owed = null; place?.first = "game:$to"; place?.ask = "game:$to"; return@LaunchedEffect }
+        if (to != null && !led) { led = true; stood = true; place?.owed = null; place?.first = "game:$to"; if (list) place?.ask = "game:$to" else jump.value = to; return@LaunchedEffect }
         val cameBack = !stood && place?.owed != null
         stood = true
         if (!cameBack && !searchOpen) place?.ask = "game:$first"
@@ -404,25 +420,28 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     // The room left where games are downloaded to, and where they go.
     val free by produceState<Long?>(null, library.games) { value = withContext(Dispatchers.IO) { engine.library.freeBytes() } }
     val roots = remember(library.games, library.romsFolder) { engine.library.romsRoots }
-    // The games ticked under "On server": the bottom card has their count, their size and Download.
+    val shownNow = LocalShown.current
+    // The games ticked under "On server": the bottom card has their count, their size and Download. Out of sight there are none.
+    val inView = listOf(tab.id, list, searchOpen).joinToString()
+    LaunchedEffect(inView) { if (picksOf != inView) { picks = emptyList(); picksOf = inView } }
+    val picked = remember(picks, picksOf, inView) { if (picksOf == inView && EmulatorPage.ticks(tab, list, searchOpen)) picks.toSet() else emptySet() }
     val ticked = remember(items, picked, moves) { EmulatorPage.ticked(items, picked, moves) }
     val download: (List<EmulatorPage.Item>) -> Unit = { which ->
         val games = which.mapNotNull { model?.files?.get(it.key) }
-        engine.library.toggle(which.map { it.key }, false)
+        picks = picks - which.map { it.key }.toSet()
         if (games.isNotEmpty()) engine.library.download(games)
     }
-    val shownNow = LocalShown.current
+    val page = remember { Any() }
     LaunchedEffect(ticked, free, roots, shownNow) {
         // A page opened from this one is on top: the bottom card is that page's.
-        if (!shownNow) return@LaunchedEffect
+        if (!shownNow) return@LaunchedEffect PageCards.left(page)
         // Without a games folder nothing can be downloaded: the card that asks for one comes up in its place.
-        PageCards.ticked = if (roots.isEmpty()) null else EmulatorPage.chosen(ticked, free, shortPlace(roots.first().path))
-        PageCards.download = { download(ticked) }
+        PageCards.ticks(page, if (roots.isEmpty()) null else EmulatorPage.chosen(ticked, free, shortPlace(roots.first().path))) { download(ticked) }
     }
-    DisposableEffect(Unit) { onDispose { PageCards.ticked = null; PageCards.download = null } }
+    DisposableEffect(Unit) { onDispose { PageCards.left(page) } }
 
     val openGame: (EmulatorPage.Item) -> Unit = { item -> open(gamePage(item.key, id)) }
-    val tick: (EmulatorPage.Item) -> Unit = { item -> engine.library.toggle(listOf(item.key), item.key !in picked) }
+    val tick: (EmulatorPage.Item) -> Unit = { item -> picks = if (item.key in picks) picks - item.key else picks + item.key }
     // The day it was last saved, such as "25 Dec".
     val day: (Long) -> String = remember { { at: Long -> savedDay(at) } }
 
@@ -439,9 +458,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides listOf(id, tab, searchOpen, list, order, arrival)) {
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
-        val line = EmulatorPage.empty(tab, searchOpen, typed, model != null && library.known, facts.standing)
-        // A chosen letter is told to the list or the grid that is shown.
-        val jump = remember { mutableStateOf<String?>(null) }
+        val line = EmulatorPage.empty(tab, searchOpen, typed, model != null && library.known, facts.standing, engine.readmitted)
         if (shown.isEmpty()) { if (line != null) Words(line, Look.Body, Modifier.align(Alignment.Center), Px.Dim) else Reading("Reading your games", Modifier.align(Alignment.Center)) }
         else BoxWithConstraints(Modifier.fillMaxSize().padding(start = 2.dp, end = LettersRoom)) {
             val high = maxHeight
@@ -477,12 +494,13 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
 }
 
 /**
- * "Also in" pressed in the list view: the same game on another emulator's page, in the same view (PR-SCREEN-5). The page takes it
+ * "Also in" pressed in the list view: the same game on another emulator's page, in the same view (PR-SCREEN-5). And a game that is only
+ * on the server, found by Search on Home: that game under "On server", where it is downloaded (PR-GAME-5). The page takes it
  * from here as it is gone to, and it is gone then: opened in any other way, or come back to, a page stands as always.
  */
 internal object AlsoIn {
     /** The game: its key on the page left, its number on the server and its file here. On another emulator's page it may go by another key. */
-    data class Which(val key: String, val rom: Long?, val file: String?)
+    data class Which(val key: String, val rom: Long?, val file: String?, /** It is not here yet: it stands under "On server". */ val fetch: Boolean = false)
     private val to = mutableStateOf<Pair<String, Which>?>(null)
     /** The emulator gone to, and the game. */
     val wanted: Pair<String, Which>? get() = to.value
@@ -958,7 +976,7 @@ private fun DeviceDetails(engine: Engine, view: GameView, restoring: Restoring, 
         SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.about, view.ways, Sign.UNSUPPORTED.takeIf { view.unsupported }) {
             GameButtons(engine, view, small = true, open = open)
         }
-        if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view) }
+        if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view, view.standing == LookEnd.REFUSED && !engine.refused) }
         else SavesList(engine, scope, restoring, view, rows, foot, small = true, Modifier.weight(1f))
     }
 }

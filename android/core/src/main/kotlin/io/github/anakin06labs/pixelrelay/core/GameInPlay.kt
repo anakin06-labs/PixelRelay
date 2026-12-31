@@ -29,6 +29,10 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
     @Synchronized
     fun openedSince(key: String, since: Long): Boolean = uses.any { it.key == key && !it.saved && it.openedAt >= since && it.openedAt > 0 }
 
+    /** The same, between two moments. */
+    @Synchronized
+    fun openedIn(key: String, time: LongRange): Boolean = uses.any { it.key == key && !it.saved && it.openedAt in time && it.openedAt > 0 }
+
     /** Whether any game is known to have been played after a moment: a file opened since, or a save written well after it. What is written as a game is closed says nothing. */
     @Synchronized
     fun playedAfter(moment: Long): Boolean = uses.any { if (it.saved) it.from >= moment + CLOSING else it.openedAt > moment }

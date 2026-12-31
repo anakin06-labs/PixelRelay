@@ -9,6 +9,9 @@ on:
     tags: ['v*']
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   # What the build is made of comes from servers that turn away many who ask at once. It is fetched here, once, by doing a little of everything,
   # and kept until a build file changes.

@@ -6,16 +6,27 @@ package io.github.anakin06labs.pixelrelay.app
  * for a folder that looks right can say as much. It is read through the unlock, with `dumpsys activity permissions`.
  */
 object Grants {
-    private val ONE = Regex("""UriPermission\{\S+ content://com\.android\.externalstorage\.documents/tree/(\S+?)[\s\]}][^\n]*\n\s*targetUserId=\d+ sourcePkg=\S+ targetPkg=(\S+)[^\n]*\n\s*mode=0x([0-9a-fA-F]+)""")
+    /** One entry, of a folder or of anything else an app was given: only as Android is known to word it. */
+    private val ONE = Regex("""UriPermission\{\S+ content://(\S+?)[\s\]}][^\n]*\n\s*targetUserId=\d+ sourcePkg=\S+ targetPkg=([\w.]+)(?:[ \t][^\n]*)?\n\s*mode=0x([0-9a-fA-F]+)""")
+    private const val ENTRY = "UriPermission{"
+    private const val FOLDER = "com.android.externalstorage.documents/tree/"
+    /** The whole record where no app was given anything. */
+    private val NONE = Regex("""\s*ACTIVITY MANAGER URI PERMISSIONS[^\n]*\n\s*\(nothing\)\s*""")
 
-    /** The folders these apps may write in, as paths on this device. A folder they may only read is their games', not their own. */
-    fun written(record: String, packages: Collection<String>): List<String> = folders(record, packages, 2)
+    /**
+     * The folders these apps may write in, as paths on this device. A folder they may only read is their games', not their own. None only
+     * where the record was read to its end and names none. Null where it does not say: Android words it in another way, or it is cut off.
+     */
+    fun written(record: String, packages: Collection<String>): List<String>? = folders(record, packages, 2).ifEmpty { if (readable(record.replace("\r", ""))) emptyList() else null }
+
+    private fun readable(record: String): Boolean = ONE.findAll(record).count().let { read -> if (read == 0) NONE.matches(record) else read == record.split(ENTRY).size - 1 }
 
     /** Every folder these apps were given, their games' among them. */
     fun given(record: String, /** Null for every app there is. */ packages: Collection<String>?): List<String> = folders(record, packages, 1)
 
     private fun folders(record: String, packages: Collection<String>?, may: Int): List<String> = ONE.findAll(record.replace("\r", "")).mapNotNull { found ->
-        val (tree, app, mode) = found.destructured
+        val (what, app, mode) = found.destructured
+        val tree = what.removePrefix(FOLDER).takeIf { it != what } ?: return@mapNotNull null
         if (packages != null && app !in packages || (mode.toIntOrNull(16) ?: 0) and may == 0) return@mapNotNull null
         val place = runCatching { java.net.URLDecoder.decode(tree, "UTF-8") }.getOrNull() ?: return@mapNotNull null
         val volume = place.substringBefore(':'); val below = place.substringAfter(':', "").trim('/')

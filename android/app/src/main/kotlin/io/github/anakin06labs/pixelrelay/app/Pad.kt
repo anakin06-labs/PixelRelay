@@ -40,17 +40,6 @@ object Pad {
         else -> null
     }
 
-    /** True inside the app's own frame. Setup has none, and there Android's own meaning of a button stands. */
-    val framed: Boolean get() = says.lastOrNull()?.second ?: false
-    private val says = mutableListOf<Pair<Any, Boolean>>()
-
-    /**
-     * [who] says whether it is the app's frame; the newest word stands. Each takes back its own word alone: when the app is
-     * opened again over itself, the screen that goes is put away after the new one has said its word, and must not take it along.
-     */
-    fun frame(who: Any, framed: Boolean) { unframe(who); says += who to framed }
-    fun unframe(who: Any) { says.removeAll { it.first === who } }
-
     /** What each button does on the page that is shown: the newest said last. A page that goes takes its own away. */
     private val does = mutableMapOf<PadKey, MutableList<() -> Unit>>()
 
@@ -61,7 +50,7 @@ object Pad {
     fun press(key: PadKey): Boolean = does[key]?.lastOrNull()?.let { it(); true } ?: false
 
     /** For checks only. */
-    internal fun clear() { does.clear(); says.clear() }
+    internal fun clear() { does.clear() }
 }
 
 /** What [key] does on this page, while the page is the one shown and [enabled]. */

@@ -139,11 +139,6 @@ class Library(private val context: Context, private val engine: Engine) {
     // An earlier version uploaded games and kept lists of them. They are cleared once: no game is uploaded (PR-GAME-3).
     init { SameName.learn(emptyList()); runCatching { OLD_UPLOAD_FILES.forEach { File(context.filesDir, it).deleteRecursively() } } }
 
-    /** The games the user has ticked to download or remove, by key. Kept while they move between systems. */
-    val picked = MutableStateFlow<Set<String>>(emptySet())
-
-    fun toggle(keys: Collection<String>, on: Boolean) { picked.value = if (on) picked.value + keys else picked.value - keys.toSet() }
-
     /** Which of the server's games each file here is, told by its contents (PR-MATCH-1), kept from one look to the next. */
     private val links = io.github.anakin06labs.pixelrelay.core.LinkLedger(File(context.filesDir, "links.json"))
     val ties = io.github.anakin06labs.pixelrelay.core.Ties(links, io.github.anakin06labs.pixelrelay.core.SignatureBook(File(context.filesDir, "signatures.txt")), object : io.github.anakin06labs.pixelrelay.core.ServerFiles {
@@ -248,6 +243,35 @@ class Library(private val context: Context, private val engine: Engine) {
         refresh()
     }
 
+    /**
+     * The player picks the main games folder in setup (PR-SETUP-1.4): what is counted next is in it, and a console that is new goes into it. In the
+     * first setup it takes the place of the one picked before, and what is on its way goes anew into it (PR-GAME-1.11). On a device that was set up the
+     * one before stays among the folders.
+     */
+    fun mainFolder(path: String) {
+        fun same(one: String) = File(one).invariantSeparatorsPath.equals(File(path).invariantSeparatorsPath, ignoreCase = true)
+        val before = synchronized(folders) {
+            val was = store.romsFolder
+            store.romsAsked = true; if (was != null && same(was)) return
+            store.moreRoms = (if (store.setupDone) store.moreRoms + listOfNotNull(was) else store.moreRoms).filterNot(::same).toSet()
+            store.romsFolder = path; was
+        }
+        state.update { it.copy(folderNew = true, romsFolder = path) }
+        if (before != null && !store.setupDone) beginAnew()
+        refresh()
+    }
+
+    private fun beginAnew() {
+        val again = synchronized(this) {
+            val parts = comingDown(); parts.keys.forEach(::newTurn)
+            parts.values.filter { it.isNotEmpty() }.forEach { File(it).deleteRecursively() }
+            writeDown(parts.mapValues { "" })
+            state.update { now -> now.copy(transfers = now.transfers.filter { it.key !in parts || it.done }) }
+            state.value.games.filter { it.key in parts && it.canFetch }
+        }
+        if (again.isNotEmpty()) download(again)
+    }
+
     /** Looks again, unless it did within the last few minutes. Called after every sync pass. */
     fun refreshSoon() {
         if (System.currentTimeMillis() - lastRefresh > 5 * 60_000 || state.value.games.isEmpty()) refresh()
@@ -316,8 +340,8 @@ class Library(private val context: Context, private val engine: Engine) {
     fun refresh() {
         lastRefresh = System.currentTimeMillis()
         worker.execute {
-            // The first time, the games folder is found by looking; the user can change it or say there is none.
-            if (store.romsFolder == null && !store.romsAsked && Engine.hasAllFilesAccess()) {
+            // The first time, the games folder is found by looking; the user can change it or say there is none. Not in setup: it asks the player (PR-SETUP-1.4).
+            if (store.setupDone && store.romsFolder == null && !store.romsAsked && Engine.hasAllFilesAccess()) {
                 // Games kept on internal storage and on a card are both linked: the fullest folder first.
                 val found = runCatching { detectFolders() }.getOrDefault(emptyList())
                 // A folder the user added while the app was looking is the one that counts.

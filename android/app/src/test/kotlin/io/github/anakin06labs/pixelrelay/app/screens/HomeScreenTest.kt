@@ -181,6 +181,46 @@ class HomeScreenTest {
         none(wrong)
     }
 
+    /** The ten emulators whose saves are synced: with "Last played" a carousel of eleven cards, as long as it gets. */
+    private val ten get() = io.github.anakin06labs.pixelrelay.app.Emulators.known.filter { io.github.anakin06labs.pixelrelay.app.Emulators.synced(it.id) }.map { it.id to it.name }.also { assertEquals(10, it.size, "$it") }
+
+    @Test
+    fun `with ten emulators and the carousel at its last card, Activity, Settings and its parts are drawn as from the first card, and a tap beside their rows does nothing on Home`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.setUp(emulators = ten); stage.engine.store.setFlag("home:carousel", true); stage.open("home", size)
+            stage.until("the game last played is read") { stage.settle(300); stage.begins("Card 1 of 11") != null }
+            // The other tabs are made ready a moment after the first.
+            stage.settle(4_000)
+            /** What is under the bar, where nothing moves by itself, on each page gone to from Home as it stands. */
+            fun pages(): Map<String, android.graphics.Bitmap> {
+                val seen = linkedMapOf<String, android.graphics.Bitmap>()
+                fun look(what: String) { stage.settle(1_500); val top = (60 * stage.thing("Back".takeIf(stage::has) ?: "Home").scale).toInt(); seen[what] = stage.drawn().let { android.graphics.Bitmap.createBitmap(it, 0, top, it.width, it.height - top) } }
+                stage.press(Key.RB); look("Activity"); stage.press(Key.RB); look("Settings")
+                for (row in listOf("Server", "Emulators", "Games", "Appearance", "Permissions", "Help", "More")) { stage.press(Key.A); look("Settings, $row"); stage.press(Key.B); stage.press(Key.DOWN) }
+                stage.press(Key.UP, 7); stage.press(Key.LB, 2)
+                return seen
+            }
+            val first = pages()
+            stage.press(Key.RIGHT, 10); assertEquals("Card 11 of 11", on())
+            for ((page, shot) in pages()) {
+                val before = first.getValue(page); var other = 0
+                for (x in 0 until shot.width) for (y in 0 until shot.height) if (shot.getPixel(x, y) != before.getPixel(x, y)) other++
+                if (other > 0) { wrong += "$size, $page: $other points are drawn otherwise than from the first card" }
+            }
+            assertEquals("Card 11 of 11", on(), "Home is not as it was left")
+            // A finger beside what the page shows reaches nothing of Home, whose cards lie to the side. Help is the shortest page.
+            stage.press(Key.RB, 2); stage.tap(stage.begins("Help")!!)
+            if (wrong.isNotEmpty()) stage.picture("from-the-last-card")
+            for (down in listOf(0.55f, 0.7f, 0.9f)) for (across in 1..19) stage.finger(androidx.compose.ui.geometry.Offset(stage.screen.width * across / 20, stage.screen.height * down))
+            if (stage.things().none { it.name.startsWith("Questions") }) wrong += "$size: a tap beside the rows of Help left the page"
+            stage.press(Key.B); stage.press(Key.LB, 2)
+            if (stage.begins("Card 11 of 11") == null) wrong += "$size: a tap on a page beside Home turned Home's cards, to ${stage.begins("Card ")?.name}"
+            stage.close()
+        }
+        none(wrong)
+    }
+
     @Test
     fun `Search on Home finds a game in each emulator that has it, a result opens its page, and B leads back to the results and then to Home`() {
         stage.library(); stage.open("home")
@@ -292,6 +332,148 @@ class HomeScreenTest {
         } finally { io.github.anakin06labs.pixelrelay.app.Updates.forTest = null }
     }
 
+    @Test
+    fun `Search on Home finds a game that is only on the server, as Search in an emulator does, and leads to it under On server, where it is downloaded`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) for (list in listOf(true, false)) {
+            val how = "$size, " + if (list) "list" else "grid"
+            stage.server.games.clear(); stage.library(); stage.engine.store.setFlag("emu:list", list); stage.open("home", size)
+            fun titles() = stage.things().filter { it.pressable && it.scroll != null && ": " in it.name }.map { it.name.substringBefore(":") }
+            stage.press(Key.Y); stage.type("tower"); stage.picture("search-on-server-" + if (list) "list" else "grid")
+            if (titles().distinct() != listOf("Glass Tower")) { wrong += "$how: 'tower' finds ${titles()}:\n" + stage.describe(); stage.close(); continue }
+            wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$how, a result on the server: $it" }
+            // What is here comes first, and what an emulator's own Search finds is found here too.
+            stage.type("orchard"); if (titles().take(2) != listOf("Iron Orchard", "Wild Orchard")) wrong += "$how: 'orchard' finds ${titles()}"
+            stage.type("tower"); stage.toResults { it.startsWith("Glass Tower") }?.let { wrong += "$how: $it" }
+            stage.press(Key.A); stage.settle(1_500)
+            if (stage.things().none { it.name == "On server" && it.selected == true } || !on().startsWith("Glass Tower")) wrong += "$how: the result leads to '${on()}':\n" + stage.describe()
+            stage.picture("led-to-on-server-" + if (list) "list" else "grid")
+            // B leads back to the results, with the highlight on the one that was opened.
+            stage.press(Key.B); if (!on().startsWith("Glass Tower")) wrong += "$how: back at the results the highlight is on '${on()}'"
+            stage.press(Key.A); stage.settle(1_500)
+            // Fetched there: ticked in the grid and X on the card, or in the list A onto its details, where the highlight is on "Download", and A.
+            stage.press(Key.A); if (list && on() != "Download") wrong += "$how: A on the game leads to '${on()}'"; stage.press(if (list) Key.A else Key.X)
+            runCatching { stage.until("it is on the handheld", 10) { java.io.File(stage.games, "gba/Glass Tower.gba").isFile && stage.engine.library.flow.value.transfers.all { it.done } } }.onFailure { wrong += "$how: it was not downloaded" }
+            stage.close()
+        }
+        none(wrong)
+    }
+
+    @Test
+    fun `while everything is paused one card says so on every page, no emulator says that its sync is off, and Resume ends it`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.library(); stage.engine.store.setFlag("home:carousel", false); stage.engine.store.pausedAll = true
+            // One whose own sync is switched off goes on saying so.
+            stage.engine.remove("ppsspp", "PPSSPP")
+            stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }
+            fun said() = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }
+            for (page in listOf("home", "history", "settings", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"), "link|retroarch", "about")) {
+                stage.open(page, size); stage.settle(1_500); stage.picture("paused")
+                if (said() != listOf("PixelRelay", "Paused", "X", "Resume")) wrong += "$size, $page: the card says ${said()}"
+                // Home says it of the one that is off, and Activity keeps when it was switched off.
+                if (page !in setOf("home", "history") && stage.words().any { it.text == "Sync off" }) wrong += "$size, $page says that a sync is off"
+                wrong += LayoutChecks.laidOut(stage).map { "$size, $page: $it" }
+            }
+            stage.open("home", size); stage.settle(1_500)
+            for (one in listOf("RetroArch: Paused", "PokeDaisy: Paused", "PPSSPP: Sync off")) if (!stage.has(one)) wrong += "$size: Home does not say '$one':\n" + stage.describe()
+            stage.press(Key.X); stage.settle(1_000)
+            if (stage.engine.store.pausedAll || "Paused" in said()) wrong += "$size: X did not end the pause: ${said()}"
+            // From the press on, and before any look: they are being checked, and none is paused or off any more.
+            for (one in listOf("RetroArch: Checking", "PokeDaisy: Checking", "PPSSPP: Sync off")) if (!stage.has(one)) wrong += "$size: right after Resume Home does not say '$one':\n" + stage.describe()
+            stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }; stage.settle(1_500)
+            if (stage.begins("RetroArch: ")?.name != "RetroArch: Synced") wrong += "$size: resumed and looked at, Home says '${stage.begins("RetroArch: ")?.name}'"
+            stage.close()
+        }
+        none(wrong)
+    }
+
+    @Test
+    fun `after a restart without Wi-Fi and with the SD card out, Home, the emulator and its settings say what the saves wait for, and none asks for a folder`() {
+        val wrong = mutableListOf<String>(); val access = io.github.anakin06labs.pixelrelay.app.ProtectedAccess
+        try {
+            for (size in Size.entries) for ((id, name, folder) in listOf(Triple("nethersx2", "NetherSX2", "/storage/emulated/0/Android/data/xyz.aethersx2.android/files/memcards"), Triple("ppsspp", "PPSSPP", "/storage/1A2B-3C4D/PSP/SAVEDATA"))) {
+                val restarted = id == "nethersx2"; val reason = if (restarted) "Saves are locked after a restart" else "Saves cannot be reached"; val then = if (restarted) "Turn Wi-Fi on once" else "SD card not found"
+                stage.setUp(); stage.engine.store.setFlag("home:carousel", false); stage.engine.pairedForTest = true; access.shut = restarted
+                stage.since(restarted = true, wifi = false)
+                stage.engine.give(id, folder, name); stage.engine.store.setFlag("look:$id", false); stage.engine.store.setFlag("live:$id", true)
+                stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }; access.shut = restarted
+                fun said() = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }
+                for (page in listOf("home", "emu|$id", "link|$id")) {
+                    stage.open(page, size); stage.settle(1_500); stage.picture("waits-" + if (restarted) "wifi" else "card")
+                    if (said() != listOf(name, reason, "Not synced", then)) wrong += "$size, $page: the card says ${said()}"
+                    if (stage.words().any { it.text == "Choose" }) wrong += "$size, $page asks for a folder:\n" + stage.describe()
+                    // An emulator with no games here has nothing for the highlight.
+                    wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$size, $page: $it" }
+                    if (page == "home" && stage.begins("$name: ")?.name != "$name: Not synced") wrong += "$size: Home says '${stage.begins("$name: ")?.name}'"
+                    if (page.startsWith("link") && stage.words().none { it.text == if (restarted) "Locked after a restart" else then }) wrong += "$size: the settings do not say it:\n" + stage.describe()
+                }
+                access.shut = false; stage.close()
+            }
+        } finally { access.shut = false }
+        none(wrong)
+    }
+
+    @Test
+    fun `after a folder was chosen by hand Home and the game say to save once in the game, until one save there settles it`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.setUp(); stage.engine.store.setFlag("home:carousel", false); stage.engine.store.setFlag("live:retroarch", false); stage.engine.sync(); stage.until("the look is over") { !stage.engine.snapshot.value.running }
+            fun words() = stage.words().map { it.text }
+            stage.open("home", size); stage.settle(1_500); stage.picture("save-once"); wrong += LayoutChecks.laidOut(stage).map { "$size, Home: $it" }
+            if (stage.begins("RetroArch: ")?.name != "RetroArch: Save once in the game") wrong += "$size: Home says '${stage.begins("RetroArch: ")?.name}'"
+            stage.press(Key.SELECT); if ("Save once in the game" !in words()) wrong += "$size: the carousel does not say it: ${words()}"; stage.press(Key.SELECT)
+            for (list in listOf(true, false)) {
+                stage.engine.store.setFlag("emu:list", list); stage.open("emu|retroarch", size); if (!list) stage.press(Key.A); stage.settle(1_500); stage.picture("save-once-" + if (list) "list" else "page")
+                if ("Not synced · Save once in the game" !in words()) wrong += "$size, ${if (list) "in the list" else "on its page"} the game says ${words().filter { "sync" in it.lowercase() }}"
+                wrong += LayoutChecks.laidOut(stage).map { "$size, list $list: $it" }
+            }
+            // The save that settles it: at the end, as the next scene begins with none.
+            if (size == Size.entries.last()) { stage.play("Game", 5, 61); stage.open("home", size); stage.settle(1_500)
+            if (stage.begins("RetroArch: ")?.name != "RetroArch: Synced") wrong += "$size: after a save in the game Home says '${stage.begins("RetroArch: ")?.name}'" }
+            stage.close()
+        }
+        none(wrong)
+    }
+
+    /** What is wrong with Back, which leads to a page called [name], or to one it has no name for; and with who the bar says the page is about. */
+    private fun back(where: String, name: String?, whose: String): List<String> {
+        stage.settle(800); val said = stage.begins("Back")?.words ?: return listOf("$where there is no Back:\n" + stage.describe())
+        return listOfNotNull(
+            "$where Back says '$said' and leads to ${name ?: "a page it has no name for"}".takeIf { said != listOfNotNull("B", name).joinToString(" ") },
+            "$where nothing in the bar says $whose".takeIf { stage.words().none { it.text == whose && it.seen.bottom < 60 * stage.begins("Back")!!.scale } },
+        )
+    }
+
+    @Test
+    fun `the folder browser's Back names the emulator only where it leads to it, and whose folder is chosen stays in the bar`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.twoFolders(); stage.open("home", size); stage.press(Key.X); wrong += back("$size: Choose on Home", null, "melonDS"); stage.picture("browser-from-home"); wrong += LayoutChecks.laidOut(stage).map { "$size, the browser from Home: $it" }
+            // From the emulator's settings, and inside a folder, where B goes up one.
+            stage.open("link|melonds", size); stage.settle(1_500); stage.press(Key.X); wrong += back("$size: Choose in its settings", "melonDS", "melonDS")
+            stage.press(Key.A); wrong += back("$size: in a folder", null, "melonDS"); stage.picture("browser-in-a-folder"); wrong += LayoutChecks.laidOut(stage).map { "$size, the browser in a folder: $it" }
+            stage.press(Key.B); wrong += back("$size: come back to the places", "melonDS", "melonDS"); stage.close()
+        }
+        none(wrong)
+    }
+
+    @Test
+    fun `Back carries the name of the page it leads to or none, and whose game a page is about stays on it`() {
+        val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.library(); stage.engine.store.setFlag("home:carousel", false); stage.engine.store.setFlag("emu:list", false); stage.open("home", size)
+            stage.until("the game last played is read") { stage.settle(200); stage.begins("Last played") != null }
+            stage.press(Key.A); wrong += back("$size: from Home's Last played", null, "RetroArch"); stage.picture("game-from-home"); wrong += LayoutChecks.laidOut(stage).map { "$size, a game from Home: $it" }; stage.press(Key.B)
+            if (!onHome()) wrong += "$size: B did not lead to Home"
+            stage.open("emu|retroarch", size); stage.press(Key.A); wrong += back("$size: from the emulator", "RetroArch", "RetroArch"); stage.picture("game-from-emulator"); stage.close()
+            // Settings: Disko's page is behind Emulators; a part can be opened from Activity.
+            stage.library(); stage.open("settings", size); stage.press(Key.DOWN); stage.press(Key.A); wrong += back("$size: a part", "Settings", "Emulators")
+            stage.press(Key.DOWN, 2); stage.press(Key.A); wrong += back("$size: Disko's page", "Emulators", "Disko"); stage.press(Key.B); wrong += back("$size: from Disko's page", "Settings", "Emulators"); stage.close()
+        }
+        none(wrong)
+    }
+
     // ---- PR-PROJECT-1.4: development switches do nothing in the app users get ----
 
     @Test
@@ -299,9 +481,9 @@ class HomeScreenTest {
         // Every name the code reads from what it is started with, so that a new one is tried by itself.
         val sources = java.io.File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
         val read = Regex("get(String|Int|Boolean|Long|Float)Extra\\(\"([A-Za-z]+)\"").findAll(sources).map { it.groupValues[2] to it.groupValues[1] }.toSet()
-        assertTrue(read.map { it.first }.containsAll(listOf("open", "helperFrom", "setupPage", "screen")), read.toString())
+        assertTrue(read.map { it.first }.containsAll(listOf("open", "updateFrom", "setupPage", "screen")), read.toString())
         fun Intent.all() { for ((name, kind) in read) if (name != "open") when (kind) {
-            "String" -> putExtra(name, if (name == "screen") "settings" else if (name == "helperFrom") "http://127.0.0.1:1/x.cmd" else "build_number")
+            "String" -> putExtra(name, if (name == "screen") "settings" else if (name == "updateFrom") "http://127.0.0.1:1/x.json" else "build_number")
             "Int" -> putExtra(name, 2); "Boolean" -> putExtra(name, true); "Long" -> putExtra(name, 2L); else -> putExtra(name, 2f)
         } }
         stage.setUp(); val app = org.robolectric.RuntimeEnvironment.getApplication(); val flags = app.applicationInfo.flags
@@ -319,7 +501,7 @@ class HomeScreenTest {
             stage.open("home") { putExtra("open", "emu|retroarch") }; stage.settle(1_000); assertTrue(stage.has("Played"), stage.describe())
             // In a development build the same switches do what they are for.
             app.applicationInfo.flags = flags or android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
-            stage.open("settings") { putExtra("helperFrom", "http://127.0.0.1:1/x.cmd") }; stage.settle(); assertTrue(inSettings(), stage.describe()); assertEquals("http://127.0.0.1:1/x.cmd", stage.engine.store.text("helper:trial"))
+            stage.open("settings") { putExtra("updateFrom", "http://127.0.0.1:1/x.json") }; stage.settle(); assertTrue(inSettings(), stage.describe()); assertEquals("http://127.0.0.1:1/x.json", stage.engine.store.text(io.github.anakin06labs.pixelrelay.app.Updates.TRIAL))
         } finally { app.applicationInfo.flags = flags; io.github.anakin06labs.pixelrelay.app.ProtectedAccess.pretendLocked = false; io.github.anakin06labs.pixelrelay.app.ProtectedAccess.unlockedAt = 0 }
     }
 

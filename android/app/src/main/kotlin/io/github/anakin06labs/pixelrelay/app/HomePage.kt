@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -68,7 +69,9 @@ import kotlinx.coroutines.withContext
  */
 object HomePage {
     /** One emulator's card: its icon, its name and its mark with its words, so every card is the same. */
-    data class Card(val id: String, val name: String, val sign: Sign, /** When it was last saved in. */ val at: Long = 0, /** Of one that is not installed: what the large card says under it. */ val note: String = "") {
+    data class Card(val id: String, val name: String, val sign: Sign, /** When it was last saved in. */ val at: Long = 0, /** Of one that is not installed: what the large card says under it. */ val note: String = "", /** What stands beside the mark. */ val said: String = sign.word) {
+        /** The same for a screen reader: the mark's own words, unless the card says something else. */
+        val spoken: String get() = if (said == sign.word) sign.spoken else said
         /** Its emulator is not installed: it stands gray, and asks to be hidden when it is pressed. */
         val gone: Boolean get() = sign == Sign.GONE
     }
@@ -102,7 +105,7 @@ object HomePage {
         tile.say == Engine.TileSay.OFF || tile.say == Engine.TileSay.PAUSED -> Sign.PAUSED
         tile.say == Engine.TileSay.LOCKED -> Sign.LOCKED
         tile.id in choose || tile.say in setOf(Engine.TileSay.UNREACHABLE, Engine.TileSay.STATES_UNREACHABLE, Engine.TileSay.USAGE, Engine.TileSay.REFUSED) -> Sign.NEEDS
-        tile.say in setOf(Engine.TileSay.SAVE_ONCE, Engine.TileSay.NO_SAVES) -> Sign.WAITING
+        tile.say in setOf(Engine.TileSay.SAVE_ONCE, Engine.TileSay.NO_SAVES, Engine.TileSay.WAITS) -> Sign.WAITING
         // It has saves, and whether they are the ones in use is not known before the next save in the game: gray, and nothing is asked (PR-SYNC-5.3).
         tile.say in setOf(Engine.TileSay.NO_ANSWER, Engine.TileSay.FAILED, Engine.TileSay.NO_FILES, Engine.TileSay.UNTOLD, Engine.TileSay.LAST_SAVE) -> Sign.AWAY
         tile.mark == Engine.Mark.NEEDS -> Sign.NEEDS
@@ -121,7 +124,18 @@ object HomePage {
      */
     fun cards(tiles: List<Engine.Tile>, order: List<String>, choose: Set<String> = emptySet()): List<Card> =
         tiles.withIndex().sortedWith(compareBy({ (_, tile) -> order.indexOf(Emulators.familyOf(tile.id)).let { if (it < 0) Int.MAX_VALUE else it } }, { it.index }))
-            .map { (_, tile) -> Card(tile.id, tile.name, sign(tile, choose), tile.at, tile.note) }
+            .map { (_, tile) -> sign(tile, choose).let { sign -> Card(tile.id, tile.name, sign, tile.at, tile.note, said(tile, sign)) } }
+
+    /** What an emulator's card says beside its mark: the mark's word, or what is so of it where that word would say something else. */
+    fun said(tile: Engine.Tile, sign: Sign): String = when (tile.say) {
+        // Everything is paused, and this emulator's sync was not switched off.
+        Engine.TileSay.PAUSED -> BottomCards.PAUSED
+        // It has saves, and was not seen to save where they are: one save in the game settles it (PR-SYNC-5.7).
+        Engine.TileSay.LAST_SAVE -> DiskoBubbles.SAVE_ONCE
+        // It has saves, and waits for its storage.
+        Engine.TileSay.WAITS -> BottomCards.NOT_SYNCED
+        else -> sign.word
+    }
 
     /** The line of "Last played": the time of day for today, else the day. */
     fun lastLine(at: Long, long: (Long) -> String, day: (Long) -> String): String = "Last played · " + if (day(at) == "Today") long(at).removePrefix("Today, ") else day(at)
@@ -139,20 +153,14 @@ object HomePage {
     const val NO_RESULTS = "No results"
 
     /** What Search found under one emulator's name. */
-    data class Found<G>(val id: String, val name: String, val games: List<G>)
+    data class Found(val id: String, val name: String, val games: List<EmulatorPage.Item>)
 
     /**
-     * What Search on Home finds (PR-GAME-5): the games on this device whose name has the [words], under each emulator's
-     * name, played games first. The emulators stand in the order of Home's cards; one with no result is not named.
+     * What Search on Home finds (PR-GAME-5): under each emulator's name what Search on that emulator's page finds, the games that
+     * are only on the server among them. The emulators stand in the order of Home's cards; one with no result is not named.
      */
-    fun <G> found(words: String, emulators: List<Card>, games: (String) -> List<G>, title: (G) -> String, played: (G) -> Boolean): List<Found<G>> {
-        val asked = words.trim().lowercase()
-        if (asked.isEmpty()) return emptyList()
-        return emulators.mapNotNull { card ->
-            val hits = games(card.id).filter { asked in title(it).lowercase() }.sortedWith(compareBy({ !played(it) }, { title(it).lowercase() }))
-            if (hits.isEmpty()) null else Found(card.id, card.name, hits)
-        }
-    }
+    fun found(words: String, emulators: List<Card>, games: (String) -> List<EmulatorPage.Item>): List<Found> =
+        emulators.mapNotNull { card -> EmulatorPage.found(words, games(card.id)).takeIf { it.isNotEmpty() }?.let { Found(card.id, card.name, it) } }
 }
 
 /** The device the save in use was made on, as far as this device has noted it; null when nothing says (PR-SCREEN-2). */
@@ -330,10 +338,10 @@ private fun EmulatorCard(card: HomePage.Card, icon: ImageBitmap?, modifier: Modi
     Box {
     CardParts(
         if (card.gone) Px.PanelHi else Look.plate(rememberTint("icon:" + card.id, icon)), card.name, focused,
-        modifier.highlight(focused).semantics(mergeDescendants = true) { contentDescription = card.name + ": " + card.sign.spoken }
+        modifier.highlight(focused).semantics(mergeDescendants = true) { contentDescription = card.name + ": " + card.spoken }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
         { EmulatorIcon(icon, 66.dp, gray = card.gone) },
-    ) { MarkWords(card.sign, card.sign.word) }
+    ) { MarkWords(card.sign, card.said) }
     // There as long as the card is: a finger puts the highlight away as it comes down, and its press must not go with it.
     if (card.gone) MinusTouch(card.name, Modifier.align(Alignment.TopEnd).offset(x = Minus.Touch / 2 - Minus.In, y = Minus.In - Minus.Touch / 2), onClick)
     }
@@ -434,7 +442,8 @@ private fun HomeCarousel(
     fun open() { if (last != null && here == 0) openLast() else openCard(cards[here - if (last != null) 1 else 0]) }
     Box(Modifier.fillMaxSize().padding(top = ContentTop)) {
         Box(
-            Modifier.fillMaxSize().padding(bottom = Turn.Below).pointerInput(stops) {
+            // Where a taller bottom card leaves less room than the large card has, all of them are drawn a little smaller.
+            Modifier.fillMaxSize().padding(bottom = maxOf(Turn.Below, foot)).graphicsLayer { scaleX = (size.height / (Turn.High + 4.dp).toPx()).coerceAtMost(1f); scaleY = scaleX }.pointerInput(stops) {
                 var dragged = 0f
                 detectHorizontalDragGestures(onDragStart = { dragged = 0f }, onDragEnd = { if (dragged < -40f) at = HomePage.step(at, 1, stops) else if (dragged > 40f) at = HomePage.step(at, -1, stops) }) { _, by -> dragged += by }
             },
@@ -449,7 +458,7 @@ private fun HomeCarousel(
                     TurnCard(far, { Turn.x(stop, slid.value, true) }, true, tap, picture.plate(), last.title, stop == here, last.sign, last.line, "", "Last played: " + last.title) { GamePicture(picture, 126.dp, 160.dp) }
                 } else cards[stop - if (last != null) 1 else 0].let { card ->
                     val icon = icons[card.id]
-                    TurnCard(far, { Turn.x(stop, slid.value, last != null) }, false, tap, if (card.gone) Px.PanelHi else Look.plate(rememberTint("icon:" + card.id, icon)), card.name, stop == here, card.sign, card.sign.word, if (card.gone) card.note else HomePage.played(counts[card.id] ?: 0, card.at, ::savedLong), card.name + ": " + card.sign.spoken) { EmulatorIcon(icon, 116.dp, gray = card.gone) }
+                    TurnCard(far, { Turn.x(stop, slid.value, last != null) }, false, tap, if (card.gone) Px.PanelHi else Look.plate(rememberTint("icon:" + card.id, icon)), card.name, stop == here, card.sign, card.said, if (card.gone) card.note else HomePage.played(counts[card.id] ?: 0, card.at, ::savedLong), card.name + ": " + card.spoken) { EmulatorIcon(icon, 116.dp, gray = card.gone) }
                 }
             }
             // What the controller is on: the card in the middle. Left and right move one card, A opens it.
@@ -495,7 +504,7 @@ private fun TurnCard(far: () -> Float, /** Where it stands, in dp from the middl
         scaleX = Turn.between(small, 1f, near); scaleY = scaleX
     }
     Box(
-        Modifier.size(Turn.large(wide), Turn.High).graphicsLayer {
+        Modifier.requiredSize(Turn.large(wide), Turn.High).graphicsLayer {
             val near = near()
             translationX = x() * density; translationY = -Turn.Rise.toPx() * (1f - near)
         }.drawBehind {
@@ -530,27 +539,29 @@ private fun TurnCard(far: () -> Float, /** Where it stands, in dp from the middl
 }
 
 /** Every emulator's games, by the emulator, for Search: read once as Search opens. */
-private var keptSearch: Pair<List<Entry>, Map<String, List<Game>>>? = null
+private var keptSearch: Pair<List<Entry>, Map<String, EmulatorModel>>? = null
 
 /**
  * Search on Home (PR-GAME-5): the results stand under the bar as game cards, under each emulator's name, played games
  * first. A result is the game's card of its emulator's grid, drawn by the same code, and opens that game's page in that
- * emulator. A game that is missing on the server is grayed, and nothing of it can be pressed.
+ * emulator. One that is only on the server leads to that game under the emulator's "On server", where it is downloaded. A game
+ * that is missing on the server is grayed, and nothing of it can be pressed.
  */
 @Composable
 private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePage.Card>, query: String, foot: Dp, first: (String?) -> Unit, open: (String) -> Unit) {
     val ids = cards.map { it.id }
-    val all by produceState(keptSearch?.takeIf { it.first === entries }?.second, entries, ids) {
-        value = withContext(Dispatchers.IO) { ids.associateWith { engine.pageGames(entries, it) } }.also { keptSearch = entries to it }
-    }
-    val library by engine.library.flow.collectAsState()
-    val found = remember(query, all, cards) { all?.let { games -> HomePage.found(query, cards, { games[it].orEmpty() }, { it.title }, { it.played }) } }
     // While an emulator's sync is off its games carry no mark, here as on its page.
     val facts = LocalCardFacts.current
     val off = facts.off.map { it.id }.toSet()
-    val groups = remember(found, off, facts.locked, facts.choose) { found?.map { group -> group to group.games.take(120).map { it to engine.itemOf(it, group.id in off, facts.unread(group.id)) } } }
+    val all by produceState(keptSearch?.takeIf { it.first === entries }?.second, entries, ids, off, facts.locked, facts.choose) {
+        value = withContext(Dispatchers.IO) { ids.associateWith { engine.emulatorModel(entries, it, it in off, facts.unread(it)) } }.also { keptSearch = entries to it }
+    }
+    val library by engine.library.flow.collectAsState()
+    val moves = remember(library.transfers) { EmulatorPage.moves(library) }
+    val models = all
+    val groups = remember(query, models, cards) { models?.let { HomePage.found(query, cards) { id -> models[id]?.items.orEmpty() } } }
     // Where down from the field leads: the first result that can be pressed.
-    val firstId = groups?.firstNotNullOfOrNull { (group, games) -> games.firstOrNull { !it.second.missing }?.let { foundId(group.id, it.first.key) } }
+    val firstId = groups?.firstNotNullOfOrNull { group -> group.games.firstOrNull { !it.missing }?.let { foundId(group.id, it.key) } }
     androidx.compose.runtime.SideEffect { first(firstId) }
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
         val across = HomePage.across(maxWidth.value, maxHeight.value)
@@ -560,11 +571,13 @@ private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePag
         else if (groups != null && groups.isEmpty()) Words(HomePage.NO_RESULTS, Look.Body, Modifier.align(Alignment.Center), Px.Dim)
         else if (groups != null) UnderPieces(top = ContentTop, bottom = foot) { padding ->
             LazyVerticalGrid(GridCells.Fixed(across), Modifier.fillMaxSize(), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(CardGap), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-                for ((group, games) in groups) {
-                    val twins = EmulatorPage.twins(games.map { it.second })
+                for (group in groups) {
+                    val games = group.games.take(120); val twins = EmulatorPage.twins(games); val model = models!!.getValue(group.id)
                     item(key = "name:" + group.id, span = { GridItemSpan(maxLineSpan) }) { Words(group.name, Look.Name, Modifier.padding(start = 2.dp, top = 4.dp), Px.Dim, bold = true, lines = 1) }
-                    items(games, key = { group.id + ":" + it.first.key }) { (game, item) ->
-                        GameCard(engine, game.face, item, EmulatorPage.line(item, item.name in twins, null, ::savedDay), null, id = foundId(group.id, game.key)) { open(gamePage(game.key, group.id)) }
+                    items(games, key = { group.id + ":" + it.key }) { item ->
+                        GameCard(engine, model.entry(item), item, EmulatorPage.line(item, item.name in twins, moves[item.key], ::savedDay), null, id = foundId(group.id, item.key)) {
+                            if (item.onServer) AlsoIn.go(group.id, AlsoIn.Which(item.key, model.files[item.key]?.rom?.id, null, fetch = true), open) else open(gamePage(item.key, group.id))
+                        }
                     }
                 }
             }

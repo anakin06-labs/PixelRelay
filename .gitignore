@@ -62,3 +62,4 @@ captures/
 # Release signing: never committed
 android/keystore.properties
 # The server setup writes its log beside itself
+server/windows/*.txt

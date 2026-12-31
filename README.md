@@ -68,38 +68,19 @@ handheld, pick up another, and carry on where you left off.
 
 Four steps, in this order.
 
+<div align="center">
 <table>
   <tr>
-    <td align="center"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="190"></a></td>
-    <td align="center"><a href="#add-your-games"><img src="docs/img/step-2.svg" alt="Step 2: your games go onto the server" width="190"></a></td>
-    <td align="center"><a href="#install-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app, on your handheld" width="190"></a></td>
-    <td align="center"><a href="#connect-the-app"><img src="docs/img/step-4.svg" alt="Step 4: the app on your handheld connects to the server on your PC" width="190"></a></td>
+    <td align="center" valign="top" width="170"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="140"></a><br><b>1 · Server</b><br>On a Windows PC, open PixelRelay Helper and choose <b>Set up server</b>.<br><a href="#set-up-the-server">Guide</a></td>
+    <td align="center" valign="top" width="170"><a href="#add-your-games"><img src="docs/img/step-2.svg" alt="Step 2: your games go onto the server" width="140"></a><br><b>2 · Games</b><br>In the Helper, choose <b>Transfer games</b>. It brings your games onto the server.<br><a href="#add-your-games">Guide</a></td>
+    <td align="center" valign="top" width="170"><a href="#install-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app, on your handheld" width="140"></a><br><b>3 · App</b><br>Install PixelRelay on each handheld.<br><a href="#install-the-app">Guide</a></td>
+    <td align="center" valign="top" width="170"><a href="#connect-the-app"><img src="docs/img/step-4.svg" alt="Step 4: the app on your handheld connects to the server on your PC" width="140"></a><br><b>4 · Connect</b><br>Open PixelRelay and follow its setup.<br><a href="#connect-the-app">Guide</a></td>
   </tr>
   <tr>
-    <th width="25%">1 · Server</th>
-    <th width="25%">2 · Games</th>
-    <th width="25%">3 · App</th>
-    <th width="25%">4 · Connect</th>
-  </tr>
-  <tr>
-    <td valign="top">On a Windows PC, open PixelRelay Helper and choose <b>Set up server</b>.</td>
-    <td valign="top">In the Helper, choose <b>Transfer games</b>. It brings your games onto the server.</td>
-    <td valign="top">Install PixelRelay on each handheld.</td>
-    <td valign="top">Open PixelRelay and follow its setup.</td>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe"><img alt="Download PixelRelay Helper" height="68" src="docs/img/button-server.svg"></a></td>
-    <td></td>
-    <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest"><img alt="Download the APK" height="68" src="docs/img/button-download.svg"></a><br><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><img alt="Get it on Obtainium" height="68" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a></td>
-    <td></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="#set-up-the-server"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></td>
-    <td align="center"><a href="#add-your-games"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></td>
-    <td align="center"><a href="#install-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></td>
-    <td align="center"><a href="#connect-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></td>
+    <td align="center" colspan="4"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe"><img alt="Download PixelRelay Helper" height="44" src="docs/img/button-server.svg"></a>&nbsp;&nbsp;<a href="https://github.com/anakin06-labs/PixelRelay/releases/latest"><img alt="Download the APK" height="44" src="docs/img/button-download.svg"></a>&nbsp;&nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><img alt="Get it on Obtainium" height="44" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a></td>
   </tr>
 </table>
+</div>
 
 **Already have a RomM server?** Skip step 1. In step 2, choose **Connect server** first.
 

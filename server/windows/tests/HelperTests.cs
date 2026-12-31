@@ -262,6 +262,18 @@ static class HelperTests
             }
         });
 
+        Case("A handheld that is gone without a word is noticed in seconds, and one that is only silent is kept", (helper, roms) =>
+        {
+            using (Handheld one = new Handheld(helper.ListensAt))
+            {
+                one.Hello("Nova", new object[0], new object[0]); Soon(() => helper.Line != null); Socket line = helper.Line; Func<int, int> asked = what => (int)line.GetSocketOption(SocketOptionLevel.Tcp, (SocketOptionName)what);
+                Check("Windows asks it by itself whether it is there", line != null && (int)line.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive) != 0);
+                // 3: after so many seconds without a word; 17: so many seconds apart; 16: so many times. 5: for so many seconds what was sent is sent again.
+                int idle = asked(3), apart = asked(17), times = asked(16), again = asked(5); Check("no answer for " + (idle + apart * times) + " s, or none to what was sent for " + again + " s: gone within " + helper.Away + " s", idle >= 1 && apart >= 1 && times >= 3 && idle + apart * times >= 12 && idle + apart * times <= helper.Away && again >= 12 && again <= helper.Away && helper.Away == 15);
+                Thread.Sleep(helper.Away * 1000 + 2000); Check("silent for longer than that, and there: it is kept, and answered", helper.Look().Connected && (string)one.Go()["state"] == "ready");
+            }
+        });
+
         Case("RomM's address on this PC is read from its settings file, and only where it is RomM's", (helper, roms) =>
         {
             Func<string, string, string> read = (image, port) => { Put(Path.Combine(at, "docker-compose.yml"), Encoding.UTF8.GetBytes("services:\n  romm:\n    image: " + image + "\n    ports:\n      - " + port + "\n")); return GamesFolder.Of(at).Address(); };

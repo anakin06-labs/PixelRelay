@@ -25,6 +25,8 @@ static class WholeTests
     static bool Soon(Func<bool> so) { for (int i = 0; i < 500; i++) { Application.DoEvents(); if (window.IsDisposed) return so(); window.Refresh0(); string t = Text("title"); if (t != last) way.Add("page  " + (last = t) + ", " + Text("under")); if (so()) return true; Thread.Sleep(10); } way.Add("not so on " + last + ", " + Text("under")); return false; }
     static void Press(string name) { Pressed one = window.Part(name) as Pressed; if (one == null || !one.Enabled) { way.Add("nothing to press: " + name + " on " + Text("title")); return; } way.Add("press " + name); one.Press(); if (!window.IsDisposed) window.Refresh0(); }
     static bool Title(string title) { return Soon(() => Text("title") == title); }
+    /// <summary>Whether something stays so for a while: what is made beside the window would have come by then.</summary>
+    static bool Stays(Func<bool> so) { for (int i = 0; i < 40; i++) { Application.DoEvents(); if (!so()) return false; Thread.Sleep(10); } return true; }
     static bool Is(At at) { return Soon(() => window.Setting.Here == at); }
     static void Open() { Press("Set up server"); Soon(() => window.Setting.Here != At.Looking); }
     static void Change(string folder) { choose = folder; Press("Change"); Soon(() => Text("field") == folder); }
@@ -195,13 +197,37 @@ static class WholeTests
 
         // ---- a RomM the app cannot use ----
 
+        // ---- the way back to it ----
+
+        const string Link = "[InternetShortcut]\r\nURL=http://localhost:8080\r\n"; Action drops = delegate { File.Delete(Path.Combine(m.DesktopFolder, "RomM.url")); };
+        Case("A server that was set up has a shortcut on the Desktop that opens it, and one that was deleted comes back only with a new server", delegate { m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); }, delegate
+        {
+            Install(); Check("not before there is an account", Title(Account) && m.Link == null); Answers(8080, Beat); Check("ready, with its shortcut: " + m.Link, Title(Ready) && m.Link == Link); Check("and nothing else on the Desktop", Directory.GetFileSystemEntries(m.DesktopFolder).Length == 1);
+            drops(); Shut(); Window0(); Open(); Check("deleted, it does not come back", Title(Ready) && Stays(() => m.Link == null));
+            Shut(); Directory.Delete(m.RomM, true); m.Boxes.Clear(); m.Pages.Clear(); m.Started = null; m.Volumes = ""; Window0(); Install(); Title(Account); Answers(8080, Beat); Check("the server is set up anew, and so is its shortcut: " + m.Link, Title(Ready) && m.Link == Link);
+        });
+        foreach (string path in new[] { "Set up server", "This PC", "started here" })
+            Case("A server that was there before gets its shortcut as well: " + path, delegate { ByHand(In("Servers\\Games"), "8080:8080"); m.Opened = m.Up = true; m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); if (path == "started here") m.OnStart = delegate { Answers(8080, Beat); }; else { m.Boxes[0] = m.Boxes[0].Replace("exited", "running"); Answers(8080, Beat); } }, delegate
+            {
+                if (path == "This PC") { Press("Connect server"); Soon(() => Can("This PC")); Press("This PC"); } else Open(); if (path == "started here") { Check("not while it is stopped", Title(Stopped) && m.Link == null); Press("Start server"); }
+                Check("ready, with its shortcut", Title(Ready) && Soon(() => m.Link == Link)); drops(); Press("Back"); Open(); Check("deleted, it does not come back", Title(Ready) && Stays(() => m.Link == null));
+            });
+        foreach (string path in new[] { "there before", "set up now" })
+            Case("A Desktop that answers slowly does not hold the window: a server " + path, delegate { m.Slow = 2500; m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); if (path == "set up now") return; ByHand(In("Servers\\Games"), "8080:8080"); m.Opened = m.Up = true; m.Boxes[0] = m.Boxes[0].Replace("exited", "running"); Answers(8080, Beat); }, delegate
+            {
+                System.Diagnostics.Stopwatch one = new System.Diagnostics.Stopwatch(); long longest = 0; if (path == "set up now") { Install(); Title(Account); Answers(8080, Beat); } else { one.Start(); Press("Set up server"); longest = one.ElapsedMilliseconds; }
+                for (DateTime until = DateTime.UtcNow.AddSeconds(12); DateTime.UtcNow < until && !(Text("title") == Ready && m.Link != null);) { Application.DoEvents(); one.Restart(); window.Refresh0(); longest = Math.Max(longest, one.ElapsedMilliseconds); Thread.Sleep(10); }
+                Check("ready, with its shortcut", Text("title") == Ready && m.Link == Link); Check("the window stood still for no longer than " + longest + " ms", longest < 1000);
+            });
+        Case("At the start with Windows no shortcut is made", delegate { ByHand(In("Servers\\Games"), "8080:8080"); m.Opened = m.Up = true; m.OnStart = delegate { Answers(8080, Beat); }; }, delegate { Check("the server runs", new PcSetup(m).StartQuietly(In("Servers\\Games")) == Answer.Ok && m.Link == null); });
+
         const string TooOld = "RomM 5.5 or newer required";
         foreach (string path in new[] { "Set up server", "This PC", "started here", "without an account" })
             Case("An older RomM on this PC is told, and never called ready: " + path, delegate { ByHand(In("Servers\\Games"), "8080:8080"); m.Opened = m.Up = true; m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); m.Boxes[0] = m.Boxes[0].Replace("exited", "running"); string old = (path == "without an account" ? NoAccount : Beat).Replace("5.5.2", "5.4.1"); if (path == "started here") { m.Boxes[0] = m.Boxes[0].Replace("running", "exited"); m.OnStart = delegate { Answers(8080, old); }; } else Answers(8080, old); }, delegate
             {
                 bool ready = false; Action look = delegate { ready |= Text("title") == Ready; }; if (path == "This PC") { Press("Connect server"); Soon(() => Can("This PC")); Press("This PC"); } else Open(); if (path == "started here") { Title(Stopped); Press("Start server"); }
                 Check("it is said, with the version that is there", Soon(() => { look(); return Text("title") == TooOld; }) && Text("under") == "RomM 5.4.1 found" && !ready); Check("nothing is copied to it, and its folder is there to update it", window.Part("Transfer games") == null && Can("Open folder") && !m.All.Contains("Account"));
-                Press("RomM guide"); Check("RomM's guide is one press away", m.All.EndsWith("show https://docs.romm.app/latest/install/")); Press("Try again"); Check("still the old one", Soon(() => window.Setting.Here != At.Looking) && Title(TooOld)); Answers(8080, Beat); Press("Try again"); Check("updated, it is ready", Title(Ready) && Can("Transfer games"));
+                Press("RomM guide"); Check("RomM's guide is one press away", m.All.EndsWith("show https://docs.romm.app/latest/install/")); Check("and has no shortcut yet", m.Link == null); Press("Try again"); Check("still the old one", Soon(() => window.Setting.Here != At.Looking) && Title(TooOld)); Answers(8080, Beat); Press("Try again"); Check("updated, it is ready", Title(Ready) && Can("Transfer games"));
             });
 
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed"); return failed;

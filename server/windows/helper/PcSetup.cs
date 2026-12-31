@@ -71,6 +71,8 @@ namespace PixelRelayHelper
         string OnPath(string program);
         /// <summary>The folder of this person's own programs and settings on this PC.</summary>
         string Own { get; }
+        /// <summary>The Desktop of the person who is signed in, or nothing where there is none.</summary>
+        string DesktopFolder { get; }
         string Programs { get; }
         /// <summary>Whether a program whose name begins so is open.</summary>
         bool Open(string program);
@@ -119,8 +121,8 @@ namespace PixelRelayHelper
         const int Ten = 19045, Eleven = 22000, ElevenNow = 22631;
         static readonly Version WslNeeded = new Version(2, 1, 5);
 
-        readonly IMachine m; readonly string kept, log; Asked asked; string docker; bool isDesktop; volatile Asking asks; volatile Doing doing; readonly object asking = new object(); Wanted mark; bool wanted = true; ServerFile server; int port, theirs;
-        public PcSetup(IMachine machine) { m = machine; kept = Path.Combine(m.Own, "PixelRelay", "setup.json"); log = Path.Combine(m.Own, "PixelRelay", "setup.log"); }
+        readonly IMachine m; readonly string kept, log, ways; Asked asked; string docker; bool isDesktop; volatile Asking asks; volatile Doing doing; readonly object asking = new object(); Wanted mark; bool wanted = true; ServerFile server; int port, theirs;
+        public PcSetup(IMachine machine) { m = machine; kept = Path.Combine(m.Own, "PixelRelay", "setup.json"); log = Path.Combine(m.Own, "PixelRelay", "setup.log"); ways = Path.Combine(m.Own, "PixelRelay", "shortcut.txt"); }
 
         // ---- what is there ----
 
@@ -364,7 +366,7 @@ namespace PixelRelayHelper
                     m.Write(file, ServerFile.New(with.Folder, name, port, version, with.Handhelds)); m.Write(Path.Combine(with.Folder, "README.txt"), ServerFile.Readme(with.Folder, file, name, port));
                 }
                 catch (IOException error) { write(error.Message); return Answer.Failed; } catch (UnauthorizedAccessException error) { write(error.Message); return Answer.Failed; }
-                server = ServerFile.In(with.Folder); project = name; if (server == null) return Answer.Failed; write("RomM " + version + " as " + name + ", port " + port);
+                server = ServerFile.In(with.Folder); project = name; Forget(); if (server == null) return Answer.Failed; write("RomM " + version + " as " + name + ", port " + port);
             }
             else
             {
@@ -381,7 +383,7 @@ namespace PixelRelayHelper
             if (!ran.Good && its == null && server.IsOurs && server.Port > 0 && Regex.IsMatch(ran.Said, "port is already allocated|ports are not available|address already in use", RegexOptions.IgnoreCase))
             {
                 // Another program took the port meanwhile. This server was never reached at it, so it gets another.
-                write("Port " + port + " in use"); int other = FreePort(port); if (other == 0) return Answer.Failed; m.Write(server.Path, Regex.Replace(server.Text, @"(?m)^(\s*- ""(?:127\.0\.0\.1:)?)" + port + ":8080\"", x => x.Groups[1].Value + other + ":8080\"")); server = ServerFile.In(with.Folder); port = with.Port = other; ran = m.Do(Tool.Docker, docker, compose + "up -d", 30);
+                write("Port " + port + " in use"); int other = FreePort(port); if (other == 0) return Answer.Failed; m.Write(server.Path, Regex.Replace(server.Text, @"(?m)^(\s*- ""(?:127\.0\.0\.1:)?)" + port + ":8080\"", x => x.Groups[1].Value + other + ":8080\"")); server = ServerFile.In(with.Folder); port = with.Port = other; Forget(); ran = m.Do(Tool.Docker, docker, compose + "up -d", 30);
             }
             if (!ran.Good) { Last(ran.Said, write); return OfDocker(ran); }
             if (port <= 0) port = PortOf(server); for (int waited = 0; waited < 6 * 60 * 1000; waited += 4000)
@@ -431,6 +433,32 @@ namespace PixelRelayHelper
         {
             Action<string> write = Log; ServerFile its = ServerFile.In(folder); if (its == null || !its.IsRomM) return Answer.Failed; Kept with = Remembered ?? new Kept(); with.Folder = its.Folder; with.Handhelds = !its.OnlyHere; Answer said = Docker(with, write); return said != Answer.Ok ? said : RomM(with, write);
         }
+
+        // ---- the way back to it ----
+
+        const string Shortcut0 = "RomM.url"; readonly object way = new object();
+        static string Local(int at) { return "http://localhost:" + at; }
+        string[] Ways { get { return (Text(ways) ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries); } }
+
+        /// <summary>
+        /// One shortcut on the Desktop that opens RomM in the browser. It is made once for each address, and that is written down: one the
+        /// player deleted, or gave another name, does not come back. A shortcut of that name that leads elsewhere is the player's own and stays.
+        /// </summary>
+        public void Shortcut(string address = null)
+        {
+            lock (way) try
+            {
+                Uri at; if (address == null) { if (port <= 0) return; address = Local(port); }
+                // This PC may get another address in its network. Its own name for itself stays.
+                else if (Uri.TryCreate(address, UriKind.Absolute, out at) && at.Scheme == "http" && Heard(at.Port) != null) address = Local(at.Port);
+                string folder = m.DesktopFolder; string[] had = Ways; if (string.IsNullOrEmpty(folder) || had.Contains(address)) return; string file = Path.Combine(folder, Shortcut0), has = File.Exists(file) ? File.ReadAllText(file) : null;
+                string leads = has == null ? null : Regex.Match(has, @"(?m)^URL=(.*?)/?\s*$").Groups[1].Value; if (leads != null && leads != address && !Regex.IsMatch(has, @"\A\[InternetShortcut\]\s+URL=http://localhost:\d+/?\s*\z")) return;
+                if (leads != address) m.Write(file, "[InternetShortcut]\r\nURL=" + address + "\r\n"); m.Write(ways, string.Join("\r\n", had.Concat(new[] { address }).ToArray()) + "\r\n");
+            }
+            catch (IOException error) { Log("No shortcut: " + error.GetType().Name); } catch (UnauthorizedAccessException error) { Log("No shortcut: " + error.GetType().Name); }
+        }
+        /// <summary>A new server is set up at this port: its shortcut is made, whatever became of an earlier one.</summary>
+        void Forget() { lock (way) try { string[] had = Ways; if (had.Contains(Local(port))) m.Write(ways, string.Join("\r\n", had.Where(one => one != Local(port)).ToArray())); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
 
         // ---- what is opened, and what is kept ----
 

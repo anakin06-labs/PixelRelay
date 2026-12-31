@@ -49,6 +49,8 @@ namespace PixelRelayHelper
         /// <summary>The free room on the handheld its games come from, and how many games the server has, or -1 while that is not known.</summary>
         public long FreeFrom = long.MaxValue; public int OnServer = -1;
         public bool NoRoom, Gone, CanCopy;
+        /// <summary>Why no game was found, where that is known, or null.</summary>
+        public string Nothing;
         /// <summary>Whether games may be moved from there at all, whether they can be now, and whether the run that is or was on is a move.</summary>
         public bool MayMove, CanMove, Moves;
         /// <summary>Games that were copied by a move and whose originals are still there.</summary>
@@ -265,6 +267,7 @@ namespace PixelRelayHelper
             View v = new View { Stage = stage, Way = way, Sources = way == Way.ServerToHandheld ? new List<string>() : sources.ToList(), Handheld = handheld, Files = files, Free = ToHandheld(way) || plan != null ? free : serverFree, NoRoom = noRoom, Gone = gone, ServerGone = gone && serverGone, FreeFrom = freeFrom, OnServer = onServer };
             if (plan == null || stage == Stage.Looking) return v;
             // What arrived earlier, before the page with both ways came back, is no part of this run.
+            if (way == Way.PcToServer && plan.Go.Count == 0 && plan.Have + plan.Twice == 0 && server != null) v.Nothing = Sorting.Nothing(sources, server.Root);
             List<Move> go = Chosen(); v.Games = go.Count; v.Size = go.Sum(m => m.Size); v.Arrived = go.Count(m => m.Arrived); v.Failed = go.Count(m => m.Failed != null); v.Moves = moves; v.MayMove = mayMove; v.Kept = go.Count(m => m.Kept != null); v.All = plan.Go.Count; v.Have = plan.Have + plan.Twice; v.ToCheck = plan.NeedLook + v.Failed + v.Kept; v.Asked = plan.Asks.Count(a => a.Answer == null); v.Out = plan.Stays.Sum(s => Math.Max(1, s.Files.Count)) + v.Failed + v.Kept;
             foreach (string id in Order(plan.Go)) { List<Move> its = plan.Go.Where(m => m.Console == id).ToList(); v.Tiles.Add(new Tile { Id = id, Count = its.Count, Done = its.Count(m => m.Arrived), Size = its.Sum(m => m.Size), Ticked = ticked.Contains(id) }); }
             Copying run = copying; Move now = run == null ? null : run.Now; if (now != null && !now.Arrived) { v.Now = now.Title; v.Part = run.Part; }

@@ -24,6 +24,8 @@ sealed class MadeUpMachine : IMachine
     void Mine(string path) { if (!(Path.GetFullPath(path) + "\\").StartsWith(home + "\\", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("outside of the test: " + path); }
 
     public Facts Facts() { return Is; } public Net Net() { return Way; } public Drive Drive(string path) { return Drives.Where(d => path.StartsWith(d.Key, StringComparison.OrdinalIgnoreCase)).Select(d => d.Value).FirstOrDefault() ?? Any; }
+    public bool Locked; /// <summary>How long the Desktop takes to answer, as one on a network folder that is far away does.</summary>
+    public int Slow = 0; public string DesktopFolder { get { return Path.Combine(home, "desk"); } } public string Link { get { string at = Path.Combine(DesktopFolder, "RomM.url"); return File.Exists(at) ? File.ReadAllText(at) : null; } }
     public string Own { get { return Path.Combine(home, "own"); } } public string Programs { get { return Path.Combine(home, "programs"); } }
     public bool Exists(string file) { return file.EndsWith("docker.exe") ? Desktop && file.StartsWith(Own) : File.Exists(file); }
     public string OnPath(string program) { return program == "winget.exe" ? Winget : program == "docker.exe" ? Other : null; }
@@ -48,7 +50,7 @@ sealed class MadeUpMachine : IMachine
     public Action<string> OnAsk = delegate { }; public readonly List<int> Asks = new List<int>();
     public Asked WithRights(string words) { Match asked = Regex.Match(words, @" asked=(\d+)\z"); if (!asked.Success) throw new InvalidOperationException("no number: " + words); Asks.Add(int.Parse(asked.Groups[1].Value)); Note("rights: " + words.Remove(asked.Index)); OnAsk(words); if (Rights0 != Answer.Ok) return new Asked { Began = Rights0 }; return new Asked { Began = Answer.Ok, Ends = delegate { OnRights(); return Ends; } }; }
     public bool Show(string what) { Note("show " + what); return true; } public bool Restart() { Note("restart"); return Reboots; }
-    public void Write(string file, string text) { Mine(file); Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllText(file, text); if (!file.StartsWith(Own)) Note("write " + file); } public void MakeFolder(string folder) { Mine(folder); Directory.CreateDirectory(folder); }
+    public void Write(string file, string text) { Mine(file); if (Slow > 0 && file.StartsWith(DesktopFolder)) System.Threading.Thread.Sleep(Slow); if (Locked && file.StartsWith(DesktopFolder)) throw new UnauthorizedAccessException(); Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllText(file, text); if (!file.StartsWith(Own) && !file.StartsWith(DesktopFolder)) Note("write " + file); } public void MakeFolder(string folder) { Mine(folder); Directory.CreateDirectory(folder); }
     public bool MayWrite(string folder) { return MayWrite0; } public Answer Fetch(string address, string file, string signedBy) { Note("fetch " + address + " signed by " + signedBy); OnFetch(); return Fetches; }
     public void StartWithWindows(string folder) { Note("with Windows: " + (folder ?? "no")); Started = folder == null ? null : "\"x.exe\" -Start -Root \"" + folder + "\""; } public void Append(string file, string line) { } public int Ended; public void EndOldSetup() { Ended++; } public int Wakes; public void Awake(bool on) { Wakes += on ? 1 : -1; }
 }
@@ -117,6 +119,28 @@ static class PcTests
             Check("a restart is needed", run("VirtualMachinePlatform", 3010, "features wsl rule=8080") == Rights.Said.RestartNeeded && written.Last().StartsWith("VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux wsl rule:8080")); Check("a feature fails: the layer on it is not tried, the network is", run("VirtualMachinePlatform", 87, "features wsl rule=8080") == Rights.Said.FeatureFailed && written.Last() == "VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux rule:8080 / 87");
             Check("the Linux layer fails", run("wsl", 1, "features wsl") == Rights.Said.WslFailed); Check("the rule fails", run("rule:8080", 5, "rule=8080 private=7") == Rights.Said.RuleFailed && written.Last().Contains("private:7")); Check("the network fails", run("private:7", 5, "private=7") == Rights.Said.NetworkFailed); Check("the BIOS is not to be had", run("bios", 203, "bios") == Rights.Said.BiosFailed && written.Last().EndsWith("/ 203"));
             Check("numbers that are no result", new[] { 0, 1, -1, 3010, unchecked((int)0xE0434352), unchecked((int)0xC0000005), 0x40010004 }.All(c => Rights.Read(c) == null));
+        });
+
+        // ---- the shortcut on the Desktop ----
+
+        Case("The shortcut to RomM is made once, and a shortcut of the player's own is left alone", delegate
+        {
+            const string mine = "[InternetShortcut]\r\nURL=http://nas.local:8080/\r\n", first = "[InternetShortcut]\r\nURL=http://localhost:8080\r\n"; string at = Path.Combine(m.DesktopFolder, "RomM.url"); Action again = delegate { pc = new PcSetup(m); pc.Shortcut("http://192.0.2.20:8080"); };
+            Answers(8080, Beat); again(); Check("it leads to the server by this PC's own name for itself: " + m.Link, m.Link == first); Check("and is the only thing there", Directory.GetFiles(m.DesktopFolder).Length == 1);
+            File.Move(at, Path.Combine(m.DesktopFolder, "My games.url")); again(); Check("given another name it is not made twice", m.Link == null);
+            New(); Answers(8080, Beat); Put(Path.Combine(m.DesktopFolder, "RomM.url"), mine); again(); Check("one that leads elsewhere stays as it is", m.Link == mine); File.Delete(Path.Combine(m.DesktopFolder, "RomM.url")); again(); Check("once that is gone it is made", m.Link == first);
+            New(); Answers(8080, Beat); Put(Path.Combine(m.DesktopFolder, "RomM.url"), "[InternetShortcut]\r\nURL=http://localhost:3000\r\n"); again(); Check("one of an earlier server on this PC leads to this one", m.Link == first);
+            New(); again(); Check("where this PC's own name does not answer the address is kept as it is", m.Link == first.Replace("localhost", "192.0.2.20")); New(); m.Locked = true; Answers(8080, Beat); again(); Check("a Desktop that takes nothing stops nothing", m.Link == null); m.Locked = false; again(); Check("and it is made the next time", m.Link == first);
+        });
+
+        Case("A file is written beside its place first, and nothing stays there when it cannot take that place", delegate
+        {
+            string at = Path.Combine(m.DesktopFolder, "RomM.url"); Func<string, bool> write = text => { try { PixelRelayHelper.Files.Write(at, text); return true; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } };
+            Check("a new one", write("one") && File.ReadAllText(at) == "one" && Directory.GetFiles(m.DesktopFolder).Length == 1); Check("one that was there", write("two") && File.ReadAllText(at) == "two" && Directory.GetFiles(m.DesktopFolder).Length == 1);
+            File.SetAttributes(at, FileAttributes.ReadOnly); bool written = write("three"); File.SetAttributes(at, FileAttributes.Normal); Check("one that may not be changed stays as it is, and is alone", !written && File.ReadAllText(at) == "two" && Directory.GetFiles(m.DesktopFolder).Length == 1);
+            // Windows can fail to put the new file in its place after it has taken the old one away.
+            Action<string, string> replaces = PixelRelayHelper.Files.Replaces; PixelRelayHelper.Files.Replaces = (beside, file) => { File.Delete(file); throw new IOException("the old one is gone, and the new one has its name beside it"); };
+            try { written = write("four"); } finally { PixelRelayHelper.Files.Replaces = replaces; } Check("where the file itself went, what was written beside it stays: it is the only copy", !written && !File.Exists(at) && File.Exists(at + ".new") && File.ReadAllText(at + ".new") == "four");
         });
 
         // ---- the firewall ----

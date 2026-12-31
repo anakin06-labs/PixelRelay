@@ -307,6 +307,8 @@ namespace PixelRelayHelper
             return folder.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase) ? "Entire drive not supported" : null;
         }
         static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
+        /// <summary>Why nothing was found in these folders, where the server's own library lies in each of them: it is passed over, and it was all there is.</summary>
+        public static string Nothing(IEnumerable<string> folders, string server) { return server != null && folders.Any() && folders.All(f => !Places.IsHandheld(f) && Below(server, f)) ? Not(server, server) : null; }
     }
 
     /// <summary>The server's games for a handheld without PixelRelay: every console of the server.</summary>

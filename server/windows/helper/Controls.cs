@@ -532,7 +532,7 @@ GraphicsState before = g.Save(); g.SetClip(Style.R(16, 0, W - 32, H), CombineMod
         public override void Draw(Graphics g)
         {
             Style.Panel(g, 0, 0, W, H, 12, Up || Down ? Style.CardUp : Style.Card, Up ? Style.BorderUp : Style.Border, 2);
-            Color ink = picked == null ? Style.Soft : Style.Ink; Style.Say(g, Style.Fit(picked == null ? "Console" : Consoles.Label(picked), 16, true, W - 56), 16, true, ink, 18, 0, W, H, -1);
+            Color ink = picked == null ? Style.Soft : Style.Ink; Style.Say(g, Style.Fit(picked == null ? "Select console" : Consoles.Label(picked), 16, true, W - 56), 16, true, ink, 18, 0, W, H, -1);
             g.SmoothingMode = SmoothingMode.AntiAlias; float x = W - 25, y = H / 2; using (Brush b = new SolidBrush(ink)) g.FillPolygon(b, new[] { new PointF((x - 3.5f) * Style.Scale, (y - 2.5f) * Style.Scale), new PointF((x + 3.5f) * Style.Scale, (y - 2.5f) * Style.Scale), new PointF(x * Style.Scale, (y + 3) * Style.Scale) });
             if (HasFrame) Style.Frame(g, 3, 3, W - 6, H - 6, 9);
         }

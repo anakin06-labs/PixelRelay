@@ -53,6 +53,8 @@ namespace PixelRelayHelper
         public Func<string> Mine = () => null;
         /// <summary>The folder of the server on this PC, or null. Without it only a server elsewhere can be connected. And what takes that one.</summary>
         public Func<string> OnThisPc; public Action TakesThis = delegate { };
+        /// <summary>Told when a connected server that runs on this PC is ready, with its address.</summary>
+        public Action<string> IsHere = delegate { };
         internal Func<string, int, Said> Asks = Web.Ask; internal Func<string, Whose> WhoseIs = Whose.Of;
 
         public Connect(Memory memory) { this.memory = memory; }
@@ -151,7 +153,7 @@ namespace PixelRelayHelper
         {
             int mine; Server its; lock (gate) { mine = ++turn; at = At.Looking; its = memory.Server; about = null; old = ""; noFolder = reachedAddress = reachedFolder = false; } ManualResetEvent[] ends = { new ManualResetEvent(false), new ManualResetEvent(false) };
             Beside0(delegate { Dictionary<string, object> romm = Romm(Asks(its.Address + Beat, 10).Text); lock (gate) if (mine == turn) { reachedAddress = romm != null; old = Version0(romm); } ends[0].Set(); }); Beside0(delegate { bool ok = Files.IsFolder(its.Root); lock (gate) if (mine == turn) reachedFolder = ok; ends[1].Set(); });
-            Beside0(delegate { foreach (ManualResetEvent one in ends) one.WaitOne(20000); Action goes = null; lock (gate) { if (mine != turn) return; at = IsOld(old) ? At.Old : reachedAddress && reachedFolder ? At.Ready : At.Away; if (at == At.Ready) { goes = then; then = null; } } if (goes != null) goes(); });
+            Beside0(delegate { foreach (ManualResetEvent one in ends) one.WaitOne(20000); Action goes = null; lock (gate) { if (mine != turn) return; at = IsOld(old) ? At.Old : reachedAddress && reachedFolder ? At.Ready : At.Away; if (at == At.Ready) { if (its.Here) IsHere(its.Address); goes = then; then = null; } } if (goes != null) goes(); });
         }
 
         // ---- what the player does ----
@@ -169,7 +171,7 @@ namespace PixelRelayHelper
                     case At.Form:
                         if (what == "Back") { if (here != null) at = At.Choice; else if (memory.Server != null) Look(); else after = Leaves; } else if (what == "Check") after = delegate { Check(true); }; else if (what == "RomM guide") after = delegate { Opens(Guide0); };
                         else if (what == "Browse") after = delegate { string one = Chooses(); if (one == null) return; bool open; lock (gate) { chosen = one; open = address.Address == null; } Check(open); };
-                        else if (what == "Connect" && Fits) { memory.Server = Made(); at = At.Ready; after = then; then = null; }
+                        else if (what == "Connect" && Fits) { memory.Server = Made(); at = At.Ready; if (memory.Server.Here) IsHere(memory.Server.Address); after = then; then = null; }
                         break;
                     case At.Choice: if (what == "Back") { if (memory.Server != null) Look(); else after = Leaves; } else if (what == ThisPc0) { turn++; after = TakesThis; } else if (what == Else0) Form(typed); break;
                     case At.Searching: case At.Looking: if (what == "Back") { turn++; after = Leaves; } break;
@@ -215,7 +217,7 @@ namespace PixelRelayHelper
                     if (noFolder) r.Warn("Folder not found"); return r.Note((its.Here ? "Keep PC on and signed in" : "Keep server on") + " \u00B7 Required for save sync").Foot("Transfer games", true, "Back", "Other server");
                 }
                 Guide g = new Guide { Live = "connect", Title = "Connect server", Under = "NAS or another PC", Says = address.Line == null && folder.Line == null ? "Where does it live?" : address.Mark == Mark.Works || folder.Mark == Mark.Works ? "One moment." : address.Bad ? address.Line.StartsWith("Not reached") ? "Hm, no answer." : "Not that one." : folder.Bad ? "Not that one." : "Found it.", Can = Fits }.Foot("Connect", true, "Back");
-                g.Label("Server address"); g.Bits.Add(new Bit { Kind = BitKind.Entry, Text = typed, Under = "Same as in the browser", Buttons = new[] { "Check" } }); g.Bits.Add(Found("address", address)); g.Label("Games folder"); g.Bits.Add(new Bit { Kind = BitKind.Place, Text = chosen, Under = "RomM library folder", Buttons = new[] { "Browse" } }); g.Bits.Add(Found("folder", folder));
+                g.Label("Server address"); g.Bits.Add(new Bit { Kind = BitKind.Entry, Text = typed, Under = "Address used in the browser", Buttons = new[] { "Check" } }); g.Bits.Add(Found("address", address)); g.Label("Games folder"); g.Bits.Add(new Bit { Kind = BitKind.Place, Text = chosen, Under = "RomM library folder", Buttons = new[] { "Browse" } }); g.Bits.Add(Found("folder", folder));
                 g.Bits.Add(new Bit { Kind = BitKind.Aside, Text = "RomM setup on a NAS \u00B7", Buttons = new[] { "RomM guide" }, Faint = address.Line != null || folder.Line != null }); return g;
             }
         }
@@ -223,7 +225,7 @@ namespace PixelRelayHelper
         /// <summary>The page of a server whose RomM the app would refuse: what is needed, what is there, and where it is updated.</summary>
         internal static Guide TooOld(string version, string label, string folder, bool noFolder)
         {
-            Guide g = new Guide { Title = Needed, Under = "RomM " + version + " found", Says = "I can wait.", Lights = 4 }.Label(label).Field(folder, "Open folder"); if (noFolder) g.Warn("Folder not found"); return g.Foot("Try again", true, "Back", "RomM guide");
+            Guide g = new Guide { Title = Needed, Under = "RomM " + version + " found", Says = "I can wait.", Lights = 4 }.Label(label).Field(folder, "Open folder").Hint("Update RomM, then select Try again"); if (noFolder) g.Warn("Folder not found"); return g.Foot("Try again", true, "Back", "RomM guide");
         }
         /// <summary>A page as it stands with this in it, for a picture. Nothing is asked.</summary>
         internal static Guide Sample(Server its, string page, string typed, string chosen, string address, string folder)

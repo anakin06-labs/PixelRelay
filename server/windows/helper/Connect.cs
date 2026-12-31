@@ -218,6 +218,8 @@ namespace PixelRelayHelper
                 if (at == At.Ready)
                 {
                     Guide r = new Guide { Title = "Server connected", Says = "Found it.", Lights = 4, Wired = true }; r.Bits.Add(new Bit { Kind = BitKind.Row, Icon = "Server", Text = "RomM", Number = its.Here ? "This PC" : its.Name ?? "Network", Under = Shown(its.Address), Ticked = true });
+                    // Where the games are, said as the server is: a row with its tick. A long path keeps its beginning and its end.
+                    r.Bits.Add(new Bit { Kind = BitKind.Row, Icon = "Folder", Text = "Games folder", Number = its.Library, Ticked = !noFolder });
                     if (noFolder) r.Warn("Folder not found"); return r.Foot("Done", true, "Back", "Other server");
                 }
                 Guide g = new Guide { Live = "connect", Title = "Connect server", Under = "NAS or another PC", Says = address.Line == null && folder.Line == null ? "Where does it live?" : address.Mark == Mark.Works || folder.Mark == Mark.Works ? "One moment." : address.Bad ? address.Line.StartsWith("Not reached") ? "Hm, no answer." : "Not that one." : folder.Bad ? "Not that one." : "Found it.", Can = Fits }.Foot("Connect", true, "Back");

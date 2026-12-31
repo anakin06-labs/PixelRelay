@@ -208,6 +208,12 @@ namespace PixelRelayHelper
         Press Button(string text, bool isMain, bool small, float x, float y, EventHandler does) { Press one = Put(new Press(text, isMain, small), x, y, Press.Wide(text, small), small ? 36 : 48); one.Name = text; one.Click += does; return one; }
         /// <summary>A button whose right edge is here.</summary>
         Press ButtonTo(string text, bool isMain, bool small, float right, float y, EventHandler does, float least = 0) { Press one = Button(text, isMain, small, right - Math.Max(least, Press.Wide(text, small)), y, does); if (one.Width < Style.S(least)) one.Width = Style.S(least); return one; }
+        /// <summary>A folder in one line: the middle gives way, the end stays, and a folder on another device keeps that device's name.</summary>
+        static string FitFolder(string path, float room)
+        {
+            if (Style.Wide(path, 15, false) <= room || !path.StartsWith(@"\\")) return Style.FitPath(path, 15, false, room); int end = path.IndexOf('\\', 2); if (end < 0) return path;
+            string device = path.Substring(0, end); return device + Style.FitPath(path.Substring(end), 15, false, room - Style.Wide(device, 15, false));
+        }
         void Tell(Control on, string text) { if (tip.GetToolTip(on) != (text ?? "")) tip.SetToolTip(on, text); }
 
         void Make(Scene s)
@@ -308,7 +314,7 @@ namespace PixelRelayHelper
                 Bit bit = one; string button = bit.Buttons.FirstOrDefault();
                 switch (bit.Kind)
                 {
-                    case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : bit.Icon.Contains("|") ? 112 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under) { Ticked = bit.Ticked }, bit.Text), Beside, y, Words1, high).Enabled = desk == null || setup != null || bit.Text != "Set up server"; y += high + 12; break; }
+                    case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : bit.Icon.Contains("|") ? 112 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under) { IsDone = bit.Ticked }, bit.Text), Beside, y, Words1, high).Enabled = desk == null || setup != null || bit.Text != "Set up server"; y += high + 12; break; }
                     case BitKind.Label: label = fields ? bit.Text : null; if (fields) y += 14; else if (above == BitKind.Row) y += 12; y = Text0(bit.Text, 16, 19, true, Style.Ink, y, "label") + 8; break;
                     case BitKind.Hint: if (bit.Icon != null) { Put(new Sign(bit.Icon, bit.Text, false), Beside, y + 8, Words1, 22).Name = "hint"; y += 30; } else y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
                     case BitKind.Warn: if (bit.Icon != null) { Put(new Sign(bit.Icon, bit.Text, true), Beside, y + 8, Words1, 22).Name = "warn"; y += 30; } else y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;
@@ -322,14 +328,14 @@ namespace PixelRelayHelper
                     }
                     case BitKind.Row:
                     {
-                        bool agrees = bit.Agree != null; float right = agrees ? 0 : bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; string says = bit.Icon == null ? bit.Under : Style.FitPath(bit.Number, 15, false, Words1 - 74 - Style.Wide(" \u00B7 " + bit.Under, 15, false)) + " \u00B7 " + bit.Under; Step row = new Step(bit.Text, says, bit.Mark, bit.Number, bit.Faint, right, Words1, agrees ? Step.Agrees : 0) { Icon = bit.Icon, Ticked = bit.Ticked }; float high = row.High;
+                        bool agrees = bit.Agree != null; float right = agrees ? 0 : bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; string says = bit.Icon == null ? bit.Under : string.IsNullOrEmpty(bit.Under) ? FitFolder(bit.Number, Words1 - 74 - 48) : Style.FitPath(bit.Number, 15, false, Words1 - 74 - Style.Wide(" \u00B7 " + bit.Under, 15, false)) + " \u00B7 " + bit.Under; Step row = new Step(bit.Text, says, bit.Mark, bit.Number, bit.Faint, right, Words1, agrees ? Step.Agrees : 0) { Icon = bit.Icon, Ticked = bit.Ticked }; float high = row.High;
                         if (agrees)
                         {
                             // The parts that can be pressed lie on the row, and come before it for the keyboard.
                             float x = Beside + row.Lead - 4, top = y + high - Step.Agrees - 7, wide = Style.Wide(bit.Agree, 16, true) + 44; Put(Named(new Agree(bit.Agree, bit.On == true) { On = Style.Card }, bit.Agree), x, top, wide, 32); Put(Named(new Link(button) { On = Style.Card }, button), x + wide + 6, top + 4, Style.Wide(button, 16, true) + 9, 24);
                         }
                         else if (bit.On != null) Put(Named(new Switch(bit.Text, bit.On.Value), bit.Text), Beside + Words1 - 14 - 52, y + (high - 36) / 2, 56, 36); else if (button != null) Put(Named(new Press(button, false, true) { On = Style.Card, AccessibleName = button + ", " + bit.Text }, bit.Text), Beside + Words1 - 16 - right, y + (high - 36) / 2, right, 36);
-                        Put(row, Beside, y, Words1, high).Name = "row " + bit.Text; y += high + 7; break;
+                        Put(row, Beside, y, Words1, high).Name = "row " + bit.Text; if (bit.Icon != null && bit.Number != null && !says.Contains(bit.Number)) Tell(row, bit.Number); y += high + 7; break;
                     }
                     case BitKind.Entry: case BitKind.Place:
                     {

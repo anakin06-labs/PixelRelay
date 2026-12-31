@@ -14,8 +14,8 @@ CHAPTERS = [
   ('UX-ACT-10', 'A row that stands for several shows the time of the last of them.', '', ''),
  ], [('activity', '1', 'Activity, all rows by day'), ('activity', '5', 'Older days, and Sync on')]),
  ('The kinds of row and their words', [
-  ('UX-ACT-11', 'A save that moved: the game\'s cover and name, "Save" or "Save state" with the device it came from (as in "Save · This device"), and "Uploaded" or "Downloaded". Its time stands at the right.', 'PR-SCREEN-2', ''),
-  ('UX-ACT-12', 'An earlier save that was put back: the game\'s cover and name, "Save" with the device it came from, and "Restored".', 'PR-SAFE-5', ''),
+  ('UX-ACT-11', 'A save that moved: the game\'s cover and name, "Save" or "Save state" with the device it came from and the name of its file (as in "Save · This device · Metroid Fusion (USA).srm"), and "Uploaded" or "Downloaded". Its time stands at the right.', 'PR-SCREEN-2', ''),
+  ('UX-ACT-12', 'An earlier save that was put back: the game\'s cover and name, "Save" with the device it came from and the name of its file, and "Restored".', 'PR-SAFE-5', ''),
   ('UX-ACT-13', 'A game that was downloaded or deleted: the game\'s cover and name, its size and its folder (as in "1.9 GB · ROMs/ps2"), and "Game downloaded" or "Game deleted".', '', ''),
   ('UX-ACT-14', 'A save folder the player chose: the emulator\'s mark and name, the folder, and "Folder chosen".', '', ''),
   ('UX-ACT-15', 'A save folder the app followed by itself: the emulator\'s mark and name, the new folder with its reason (as in "Saves folder is now RetroArch/saves, as its settings say"), and "Folder followed".', 'PR-FIND-2.2', ''),

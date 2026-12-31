@@ -1404,8 +1404,10 @@ game and on an emulator. A game's card also says where the game is.
 - **PR-SCREEN-3.8** A save is said in one way everywhere: whether it is a save or a save state
   and when it was made, then the device it came from, where that is known, and its size. Where
   it is not known, nothing else stands in its place. The time beside "Synced" is that of the
-  save in use, also after an earlier one was put back. The name of its file stands on a game's
-  page alone.
+  save in use, also after an earlier one was put back. Last stands the name
+  its file has on this device, where that is known, and never the one it has on another. A save
+  on a PlayStation 2 memory card has no file of its own: only its game's page names
+  one, that of the card.
 
 #### PR-SCREEN-4 Plain words, few of them
 **Requirement.** Text in the app is formal, short and clear, and each word means one

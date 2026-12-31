@@ -5033,7 +5033,7 @@ for the build at hand. Results are not kept in this document.
 3. Read the two saves on the bottom card and in Disko's bubble.
 4. Read the rows of the game in Activity, and Disko's list at the emulator's menu.
 
-**Expected result.** Each says "Save" or "Save state" and its time, then "This device" or the other device's name and the size. In Activity the time stands at the right, and there and in Disko's list there is no size. The name of the file stands on the game's page alone.
+**Expected result.** Each says "Save" or "Save state" and its time, then "This device" or the other device's name and the size, and last the name of its file as a file manager shows it on this handheld. In Activity the time stands at the right, and there and in Disko's list there is no size. Where a name is too long its ending is in sight all the same. On the bottom card the name stands under the game's.
 
 **TC-SCREEN-1901.** Two games of one name in a list are told apart.
 

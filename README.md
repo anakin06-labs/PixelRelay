@@ -386,7 +386,8 @@ and sync carries on in the background.
 - **More in the emulators above:** Wii games in Dolphin · Saturn (YabaSanshiro), arcade and
   other systems in RetroArch
 - **Regular updates** for new versions of the emulators above
-- **Any other emulator:** by [pull request](CONTRIBUTING.md)
+
+Any other emulator can be added by [pull request](https://github.com/anakin06-labs/PixelRelay/pulls).
 
 </td>
 </tr>

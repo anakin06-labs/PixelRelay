@@ -25,16 +25,22 @@ than a setting. An emulator can be added when its saves can be told apart by gam
 
 ## Change the code
 
-1. **Talk first.** Open an issue before you write anything larger than a correction. It may be planned
-   already, or decided differently for a reason.
-2. **One pull request, one thing,** from a branch of `main`.
-3. **The requirement comes first.** What the app has to do is in
-   [REQUIREMENTS.md](docs/REQUIREMENTS.md), and why it does it that way in [DESIGN.md](docs/DESIGN.md). A
-   change of behavior changes the requirement in the same pull request.
-4. **A test fails before the change and passes after it.** The cases are in the
-   [test register](docs/TEST-PLAN.md). How to build and test is in [BUILDING.md](docs/BUILDING.md).
-5. **The checks on GitHub are green.** A change that touches saves is also tried on real
-   handhelds before it is merged.
+Pull requests are welcome, for a correction, a new emulator or a feature.
+
+1. **Fork the repository** and make a branch from `main`.
+2. **Build and test it.** [BUILDING.md](docs/BUILDING.md) has the steps for the app and for PixelRelay Helper.
+3. **Open a pull request** that does one thing, and say what it changes for a player.
+
+What helps a change get in quickly:
+
+- **For anything larger than a correction, open an issue first.** It may be planned already, or
+  decided differently for a reason, and it saves you work.
+- **A test that fails before the change and passes after it.** The cases are in the
+  [test register](docs/TEST-PLAN.md).
+- **The requirement, where behavior changes.** What the app has to do is in
+  [REQUIREMENTS.md](docs/REQUIREMENTS.md), and why it does it that way in [DESIGN.md](docs/DESIGN.md).
+- **Green checks on GitHub.** A change that touches saves is also tried on real handhelds before
+  it is merged.
 
 What is not merged: a change that can delete or replace a save without the player's word, one that needs a
 changed RomM, analytics, ads, or links to games.

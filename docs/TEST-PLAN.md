@@ -519,6 +519,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2105 | app | PR-SETUP-3.2, PR-SCREEN-7.1 | with a few complete consoles below, the last one that can be pressed is still in sight after down, is ticked at once, and up leads to the one above |
 | TC-SETUP-2106 | app | PR-SETUP-3.2, PR-SCREEN-5.7 | the first time the library page is opened its consoles are listed once the games in the picked folder were compared, the complete ones last |
 | TC-SETUP-2107 | app | PR-SETUP-1.4 | games copied into the picked folder while setup is open are found with Rescan, and when the same folder is picked again |
+| TC-SETUP-2108 | app | PR-SETUP-3.4, PR-SETUP-3.9 | a download that fails is said on its console's row until that is ticked again, and is not said when the page is opened anew |
+| TC-SETUP-2109 | app | PR-SETUP-3.2, PR-SCREEN-7.1 | a long list in which no console can be pressed scrolls to its end and back with the controller, with every game in place and without a games folder |
+| TC-SETUP-2110 | app | PR-SETUP-3.6, PR-SCREEN-7.1 | with more ticked than there is room for, down goes on to the end of the list and the highlight is on Back meanwhile |
 | TC-SETUP-2101 | app | PR-SETUP-3.9, PR-SETUP-3.20 | the server away, no games folder and every game in place are whole on both screens, and a second console waits for its turn |
 | TC-SETUP-2056 | app | PR-SETUP-3.17 | Set up game library is skipped or done, one button at most is what comes next, and Next stands there only once nothing is left to skip |
 | TC-SETUP-2057 | app | PR-SETUP-3.29 | games copied to the server on the PC come onto the page by themselves, before and while it is open |
@@ -1027,7 +1030,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2025 | manual | PR-SETUP-4.18 | A press is answered at once, also while Docker answers late, and no page jumps |
 | TC-SETUP-2026 | manual | PR-SETUP-4.19, PR-SETUP-4.20, PR-SETUP-4.21, PR-SETUP-4.22 | A server on another device is connected once, and said when it does not answer |
 | TC-SETUP-2029 | manual | PR-SETUP-4.19, PR-SETUP-4.20 | Somebody whose RomM is on this PC presses "Connect server" and has it, with nothing typed |
-| TC-SETUP-2110 | manual | PR-SETUP-4.10 | Somebody who wants to open the server days later finds it on the Desktop |
+| TC-SETUP-2112 | manual | PR-SETUP-4.10 | Somebody who wants to open the server days later finds it on the Desktop |
 | TC-SETUP-2084 | manual | PR-SETUP-4.11, PR-SETUP-4.19 | Somebody with an older RomM is told before a game is copied, on every way |
 
 **TC-SETUP-066.** Set up server runs on the PC alone, and nothing passes between it and the app while it runs.
@@ -1105,7 +1108,7 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** Each folder that cannot be used has its one reason under the field, and "Next" is dim. With less than 5 GB free it names the measured room. When that is the drive Docker goes to, it says so and does not say to choose another, whichever folder is chosen. With 5 to 20 GB the room stands in orange, and "Next" is lit. For the folder with games the field shows a new folder inside it. Nothing of the server lies between the games, no file that was there changed, and the only thing new on the Desktop is the shortcut "RomM".
 
-**TC-SETUP-2110.** Somebody who wants to open the server days later finds it on the Desktop.
+**TC-SETUP-2112.** Somebody who wants to open the server days later finds it on the Desktop.
 
 **Priority.** A. **Minutes.** 3.
 

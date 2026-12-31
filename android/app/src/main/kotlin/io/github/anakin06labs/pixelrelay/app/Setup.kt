@@ -60,7 +60,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -431,6 +430,10 @@ internal fun SetupPage(
     /** At the foot, before the buttons at the right: what they are about. */
     about: (@Composable () -> Unit)? = null, /** A list that goes on under the foot fades out there. */ fades: Boolean = false,
     scroll: androidx.compose.foundation.ScrollState = androidx.compose.foundation.rememberScrollState(),
+    /** Hears a key before what the highlight is on does, and says whether that was all of it. */
+    onKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false },
+    /** Back takes the highlight whenever this is another one: where what had it is out of sight, and the main button cannot be pressed. */
+    backFocus: Any? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The highlight is always on one thing (PR-SCREEN-7.1): where no row and no main button has it, as while a page searches,
@@ -442,10 +445,11 @@ internal fun SetupPage(
         repeat(3) { androidx.compose.runtime.withFrameNanos { } }
         if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()
     }
+    LaunchedEffect(backFocus) { if (backFocus != null) toBack = backFocus }
     // Opened by itself from Settings it stands as far from the edges as in setup.
     // A step of setup is a page of its own.
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides (LocalHighlightPage.current to heading)) {
-    Box(Modifier.fillMaxSize().then(if (LocalFramed.current) Modifier.padding(top = 6.dp, bottom = 12.dp) else Modifier).onFocusChanged { held = it.hasFocus }) {
+    Box(Modifier.fillMaxSize().then(if (LocalFramed.current) Modifier.padding(top = 6.dp, bottom = 12.dp) else Modifier).onFocusChanged { held = it.hasFocus }.onPreviewKeyEvent(onKey)) {
         StagePage(
             disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, pinned = pinned, under = under, aside = aside, busy = busy, beside = beside, fades = fades, scroll = scroll,
             footer = {
@@ -1014,6 +1018,11 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val free = remember(library.games, main, going.values.sumOf { it.arrived }, move.arrived) { engine.library.freeBytes() }
     val page = LibraryTiles.Page(tiles, missing, main != null, session.ticked, free, going.values.sumOf { it.left } + (if (move.moving) move.coming else 0), move)
 
+    // The downloads that failed while the page is open are said on their consoles' rows. Not those from before, and none once its row is ticked again.
+    var known by remember { mutableStateOf(library.failed.map { it.key }.toSet()) }
+    val failed = remember(library.transfers, known, byKey) { library.failed.filter { it.key !in known }.mapNotNull { byKey[it.key] } }
+    val notDown = remember(failed, tiles) { val all = failed.map { it.system }.toSet(); tiles.filter { it.kind == LibraryTiles.Kind.OPEN && it.system in all }.map { it.system }.toSet() }
+
     // A console that came whole while the page is open is said once, until something else is ticked.
     LaunchedEffect(tiles) {
         for (tile in tiles) when (tile.kind) {
@@ -1043,17 +1052,30 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     // The consoles that had games to get since the rows are shown: what was known before the games were read and compared does not count.
     val seen = remember(phase == LibraryStep.Phase.TILES) { mutableSetOf<String>() }
     val (pending, complete) = page.rows(seen)
-    // Where the list stood before down went on past the last row that can be pressed. With that row out of sight, up or a press goes back there first: nothing is ticked unseen.
-    var before by remember(key, on) { mutableStateOf<Int?>(null) }
-    val inSight = remember { booleanArrayOf(true) }
-    val goBack = { before?.let { scope.launch { scroll.animateScrollTo(it) } }; before = null }
+    val last = pending.lastOrNull { it.pressable && page.folder }?.system
+    // Under the last row that can be pressed lie the complete ones, which take no highlight. Down goes on through the list, and once the row the highlight
+    // is on leaves the sight the highlight goes to the button with the accent: it is always on something that is seen (PR-SCREEN-7.1). Up goes the same way back.
+    // [before]: where the list stood when down went on from that row.
+    var before by remember { mutableStateOf<Int?>(null) }
+    val sight = remember { mutableMapOf<String, Boolean>() }
+    var aside by remember { mutableStateOf<Any?>(null) }
+    val listed = phase == LibraryStep.Phase.TILES && side == 0 && unknown.isEmpty()
+    fun turn(pages: Float, least: Int = 0) { scope.launch { scroll.animateScrollTo((scroll.value + scroll.viewportSize * 0.8f * pages).toInt().coerceIn(least, scroll.maxValue)) } }
+    fun turns(key: Key, does: Boolean): Boolean = when {
+        !listed -> false
+        key == Key.DirectionDown && scroll.canScrollForward && (if (on != null) pending.indexOfFirst { it.system == on } >= pending.indexOfFirst { it.system == last } else before != null || last == null) -> { if (does) { if (before == null) before = scroll.value; turn(1f) }; true }
+        // With none that can be pressed, up goes back to the top of the list.
+        key == Key.DirectionUp && on == null && last == null && scroll.value > 0 -> { if (does) turn(-1f); true }
+        key == Key.DirectionUp && on == null && sight[last] == false && before.let { it != null && scroll.value > it } -> { if (does) turn(-1f, before ?: 0); true }
+        else -> false
+    }
     if (phase == LibraryStep.Phase.TILES) androidx.compose.runtime.SideEffect { page.tiles.forEach { if (it.kind != LibraryTiles.Kind.HERE) seen += it.system } }
     SetupPage(
         LibraryStep.disko(phase, page, side, session.arrived, onTile = on != null, inSetup = inSetup), Prop.BOOKS, LibraryStep.HEADING, if (side == 1) LibraryStep.UP_LINE else LibraryStep.DOWN_LINE, step,
         back, foot.main, if (start == LibraryStep.At.MAIN) key else null,
         onMain = {
             when {
-                foot.main?.text == LibraryStep.DOWNLOAD -> { session.download(page.ticked); began++ }
+                foot.main?.text == LibraryStep.DOWNLOAD -> { val asks = page.ticked; session.download(asks); known = known.filterNot { byKey[it]?.system in asks }.toSet(); began++ }
                 foot.main?.text == LibraryStep.HELPER -> session.useHelper()
                 phase == LibraryStep.Phase.UNKNOWN -> session.passedUnknown = true
                 else -> next?.invoke()
@@ -1070,7 +1092,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
             else if (inSetup) StorageLine(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), over = !page.fits)
             else StorageButton(page.room(LibraryStep.storage(root)), page.roomShort(LibraryStep.storage(root)), TilePlace.icon(root), over = !page.fits, next = false, focus = null, whole = page.ticked.isNotEmpty()) { folders(root) }
         }),
-        fades = phase == LibraryStep.Phase.TILES, scroll = scroll,
+        fades = phase == LibraryStep.Phase.TILES, scroll = scroll, onKey = { turns(it.key, it.type == KeyEventType.KeyDown) }, backFocus = aside,
     ) {
         val here = remember(library.games) { library.games.count { it.here } }
         val strip = if (phase == LibraryStep.Phase.UNKNOWN) LibraryStep.found(here, unknown.size)
@@ -1098,21 +1120,14 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                 if (side == 1) { if (missing.isEmpty()) OutlinedLine(LibraryStep.NONE) else { ConsoleRows { for (line in missing) androidx.compose.runtime.key(line.system) { MissingConsole(line) { session.missing = line.system } } }; Row(Modifier.padding(start = 2.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) { MissingMark(false) } } }
                 else if (tiles.isEmpty()) OutlinedLine(LibraryStep.EMPTY_SERVER)
                 else {
-                    // Under the last row that can be pressed lie the complete ones: down shows them, to the end of the list, before it leads to the foot.
-                    val last = pending.lastOrNull { it.pressable }?.system
-                    if (pending.isNotEmpty()) ConsoleRows(Modifier.onPreviewKeyEvent { event ->
-                        val more = event.key == Key.DirectionDown && on != null && unknown.isEmpty() && scroll.canScrollForward && pending.indexOfFirst { it.system == on } >= pending.indexOfFirst { it.system == last }
-                        val up = event.key == Key.DirectionUp && before != null && !inSight[0]
-                        if (up && event.type == KeyEventType.KeyDown) goBack()
-                        if (more && event.type == KeyEventType.KeyDown) { if (before == null) before = scroll.value }
-                        if (more && event.type == KeyEventType.KeyDown) scope.launch { scroll.animateScrollBy(scroll.viewportSize * 0.8f) }
-                        more || up
-                    }) {
+                    if (pending.isNotEmpty()) ConsoleRows {
                         for ((n, tile) in pending.withIndex()) androidx.compose.runtime.key(tile.system) {
-                            ConsoleRow(tile, tile.system in page.ticked, dim = !page.folder, focus = if (on == tile.system) n else null, onFocus = { has -> if (has) on = tile.system else if (on == tile.system) on = null }, goBack = if (before != null && on == tile.system) goBack else null, onSight = { inSight[0] = it }) {
+                            ConsoleRow(tile, tile.system in page.ticked, dim = !page.folder, failed = tile.system in notDown, focus = if (on == tile.system) n else null, onFocus = { has -> if (has) { on = tile.system; before = null } else if (on == tile.system) on = null }, onSight = { seenNow ->
+                                sight[tile.system] = seenNow; if (!seenNow && before != null && on == tile.system) { if (foot.main?.lit == true) began++ else aside = Any() }
+                            }) {
                                 session.arrived = null
                                 if (tile.kind == LibraryTiles.Kind.DOWNLOADING) session.stop(tile.system)
-                                else session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system
+                                else { known = known + failed.filter { it.system == tile.system }.map { it.key }; session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system }
                             }
                         }
                     }

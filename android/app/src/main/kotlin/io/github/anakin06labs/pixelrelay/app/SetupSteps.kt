@@ -250,6 +250,8 @@ object LibraryStep {
     const val UP_LINE = "Upload games to your current server"
     const val MISSING_SAYS = "These aren't on your server."
     const val NOT_SYNCED = "Saves not synced"
+    /** On the row of a console of which a game that was asked for here did not arrive. */
+    const val NOT_DOWNLOADED = "Not downloaded · Try again"
     const val NONE = "None"
     const val EMPTY_SERVER = "No games on your server yet"
     const val CREATE = "Create folder"

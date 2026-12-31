@@ -35,6 +35,8 @@ class FakeServer : HttpTransport {
     /** Games copied into the games folder on the PC: listed only after a scan, as on the real one. No game is taken from a device: asked to, this one answers 404 (PR-GAME-3). */
     private val unlisted = java.util.concurrent.CopyOnWriteArrayList<Game>()
     val gameData = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+    /** The size the server says a game has, by its name, for one that is larger than a test can hold. */
+    val sizes = java.util.concurrent.ConcurrentHashMap<String, Long>()
     /**
      * What a game is that a check says nothing about: the same file as the one of that name on the device, for as long as the
      * server has it. A check about contents says them, in [gameData].
@@ -113,7 +115,7 @@ class FakeServer : HttpTransport {
             method == "GET" && plain == "/api/roms" -> {
                 val system = games.map { it.system }.distinct().getOrNull((query["platform_ids"]?.toIntOrNull() ?: 0) - 1)
                 val items = games.filter { it.system == system }
-                json("{\"items\":" + items.joinToString(",", "[", "]") { "{\"id\":${it.id},${if (it.cover != null) "\"path_cover_small\":\"covers/${it.id}.png\"," else ""}\"fs_name_no_ext\":${quoted(if (it.files.isEmpty()) it.name else it.name.replace(Regex("\\.(([a-z]+\\.)*\\w+)$"), ""))},\"fs_name\":${quoted(if (it.files.isNotEmpty()) it.name else it.fileName ?: (it.name + ".zip"))},\"fs_size_bytes\":${if (it.files.isNotEmpty()) it.files.sumOf { file -> file.third.size } else dataOf(it).size},\"has_simple_single_file\":${it.files.isEmpty()}${if (it.files.isEmpty()) md5Of(it.fileName ?: (it.name + ".zip"), dataOf(it)) else ""},\"has_multiple_files\":${it.files.count { file -> '/' !in file.second } > 1}}" } + ",\"total\":${items.size}}")
+                json("{\"items\":" + items.joinToString(",", "[", "]") { "{\"id\":${it.id},${if (it.cover != null) "\"path_cover_small\":\"covers/${it.id}.png\"," else ""}\"fs_name_no_ext\":${quoted(if (it.files.isEmpty()) it.name else it.name.replace(Regex("\\.(([a-z]+\\.)*\\w+)$"), ""))},\"fs_name\":${quoted(if (it.files.isNotEmpty()) it.name else it.fileName ?: (it.name + ".zip"))},\"fs_size_bytes\":${if (it.files.isNotEmpty()) it.files.sumOf { file -> file.third.size } else sizes[it.name] ?: dataOf(it).size},\"has_simple_single_file\":${it.files.isEmpty()}${if (it.files.isEmpty()) md5Of(it.fileName ?: (it.name + ".zip"), dataOf(it)) else ""},\"has_multiple_files\":${it.files.count { file -> '/' !in file.second } > 1}}" } + ",\"total\":${items.size}}")
             }
             method == "GET" && plain.startsWith("/assets/romm/resources/covers/") -> games.firstOrNull { "${it.id}.png" == plain.substringAfterLast('/') }?.cover?.let { HttpResponse(200, it) } ?: HttpResponse(404, ByteArray(0))
             method == "GET" && plain == "/api/saves" -> json(saves.filter { query["rom_id"] == null || it.romId.toString() == query["rom_id"] }.joinToString(",", "[", "]") { saveJson(it, query["device_id"]) })

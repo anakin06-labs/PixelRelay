@@ -8,6 +8,7 @@ import io.github.anakin06labs.pixelrelay.app.LibraryStep
 import io.github.anakin06labs.pixelrelay.app.MovePage
 import io.github.anakin06labs.pixelrelay.app.MoveState
 import io.github.anakin06labs.pixelrelay.app.Storage
+import io.github.anakin06labs.pixelrelay.core.HttpResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Rule
@@ -369,10 +370,14 @@ class GameLibraryScreenTest {
         for (size in Size.entries) {
             setup(size); repeat(18) { stage.press(Key.UP) }; val rows = stage.words().single { it.text == "Virtual Boy" }.scroll!!; assertTrue(rows.most > 0f, "the list fits: this check needs it not to")
             var most = 12; while (!on().startsWith("Saturn") && most-- > 0) stage.press(Key.DOWN); val last = stage.highlighted()!!; assertTrue(last.name.startsWith("Saturn"), on()); assertTrue(last.bounds.bottom + 40 <= last.scroll!!.seen.bottom || last.scroll.at >= last.scroll.most, "$size: under the fade: ${last.bounds} in ${last.scroll.seen}"); stage.picture("rows-last-open")
-            most = 6; while (stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600); assertTrue(on().startsWith("Saturn"), on()) }
-            assertTrue(most > 0); stage.picture("rows-end-of-list"); // Up, or A, brings the row back first, and ticks nothing out of sight.
-            for (key in listOf(Key.UP, Key.A)) { assertTrue(stage.highlighted()!!.let { it.name.startsWith("Saturn") && it.bounds.bottom <= it.scroll!!.seen.top }, "$size: still in sight: " + stage.highlighted()); stage.press(key); stage.settle(600); assertTrue(stage.highlighted()!!.let { it.name.startsWith("Saturn") && it.selected == false && it.bounds.top >= it.scroll!!.seen.top }, "$size: " + stage.highlighted()); most = 6; while (stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600) } }
-            stage.settle(); val end = stage.words().single { it.text == "Virtual Boy" }; assertTrue(end.seen.height >= end.bounds.height - 1.5f, "the last one is not in sight"); stage.press(Key.DOWN); assertTrue(on() in atFoot(), "down does not lead to the foot: ${on()}")
+            // Down after down shows the rest, and the highlight is on one thing in sight at every step: the row, and once that has gone the button with the accent.
+            fun end() = stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at >= it.most - 1 }
+            fun whole() = stage.highlighted()?.let { it.bounds.top >= 0f && (it.scroll == null || it.bounds.top >= it.scroll.seen.top - 1f && it.bounds.bottom <= it.scroll.seen.bottom + 1f) } == true
+            fun toEnd() { most = 6; while (!end() && most-- > 0) { stage.press(Key.DOWN); stage.settle(600); assertTrue(whole(), "$size: no highlight in sight:\n" + stage.describe()) }; assertTrue(end(), "$size: the end is not reached") }
+            toEnd(); assertEquals("Use helper", on(), "$size"); stage.picture("rows-end-of-list"); assertEquals(emptyList(), faults(1)); val last0 = stage.words().single { it.text == "Virtual Boy" }; assertTrue(last0.seen.height >= last0.bounds.height - 1.5f, "the last one is not in sight")
+            stage.press(Key.DOWN); assertEquals("Use helper", on())
+            // Up goes the same way back to the last console that can be pressed, and A ticks it.
+            most = 8; while (!on().startsWith("Saturn") && most-- > 0) { stage.press(Key.UP); stage.settle(600); assertTrue(whole(), "$size: no highlight in sight:\n" + stage.describe()) }; assertTrue(on().startsWith("Saturn"), on()); assertEquals(false, stage.highlighted()!!.selected); stage.press(Key.A); stage.settle(); assertEquals(true, stage.highlighted()!!.selected); toEnd(); assertEquals("Download", on(), "$size: with one ticked"); most = 8; while (!on().startsWith("Saturn") && most-- > 0) { stage.press(Key.UP); stage.settle(600) }; stage.press(Key.A); stage.settle(); assertEquals(false, stage.highlighted()!!.selected)
         }
     }
 
@@ -391,6 +396,70 @@ class GameLibraryScreenTest {
             stage.press(Key.A); stage.settle(600); assertEquals(true, stage.highlighted()!!.selected, "$size: A ticks nothing"); assertEquals(at, list().at, "$size: the list jumped"); stage.press(Key.A); stage.settle(600); assertEquals(false, stage.highlighted()!!.selected)
             toLast(); stage.press(Key.UP); stage.settle(600); assertTrue(on().startsWith("PlayStation Portable"), "$size: up leads to ${on()}")
             toLast(); stage.tap(stage.begins("PlayStation 2 1 game")!!); stage.settle(600); assertEquals(true, stage.begins("PlayStation 2 1 game")!!.selected, "$size: a tap on another row ticks nothing"); stage.tap(stage.begins("PlayStation 2 1 game")!!); stage.settle()
+        }
+    }
+
+    // UX-SLIB-36, UX-SLIB-38, UX-ALL-12
+    @Test
+    fun `with more ticked than there is room for, down goes on to the end of the list and the highlight is on Back meanwhile`() {
+        LibraryStep.mover = Mover(); stage.library()
+        for ((at, one) in listOf("gb" to "gb", "gbc" to "gbc", "3ds" to "3ds", "n64" to "z64", "nds" to "nds", "psp" to "iso", "genesis" to "md", "gamegear" to "gg", "nes" to "nes", "lynx" to "lnx", "virtualboy" to "vb").withIndex()) {
+            stage.server.games += FakeServer.Game(500L + at, one.first, "Own ${one.first}", "Own ${one.first}.${one.second}"); val data = ByteArray(64) { (at + 1).toByte() }; stage.server.gameData["Own ${one.first}"] = data; File(stage.games, "${one.first}/Own ${one.first}.${one.second}").apply { parentFile!!.mkdirs(); writeBytes(data) }
+        }
+        for ((at, one) in listOf("dc" to "chd", "ngc" to "iso", "psx" to "chd", "ps2" to "iso", "saturn" to "chd", "segacd" to "chd").withIndex()) stage.server.games += FakeServer.Game(600L + at, one.first, "Far ${one.first}", "Far ${one.first}.${one.second}")
+        stage.server.sizes["Far saturn"] = 9_000_000_000_000L; stage.engine.library.refreshNow()
+        for (size in Size.entries) {
+            setup(size); repeat(18) { stage.press(Key.UP) }; var most = 12; while (!on().startsWith("Saturn") && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(); assertTrue(stage.words().any { it.text == "Not enough storage" }, stage.describe())
+            fun end() = stage.words().single { it.text == "Virtual Boy" }.scroll!!.let { it.at >= it.most - 1 }
+            most = 6; while (!end() && most-- > 0) { stage.press(Key.DOWN); stage.settle(800); assertTrue(on() == "B Back" || on().startsWith("Saturn") && stage.highlighted()!!.let { it.bounds.top >= it.scroll!!.seen.top - 1f }, "$size: on ${on()}") }
+            assertTrue(end(), "$size: the end is not reached"); assertEquals("B Back", on(), "$size"); stage.picture("rows-no-room-end"); assertEquals(emptyList(), faults(1)); stage.press(Key.RIGHT); assertEquals("Skip", on(), "$size: Skip is not reached")
+            most = 8; while (!on().startsWith("Saturn") && most-- > 0) { stage.press(Key.UP); stage.settle(800) }; assertTrue(on().startsWith("Saturn"), "$size: ${on()}"); stage.press(Key.A); stage.settle(); assertEquals(false, stage.highlighted()!!.selected)
+        }
+    }
+
+    // UX-SLIB-38
+    @Test
+    fun `a long list in which no console can be pressed scrolls to its end and back with the controller, with every game in place and without a games folder`() {
+        LibraryStep.mover = Mover(); stage.library(); stage.server.games.clear()
+        for ((at, one) in listOf("gb" to "gb", "gbc" to "gbc", "3ds" to "3ds", "n64" to "z64", "nds" to "nds", "psp" to "iso", "genesis" to "md", "gamegear" to "gg", "nes" to "nes", "lynx" to "lnx", "virtualboy" to "vb", "psx" to "chd", "ps2" to "iso", "ngc" to "iso").withIndex()) {
+            stage.server.games += FakeServer.Game(500L + at, one.first, "Own ${one.first}", "Own ${one.first}.${one.second}"); val data = ByteArray(64) { (at + 1).toByte() }; stage.server.gameData["Own ${one.first}"] = data; File(stage.games, "${one.first}/Own ${one.first}.${one.second}").apply { parentFile!!.mkdirs(); writeBytes(data) }
+        }
+        stage.engine.library.refreshNow(); val root = stage.engine.store.romsFolder
+        for (size in Size.entries) for (folder in listOf(true, false)) {
+            stage.engine.library.useFolder(root.takeIf { folder }); stage.engine.library.refreshNow(); setup(size); val stands = on(); assertTrue(if (folder) stands in atFoot() else stands == "Create folder", stage.describe())
+            fun list() = stage.words().single { it.text == "Virtual Boy" }.scroll!!
+            fun shown(name: String) = stage.words().single { it.text == name }.let { it.seen.height >= it.bounds.height - 1.5f }
+            assertTrue(list().most > 0f, "the list fits: this check needs it not to"); assertFalse(shown("Virtual Boy"))
+            var most = 6; while (list().let { it.at < it.most - 1 } && most-- > 0) { stage.press(Key.DOWN); stage.settle(600); assertEquals(stands, on(), "$size: the highlight stays where it is") }; assertTrue(shown("Virtual Boy"), "$size, folder $folder: the last one is not in sight"); stage.picture(if (folder) "rows-all-here-end" else "rows-no-folder-end"); assertEquals(emptyList(), faults(1))
+            most = 6; while (list().at > 0f && most-- > 0) { stage.press(Key.UP); stage.settle(600); assertEquals(stands, on()) }; assertTrue(shown("Game Boy"), "$size, folder $folder: it does not go back")
+        }
+    }
+
+    // UX-SLIB-25, UX-SLIB-30, UX-SLIB-35, UX-SLIB-77
+    @Test
+    fun `a download that fails is said on its console's row until that is ticked again, and is not said when the page is opened anew`() {
+        val words = "Not downloaded · Try again"
+        for (size in Size.entries) {
+            LibraryStep.mover = Mover(); stage.server.games.clear(); stage.library()
+            for ((at, one) in listOf("gb" to "Lost Game", "psx" to "Whole Disc", "psx" to "Lost Disc", "ps2" to "Far Disc").withIndex()) { stage.server.games += FakeServer.Game(700L + at, one.first, one.second, one.second + (if (one.first == "gb") ".gb" else ".chd")); stage.server.gameData[one.second] = ByteArray(40_000) { (it * 7 + at).toByte() } }; stage.engine.library.refreshNow()
+            // The server lists them all, and the files of two are gone there.
+            fun gone() { stage.server.trouble = { if (Regex("GET /api/roms/70[02]/content/.*").matches(it)) HttpResponse(404, ByteArray(0)) else null } }
+            fun row(name: String) = stage.things().mapNotNull { one -> Regex(Regex.escape(name) + " (\\d+ games? .*|Not .*)").matchEntire(one.words).takeIf { one.selected != null } }.single().groupValues[1]
+            fun ended() { stage.until("it is over") { stage.settle(200); stage.engine.library.comingDown().isEmpty() && stage.engine.library.flow.value.active.isEmpty() }; stage.settle(1_000) }
+            gone(); setup(size); assertTrue(stage.words().none { it.text == words }, stage.describe())
+            stage.tap(stage.begins("Game Boy 1 game")!!); stage.settle(); stage.tap(stage.begins("PlayStation 2 games")!!); stage.settle(); stage.tap(foot("Download")!!); ended()
+            // One lost its only game, the other one of two. Both can be ticked again, and nothing else on the page is touched.
+            assertEquals(words, row("Game Boy"), "$size"); assertEquals(words, row("PlayStation"), "$size"); assertTrue(row("PlayStation 2").startsWith("1 game · "), stage.describe()); assertTrue(stage.things().filter { it.words.endsWith(words) }.all { it.pressable && it.selected == false }); assertTrue(stage.engine.library.flow.value.games.single { it.title == "Whole Disc" }.here)
+            stage.picture("rows-not-downloaded"); assertEquals(emptyList(), faults())
+            // Ticked again the row says its games, also once the tick is taken away. The other keeps its words.
+            stage.tap(stage.begins("Game Boy Not")!!); stage.settle(); assertTrue(row("Game Boy").startsWith("1 game · "), row("Game Boy")); assertEquals(words, row("PlayStation")); stage.picture("rows-not-downloaded-ticked"); assertEquals(emptyList(), faults()); stage.tap(stage.begins("Game Boy 1 game")!!); stage.settle(); assertTrue(row("Game Boy").startsWith("1 game · "), row("Game Boy"))
+            // Tried again it fails again, and that is said again.
+            stage.tap(stage.begins("Game Boy 1 game")!!); stage.settle(); stage.tap(foot("Download")!!); ended(); assertEquals(words, row("Game Boy"), "$size, the second time")
+            // The file is there now.
+            stage.server.trouble = { null }; stage.tap(stage.begins("Game Boy Not")!!); stage.settle(); stage.tap(foot("Download")!!); ended(); stage.until("it is complete") { stage.settle(200); stage.words().count { it.text == words } == 1 }
+            // The page is left and opened again, in setup and from Settings.
+            setup(size); assertTrue(row("PlayStation").startsWith("1 game · "), stage.describe()); assertTrue(stage.words().none { it.text == words })
+            stage.engine.store.setupDone = true; stage.open("library", size); stage.settle(1_500); assertTrue(stage.words().none { it.text == words }); gone(); stage.tap(stage.begins("PlayStation 1 game")!!); stage.settle(); stage.tap(foot("Download")!!); ended(); assertEquals(words, row("PlayStation"), "$size, from Settings"); stage.picture("rows-not-downloaded-settings"); stage.server.trouble = { null }; stage.close()
         }
     }
 

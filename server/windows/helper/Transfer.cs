@@ -43,7 +43,7 @@ namespace PixelRelayHelper
         internal static Guide Ways(bool server)
         {
             Guide g = new Guide { Title = "Transfer games" }.Foot(null, false, "Back"); if (!server) { g.Under = "Server required"; g.Says = "First, a server."; return g.Card("Server", "Set up server", "On this PC").Card("Network", "Connect server", "Existing RomM server"); }
-            g.Under = "Between PC, handheld and server"; g.Says = "What do you want to do?"; return g.Card("Pc|Right|Server", "Add to server", "From a folder, drive or NAS").Card("Handheld|Both|Server", "Sync with handheld", "Games only \u00B7 Upload and download");
+            g.Says = "What do you want to do?"; return g.Card("Pc|Right|Server", "Add to server", "From a folder, drive or NAS").Card("Handheld|Both|Server", "Sync with handheld", "Games only");
         }
 
         // ---- from where ----
@@ -55,10 +55,10 @@ namespace PixelRelayHelper
             if (!s.Drives)
             {
                 const float wide = (Inner - 32) / 3f; Action<int, string, string, string, string, EventHandler> tile = (at, icon, text, says, called, does) => { Tile0 one = Put(new Tile0(icon, text, says, 2), Margin0 + at * (wide + 16), Top0, wide, 262); one.Name = called; one.Click += does; };
-                tile(0, "Pc", "This PC", "Select the folder\nwith your games", "Browse This PC", delegate { ChooseSource(PixelRelay.FolderWindow.ThisPc); }); tile(1, "Network", "NAS or network", "Select the shared folder\nwith your games", "Browse Network", delegate { ChooseSource(PixelRelay.FolderWindow.Network); });
-                tile(2, "Usb", "USB drive", s.Sticks.Count > 0 ? Words.Number(s.Sticks.Count) + " connected" : "Plug a USB drive\ninto this PC", "way USB drive", delegate { drives = true; Refresh0(); }); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Games); }); return;
+                tile(0, "Pc", "This PC", "Folder with games", "Browse This PC", delegate { ChooseSource(PixelRelay.FolderWindow.ThisPc); }); tile(1, "Network", "NAS or network", "Shared folder with games", "Browse Network", delegate { ChooseSource(PixelRelay.FolderWindow.Network); });
+                tile(2, "Usb", "USB drive", s.Sticks.Count > 0 ? Words.Number(s.Sticks.Count) + " connected" : "Not connected", "way USB drive", delegate { drives = true; Refresh0(); }); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Games); }); return;
             }
-            Put(new Head("Usb", "USB drive", s.Sticks.Count > 0 ? "Select your drive" : ""), Margin0, Top0, Inner, 32).Name = "head"; back = Button("Back", false, false, Margin0, Foot, delegate { drives = false; Refresh0(); });
+            Put(new Head("Usb", "USB drive", ""), Margin0, Top0, Inner, 32).Name = "head"; back = Button("Back", false, false, Margin0, Foot, delegate { drives = false; Refresh0(); });
             if (s.Sticks.Count == 0) { Put(new Todo("", "Plug a USB drive ", "into this PC", false, 20, 0), Margin0, 296, Inner, 64).Name = "ask"; return; }
             List0(); float y = 0; foreach (Stick one in s.Sticks) { Stick stick = one; Site0("Usb", one.Name, "", false, "Browse", "Browse " + one.Root, ref y, delegate { ChooseSource(stick.Root); }, 58); } middle.Fits(y - 9);
         }
@@ -95,9 +95,9 @@ namespace PixelRelayHelper
         /// <summary>Asked once, with what is deleted and what stays. There is no main button here: Enter does nothing.</summary>
         void MakeMove(Scene s)
         {
-            List<string> all = s.View.Sources; string where = all.Count == 1 ? all[0] : all.Count + " folders"; string[][] rows = { new[] { SourceCell(all).Icon, where, "Games deleted after verified copy" }, new[] { "Save", "Saves and other files", "Remain in " + where } }; float y = Top0;
+            List<string> all = s.View.Sources; string where = all.Count == 1 ? all[0] : all.Count + " folders"; string[][] rows = { new[] { SourceCell(all).Icon, where, "Games and emptied folders deleted after verified copy" }, new[] { "Save", "Saves and other files", "Remain in " + where } }; float y = Top0;
             foreach (string[] one in rows) { Put(new Site(one[0], one[1], one[2], false), Margin0, y, Inner, 56).Name = "site " + one[1]; y += 66; }
-            Put(new Line(16, true, -1), Margin0, y + 4, Inner, 26).Show("This cannot be undone", Style.Ask, false).Name = "final"; Put(new Line(15, false, -1), Margin0, y + 30, Inner, 24).Show("Games and emptied folders are deleted permanently", Style.Soft, false).Name = "deleted";
+            Put(new Line(16, true, -1), Margin0, y + 4, Inner, 26).Show("This cannot be undone", Style.Ask, false).Name = "final";
             back = Button("Cancel", false, false, Margin0, Foot, delegate { Go(Page.Work); }); MoveButton(Margin0 + Inner, 124, delegate { Move0(); });
         }
 
@@ -117,7 +117,7 @@ namespace PixelRelayHelper
             float x = Margin0; if (have) x = Said0("have", Words.Number(v.Have) + (v.ToHandheld ? " already on handheld" : " already on server"), x) + 16;
             if (v.Asked > 0) x = Shows0("folders", Folders0(v.Asked), false, x) + 16; if (v.Out > 0) Shows0("files", Out(v.Out), true, x);
         }
-        static string Folders0(int n) { return "Select the console for " + Words.Number(n) + (n == 1 ? " folder" : " folders"); }
+        static string Folders0(int n) { return Words.Number(n) + (n == 1 ? " folder" : " folders") + " without a console"; }
         static string Out(int n) { return Words.Files(n) + " not included"; }
         float Said0(string name, string text, float x) { float wide = (float)Math.Ceiling(Style.Wide(text, 15, false)) + 1; Line said = Put(new Line(15, false, -1), x, Notes, wide, 28); said.Name = name; said.Show(text, Style.Said, false); return x + wide; }
         float Shows0(string name, string text, bool which, float x)

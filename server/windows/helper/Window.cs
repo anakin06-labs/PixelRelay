@@ -84,6 +84,13 @@ namespace PixelRelayHelper
         // Whether Windows kept the program out before it listened for the first time: 0 not looked at yet, 1 no, 2 yes. Windows asks when
         // a program listens, and keeps it out until it has its answer: a no that was there before is somebody's answer, one that came after may be the open question.
         int saidNo;
+        // The ticks of the first page. Whether a server on this PC is there and ready, and whether a connected server answers, in use or not: 0 not
+        // looked at yet, 1 no, 2 yes. Looked at beside the window, when the first page opens and then now and then, for a server can be stopped meanwhile.
+        /// <summary>For a server on this PC, by its settings file: whether handhelds are kept out of it though it is meant for them.</summary>
+        internal Func<string, bool> Shut = settings => false;
+        /// <summary>Whether "Set up server" would say "Server ready" for this server: RomM answers at its address with an account, and no handheld is kept out that is meant to get in.</summary>
+        internal bool ReadyHere(GamesFolder its) { string at = its == null ? null : its.Address(); return at != null && connect.Ready(at) && !Shut(its.Settings()); }
+        internal Func<bool> ServerHere, ServerThere; internal double LooksEvery = 10; int setUp, connected, ticking; DateTime tickedAt;
         // The question is over when the player is back from it: Windows puts it in front of this window and gives the place back with the
         // answer. One who presses "Wi-Fi" once more is back as well. What keeps the program out after that is the answer, and is said.
         bool listened, left; volatile bool answered;
@@ -104,13 +111,14 @@ namespace PixelRelayHelper
             Says = delegate(string what) { MessageBox.Show(this, what, Words.Title, MessageBoxButtons.OK, MessageBoxIcon.Information); };
             Opens = delegate(string what) { try { System.Diagnostics.Process.Start(what); } catch (System.ComponentModel.Win32Exception) { } };
             Listens = delegate { return helper.TryListen(System.Net.IPAddress.Any, Helper.Port); };
-            if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Copies = CopyAfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false, null); return one.Length == 0 ? null : one[0]; } };
-            connect = new Connect(this.memory) { Leaves = delegate { Go(Page.Start); }, Transfers = WithConnected, Clip = text => Clip(text), Chooses = delegate { string[] one = Folders("Select RomM library", false, PixelRelay.FolderWindow.Network); return one.Length == 0 ? null : one[0]; }, Opens = delegate(string what) { bool web = what.StartsWith("http"); if (web || Directory.Exists(what)) { Opens(what); return true; } return false; } };
+            if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Ends = AfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false, null); return one.Length == 0 ? null : one[0]; } };
+            connect = new Connect(this.memory) { Leaves = delegate { Go(Page.Start); }, Transfers = AfterConnect, Clip = text => Clip(text), Chooses = delegate { string[] one = Folders("Select RomM library", false, PixelRelay.FolderWindow.Network); return one.Length == 0 ? null : one[0]; }, Opens = delegate(string what) { bool web = what.StartsWith("http"); if (web || Directory.Exists(what)) { Opens(what); return true; } return false; } };
             // "This PC" goes where "Set up server" goes when a server is there: ready, or stopped. Both find it the same way.
             if (setup != null) { connect.OnThisPc = delegate { return pc.Look().Server; }; connect.IsHere = address => System.Threading.ThreadPool.QueueUserWorkItem(delegate { pc.Shortcut(address); }); } connect.TakesThis = delegate { if (setup == null) return; page = Page.Setup; setup.Begin(); };
             timer.Tick += delegate { Refresh0(); }; timer.Start();
             // Everything that moves is moved from here, by the time that has really passed. After a longer wait it goes on from where it was seen last.
             moves.Tick += delegate { double passed = Math.Min(0.1, since.Elapsed.TotalSeconds); since.Restart(); if (WindowState != FormWindowState.Minimized) foreach (Drawn one in Every().ToList()) one.Pass(passed); }; since.Start(); moves.Start();
+            ServerThere = delegate { Server its = this.memory.Server; return its != null && connect.Answers(its.Address); }; if (find && setup != null) ServerHere = delegate { return ReadyHere(GamesFolder.Find()); };
             if (find) new System.Threading.Thread(delegate() { Server found = GamesFolder.Find(); if (desk.Server == null && found != null) Serve(found); }) { IsBackground = true }.Start();
             Refresh0();
         }
@@ -152,14 +160,15 @@ namespace PixelRelayHelper
             // Windows' firewall may keep this program from being reached, since somebody once said no. It is looked at beside the window, and again while the list is open.
             if (page == Page.Handhelds && searching && chosen == OnWifi && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
             if (view.Stage != Stage.Copying) stopping = false;
+            if (page == Page.Start && (DateTime.UtcNow - tickedAt).TotalSeconds > LooksEvery && System.Threading.Interlocked.CompareExchange(ref ticking, 1, 0) == 0) { tickedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Func<bool> here = ServerHere, there = ServerThere; if (here != null) setUp = here() ? 2 : 1; connected = there != null && there() ? 2 : 1; } finally { ticking = 0; } }); }
             Picture one = helper.Look(); Server server = desk.Server;
-            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked && (saidNo == 2 || answered), Question = blocked && saidNo != 2 && !answered,
+            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First(setUp == 2, memory.Server != null && connected == 2) : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked && (saidNo == 2 || answered), Question = blocked && saidNo != 2 && !answered,
                 Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = desk.ServerFree, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
                 Hand = hand == null ? "" : hand.Name, HandFolder = handFolder == null || hand == null ? null : handFolder.Substring(Math.Min(handFolder.Length, hand.Root.Length + 1)).Replace("\\", " \\ "), Homes = page == Page.Homes ? desk.Homes : null, Pair = hand != null && !adding && (page == Page.Compared || page == Page.Work || page == Page.Check && listOf == Page.Compared) ? Compared0() : null, Came = came, Lost = Lost };
         }
         bool barShown;
 
-        void Go(Page next) { page = next; ended = null; Refresh0(); }
+        void Go(Page next) { page = next; ended = null; if (next == Page.Start) tickedAt = DateTime.MinValue; Refresh0(); }
 
         // ---- making a page ----
 
@@ -203,6 +212,12 @@ namespace PixelRelayHelper
         Press Button(string text, bool isMain, bool small, float x, float y, EventHandler does) { Press one = Put(new Press(text, isMain, small), x, y, Press.Wide(text, small), small ? 36 : 48); one.Name = text; one.Click += does; return one; }
         /// <summary>A button whose right edge is here.</summary>
         Press ButtonTo(string text, bool isMain, bool small, float right, float y, EventHandler does, float least = 0) { Press one = Button(text, isMain, small, right - Math.Max(least, Press.Wide(text, small)), y, does); if (one.Width < Style.S(least)) one.Width = Style.S(least); return one; }
+        /// <summary>A folder in one line: the middle gives way, the end stays, and a folder on another device keeps that device's name.</summary>
+        static string FitFolder(string path, float room)
+        {
+            if (Style.Wide(path, 15, false) <= room || !path.StartsWith(@"\\")) return Style.FitPath(path, 15, false, room); int end = path.IndexOf('\\', 2); if (end < 0) return path;
+            string device = path.Substring(0, end); return device + Style.FitPath(path.Substring(end), 15, false, room - Style.Wide(device, 15, false));
+        }
         void Tell(Control on, string text) { if (tip.GetToolTip(on) != (text ?? "")) tip.SetToolTip(on, text); }
 
         void Make(Scene s)
@@ -272,6 +287,8 @@ namespace PixelRelayHelper
         /// <summary>The server that was just connected is the one from now on.</summary>
         void Connected() { if (memory.IsUsed && desk.Server != memory.Server) Serve(memory.Server); }
         /// <summary>To the games, with the connected server. One that was looked for and is there goes on only while that page is open still.</summary>
+        /// <summary>The player is done with a connected server that is ready: it is the one the games go to from now on, and the first page is next.</summary>
+        void AfterConnect() { if (page != Page.Connect) return; memory.IsUsed = true; Serve(memory.Server); fits = desk.Server; Go(Page.Start); }
         void WithConnected() { if (page != Page.Connect) return; memory.IsUsed = true; Serve(memory.Server); fits = desk.Server; Go(Page.Games); }
 
         // ---- when the program itself fails ----
@@ -297,15 +314,15 @@ namespace PixelRelayHelper
             foreach (Bit one in g.Bits)
             {
                 // Under a row its own space below is part of the space there.
-                if ((one.Kind == BitKind.Hint || one.Kind == BitKind.Warn) && last == BitKind.Row) y -= 7; if (one.Kind == BitKind.Row && last == BitKind.Field) y += 12; BitKind above = last; last = one.Kind;
+                if ((one.Kind == BitKind.Hint || one.Kind == BitKind.Warn) && last == BitKind.Row) y -= 7; if (one.Kind == BitKind.Row && last == BitKind.Field) y += 12; if (one.Kind == BitKind.Row && last == BitKind.Hint) y += 8; BitKind above = last; last = one.Kind;
                 Bit bit = one; string button = bit.Buttons.FirstOrDefault();
                 switch (bit.Kind)
                 {
-                    case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : bit.Icon.Contains("|") ? 112 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under), bit.Text), Beside, y, Words1, high).Enabled = desk == null || setup != null || bit.Text != "Set up server"; y += high + 12; break; }
+                    case BitKind.Card: { float high = g.Bits.Count > 2 ? 88 : bit.Icon.Contains("|") ? 112 : 104; Put(Named(new Card(bit.Icon, bit.Text, bit.Under) { IsDone = bit.Ticked }, bit.Text), Beside, y, Words1, high).Enabled = desk == null || setup != null || bit.Text != "Set up server"; y += high + 12; break; }
                     case BitKind.Label: label = fields ? bit.Text : null; if (fields) y += 14; else if (above == BitKind.Row) y += 12; y = Text0(bit.Text, 16, 19, true, Style.Ink, y, "label") + 8; break;
-                    case BitKind.Hint: y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
-                    case BitKind.Warn: y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;
-                    case BitKind.Note: if (above == BitKind.Row) y -= 9; Put(new Note(bit.Text), Beside, y + 19, Words1, 44).Name = "note"; y += 63; break;
+                    case BitKind.Hint: if (bit.Icon != null) { Put(new Sign(bit.Icon, bit.Text, false), Beside, y + 8, Words1, 22).Name = "hint"; y += 30; } else y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
+                    case BitKind.Warn: if (bit.Icon != null) { Put(new Sign(bit.Icon, bit.Text, true), Beside, y + 8, Words1, 22).Name = "warn"; y += 30; } else y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;
+                    case BitKind.Note: if (above == BitKind.Row) y -= 9; Put(new Note(bit.Text, bit.Icon), Beside, y + 19, Words1, 44).Name = "note"; y += 63; break;
                     case BitKind.Field:
                     {
                         float wide = Press.Wide(button, true); Press press = Put(Named(new Press(button, false, true) { On = Style.Well }, button), Beside + Words1 - 10 - wide, y + 9, wide, 36);
@@ -315,19 +332,19 @@ namespace PixelRelayHelper
                     }
                     case BitKind.Row:
                     {
-                        bool agrees = bit.Agree != null; float right = agrees ? 0 : bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; string says = bit.Icon == null ? bit.Under : Style.FitPath(bit.Number, 15, false, Words1 - 74 - Style.Wide(" \u00B7 " + bit.Under, 15, false)) + " \u00B7 " + bit.Under; Step row = new Step(bit.Text, says, bit.Mark, bit.Number, bit.Faint, right, Words1, agrees ? Step.Agrees : 0) { Icon = bit.Icon }; float high = row.High;
+                        bool agrees = bit.Agree != null; float right = agrees ? 0 : bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; string says = bit.Icon == null ? bit.Under : string.IsNullOrEmpty(bit.Under) ? FitFolder(bit.Number, Words1 - 74 - 48) : Style.FitPath(bit.Number, 15, false, Words1 - 74 - Style.Wide(" \u00B7 " + bit.Under, 15, false)) + " \u00B7 " + bit.Under; Step row = new Step(bit.Text, says, bit.Mark, bit.Number, bit.Faint, right, Words1, agrees ? Step.Agrees : 0) { Icon = bit.Icon, Ticked = bit.Ticked }; float high = row.High;
                         if (agrees)
                         {
                             // The parts that can be pressed lie on the row, and come before it for the keyboard.
                             float x = Beside + row.Lead - 4, top = y + high - Step.Agrees - 7, wide = Style.Wide(bit.Agree, 16, true) + 44; Put(Named(new Agree(bit.Agree, bit.On == true) { On = Style.Card }, bit.Agree), x, top, wide, 32); Put(Named(new Link(button) { On = Style.Card }, button), x + wide + 6, top + 4, Style.Wide(button, 16, true) + 9, 24);
                         }
                         else if (bit.On != null) Put(Named(new Switch(bit.Text, bit.On.Value), bit.Text), Beside + Words1 - 14 - 52, y + (high - 36) / 2, 56, 36); else if (button != null) Put(Named(new Press(button, false, true) { On = Style.Card, AccessibleName = button + ", " + bit.Text }, bit.Text), Beside + Words1 - 16 - right, y + (high - 36) / 2, right, 36);
-                        Put(row, Beside, y, Words1, high).Name = "row " + bit.Text; y += high + 7; break;
+                        Put(row, Beside, y, Words1, high).Name = "row " + bit.Text; if (bit.Icon != null && bit.Number != null && !says.Contains(bit.Number)) Tell(row, bit.Number); y += high + 7; break;
                     }
                     case BitKind.Entry: case BitKind.Place:
                     {
                         float wide = Press.Wide(button, true); Put(Named(new Press(button, false, true) { On = Style.Well }, button), Beside + Words1 - 10 - wide, y + 9, wide, 36); fields = true;
-                        if (bit.Kind == BitKind.Place) Put(new Field(18, true) { Aside = wide + 18 }, Beside, y, Words1, 54).Name = "field Games folder"; else { Typing entry = Put(new Typing(label ?? "Server address", bit.Under, wide + 18), Beside, y, Words1, 54); entry.Name = "entry"; entry.Text0 = bit.Text; entry.Typed += delegate { connect.Write(entry.Text0); Refresh0(); }; }
+                        if (bit.Kind == BitKind.Place) Put(new Field(18, true) { Aside = wide + 18 }, Beside, y, Words1, 54).Name = "field Games folder"; else { Typing entry = Put(new Typing(label ?? "Address", bit.Under, wide + 18), Beside, y, Words1, 54); entry.Name = "entry"; entry.Text0 = bit.Text; entry.Typed += delegate { connect.Write(entry.Text0); Refresh0(); }; }
                         Fill(bit); y += 54; break;
                     }
                     case BitKind.Found: Put(new Verdict(), Beside, y + 9, Words1, 22).Name = "found " + bit.Icon; Fill(bit); y += bit.Icon == "folder" ? 0 : 33; break;
@@ -342,9 +359,10 @@ namespace PixelRelayHelper
 
         float Text0(string text, float size, float line, bool bold, Color ink, float y, string name) { Words0 one = new Words0(text, size, line, bold, ink, Words1); float high = one.High; Put(one, Beside, y, Words1, high).Name = name; return y + high; }
 
-        void CopyAfterSetup()
+        /// <summary>The player is done with a server on this PC that is ready: it is the one the games go to from now on, and the first page is next.</summary>
+        void AfterSetup()
         {
-            GamesFolder its = GamesFolder.Served(setup.Folder); if (its != null) { Serve(its); fits = desk.Server; memory.IsUsed = false; } Go(Page.Games);
+            GamesFolder its = GamesFolder.Served(setup.Folder); if (its != null) { Serve(its); fits = desk.Server; memory.IsUsed = false; } Go(Page.Start);
         }
 
         T Middle<T>(T one, float x, float y, float w, float h) where T : Drawn { one.At(x, y, w, h); middle.Put(one); return one; }
@@ -367,7 +385,7 @@ namespace PixelRelayHelper
 
             if (stage == Stage.Copying)
             {
-                ButtonTo("Stop", false, false, right, Foot, delegate { stopping = true; if (Air) helper.Stop(); else desk.Stop(); Refresh0(); }); string keep = s.OnAir ? "Keep this window and the PixelRelay app open" : s.View.Way == Way.PcToServer ? "Keep this window open" : "Keep cable connected";
+                ButtonTo("Stop", false, false, right, Foot, delegate { stopping = true; if (Air) helper.Stop(); else desk.Stop(); Refresh0(); }); string keep = s.OnAir ? "Keep this window and PixelRelay open" : s.View.Way == Way.PcToServer ? "Keep this window open" : "Keep cable connected";
                 Put(new Line(16, false, -1), left, Foot, keep == null ? right - left - Press.Wide("Stop", false) - 24 : 200, 48).Name = "now"; if (keep != null) Put(new Line(16, false, 0), 240, Foot, 400, 48).Show(keep, Style.Soft, false).Name = "keep"; return;
             }
             if (stage == Stage.Done)
@@ -377,22 +395,23 @@ namespace PixelRelayHelper
             }
             // A move that was broken off goes on as one, and by a press of its own.
             if (stage == Stage.Stopped && s.View.Moves && s.View.All > 0) { MoveButton(right, 124, delegate { Move0(); }); back = Button("Back", false, false, left, Foot, delegate { BackToSource(); }); return; }
-            if (stage == Stage.Stopped && s.View.Gone && !s.View.ServerGone && !s.View.FromPc && !s.OnAir) Put(new Line(16, false, 0), 240, Foot, 340, 48).Show("Reconnect the cable to continue", Style.Soft, false).Name = "reconnect";
             back = Button("Back", false, false, left, Foot, delegate { if (adding) BackToSource(); else { Halfway(); seen = DateTime.UtcNow; Go(Page.Compared); } }); if (stage == Stage.Looking && toServer) return; left += Press.Wide("Back", false) + 12;
             bool halfway = stage == Stage.Stopped && s.View.All > 0; if (s.View.FromPc && !halfway) Button("Add folder", false, false, left, Foot, delegate { AddFolders(); });
             if (ticks) Button("Select all", false, false, left, Foot, delegate { if (Air) helper.TickAll(); else desk.TickAll(); Refresh0(); });
             main = ButtonTo(goes, true, false, right, Foot, delegate { if (Air ? helper.Start(helper.Look().Handheld) : desk.Copy()) Refresh0(); }, toServer ? 124 : 142); if (s.View.MayMove && toServer && !halfway) MoveButton(right - Math.Max(124, Press.Wide(goes, false)) - 12, 106, delegate { Go(Page.Move); }); if (stage == Stage.Ready) MakeNotes(s.View, false);
         }
 
-        /// <summary>The end on this PC: Close, and at its left where the player goes on. The app has the server look through its library when that page is opened, so the page is named.</summary>
+        /// <summary>The end on this PC: Done. The path ends here, and leads back to the first page, so that it can be seen that it is over.</summary>
         void Ends(Scene s)
         {
-            main = ButtonTo("Close", true, false, Margin0 + Inner, Foot, delegate { Close(); }, 130); if (s.GoesOn) Put(new Line(16, true, 1), main.Left / Style.Scale - 18 - 400, Foot, 400, 48).Show("Next: open Set up game library in the PixelRelay app", Style.Ink, false).Name = "goes on";
+            main = ButtonTo("Done", true, false, Margin0 + Inner, Foot, delegate { Finished(); }, 130);
         }
+        /// <summary>What was copied is put away as "Back" puts it away, and the first page is next. The window stays open.</summary>
+        void Finished() { if (page == Page.Compared) { if (!air) desk.Begin(Way.HandheldToServer, null); } else { refused = null; desk.Begin(Way.PcToServer, null); } Go(Page.Start); }
 
         static string Nothing(Scene s)
         {
-            if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Number(s.View.Have) + (s.View.ToHandheld ? " already on handheld" : " already on server");
+            if (s.View.Have > 0) return Words.Number(s.View.Have) + (s.View.ToHandheld ? " already on handheld" : " already on server");
             return "No games in folder";
         }
 
@@ -410,7 +429,7 @@ namespace PixelRelayHelper
             }
             foreach (Stay one in s.Stays.Take(Math.Max(0, MostRows - n))) { bool many = one.Files.Count > 1; Middle(new Row(one.Name, many ? Words.Files(one.Files.Count) + " \u00B7 " + Few(one.Files) : null, one.Reason, ++n == all), 0, y, Inner, many ? 64 : 52); y += many ? 64 : 52; }
             if (n < all) { Middle(new Row(Words.Number(all - n) + " more", null, "", true), 0, y, Inner, 52); y += 52; }
-            middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { if (changed) desk.Look(); Go(listOf); }); if (s.Asks.Count > 0) Put(new Line(16, false, 0), 192, Foot, 400, 48).Show("Folders without a console are not copied", Style.Soft, false).Name = "unanswered";
+            middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { if (changed) desk.Look(); Go(listOf); }); if (s.Asks.Count > 0) Put(new Line(16, false, 0), 192, Foot, 400, 48).Show("Without a console: not copied", Style.Soft, false).Name = "unanswered";
         }
         static string Few(List<string> files) { return string.Join(", ", files.Take(4).ToArray()); }
 

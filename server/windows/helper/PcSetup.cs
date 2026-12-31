@@ -182,6 +182,15 @@ namespace PixelRelayHelper
             if (account != null && !here && net != null && !wall.LetsIn(DockersOwn, port, net.Public)) { if (net.Public) s.PublicNetwork = net.Name; else s.KeptOut = true; } s.Guard = m.Guard(); s.OrderedSignIn = SignInOrdered; Fits(f, s); return s;
         }
         const string DockersOwn = "com.docker.backend.exe";
+        /// <summary>
+        /// Whether handhelds are kept out of a server on this PC that is meant for them: its settings file opens its port to other devices, and the
+        /// network is a public one or Windows' firewall lets nobody in. It is what makes "Set up server" say "Handheld access blocked". Only looked at.
+        /// </summary>
+        public static bool KeepsHandheldsOut(string settings, Net net, Firewall wall)
+        {
+            if (settings == null || net == null || wall == null) return false; ServerFile server = new ServerFile { Path = "docker-compose.yml", Text = settings };
+            return server.Port > 0 && !server.OnlyHere && !wall.LetsIn(DockersOwn, server.Port, net.Public);
+        }
         static bool WslReady(Facts f) { return f.Wsl != null && f.Wsl >= WslNeeded; }
 
         static void Fits(Facts f, Standing s)

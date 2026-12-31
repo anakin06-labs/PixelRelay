@@ -143,6 +143,17 @@ static class PcTests
             try { written = write("four"); } finally { PixelRelayHelper.Files.Replaces = replaces; } Check("where the file itself went, what was written beside it stays: it is the only copy", !written && !File.Exists(at) && File.Exists(at + ".new") && File.ReadAllText(at + ".new") == "four");
         });
 
+        Case("Whether handhelds are kept out of a server that is meant for them, by its settings file, the network and the firewall", delegate
+        {
+            Func<string, string> file = port => "services:\n  romm:\n    image: rommapp/romm:5.5.2\n    ports:\n      - \"" + port + "\"\n"; Net home = new Net { Address = "192.0.2.20", Name = "Home" }, cafe = new Net { Address = "192.0.2.20", Name = "Cafe", Public = true };
+            Func<Rule[], Firewall> wall = rules => { Firewall one = new Firewall(); one.Rules.AddRange(rules); return one; }; Rule lets = new Rule { Ports = "8080", Allows = true, Networks = 2 };
+            Check("a home network, and the firewall lets them in: not kept out", !PcSetup.KeepsHandheldsOut(file("8080:8080"), home, wall(new[] { lets })));
+            Check("the firewall has no rule for them: kept out", PcSetup.KeepsHandheldsOut(file("8080:8080"), home, wall(new Rule[0])));
+            Check("a public network, which the rule does not reach: kept out", PcSetup.KeepsHandheldsOut(file("8080:8080"), cafe, wall(new[] { lets })));
+            Check("a server for this PC alone, by the player's choice: nobody is kept out of it", !PcSetup.KeepsHandheldsOut(file("127.0.0.1:8080:8080"), cafe, wall(new Rule[0])));
+            Check("no network, or no settings file that says the port: nothing is said", !PcSetup.KeepsHandheldsOut(file("8080:8080"), null, wall(new Rule[0])) && !PcSetup.KeepsHandheldsOut(null, home, wall(new Rule[0])) && !PcSetup.KeepsHandheldsOut(file("${PORT}:8080"), home, wall(new Rule[0])));
+        });
+
         // ---- the firewall ----
 
         Case("Who is let in, by the rules of Windows' firewall", delegate
@@ -320,7 +331,7 @@ static class PcTests
         {
             m.Is.Features = false; m.Is.Wsl = null; m.Is.Virtualizes = false; m.Winget = "winget"; m.Ends = 0x2002; m.OnRights = delegate { m.Is.Features = true; m.Is.Wsl = new Version(2, 6, 0); }; m.OnStart = delegate { Answers(8080, NoAccount); m.Boxes.Add(Box("pixelrelay-romm", "rommapp/romm:5.5.2", "running", Path.Combine(m.RomM, "docker-compose.yml"), "pixelrelay-romm")); };
             Func<Func<bool>, bool> soon = so => { for (int i = 0; i < 600 && !so(); i++) System.Threading.Thread.Sleep(10); return so(); }; Setup setup = new Setup(pc) { Every = 20, Leaves0 = 100, Lingers = 0 }; Action begin = delegate { setup.Begin(); soon(() => setup.Here != At.Looking); };
-            begin(); setup.Press("Next"); setup.Press("Accept Docker terms"); Check("asked before anything is done", setup.Here == At.Next && m.Did.Count == 0); setup.Press("Install"); Check("Windows is asked, and the restart comes before Docker", soon(() => setup.Here == At.Restart) && m.All == "rights: features wsl rule=8080"); setup.Press("Restart now"); Check("asked for", soon(() => m.All.EndsWith("restart"))); Check("somebody holds it up: that is said", soon(() => setup.Show().Bits.Any(b => b.Kind == BitKind.Warn))); setup.Dispose();
+            begin(); setup.Press("Next"); setup.Press("Accept Docker terms"); Check("asked before anything is done", setup.Here == At.Next && m.Did.Count == 0); setup.Press("Install"); Check("Windows is asked, and the restart comes before Docker", soon(() => setup.Here == At.Restart) && m.All == "rights: features wsl rule=8080"); setup.Press("Restart"); Check("asked for", soon(() => m.All.EndsWith("restart"))); Check("somebody holds it up: that is said", soon(() => setup.Show().Bits.Any(b => b.Kind == BitKind.Warn))); setup.Dispose();
             // The PC was restarted, and the program is opened again.
             m.Is.Started += TimeSpan.TicksPerHour; m.Is.Virtualizes = true; m.Did.Clear(); m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); setup = new Setup(pc = new PcSetup(m)) { Every = 20, Lingers = 0 }; begin(); Check("it goes on after one press, with Docker, and Windows is not asked again", soon(() => setup.Here == At.Account) && m.Did[0].StartsWith("Winget") && !m.All.Contains("rights"));
             Check("the server's page is opened", soon(() => m.Did.Contains("show http://localhost:8080"))); Answers(8080, Beat); Check("then it is ready, with its address", soon(() => setup.Here == At.Ready) && setup.Show().Bits.Any(b => b.Text == "192.0.2.20:8080")); setup.Dispose(); m.Did.Clear();

@@ -69,6 +69,13 @@ namespace PixelRelayHelper
         public static bool There(string path) { return IsFile(path) || IsFolder(path); }
         public static long Size(string path) { return new FileInfo(Long(path)).Length; }
         public static void MakeFolder(string path) { Directory.CreateDirectory(Long(path)); }
+        /// <summary>Written beside it first, so that a file is never half there. What was written beside it does not stay when it cannot take its place.</summary>
+        public static void Write(string file, string text)
+        {
+            MakeFolder(Path.GetDirectoryName(file)); string beside = file + ".new";
+            try { File.WriteAllText(beside, text, new System.Text.UTF8Encoding(false)); if (File.Exists(file)) File.Replace(beside, file, null); else File.Move(beside, file); }
+            finally { try { if (File.Exists(beside)) File.Delete(beside); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        }
 
         /// <summary>For the tests: told before a folder is asked for its room or for the right to write, as one that does not answer would hold that up.</summary>
         internal static Action<string> Asks = delegate { };

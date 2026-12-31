@@ -24,7 +24,8 @@ sealed class MadeUpMachine : IMachine
     void Mine(string path) { if (!(Path.GetFullPath(path) + "\\").StartsWith(home + "\\", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("outside of the test: " + path); }
 
     public Facts Facts() { return Is; } public Net Net() { return Way; } public Drive Drive(string path) { return Drives.Where(d => path.StartsWith(d.Key, StringComparison.OrdinalIgnoreCase)).Select(d => d.Value).FirstOrDefault() ?? Any; }
-    public bool Locked; public string DesktopFolder { get { return Path.Combine(home, "desk"); } } public string Link { get { string at = Path.Combine(DesktopFolder, "RomM.url"); return File.Exists(at) ? File.ReadAllText(at) : null; } }
+    public bool Locked; /// <summary>How long the Desktop takes to answer, as one on a network folder that is far away does.</summary>
+    public int Slow; public string DesktopFolder { get { return Path.Combine(home, "desk"); } } public string Link { get { string at = Path.Combine(DesktopFolder, "RomM.url"); return File.Exists(at) ? File.ReadAllText(at) : null; } }
     public string Own { get { return Path.Combine(home, "own"); } } public string Programs { get { return Path.Combine(home, "programs"); } }
     public bool Exists(string file) { return file.EndsWith("docker.exe") ? Desktop && file.StartsWith(Own) : File.Exists(file); }
     public string OnPath(string program) { return program == "winget.exe" ? Winget : program == "docker.exe" ? Other : null; }
@@ -49,7 +50,7 @@ sealed class MadeUpMachine : IMachine
     public Action<string> OnAsk = delegate { }; public readonly List<int> Asks = new List<int>();
     public Asked WithRights(string words) { Match asked = Regex.Match(words, @" asked=(\d+)\z"); if (!asked.Success) throw new InvalidOperationException("no number: " + words); Asks.Add(int.Parse(asked.Groups[1].Value)); Note("rights: " + words.Remove(asked.Index)); OnAsk(words); if (Rights0 != Answer.Ok) return new Asked { Began = Rights0 }; return new Asked { Began = Answer.Ok, Ends = delegate { OnRights(); return Ends; } }; }
     public bool Show(string what) { Note("show " + what); return true; } public bool Restart() { Note("restart"); return Reboots; }
-    public void Write(string file, string text) { Mine(file); if (Locked && file.StartsWith(DesktopFolder)) throw new UnauthorizedAccessException(); Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllText(file, text); if (!file.StartsWith(Own) && !file.StartsWith(DesktopFolder)) Note("write " + file); } public void MakeFolder(string folder) { Mine(folder); Directory.CreateDirectory(folder); }
+    public void Write(string file, string text) { Mine(file); if (Slow > 0 && file.StartsWith(DesktopFolder)) System.Threading.Thread.Sleep(Slow); if (Locked && file.StartsWith(DesktopFolder)) throw new UnauthorizedAccessException(); Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllText(file, text); if (!file.StartsWith(Own) && !file.StartsWith(DesktopFolder)) Note("write " + file); } public void MakeFolder(string folder) { Mine(folder); Directory.CreateDirectory(folder); }
     public bool MayWrite(string folder) { return MayWrite0; } public Answer Fetch(string address, string file, string signedBy) { Note("fetch " + address + " signed by " + signedBy); OnFetch(); return Fetches; }
     public void StartWithWindows(string folder) { Note("with Windows: " + (folder ?? "no")); Started = folder == null ? null : "\"x.exe\" -Start -Root \"" + folder + "\""; } public void Append(string file, string line) { } public int Ended; public void EndOldSetup() { Ended++; } public int Wakes; public void Awake(bool on) { Wakes += on ? 1 : -1; }
 }
@@ -130,6 +131,13 @@ static class PcTests
             New(); Answers(8080, Beat); Put(Path.Combine(m.DesktopFolder, "RomM.url"), mine); again(); Check("one that leads elsewhere stays as it is", m.Link == mine); File.Delete(Path.Combine(m.DesktopFolder, "RomM.url")); again(); Check("once that is gone it is made", m.Link == first);
             New(); Answers(8080, Beat); Put(Path.Combine(m.DesktopFolder, "RomM.url"), "[InternetShortcut]\r\nURL=http://localhost:3000\r\n"); again(); Check("one of an earlier server on this PC leads to this one", m.Link == first);
             New(); again(); Check("where this PC's own name does not answer the address is kept as it is", m.Link == first.Replace("localhost", "192.0.2.20")); New(); m.Locked = true; Answers(8080, Beat); again(); Check("a Desktop that takes nothing stops nothing", m.Link == null); m.Locked = false; again(); Check("and it is made the next time", m.Link == first);
+        });
+
+        Case("A file is written beside its place first, and nothing stays there when it cannot take that place", delegate
+        {
+            string at = Path.Combine(m.DesktopFolder, "RomM.url"); Func<string, bool> write = text => { try { PixelRelayHelper.Files.Write(at, text); return true; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } };
+            Check("a new one", write("one") && File.ReadAllText(at) == "one" && Directory.GetFiles(m.DesktopFolder).Length == 1); Check("one that was there", write("two") && File.ReadAllText(at) == "two" && Directory.GetFiles(m.DesktopFolder).Length == 1);
+            File.SetAttributes(at, FileAttributes.ReadOnly); bool written = write("three"); File.SetAttributes(at, FileAttributes.Normal); Check("one that may not be changed stays as it is, and is alone", !written && File.ReadAllText(at) == "two" && Directory.GetFiles(m.DesktopFolder).Length == 1);
         });
 
         // ---- the firewall ----

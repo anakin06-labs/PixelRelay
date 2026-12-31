@@ -215,7 +215,7 @@ namespace PixelRelayHelper
         /// <summary>Written beside it first, so that a file is never half there.</summary>
         public void Write(string file, string text)
         {
-            Changes(); Files.MakeFolder(Path.GetDirectoryName(file)); string beside = file + ".new"; File.WriteAllText(beside, text, new UTF8Encoding(false)); if (File.Exists(file)) File.Replace(beside, file, null); else File.Move(beside, file);
+            Changes(); Files.Write(file, text);
         }
         public void Append(string file, string line)
         {

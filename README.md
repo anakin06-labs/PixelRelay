@@ -507,18 +507,18 @@ New versions and forks of these emulators can be recognized without an update of
 | Retroid Pocket Nova | 13 | 1280 x 960 |
 | Retroid Pocket Duo | 16 | 1920 x 1080 |
 
-| Emulator | On the Nova | On the Duo |
-| --- | --- | --- |
-| RetroArch | 1.22.2 | 1.22.2 |
-| ARMSX2 | 3.0.2 | 3.0.3 |
-| NetherSX2 | v2.1-4248 | v2.1-4248 |
-| PPSSPP | 2.0.2 | 2.0.2 |
-| Dolphin | 2612 | 2612 |
-| Azahar | 2127.1.1 | Azahar RF 333d9c782 |
-| melonDS | 2.0.1 | WatermelonDS 0.8.1 |
-| Gopher64 | 1.2.4 | 1.2.4 |
-| PokeDaisy | 1.7.2 | 1.7.2 |
-| Peanuts Native | 0.2.3 | 0.2.3 |
+| Emulator | Tested |
+| --- | --- |
+| RetroArch | 1.22.2 |
+| ARMSX2 | 3.0.2, 3.0.3 |
+| NetherSX2 | v2.1-4248 |
+| PPSSPP | 2.0.2 |
+| Dolphin | 2612 |
+| Azahar | 2127.1.1, Azahar RF 333d9c782 |
+| melonDS | 2.0.1, WatermelonDS 0.8.1 |
+| Gopher64 | 1.2.4 |
+| PokeDaisy | 1.7.2 |
+| Peanuts Native | 0.2.3 |
 
 Other versions and other handhelds can work as well, but were not tested. If an emulator saves differently, please
 [tell us](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).

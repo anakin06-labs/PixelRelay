@@ -234,6 +234,21 @@ class SetupScreenTest {
     }
 
     @Test
+    fun `a game the server has under another name is recognized after the sync without a second Sync, and one copied there afterward brings Sync back`() {
+        val mine = "Legend of Zelda, The - The Minish Cap (USA)"; val data = ByteArray(700) { 9 }
+        stage.setUp { stage.server.games += FakeServer.Game(600, "gba", "Zelda Minish Cap", "Zelda Minish Cap.gba"); stage.server.gameData["Zelda Minish Cap"] = data; java.io.File(stage.games, "gba/$mine.gba").apply { parentFile!!.mkdirs(); writeBytes(data) } }
+        stage.saveFile(mine).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(400) { 55 }); setLastModified(System.currentTimeMillis() - 600_000) }; step(6)
+        fun theirs() = stage.engine.library.flow.value.games.firstOrNull { it.local?.fileName == "$mine.gba" }?.rom?.id
+        // The games are read again on a thread of their own, and here only once the sync is over.
+        stage.engine.library.readForTest = { Thread.sleep(4_000) }
+        stage.press(Key.A); stage.until("the sync is over") { stage.step(1_000); button("Done")?.dimmed == false }; assertEquals(null, theirs())
+        stage.until("the game is recognized") { stage.step(500); theirs() == 600L }; stage.engine.library.readForTest = null; stage.step(3_000); stage.settle()
+        assertTrue(button("Done")?.dimmed == false && button("Sync") == null && stage.words().any { "synced" in it.text }, stage.describe()); assertTrue(stage.server.saves.any { it.romId == 600L })
+        java.io.File(stage.games, "gba/Second Find.gba").writeBytes(ByteArray(64) { 71 }); stage.engine.library.refreshNow(); stage.until("it is said to be missing") { stage.settle(200); stage.things().any { "missing on server" in it.words } }
+        stage.server.games += FakeServer.Game(601, "gba", "Second Find", "Second Find.gba"); stage.server.gameData["Second Find"] = ByteArray(64) { 71 }; stage.engine.library.refreshNow(); stage.until("Sync is offered again") { stage.settle(200); button("Sync") != null }
+    }
+
+    @Test
     fun `the last step names the games the server lacks, Use helper leads to the helper and back, and once they are there Sync ends it with all set`() {
         LibraryStep.mover = Helper()
         try {

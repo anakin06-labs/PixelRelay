@@ -6130,7 +6130,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-UX-EMU-01 | manual | UX-EMU-01 to UX-EMU-08 | What is on it |
-| TC-UX-EMU-02 | manual | UX-EMU-09 to UX-EMU-11, UX-EMU-96, UX-EMU-12 to UX-EMU-13 | Grid view |
+| TC-UX-EMU-02 | manual | UX-EMU-09 to UX-EMU-11, UX-EMU-96, UX-EMU-103, UX-EMU-12 to UX-EMU-13 | Grid view |
 | TC-UX-EMU-03 | manual | UX-EMU-14 to UX-EMU-16, UX-EMU-90, UX-EMU-94 to UX-EMU-95, UX-EMU-97 to UX-EMU-98, UX-EMU-91 to UX-EMU-92, UX-EMU-17 | List view |
 | TC-UX-EMU-04 | manual | UX-EMU-18 to UX-EMU-21, UX-EMU-25 to UX-EMU-28 | The On server tab |
 | TC-UX-EMU-05 | manual | UX-EMU-29 to UX-EMU-31 | Scrolling |
@@ -6276,7 +6276,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SET-03 | manual | UX-SET-11 to UX-SET-12, UX-SET-56, UX-SET-13 to UX-SET-17 | Emulators |
 | TC-UX-SET-04 | manual | UX-SET-77 to UX-SET-83 | Disko |
 | TC-UX-SET-05 | manual | UX-SET-18 to UX-SET-21 | Server |
-| TC-UX-SET-06 | manual | UX-SET-22 to UX-SET-23, UX-SET-74, UX-SET-57 to UX-SET-58, UX-SET-76, UX-SET-55 | Games |
+| TC-UX-SET-06 | manual | UX-SET-22 to UX-SET-23, UX-SET-74, UX-SET-94, UX-SET-57 to UX-SET-58, UX-SET-76, UX-SET-55 | Games |
 | TC-UX-SET-07 | manual | UX-SET-24 to UX-SET-25 | Appearance |
 | TC-UX-SET-08 | manual | UX-SET-26 to UX-SET-29 | Permissions |
 | TC-UX-SET-09 | manual | UX-SET-86 to UX-SET-89, UX-SET-59, UX-SET-90 to UX-SET-91 | Help |

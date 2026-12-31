@@ -59,7 +59,8 @@ saves stand, so the player starts from what is true.
   (PR-SETUP-4).
 - **PR-SETUP-1.4** Setup asks which folder the games are in, before the game library page.
   It lists the folders it found with their full paths, and one that was found alone is
-  picked already. The game library page then finds the games in that folder by itself.
+  picked already. The game library page then finds the games in that
+  folder by itself, and in the first setup in that one alone.
 - **PR-SETUP-1.5** A page never moves on by itself: when what the player waited for has
   happened, a button lights up and the player presses it.
 - **PR-SETUP-1.6** It asks nothing about emulators and picks no folder for saves.
@@ -1100,9 +1101,10 @@ the app. A downloaded game goes where that system's games already are.
 - **PR-GAME-1.2** Only files that an emulator of that system can open are games.
 - **PR-GAME-1.3** The folder says which system a game is for; in a folder that does not, the
   file's ending does, when only one system has it.
-- **PR-GAME-1.4** A downloaded game goes to the folder that already holds that system's
-  games, however its name is written. One is made only when there is none, in the main games
-  folder.
+- **PR-GAME-1.4** Every new game goes into the main games folder, the one the player picked
+  in setup or made there: a download from any page, and a game the helper brings over Wi-Fi.
+  In it the console's folder is used, however its name is written, and one is made when it
+  is missing. No new game goes into another games folder.
 - **PR-GAME-1.5** No front end is asked for or treated differently.
 - **PR-GAME-1.6** Nothing in a games folder the app found is moved or changed.
 - **PR-GAME-1.7** The same file in two folders is one game in the lists.
@@ -1113,6 +1115,9 @@ the app. A downloaded game goes where that system's games already are.
   inside it, the player picks among them.
 - **PR-GAME-1.11** When another folder is picked in the first setup while games come down, those
   on their way begin anew in the new folder, and no part of them is left in the old one.
+- **PR-GAME-1.12** A game in another games folder is recognized and played where it lies.
+  While the server has it its save syncs. One the server lacks is missing on the server like
+  any other, and the helper can add it from there over Wi-Fi.
 
 #### PR-GAME-2 A game of several files is one game
 **Requirement.** A game of several files is listed, sent, fetched and removed as one
@@ -1571,7 +1576,8 @@ move, once the server has them whole.
 - **PR-PROJECT-2.9** A handheld is reached by cable, with or without PixelRelay on it. Where
   the server runs on this PC, it is also reached over Wi-Fi while "Use helper" is open in the
   app: the app says which games the handheld has and lacks and how much room it has, and puts
-  each game that comes into its console's folder itself, so no folder is asked for. With a
+  each game that comes into its console's folder in the main games folder itself, so no folder is
+  asked for. With a
   server on another device games go by cable, and the page says so. The search over Wi-Fi
   begins as the player chooses Wi-Fi, and not before. When the handheld goes away, the helper
   says so and where to press in the app.

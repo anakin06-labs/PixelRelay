@@ -61,7 +61,7 @@ CHAPTERS = [
   ('UX-GFOL-44', 'When the folder of one console was picked, as "/ROMs/gba", the folder above it is taken, and its row shows that path.', 'PR-GAME-1.9', ''),
  ]),
  ('What it hands on, and memory', [
-  ('UX-GFOL-53', 'The page is in setup alone. The folder picked on it is the main games folder: Set up game library counts the games in it, and a console that has no folder on the handheld yet gets its folder there. After setup the app finds other folders with games by itself (UX-SET-76).', 'PR-GAME-1.1, PR-GAME-1.4, PR-SETUP-1.4', ''),
+  ('UX-GFOL-53', 'The page is in setup alone. The folder picked on it is the main games folder: setup reads the games in this folder alone, and every new game goes into it (UX-SLIB-76). After setup the app finds other folders with games by itself (UX-SET-76).', 'PR-GAME-1.1, PR-GAME-1.4, PR-SETUP-1.4', ''),
   ('UX-GFOL-46', 'Come back to from Set up game library, the page has its rows and the tick as they were. When setup is opened again, the page searches anew, and the picked folder is ticked still.', 'PR-SETUP-1.15', ''),
  ]),
 ]),

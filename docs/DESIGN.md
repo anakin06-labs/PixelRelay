@@ -166,7 +166,7 @@ read and written through the unlock, for every emulator alike, RetroArch include
 
 **In setup the games folder comes first** (`GamesFolderPage`). The step begins with a page that
 lists the folders with games, two folders deep on each storage, and the player picks one. It is
-the main games folder: the next page counts it, and a console that is new gets its folder there. A
+the main games folder: the first setup reads it alone, and every new game goes into it. A
 folder found alone is picked already. A pick above the games folder leads to the one inside it, and
 one of a single console to the folder above (`GamesFolderPage.meant`). Nothing is added behind the
 player before the first setup is over. After it the app finds other folders by itself (PR-GAME-1),
@@ -1211,15 +1211,17 @@ and of one size (`Library.entries`).
 first, then an installed one that is synced, then RetroArch for the systems its cores run. An
 emulator that is not synced has no page, so it is never one of them.
 
-**A downloaded game goes where games of its system are.** Downloads go to one main games
-folder, and the app finds the system's folder in it: the same for every front end and
-emulator, and none is asked for. It is the folder that holds this system's games,
-however its name is written: short (`gba`), in full (`Game Boy Advance`), with its maker
-(`Nintendo - Game Boy Advance`), whatever the capitals, spaces and dashes. No front end
-is named or treated apart, so one nobody has heard of works the same. When several
-folders do, the one with the most; when none does, the one with the common name. Only
-when there is no folder for the system is one made, under the short name in widest use
-(`gc`, not `ngc`). A device with no games is a normal start, not a fault. System folders
+**New games go to one place, and games are known in every place.** Every new game goes into the
+main games folder, the one picked in setup or made there: a download from any page, and a game
+the helper brings over Wi-Fi. The other games folders are read and never written to. So where a
+game goes never depends on how many games lie where. In the main folder the app finds the
+system's folder (`RomFolders.folderFor`), the same for every front end and emulator, and none is
+asked for. It is known however its name is written: short (`gba`), in full (`Game Boy Advance`),
+with its maker (`Nintendo - Game Boy Advance`), whatever the capitals, spaces and dashes. No front
+end is named or treated apart, so one nobody has heard of works the same. When there is no folder
+for the system one is made, under the short name in widest use (`gc`, not `ngc`). A game in
+another folder is tied to the server's by its contents, as any game is: its save syncs, and one
+the server lacks is missing there until it is added, from where it lies. A device with no games is a normal start, not a fault. System folders
 made ahead by a front end are found while they are still empty: three or more of them
 side by side, with nothing in them but lists and notes, and only when no games were
 found at all. With no folder at all, a new one is offered on each storage with its free

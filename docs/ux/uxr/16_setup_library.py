@@ -4,7 +4,7 @@ CHAPTERS = [
  ('The step as a whole', [
   ('UX-SLIB-01', 'In setup, Set up game library is the second part of the fourth step, after Games folder. The heading is "SET UP GAME LIBRARY", with no line under it, and the counter says "4 of 6".', 'PR-SETUP-1, PR-SETUP-3.17', ''),
   ('UX-SLIB-02', 'The page goes in this order: it reads the games on the handheld, compares them with the server, then shows two tabs: the consoles on the server as tiles to tick, and the consoles whose games only this handheld has.', 'PR-SETUP-3', ''),
-  ('UX-SLIB-03', 'The step finds the games by itself: in setup in the folder that was picked on Games folder (UX-GFOL-16), and opened from Settings in all games folders.', 'PR-SETUP-1.4', ''),
+  ('UX-SLIB-03', 'The step finds the games by itself: in the first setup in the folder that was picked on Games folder (UX-GFOL-16), and opened from Settings in all games folders.', 'PR-SETUP-1.4', ''),
   ('UX-SLIB-04', 'The step can be passed with nothing downloaded and nothing moved: "Skip" says so (UX-SLIB-26).', 'PR-SETUP-3.10', ''),
   ('UX-SLIB-74', 'What the step offers can be done later: the same page opens from Settings (UX-SLIB-62), and single games are downloaded on an emulator\'s page, under "On server".', 'PR-SETUP-3.17, PR-GAME-5.3', ''),
  ]),
@@ -48,7 +48,7 @@ CHAPTERS = [
   ('UX-SLIB-41', 'To go on with nothing downloaded, the player presses "Skip". With the ticks taken away "Use helper" stands there again.', 'PR-SETUP-3.10', ''),
  ], [('setup', '4.6', 'Two consoles ticked, with Download'), ('setup', '4.7', 'More ticked than fits: "Not enough storage"')]),
  ('Downloading (drawings 4.8 and 4.9)', [
-  ('UX-SLIB-76', 'A on "Download" fetches the games of the ticked consoles, in the app, over the network. They go the same way as a game downloaded on an emulator\'s page: through the download queue, into the games folder.', 'PR-SETUP-3.4, PR-GAME-5.3', ''),
+  ('UX-SLIB-76', 'A on "Download" fetches the games of the ticked consoles, in the app, over the network. They go the same way as a game downloaded on an emulator\'s page: through the download queue, into the main games folder, the one that was picked in setup (UX-GFOL-53) or made there (UX-SLIB-12). Each goes into its console\'s folder in it, which is made when it is missing.', 'PR-SETUP-3.4, PR-GAME-5.3, PR-GAME-1.4', ''),
   ('UX-SLIB-77', 'While its games arrive, a tile has no tick box. It says how many have arrived, as in "88 of 212 games", and fills from the left. A console whose turn has not come says "Waiting".', 'PR-SETUP-3.9', ''),
   ('UX-SLIB-78', 'A on a tile that is downloading stops that console\'s downloads and takes its tick away. The other consoles go on.', 'PR-SETUP-3.18', ''),
   ('UX-SLIB-79', 'Once something is on its way there is nothing left to skip: "Next" has the accent and the highlight, and "Use helper" stands beside it as a plain button. It is so on both tabs, also while the helper copies. A on "Next" opens Appearance, and the downloads go on.', 'PR-SETUP-3.18', ''),

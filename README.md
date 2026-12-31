@@ -259,8 +259,9 @@ steps:
    what to do with [PixelRelay Helper](#set-up-the-server) on your PC, and finds the new server by itself.
 4. **Games folder,** then **Set up game library.** The app lists the folders with games it finds, each
    with its full path. Pick your main one, or press **Browse** for another. Then the app compares its
-   games with the server and shows your consoles: tick the ones you want here. Both pages can be
-   passed. After setup the app finds your other folders with games by itself.
+   games with the server and shows your consoles: tick the ones you want here. Every
+   download goes into the folder you picked. Both pages can be passed. After setup the app finds your
+   other folders with games by itself.
 5. **Appearance.** The theme and the accent color. Both can be changed later.
 6. **Your saves.** The emulators found on the handheld. Press **Sync**: the
    app finds each emulator's saves and syncs them. Where Android locks an

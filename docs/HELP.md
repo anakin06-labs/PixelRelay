@@ -8,6 +8,7 @@ emulator, and what is not, is under [Supported emulators](../README.md#supported
 - [My save did not arrive on the other handheld](#my-save-did-not-arrive-on-the-other-handheld)
 - [What does "Not synced" mean?](#what-does-not-synced-mean)
 - [A game says "Not supported"](#a-game-says-not-supported)
+- [Which folder do I pick in setup?](#which-folder-do-i-pick-in-setup)
 - [My game is not listed](#my-game-is-not-listed)
 - [How do I report a problem?](#how-do-i-report-a-problem)
 
@@ -45,6 +46,7 @@ emulator, and what is not, is under [Supported emulators](../README.md#supported
 - [How do games get onto the server?](#how-do-games-get-onto-the-server)
 - [What does PixelRelay Helper do with my files?](#what-does-pixelrelay-helper-do-with-my-files)
 - [Where do I download a game?](#where-do-i-download-a-game)
+- [Where do downloaded games go?](#where-do-downloaded-games-go)
 - [Why are two copies of a game two games?](#why-are-two-copies-of-a-game-two-games)
 - [What does "Missing on server" mean?](#what-does-missing-on-server-mean)
 - [Does deleting a game delete its save?](#does-deleting-a-game-delete-its-save)
@@ -115,8 +117,7 @@ its saves stay on this handheld. The README names the reason in the block of
 
 ### Which folder do I pick in setup?
 
-The one that has most of your games. It is the main games folder: a console that has no folder on this
-handheld yet gets its folder there. After setup you play from any folder, with any launcher or none:
+The one that has most of your games. It is the main games folder: every game you download goes there. After setup you play from any folder, with any launcher or none:
 PixelRelay recognizes the game and syncs its save. When a folder is not found by itself, see
 [My game is not listed](#my-game-is-not-listed).
 
@@ -295,6 +296,12 @@ folders. The helper can also bring games from a handheld. The app itself uploads
 
 Open an emulator and choose the tab **On server**. Tick the games you want and press **Download**. For
 whole consoles, open **Settings**, **Games**, **Set up game library**.
+
+### Where do downloaded games go?
+
+Into the games folder you picked in setup, each into the folder of its console. A console that has no
+folder there yet gets one. Games in your other folders stay where they are: PixelRelay knows them there
+and syncs their saves while your server has the same game.
 
 ### Why are two copies of a game two games?
 

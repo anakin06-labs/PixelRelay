@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/banner.svg" alt="PixelRelay: Disko, a small save disk, carrying a parcel. Your save follows you." width="820">
+  <img src="docs/img/banner.svg" alt="PixelRelay: Disko, a small save disk, carrying a parcel. Your save follows you." width="680">
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/home.png" alt="Home: a row of emulator cards, each with how its saves stand; ARMSX2 is highlighted" width="820">
+  <img src="docs/img/home.png" alt="Home: a row of emulator cards, each with how its saves stand; ARMSX2 is highlighted" width="500">
 </p>
 
 <p align="center">
@@ -566,7 +566,7 @@ Android up to date: its May 2026 security update closes a known hole there (CVE-
 
 <details><summary>Dark theme</summary>
 
-<p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="820"></p>
+<p align="center"><img src="docs/img/home-dark.png" alt="Home in the dark theme: the same row of emulator cards, ARMSX2 highlighted" width="500"></p>
 
 </details>
 

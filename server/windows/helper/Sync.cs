@@ -20,7 +20,7 @@ namespace PixelRelayHelper
         /// <summary>When the handheld was there last over Wi-Fi, and for how many seconds it may be away before that is said.</summary>
         DateTime seen; int rests = 8;
 
-        void ToSync() { adding = false; refused = null; Go(Page.Handhelds); }
+        void ToSync() { adding = false; refused = null; if (saidNo == 0) System.Threading.ThreadPool.QueueUserWorkItem(delegate { LookedBefore(); }); Go(Page.Handhelds); }
 
         // ---- which handheld ----
 
@@ -38,7 +38,7 @@ namespace PixelRelayHelper
                 List0(); float y = 0; if (!wired) Hand0(s.Air, "Wi-Fi", "Select air", ref y, delegate { ByAir(s.Air); }); else foreach (Device one in s.Cable) { Device device = one; Hand0(one.Name, "Cable", "Select " + one.Root, ref y, delegate { ByCable0(device); }); }
                 middle.Fits(y - 9); return;
             }
-            Todo todo = wired ? new Todo("", "USB mode: ", "File transfer", false, 20, 0) : s.NoAir ? new Todo("Port in use by another program", "", "", true, 20, 0) : s.Blocked ? new Todo("Blocked by Windows firewall", "Allow PixelRelay Helper there", "", true, 20, 0) : new Todo("In the PixelRelay app:", "Set up game library \u203A ", "Use helper", false, 20, 0);
+            Todo todo = wired ? new Todo("", "USB mode: ", "File transfer", false, 20, 0) : s.NoAir ? new Todo("Port in use by another program", "", "", true, 20, 0) : s.Blocked ? new Todo("Blocked by Windows firewall", "Allow PixelRelay Helper there", "", true, 20, 0) : s.Question && Words.WindowsAsks != null ? new Todo(Words.WindowsAsks, "", "", true, 20, 0) : new Todo("In the PixelRelay app:", "Set up game library \u203A ", "Use helper", false, 20, 0);
             Put(todo, Margin0, 296, Inner, 64).Name = "ask"; if (wired) return;
             if (s.NoAir) { float wide = Press.Wide("Try again", true); Button("Try again", false, true, (Wide - wide) / 2, 376, delegate { Search(); }); } else if (!s.Blocked) Put(new Ring("Searching", false), Margin0, 372, Inner, 24).Name = "searching";
         }
@@ -46,7 +46,7 @@ namespace PixelRelayHelper
         /// <summary>The rows of a page of the workspace, under its head.</summary>
         void List0() { middle = Put(new Scroller(), Margin0, Under0, Inner + 16, 194); middle.TabStop = false; }
         void Hand0(string name, string way, string called, ref float y, EventHandler does) { Site0("Handheld", name, "", false, "Select", called, ref y, does, 58); Drawn site = middle.All<Site>().First(p => p.Name == "site " + name); site.AccessibleName = name + ", " + way + ", Connected"; }
-        void Search() { searching = true; noAir = !Listens(); Refresh0(); }
+        void Search() { searching = true; LookedBefore(); noAir = !Listens(); Refresh0(); }
         /// <summary>Whether a handheld is there that way, or any way while none was chosen.</summary>
         static bool Any(Scene s) { return s.By != OnWifi && s.Cable.Count > 0 || s.By != ByCable && s.Air != null && !s.Far; }
 

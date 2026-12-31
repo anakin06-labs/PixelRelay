@@ -249,307 +249,39 @@ and sync carries on in the background.
 
 ## Supported emulators
 
-Ten emulators are synced: [RetroArch](#retroarch), [ARMSX2](#armsx2),
-[NetherSX2](#nethersx2), [PPSSPP](#ppsspp), [Dolphin](#dolphin), [Azahar](#azahar),
-[melonDS](#melonds), [Gopher64](#gopher64), [PokeDaisy](#pokedaisy) and
-[Peanuts Native](#peanuts-native). Each has a block below with what is synced, from which
-kinds of game file, and what is not supported.
-
-### By system
-
-| System | Synced | Recognized, not synced |
-| --- | --- | --- |
-| **NES, SNES, Game Boy, GBA, Mega Drive and other classics** | RetroArch |  |
-| **Nintendo 64** | RetroArch<br>Gopher64 | Joey64<br>Mupen64Plus FZ |
-| **Nintendo DS** | melonDS<br>WatermelonDS<br>RetroArch | DraStic<br>SeedlessDS |
-| **Nintendo 3DS** | Azahar<br>Azahar RF |  |
-| **GameCube** | Dolphin<br>RetroArch | Dolphin-MMJR2-VBI |
-| **Wii** |  | Dolphin<br>RetroArch |
-| **Wii U** |  | Cemu |
-| **Nintendo Switch** | Peanuts Native | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron<br>Lemon |
-| **PlayStation** | RetroArch | ARMSX1<br>DuckStation |
-| **PlayStation 2** | ARMSX2<br>NetherSX2 |  |
-| **PlayStation 3** |  | ARMSX3<br>aPS3e<br>RPCSX |
-| **PSP** | PPSSPP<br>RetroArch |  |
-| **PS Vita** |  | Vita3K |
-| **Sega CD and Sega Saturn** | RetroArch, [with some cores](#retroarch) | Yaba Sanshiro 2 (Saturn) |
-| **Dreamcast** |  | RetroArch |
-| **Xbox** |  | hakuX<br>xemu |
-| **Xbox 360** |  | X360 Mobile<br>Xendroid |
-| **Game Boy, Game Boy Color, GBA and Nintendo DS** | PokeDaisy |  |
-| **Arcade** |  | RetroArch |
-| **Other** |  | ScummVM<br>Pico8 Android<br>Kirikiroid2<br>Swiff |
-
-The app knows the emulators in the last column and leaves their saves alone.
-Missing yours?
-[Ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).
-
-In the blocks below, "Any" means that a save is named after its game, so the kind of
-file does not matter. With the other emulators the app reads a code out of the game
-file, which it can do for the kinds that are named. A game marked **Not supported** in
-the app is played, downloaded and deleted like any other, and its saves stay on the
-handheld.
-
-### RetroArch
-
-| | |
-| --- | --- |
-| **Systems** | NES, SNES, Game Boy, Game Boy Color, GBA, Nintendo 64, Nintendo DS, Mega Drive, PlayStation, PSP, GameCube and other classics |
-| **Game files** | Any. PSP: .iso, .chd, .cso. GameCube: .iso, .gcm, .rvz, .wia |
-| **Saves** | Each game's own save, however RetroArch sorts them into folders, also beside the games. A Game Boy clock (`.rtc`) goes with its save |
-| **Save states** | Yes. A state opens only in the core that made it |
-| **Unlock** | Only where RetroArch saves in its own app storage |
-
-**Not supported**
-
-- **Dreamcast games.** Not synced. The Flycast core keeps every game's saves on shared memory cards, and the app cannot tell which save belongs to which game.
-- **Sega CD games with the Genesis Plus GX core.** Not synced: this core keeps one memory for all games. With a core that keeps a save for each game, they are synced.
-- **Saturn games with the YabaSanshiro core.** Not synced, for the same reason. With Beetle Saturn they are synced.
-- **Arcade games.** Not synced.
-- **Wii games.** Not synced.
-- **PlayStation 2 and Nintendo 3DS games.** Not synced in RetroArch. They are synced in ARMSX2, NetherSX2 and Azahar.
-- **GameCube games in `.gcz` or `.ciso`.** Not synced. Games in `.iso`, `.gcm`, `.rvz` and `.wia` are.
-- **A save folder set for one core or one game.** Only RetroArch's main save folder setting is used.
-- **Two RetroArch apps on one handheld.** Only one of them is synced.
-- **A multi-disc game opened one disc at a time.** Open it from its playlist (`.m3u`). A disc opened by itself keeps a separate save.
-- **A Game Boy Advance save state, between a handheld that has the GBA BIOS file and one that does not.** It does not open on the other. The save itself does.
-
-### ARMSX2
-
-| | |
-| --- | --- |
-| **System** | PlayStation 2 |
-| **Game files** | .iso, .chd, .cso |
-| **Saves** | The memory cards in the two slots, one game at a time |
-| **Save states** | Yes (`.p2s`) |
-| **Unlock** | Needed |
-
-**Not supported**
-
-- **Folder memory cards.** Not synced. Only memory card files (`.ps2`) are.
-- **A separate memory card for each game.** Not synced. Only the cards in the two slots are.
-- **Memory cards that are not in slot 1 or 2.** Not synced.
-- **Games in `.chd` compressed with Zstandard.** Not synced.
-- **Two versions of ARMSX2 on one handheld.** Only one of them is synced.
-
-### NetherSX2
-
-| | |
-| --- | --- |
-| **System** | PlayStation 2 |
-| **Game files** | .iso, .chd |
-| **Saves** | The memory cards in the two slots, one game at a time |
-| **Save states** | Yes (`.p2s`) |
-| **Unlock** | Needed |
-
-**Not supported**
-
-- **Games in `.cso`.** NetherSX2 v2.1-4248 itself closes when it opens one.
-- **Games in `.chd` made as a DVD image** (`chdman createdvd`). NetherSX2 v2.1-4248 itself closes when it opens one. A `.chd` made with `chdman createcd` works.
-- **Folder memory cards.** Not synced. Only memory card files (`.ps2`) are.
-- **A separate memory card for each game.** Not synced. Only the cards in the two slots are.
-- **Memory cards that are not in slot 1 or 2.** Not synced.
-- **Games in `.chd` compressed with Zstandard.** Not synced.
-- **Two versions of NetherSX2 on one handheld.** Only one of them is synced.
-
-### PPSSPP
-
-| | |
-| --- | --- |
-| **System** | PSP |
-| **Game files** | .iso, .chd, .cso |
-| **Saves** | All save folders of a game, together |
-| **Save states** | Yes (`.ppst`) |
-| **Unlock** | Not needed |
-
-**Not supported**
-
-- **Games in `.pbp`.** Not synced. Games in `.iso`, `.chd` and `.cso` are.
-- **Games in `.chd` compressed with Zstandard.** Not synced.
-- **A backup copy of PPSSPP's folder kept on the handheld.** Without Unlock, the app can take the copy for the folder PPSSPP uses.
-
-### Dolphin
-
-| | |
-| --- | --- |
-| **System** | GameCube |
-| **Game files** | .iso, .gcm, .rvz, .wia |
-| **Saves** | One file for each save (`.gci`), which is Dolphin's default |
-| **Save states** | Yes (`.s00` to `.s99`). Another version of Dolphin refuses them. Dolphin makes them once save states are switched on in its settings |
-| **Unlock** | Needed |
-
-**Not supported**
-
-- **Wii games.** Not synced. Only GameCube games are.
-- **GameCube games in `.gcz` or `.ciso`.** Not synced.
-- **One memory card file for all games.** Not synced. Keep Dolphin's default, where every save is a file of its own.
-
-### Azahar
-
-Azahar RF is synced as well.
-
-| | |
-| --- | --- |
-| **System** | Nintendo 3DS |
-| **Game files** | .3ds, .cci |
-| **Saves** | Each game's save data, with its extra data |
-| **Save states** | Yes (`.cst`). Another version of Azahar refuses them |
-| **Unlock** | Not needed |
-
-**Not supported**
-
-- **Games in `.cia`, `.cxi`, `.zcci`, `.zcxi` or `.zcia`.** Not synced. Games in `.3ds` and `.cci` are.
-- **A backup copy of Azahar's folder kept on the handheld.** Without Unlock, the app can take the copy for the folder Azahar uses.
-
-### melonDS
-
-WatermelonDS is synced as well.
-
-| | |
-| --- | --- |
-| **System** | Nintendo DS |
-| **Game files** | Any |
-| **Saves** | Each game's `.sav` |
-| **Save states** | Yes (`.ml0` to `.ml9`), kept beside the saves |
-| **Unlock** | Not needed |
-
-**Not supported**
-
-- **A save state made in WatermelonDS, opened in melonDS.** It does not open. The save itself does.
-
-### Gopher64
-
-| | |
-| --- | --- |
-| **System** | Nintendo 64 |
-| **Game files** | .z64, .n64, .v64 |
-| **Saves** | Each game's save files |
-| **Save states** | Yes (`.state0` to `.state9`) |
-| **Unlock** | Needed |
-
-**Not supported**
-
-- **Zipped games.** Not synced. Unzip them first.
-
-### PokeDaisy
-
-Made for Pokémon games. Other games played in it are synced as well, and are listed under PokeDaisy.
-
-| | |
-| --- | --- |
-| **Systems** | Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS |
-| **Game files** | Any |
-| **Saves** | Each game's save |
-| **Save states** | Yes (slots 0 to 9) |
-| **Unlock** | Needed |
-
-**Not supported**
-
-- **3DS games.** Not synced.
-- **The Vault.** Not synced. A Pokémon moved into the Vault stays on that handheld.
-
-### Peanuts Native
-
-| | |
-| --- | --- |
-| **System** | Nintendo Switch |
-| **Game files** | .nup |
-| **Saves** | Each game's saves, for the first user |
-| **Save states** | It has none |
-| **Unlock** | Needed |
-
-**Not supported**
-
-- **A custom save folder for one game.** Only saves in the emulator's standard save folder are synced.
-- **More than one user.** Only the first user's saves are synced.
-
-### In every emulator
-
-- **A save state over 128 MB** stays on the handheld. The game's saves are synced.
-- **A save state from another version of the emulator** may not open. The save does.
-- **A folder for save states that was moved** inside an emulator other than RetroArch is not followed. Choose it in
-  that emulator's settings in PixelRelay.
-- **The newest save state of a slot** goes to every handheld, and nothing is asked. Earlier ones are not
-  kept as earlier saves are.
-- **Two emulators keep two saves** of the same game.
-- **Emulators that need [Unlock](#protected-saves)** wait after a restart of the handheld until
-  Wi-Fi has been on once.
-
-New versions and forks of these emulators can be recognized without an update of the app.
-
-### Tested on
-
-| Handheld | Android | Screen |
-| --- | --- | --- |
-| Retroid Pocket Nova | 13 | 1280 x 960 |
-| Retroid Pocket Duo | 16 | 1920 x 1080 |
-
-| Emulator | Tested |
-| --- | --- |
-| RetroArch | 1.22.2 |
-| ARMSX2 | 3.0.2, 3.0.3 |
-| NetherSX2 | v2.1-4248 |
-| PPSSPP | 2.0.2 |
-| Dolphin | 2612 |
-| Azahar | 2127.1.1, Azahar RF 333d9c782 |
-| melonDS | 2.0.1, WatermelonDS 0.8.1 |
-| Gopher64 | 1.2.4 |
-| PokeDaisy | 1.7.2 |
-| Peanuts Native | 0.2.3 |
-
-Other versions and other handhelds can work as well, but were not tested. If an emulator saves differently, please
-[tell us](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).
-
-## What not to do
-
-1. Do not play one game in two different emulators and expect one save. melonDS on
-   one handheld and RetroArch on the other keep two.
-2. Do not expect a save to sync for a game the server lacks. Add the game to
-   the server first.
-3. Do not use a different copy of a game (another region, or a `.zip` against
-   a `.7z`) on another handheld and expect one save. They are two games.
-4. Do not rely on memory that all games share: Dolphin's single memory card
-   file, folder cards on PlayStation 2, or the Dreamcast's card in RetroArch.
-5. Do not keep disc images with a shared ending (`.iso`, `.chd`) loose in a
-   folder that names no system. The app cannot tell their console there, and
-   leaves them out.
-6. Do not copy a save by hand into a second folder and expect both to sync.
-   The save the emulator uses is the one that counts; a copy is left alone.
-
-## Protected saves
-
-Some emulators keep saves in a folder Android hides from other apps: ARMSX2,
-NetherSX2, Dolphin, Gopher64, PokeDaisy and Peanuts Native. To reach those,
-PixelRelay pairs once with the device's own Wireless debugging, using the
-six-digit code Android shows. **No cable or computer is involved.** Unlock is
-done once and opens every such emulator.
-
-The Unlock page has four steps, each ticked as Android reports it:
-
-1. **Enable Developer options.** Tap "Build number" seven times.
-2. **Allow notifications.** The pairing code is typed in one.
-3. **Enable Wireless debugging.** It needs Wi-Fi.
-4. **Enter the pairing code.** Tap Wireless debugging, then "Pair device with
-   pairing code", and type the code in the PixelRelay notification.
-
-Unlock is used for:
-
-- reading and writing the emulators' saves
-- seeing which emulator runs, and restarting it when you press **Restart**
-- keeping PixelRelay running once it is closed, on devices whose home app
-  would stop it
-
-**Unlock** is offered on the last step of setup, on the bottom card, in an
-emulator's settings, and under **Settings**, **Emulators**.
-
-After a restart of the device, the emulators behind Unlock wait until Wi-Fi
-has been on once, and say so. When PixelRelay is taken off the paired devices in
-Android's settings, Unlock is offered again.
-
-**Use Unlock on networks you trust.** While one of these emulators is open and your server can be
-reached, Android's debugging is on. Without the server it goes off after a moment. With USB
-debugging on it can stay on until a restart. Other devices on the same Wi-Fi can see it. Keep
-Android up to date: its May 2026 security update closes a known hole there (CVE-2026-0073).
+| Emulator | Version tested | Game files | Save states | Not supported |
+| --- | --- | --- | :---: | --- |
+| **RetroArch** | 1.22.2 | Any file type<br>**Supported systems:**<br>NES, SNES, GB, GBC, GBA, N64, NDS, Mega Drive, PS1, PSP, GameCube | ✓ | **Files:** `.gcz` `.ciso` (GameCube)<br>• Multi-disc game opened one disc at a time<br>• GBA save state with and without BIOS |
+| **ARMSX2** | 3.0.2, 3.0.3 | `.iso` `.chd` `.cso` | ✓ | **Files:** `.chd` with Zstandard<br>• Folder memory cards |
+| **NetherSX2** | v2.1-4248 | `.iso` `.chd` | ✓ | **Files:** `.cso` · `.chd` as DVD image · `.chd` with Zstandard<br>• Folder memory cards |
+| **PPSSPP** | 2.0.2 | `.iso` `.chd` `.cso` | ✓ | **Files:** `.pbp` · `.chd` with Zstandard |
+| **Dolphin** | 2612 | **GameCube:** `.iso` `.gcm` `.rvz` `.wia` | ✓ | **Files:** `.gcz` `.ciso` |
+| **Azahar** | 2127.1.1 | `.3ds` `.cci` | ✓ | **Files:** `.cia` `.cxi` `.zcci` `.zcxi` `.zcia` |
+| **Azahar RF** | 333d9c782 | `.3ds` `.cci` | ✓ | **Files:** `.cia` `.cxi` `.zcci` `.zcxi` `.zcia` |
+| **melonDS** | 2.0.1 | Any | ✓ | |
+| **WatermelonDS** | 0.8.1 | Any | ✓ | |
+| **Gopher64** | 1.2.4 | `.z64` `.n64` `.v64` | ✓ | **Files:** zipped games |
+| **PokeDaisy** | 1.7.2 | GB, GBC, GBA, NDS games | ✓ | |
+| **Peanuts Native** | 0.2.3 | `.nup` | | • Multiple user profiles<br>• Custom save folder for one game |
+
+<a name="protected-saves"></a>
+**Unlock**
+
+- ARMSX2, NetherSX2, Dolphin, Gopher64, PokeDaisy and Peanuts Native keep their saves where
+  other apps cannot read them. A one-time Unlock in setup gives PixelRelay access.
+- Use Unlock on networks you trust. While one of these emulators is open, Android's wireless
+  debugging is on.
+
+**For every emulator**
+
+- A save syncs once the server has its game.
+- A different copy of a game (another region, or `.zip` against `.7z`) is a different game,
+  with its own save.
+- Two emulators for the same system keep separate saves.
+- A save state opens only in the same version of the emulator that made it.
+- A save state larger than 128 MB is not synced. The game's saves are.
+
+Missing yours? [Ask for it](https://github.com/anakin06-labs/PixelRelay/issues/new/choose).
 
 ## What it does
 

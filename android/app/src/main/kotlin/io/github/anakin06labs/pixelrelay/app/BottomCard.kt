@@ -677,10 +677,10 @@ fun BottomCardHost(engine: Engine, card: BottomCards.Card?, saves: FocusRequeste
 
 /**
  * The folder browser as setup opens it, for a games folder (PR-SETUP-1.4). Setup has no frame, so the browser is given
- * here what the frame gives it elsewhere: the folder's card at the foot, with "Select" and "Remove", and X for the card.
+ * here what the frame gives it elsewhere: the folder's card at the foot, with "Select", and X for the card.
  */
 @Composable
-internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
+internal fun SetupBrowser(engine: Engine, which: String, pick: (String) -> Unit, back: () -> Unit) {
     val stood = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     val place = remember { Place(stood) }
     val saves = remember { FocusRequester() }
@@ -688,7 +688,7 @@ internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
     OnPad(PadKey.X, enabled = card?.pressable == true) { FolderCards.select?.invoke() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardFoot + CardRoom.more else 0.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-            BrowsePage(engine, which, "Setup", back)
+            BrowsePage(engine, which, "Games folder", pick, back)
             BottomCardHost(engine, card, saves, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { FolderCards.select?.invoke() }, other = { FolderCards.remove?.invoke() }) { }
         }
     }

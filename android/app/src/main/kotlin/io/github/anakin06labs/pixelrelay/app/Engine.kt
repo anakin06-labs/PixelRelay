@@ -681,6 +681,8 @@ class Engine private constructor(private val context: Context) {
      * when it plays only one.
      */
     private fun linkGamesFolders() {
+        // Setup asks for the games folder: nothing is added behind the player before it is over.
+        if (!store.setupDone) return
         fun inside(path: String, base: String) = path.equals(base, ignoreCase = true) || path.startsWith(base.trimEnd('/') + "/", ignoreCase = true)
         val apart = mutableSetOf<String>()
         for (found in installedHere()) for (folder in givenTo(listOf(found.packageName)).map { it.trimEnd('/') }) {
@@ -711,6 +713,7 @@ class Engine private constructor(private val context: Context) {
      * out stays out. Nothing in it is moved or changed.
      */
     internal fun findGamesFolders() {
+        if (!store.setupDone) return
         fun inside(path: String, base: String) = path.equals(base, ignoreCase = true) || path.startsWith(base.trimEnd('/') + "/", ignoreCase = true)
         val given = grantsForTest?.invoke(emptyList()) ?: if (!ProtectedAccess.paired(context)) emptyList()
             else runCatching { ProtectedAccess.withDevice(context) { adb -> Grants.given(adb.shell("dumpsys activity permissions").output, null) } }.getOrNull().orEmpty()
@@ -1964,7 +1967,7 @@ class Engine private constructor(private val context: Context) {
             // A console's folder is mostly one of several: the folder they are in is the games folder.
             val own = file.parentFile!!; val over = own.parentFile?.takeIf { up -> io.github.anakin06labs.pixelrelay.core.Systems.of(own.name) != null && Storage.roots().none { it == up } && io.github.anakin06labs.pixelrelay.core.RomFolders.holdsGames(up) }
             val folder = (over ?: own).invariantSeparatorsPath; val offered = store.text(GAMES_GIVEN).orEmpty().split('\n')
-            val link = folder !in offered && !locked(folder) && generateSequence(file.parentFile) { it.parentFile }.none { io.github.anakin06labs.pixelrelay.core.RomFolders.notForGames(it.name) }
+            val link = store.setupDone && folder !in offered && !locked(folder) && generateSequence(file.parentFile) { it.parentFile }.none { io.github.anakin06labs.pixelrelay.core.RomFolders.notForGames(it.name) }
             stray = Stray(id, shortTitle(file.nameWithoutExtension), link, at)
             if (link) {
                 store.setText(GAMES_GIVEN, (offered.filter { it.isNotEmpty() } + folder).joinToString("\n"))

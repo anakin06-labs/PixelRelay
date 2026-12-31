@@ -1,0 +1,124 @@
+package io.github.anakin06labs.pixelrelay.app.screens
+
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import io.github.anakin06labs.pixelrelay.app.SetupSteps
+import io.github.anakin06labs.pixelrelay.app.Storage
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Games folder on the screen, read and pressed as a player does (docs/ux/uxr/15b_games_folder.py). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class GamesFolderScreenTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val stage = Stage(rule)
+    private val library get() = stage.engine.library
+    @After fun close() { stage.close() }
+
+    private fun on() = stage.highlighted()?.name ?: "(nothing)"
+    private fun row(folder: File) = stage.things().single { it.pressable && (" " + it.words.replace('\\', '/') + " ").contains(" " + folder.invariantSeparatorsPath + " ") }
+
+    /** In the fourth step of setup, on a card with these folders of games on it beside the scene's own, and none picked. */
+    private fun step(vararg more: String, own: Boolean = true) {
+        stage.setUp(); library.useFolder(null); library.refreshNow(); stage.engine.store.setupDone = false
+        Storage.rootsForTest = listOf(android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }, stage.sdCard)
+        if (!own) File(stage.sdCard, "ROMs").renameTo(File(stage.sdCard, "media"))
+        for (folder in more) File(stage.sdCard, "$folder/gba/Of ${folder.replace('/', ' ')}.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { folder.length.toByte() }) }
+        open()
+    }
+    private fun open(size: Size = Size.NOVA) { stage.open("home", size) { putExtra("setupPage", SetupSteps.FOLDER) }; stage.until("the search has ended") { stage.settle(200); !stage.has("Searching this handheld") }; stage.settle() }
+    private fun faults() = LayoutChecks.all(stage)
+
+    // UX-GFOL-12 to UX-GFOL-19, UX-GFOL-32, UX-GFOL-46, UX-SLIB-129
+    @Test
+    fun `of several folders the one the player picks is the games folder, and back from the next page it is ticked still`() {
+        step("Emulation/ROMs"); val picked = File(stage.sdCard, "Emulation/ROMs")
+        assertTrue(stage.has("Which folder has your games?"), stage.describe()); assertEquals(true, row(picked).highlighted)
+        stage.press(Key.DOWN); stage.press(Key.UP); stage.press(Key.UP); assertEquals("Browse", on()); stage.press(Key.RIGHT); assertEquals("Rescan", on()); stage.press(Key.DOWN)
+        while (!row(picked).highlighted) stage.press(Key.UP); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == picked }; stage.settle()
+        assertEquals("Next", on(), stage.describe()); assertTrue(stage.has("Got it.")); assertEquals(1, stage.words().count { it.text == "Select" })
+        stage.press(Key.A); stage.until("the next page is there") { stage.settle(200); stage.has("SET UP GAME LIBRARY") }; stage.until("its games are read") { library.flow.value.games.any { it.title == "Of Emulation ROMs" && it.here } }
+        stage.press(Key.B); stage.settle(); assertTrue(stage.has("GAMES FOLDER"), stage.describe()); assertEquals("Next", on()); assertEquals(1, stage.words().count { it.text == "Select" })
+        stage.press(Key.B); stage.settle(); assertTrue(stage.has("ROMM SERVER"), "Back does not lead to Server:\n" + stage.describe())
+    }
+
+    // UX-GFOL-20 to UX-GFOL-22
+    @Test
+    fun `the only folder found is confirmed with Next`() {
+        step(); assertTrue(stage.has("Is this the right folder?"), stage.describe()); assertEquals("Next", on()); stage.press(Key.A)
+        stage.until("the next page is there") { stage.settle(200); stage.has("SET UP GAME LIBRARY") }; assertEquals(stage.games, library.romsRoot)
+    }
+
+    // UX-GFOL-28 to UX-GFOL-35, UX-GFOL-41, UX-GFOL-42, UX-BROW-50 to UX-BROW-53
+    @Test
+    fun `with none found Browse picks one, and a folder above the games folder leads to the one inside`() {
+        step(own = false); assertTrue(stage.has("No games folder found") && stage.has("Skip"), stage.describe()); assertEquals("Browse", on()); assertEquals(emptyList(), faults()); stage.picture("none")
+        File(stage.sdCard, "Deep/down/Emulation/ROMs/gba/Deep.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 5 }) }
+        fun into(name: String) { var most = 12; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "$name: " + stage.describe()); stage.press(Key.A); stage.settle(800) }
+        stage.press(Key.A); stage.settle(800); into("SD card"); into("Deep"); into("down"); into("Emulation"); stage.picture("browser"); assertTrue(stage.words().any { it.text == "in the folders below" }, stage.describe()); assertTrue(stage.words().any { it.text.replace('\\', '/') == File(stage.sdCard, "Deep/down/Emulation").invariantSeparatorsPath }, stage.describe())
+        stage.press(Key.X); stage.until("the games folder inside is picked") { library.romsRoot == File(stage.sdCard, "Deep/down/Emulation/ROMs") }; stage.settle()
+        assertTrue(stage.has("GAMES FOLDER"), stage.describe()); row(File(stage.sdCard, "Deep/down/Emulation/ROMs")); assertEquals("Next", on())
+    }
+
+    // UX-GFOL-43
+    @Test
+    fun `with several games folders in the picked one all are listed, and the player says which`() {
+        step(own = false); val (one, two) = listOf("Far/down/Emulation/Mine", "Far/down/Emulation/Other").map { path -> File(stage.sdCard, path).also { File(it, "gba/Game.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 6 }) } } }
+        fun into(name: String) { var most = 12; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "$name: " + stage.describe()); stage.press(Key.A); stage.settle(800) }
+        stage.press(Key.A); stage.settle(800); into("SD card"); into("Far"); into("down"); into("Emulation"); stage.press(Key.X); stage.settle(1_000); assertTrue(stage.has("Which folder has your games?"), stage.describe())
+        row(one); var most = 6; while (!row(two).highlighted && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == two }
+    }
+
+    // UX-GFOL-01 to UX-GFOL-11, UX-GFOL-24 to UX-GFOL-27, UX-GFOL-52
+    @Test
+    fun `every state of the page is whole on both screens, also with a path on two lines`() {
+        step(); val found = mutableListOf<String>(); val card = "/storage/1A2B-3C4D"
+        for (size in Size.entries) {
+            fun look(name: String) { stage.settle(); stage.picture(name); found += faults().map { "$size, $name: $it" } }
+            val several = listOf("$card/ROMs", "$card/Emulation/ROMs", "/storage/emulated/0/Roms").map(::File)
+            for ((name, folders) in listOf("several" to several, "one" to several.take(1), "none" to emptyList(), "long" to several + File("$card/Handheld games and everything else/All consoles, sorted/ROMs"))) {
+                library.useFolder(null); library.lookForTest = { folders }; open(size); look(name)
+                if (name == "several") { while (!row(several[1]).highlighted) stage.press(Key.DOWN); stage.press(Key.A); stage.until("picked") { stage.engine.store.romsFolder?.let(::File) == several[1] }; look("picked") }
+            }
+            library.useFolder(null); val go = java.util.concurrent.CountDownLatch(1); library.lookForTest = { go.await(60, java.util.concurrent.TimeUnit.SECONDS); several.take(1) }
+            stage.open("home", size) { putExtra("setupPage", SetupSteps.FOLDER) }; stage.step(1_000); look("first-search"); go.countDown(); stage.until("found") { stage.settle(200); stage.has("Is this the right folder?") }
+            val again = java.util.concurrent.CountDownLatch(1); library.lookForTest = { again.await(60, java.util.concurrent.TimeUnit.SECONDS); several.take(1) }; while (on() != "Browse") stage.press(Key.UP); stage.press(Key.RIGHT); stage.press(Key.A); look("rescan"); assertEquals("Next", on()); again.countDown(); stage.until("over") { stage.settle(200); !stage.has("Searching this handheld") }
+        }
+        assertEquals(emptyList(), found.distinct())
+    }
+
+    // PR-SETUP-1.4, PR-GAME-1.1
+    @Test
+    fun `in the first setup the folder picked is the only one, and the others are found once setup is done`() {
+        step("Emulation/ROMs"); val (first, second) = listOf("Emulation/ROMs", "ROMs").map { File(stage.sdCard, it) }
+        for (folder in listOf(first, second)) { while (!row(folder).highlighted) stage.press(Key.UP).also { if (on() == "Browse") stage.press(Key.DOWN, 2) }; stage.press(Key.A); stage.until("it is picked") { library.romsRoot == folder }; stage.settle() }
+        stage.engine.store.firstSyncDone = true; stage.engine.lookedForFoldersAt = 0; stage.engine.findGamesFolders(); library.refreshNow(); assertEquals(listOf(second), library.linkedRoots)
+        stage.engine.store.setupDone = true; stage.engine.lookedForFoldersAt = 0; stage.engine.findGamesFolders(); assertEquals(setOf(first, second), library.linkedRoots.toSet()); assertEquals(second, library.romsRoot)
+    }
+
+    @Test
+    fun `setup run again on a device with several folders keeps them all, whichever is picked`() {
+        step("Emulation/ROMs", "Third"); stage.engine.store.setupDone = true; val all = listOf("ROMs", "Third", "Emulation/ROMs").map { File(stage.sdCard, it) }; all.forEach { library.addFolder(it.path) }; library.refreshNow(); open()
+        assertEquals("Next", on()); while (!row(all[2]).highlighted) stage.press(Key.UP); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == all[2] }; stage.settle(); stage.press(Key.A); stage.settle(1_500)
+        assertTrue(stage.has("SET UP GAME LIBRARY"), stage.describe()); assertEquals(all.toSet(), library.linkedRoots.toSet()); assertEquals(all[2], library.romsRoot)
+    }
+
+    // PR-GAME-1.11
+    @Test
+    fun `another folder picked in setup while games come down takes them all, and nothing of them stays in the one before`() {
+        step("Emulation/ROMs"); val (first, second) = listOf("Emulation/ROMs", "ROMs").map { File(stage.sdCard, it) }; library.mainFolder(first.path)
+        for (n in 1..3) stage.server.games += io.github.anakin06labs.pixelrelay.app.FakeServer.Game(40L + n, "gba", "Far $n"); library.refreshNow(); val had = first.walkTopDown().filter { it.isFile }.toSet()
+        val held = java.util.concurrent.CountDownLatch(1); val reached = java.util.concurrent.CountDownLatch(1); stage.server.trouble = { if ("/content/" in it) { reached.countDown(); held.await(10, java.util.concurrent.TimeUnit.SECONDS) }; null }
+        library.download(library.flow.value.games.filter { it.title.startsWith("Far") }); assertTrue(reached.await(20, java.util.concurrent.TimeUnit.SECONDS)); library.mainFolder(second.path); held.countDown()
+        stage.until("all are in the new folder") { File(second, "gba").list().orEmpty().count { it.startsWith("Far") } == 3 && library.comingDown().isEmpty() }; assertEquals(had, first.walkTopDown().filter { it.isFile }.toSet())
+    }
+}

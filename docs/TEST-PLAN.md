@@ -102,7 +102,14 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2061 | app | PR-SETUP-1.2 | nothing is searched for while another app is in front, and the search goes on when the page is come back to |
 | TC-SETUP-2063 | app | PR-SETUP-1.2 | with Wi-Fi off the server step says to turn it on, and searches once it is |
 | TC-SETUP-2053 | app | PR-SETUP-1.2 | closing the keyboard keeps the address that was typed and its field, with the highlight on Connect, and an empty field leads back to the two cards |
-| TC-SETUP-1716 | app | PR-SETUP-1.4 | in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step |
+| TC-SETUP-1716 | app | PR-SETUP-1.4 | of several folders the one the player picks is the games folder, and back from the next page it is ticked still |
+| TC-SETUP-2069 | app | PR-GAME-1.9 | with none found Browse picks one, and a folder above the games folder leads to the one inside |
+| TC-SETUP-2070 | app | PR-SETUP-1.4 | the only folder found is confirmed with Next |
+| TC-SETUP-2071 | app | PR-SETUP-1.4 | every state of the page is whole on both screens, also with a path on two lines |
+| TC-SETUP-2072 | app | PR-GAME-1.9 | with several games folders in the picked one all are listed, and the player says which |
+| TC-SETUP-2073 | app | PR-SETUP-1.4, PR-GAME-1.1 | in the first setup the folder picked is the only one, and the others are found once setup is done |
+| TC-SETUP-2074 | app | PR-SETUP-1.4 | setup run again on a device with several folders keeps them all, whichever is picked |
+| TC-SETUP-2075 | app | PR-GAME-1.11 | another folder picked in setup while games come down takes them all, and nothing of them stays in the one before |
 | TC-SETUP-1717 | app | PR-SETUP-1.5 | Access stays on the screen once everything is allowed, and Next lights up |
 | TC-SETUP-1718 | app | PR-SETUP-1.5 | the server step stays on the screen once the code is approved, and Next lights up |
 | TC-SETUP-1719 | app | PR-SETUP-1.5 | the page for a player without a server stays on the screen once the new server is found, and Continue lights up |

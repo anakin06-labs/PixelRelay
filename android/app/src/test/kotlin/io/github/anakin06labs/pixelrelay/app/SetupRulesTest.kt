@@ -283,7 +283,7 @@ class SetupRulesTest {
             SavesStep.Phase.entries.map { SavesStep.main(it, 3) }
         assertEquals(SetupSteps.BUTTONS.toSet() - "Retry", mains.map { it.text }.toSet())
         val word = Regex("[A-Z][a-z]+( [a-z]+)?")
-        val buttons = SetupSteps.BUTTONS + listOf(AccessStep.ALLOW, ServerStep.HAVE_BUTTON, ServerStep.NEED_BUTTON, ServerStep.CONNECT, ServerStep.OPEN, ServerStep.AGAIN, LibraryStep.CHOOSE, LibraryStep.CHANGE, LibraryStep.RETRY, SavesStep.UNLOCK) +
+        val buttons = SetupSteps.BUTTONS + listOf(AccessStep.ALLOW, ServerStep.HAVE_BUTTON, ServerStep.NEED_BUTTON, ServerStep.CONNECT, ServerStep.OPEN, ServerStep.AGAIN, LibraryStep.CHOOSE, LibraryStep.CHANGE, GamesFolderPage.SELECT, GamesFolderPage.BROWSE, GamesFolderPage.RESCAN, LibraryStep.CREATE, LibraryStep.RETRY, SavesStep.UNLOCK) +
             UnlockRows.rows(false, false, false, true, false).mapNotNull { it.button }
         for (button in buttons) assertTrue(button.matches(word), "\"$button\" is more than two words")
         // The page's own button takes the highlight when nothing is left to do: on the last page too, where it once started on Back.

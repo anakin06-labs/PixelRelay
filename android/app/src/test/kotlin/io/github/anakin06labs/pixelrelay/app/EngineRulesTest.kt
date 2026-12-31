@@ -4589,7 +4589,7 @@ class EngineRulesTest {
         // Setup has no frame: there the folder browser, and nothing else, is given the folder's card by the card's own file.
         val hosts = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.associate { it.name to Regex("BottomCardHost\\(engine, card").findAll(it.readText()).count() }.filterValues { it > 0 }
         assertEquals(mapOf("MainActivity.kt" to 1, "BottomCard.kt" to 1), hosts)
-        assertTrue("BrowsePage(engine, which, \"Setup\", back)\n            BottomCardHost(engine, card" in java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().replace("\r\n", "\n"))
+        assertTrue("BrowsePage(engine, which, \"Games folder\", pick, back)\n            BottomCardHost(engine, card" in java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().replace("\r\n", "\n"))
     }
 
     @Test

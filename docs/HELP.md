@@ -141,7 +141,7 @@ both saves: pick the one to play. Both are kept.
 | **Smaller save** | It is much smaller than before |
 | **Missing files** | A part of it is gone |
 | **Major change** | Nearly all of it changed at once |
-| **Different format** | Its format changed |
+| **Different format** | Another emulator's save was added to it |
 | **Older save** | It went back to an earlier one |
 
 ### A newer save was found, but it did not go in

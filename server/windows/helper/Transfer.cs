@@ -17,6 +17,37 @@ namespace PixelRelayHelper
         bool files;
         /// <summary>Of a handheld on Wi-Fi: the list has the games that go by cable alone.</summary>
         bool several;
+        /// <summary>The files of the list whose folder was asked for and was not there.</summary>
+        readonly List<string> noFolder = new List<string>();
+        List<string> NoFolder0() { lock (noFolder) return noFolder.ToList(); }
+
+        /// <summary>The file a row of the list stands for, where it lies in a folder that Windows can open, or null: a handheld has none, and of a game on the server or over Wi-Fi only the name is known.</summary>
+        static string FileOf(Stay one)
+        {
+            string at = one.Paths.FirstOrDefault(p => Path.GetFileName(p).Equals(one.Name, StringComparison.OrdinalIgnoreCase)) ?? one.Paths.FirstOrDefault();
+            return at == null || Places.IsHandheld(at) ? null : at;
+        }
+
+        /// <summary>
+        /// Opens the folder a file lies in, with the file selected. A file that is gone meanwhile leaves its folder, which is opened as the helper opens
+        /// any folder; with the folder gone as well its row says so. It is asked beside the window: a drive that was taken out takes its time.
+        /// </summary>
+        void OpenFolder(string file)
+        {
+            System.Threading.Thread one = new System.Threading.Thread(delegate()
+            {
+                bool there = false;
+                try
+                {
+                    string folder = Path.GetDirectoryName(file);
+                    if ((File.Exists(file) || Directory.Exists(file)) && Selects(file)) there = true;
+                    else if (folder != null && Directory.Exists(folder)) { Opens(folder); there = true; }
+                }
+                catch (IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
+                lock (noFolder) { noFolder.Remove(file); if (!there) noFolder.Add(file); }
+            }) { IsBackground = true, Name = "opens a folder" }; one.SetApartmentState(System.Threading.ApartmentState.STA); one.Start();
+        }
+
         /// <summary>The page a list was opened from.</summary>
         Page listOf = Page.Work;
         /// <summary>Why the folder that was chosen is not looked through, or null.</summary>
@@ -123,7 +154,7 @@ namespace PixelRelayHelper
         float Shows0(string name, string text, bool which, float x)
         {
             x = Said0(name, text, x) + 10; float wide = (float)Math.Ceiling(Style.Wide("Show", 14, true)) + 28; Press show = Put(new Press("Show", false, true) { Letter = 14, AccessibleName = "Show, " + text }, x, Notes, wide, 28); show.Name = "Show " + name;
-            show.Click += delegate { files = which; several = name == "cable"; asks = desk.Asks; Pair two = page == Page.Compared ? Compared0() : null; stays = two == null ? desk.Stays : several ? two.Several : two.Out; changed = false; listOf = page; Go(Page.Check); }; return x + wide;
+            show.Click += delegate { lock (noFolder) noFolder.Clear(); files = which; several = name == "cable"; asks = desk.Asks; Pair two = page == Page.Compared ? Compared0() : null; stays = two == null ? desk.Stays : several ? two.Several : two.Out; changed = false; listOf = page; Go(Page.Check); }; return x + wide;
         }
 
         // ---- what the bar says of the folders ----
@@ -140,5 +171,21 @@ namespace PixelRelayHelper
 
         /// <summary>Where a server on this PC lies, as its own pages say it: the folder its library is in.</summary>
         internal static string Lies(string library) { return library != null && library.EndsWith(@"\library", StringComparison.OrdinalIgnoreCase) && library.Length > 11 ? library.Substring(0, library.Length - 8) : library; }
+    }
+
+    /// <summary>Windows' own way to open a folder with one of its files selected. The file is named by its path as it is; no command line is made from it.</summary>
+    static class Explorer
+    {
+        [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)] static extern IntPtr ILCreateFromPathW(string path);
+        [System.Runtime.InteropServices.DllImport("shell32.dll", ExactSpelling = true)] static extern void ILFree(IntPtr item);
+        [System.Runtime.InteropServices.DllImport("shell32.dll", ExactSpelling = true)] static extern int SHOpenFolderAndSelectItems(IntPtr item, uint count, IntPtr items, uint flags);
+
+        /// <summary>False where Windows does not know the file, or could not open its folder.</summary>
+        public static bool Select(string file)
+        {
+            IntPtr item = ILCreateFromPathW(file); if (item == IntPtr.Zero) return false;
+            // With no list of items, the one that is named is selected in the folder it lies in.
+            try { return SHOpenFolderAndSelectItems(item, 0, IntPtr.Zero, 0) == 0; } finally { ILFree(item); }
+        }
     }
 }

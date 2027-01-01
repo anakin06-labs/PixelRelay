@@ -54,6 +54,8 @@ namespace PixelRelayHelper
         public bool Question;
         public string Server, Named = "RomM"; public bool Far; public long ServerFree = long.MaxValue;
         public List<Ask> Asks = new List<Ask>(); public List<Stay> Stays = new List<Stay>();
+        /// <summary>The files whose folder was asked for and is not there.</summary>
+        public List<string> NoFolder = new List<string>();
         public List<Stick> Sticks = new List<Stick>();
         /// <summary>The page to check shows the files, and not the folders. Games were copied, and the player goes on at the handheld. Why a folder is not looked through.</summary>
         public bool Files, Several, GoesOn; public string Refused;
@@ -80,6 +82,8 @@ namespace PixelRelayHelper
         Page page = Page.Start; List<Ask> asks = new List<Ask>(); List<Stay> stays = new List<Stay>(); View ended;
 
         // Windows' own windows that this one opens. The tests answer in their place.
+        /// <summary>Opens the folder of a file in Windows with the file selected. False where Windows could not.</summary>
+        internal Func<string, bool> Selects = Explorer.Select;
         internal Func<string, bool, string, string[]> Folders; internal Action<string> Says, Opens; internal bool Quiet = false; internal Func<bool> Listens, Blocked = () => false; DateTime blockedAt; volatile bool blocked;
         // Whether Windows kept the program out before it listened for the first time: 0 not looked at yet, 1 no, 2 yes. Windows asks when
         // a program listens, and keeps it out until it has its answer: a no that was there before is somebody's answer, one that came after may be the open question.
@@ -163,7 +167,7 @@ namespace PixelRelayHelper
             if (page == Page.Start && (DateTime.UtcNow - tickedAt).TotalSeconds > LooksEvery && System.Threading.Interlocked.CompareExchange(ref ticking, 1, 0) == 0) { tickedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Func<bool> here = ServerHere, there = ServerThere; if (here != null) setUp = here() ? 2 : 1; connected = there != null && there() ? 2 : 1; } finally { ticking = 0; } }); }
             Picture one = helper.Look(); Server server = desk.Server;
             return new Scene { Page = page, Guide = page == Page.Start ? Setup.First(setUp == 2, memory.Server != null && connected == 2) : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked && (saidNo == 2 || answered), Question = blocked && saidNo != 2 && !answered,
-                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = desk.ServerFree, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
+                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = desk.ServerFree, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, NoFolder = NoFolder0(), Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
                 Hand = hand == null ? "" : hand.Name, HandFolder = handFolder == null || hand == null ? null : handFolder.Substring(Math.Min(handFolder.Length, hand.Root.Length + 1)).Replace("\\", " \\ "), Homes = page == Page.Homes ? desk.Homes : null, Pair = hand != null && !adding && (page == Page.Compared || page == Page.Work || page == Page.Check && listOf == Page.Compared) ? Compared0() : null, Came = came, Lost = Lost };
         }
         bool barShown;
@@ -184,7 +188,7 @@ namespace PixelRelayHelper
                 case Page.Compared: { Pair p = s.Pair; return key + s.Lost + (p == null ? "?" + s.View.Gone : string.Join("|", new object[] { p.Up, p.UpSize, p.Down, p.DownSize, p.Both, p.ByCable, p.NotIncluded, p.Connected, p.Fits, s.GoesOn, s.Came })); }
                 case Page.Source: return key + s.Drives + "|" + string.Join(",", s.Sticks.Select(d => d.Root + d.Name).ToArray());
                 case Page.Work: return key + s.Refused + "|" + s.GoesOn + "|" + s.View.Stage + s.View.Compares + "|" + s.View.MayMove + s.View.Moves + "|" + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + s.View.Asked + "|" + s.View.Out + "|" + s.View.Have;
-                case Page.Check: return key + s.Files + "|" + s.Asks.Count + "|" + s.Stays.Count;
+                case Page.Check: return key + s.Files + "|" + s.Asks.Count + "|" + s.Stays.Count + "|" + string.Join("|", s.NoFolder.ToArray());
                 default: return key;
             }
         }
@@ -430,7 +434,13 @@ namespace PixelRelayHelper
                 Choice choice = new Choice(one.Name, one.Suggested); choice.At(Inner - 200, 14, 200, 36); choice.Name = one.Folder; choice.Show(one.Answer); choice.Picked += delegate(string id) { ask.Answer = id; changed = true; desk.Answer(ask.Folder, id); };
                 row.Controls.Add(choice); Middle(row, 0, y, Inner, 64); y += 64;
             }
-            foreach (Stay one in s.Stays.Take(Math.Max(0, MostRows - n))) { bool many = one.Files.Count > 1; Middle(new Row(one.Name, many ? Words.Files(one.Files.Count) + " \u00B7 " + Few(one.Files) : null, one.Reason, ++n == all), 0, y, Inner, many ? 64 : 52); y += many ? 64 : 52; }
+            foreach (Stay one in s.Stays.Take(Math.Max(0, MostRows - n)))
+            {
+                bool many = one.Files.Count > 1; string at = FileOf(one); float high = many ? 64 : 52, wide = at == null ? 0 : Press.Wide("Open folder", true);
+                Row row = Middle(new Row(one.Name, many ? Words.Files(one.Files.Count) + " \u00B7 " + Few(one.Files) : null, at != null && s.NoFolder.Contains(at) ? "Folder not found" : one.Reason, ++n == all) { Aside = at == null ? 0 : wide + 12 }, 0, y, Inner, high); y += high;
+                // The way to the folder the file lies in, where Windows can open one: there the player does what the helper does not.
+                if (at != null) { Press open = new Press("Open folder", false, true); open.At(Inner - wide, (high - 36) / 2, wide, 36); open.Name = "Open " + at; open.Click += delegate { OpenFolder(at); }; row.Controls.Add(open); }
+            }
             if (n < all) { Middle(new Row(Words.Number(all - n) + " more", null, "", true), 0, y, Inner, 52); y += 52; }
             middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { if (changed) desk.Look(); Go(listOf); }); if (s.Asks.Count > 0) Put(new Line(16, false, 0), 192, Foot, 400, 48).Show("Without a console: not copied", Style.Soft, false).Name = "unanswered";
         }

@@ -144,7 +144,7 @@ static class WindowTests
             for (int n = 0; n < 400; n++) Put(pile, "many/n" + n + ".gba", Game(3000, n)); HashSet<string> counts = new HashSet<string>(); Add(); Soon(() => { System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(window.Told, "Searching \u00B7 ([0-9,]+) files?"); if (m.Success) counts.Add(m.Groups[1].Value); return window.Told.Contains("400 games"); });
             Check("the number of files grew: " + string.Join(" ", counts.Take(6)), counts.Count > 1); string held = Path.Combine(pile, "many", "n7.gba");
             using (new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.None)) { Copy(); Check("the others are copied, and how many of how many is said", Soon(() => window.Told.Contains("399 of 400 copied"))); }
-            Check("the one is among those not included", Text("files") == "1 file not included" && Press("Show files") && window.Told.Contains("1 file not included")); Check("with its reason", desk.Stays.Single().Name == "n7.gba" && desk.Stays.Single().Reason == "Read error" && Tree(roms).Count == 399);
+            Check("the one is among those not included", Text("files") == "1 file not included" && Press("Show files") && window.Told.Contains("1 file not included")); Check("with its reason", desk.Stays.Single().Name == "n7.gba" && desk.Stays.Single().Reason == "Read error" && Tree(roms).Count == 399); Check("and the way to its folder", Can("Open " + held));
         });
 
         Case("Comparing with the server is said, with a ring that turns and a count that grows", delegate
@@ -173,6 +173,27 @@ static class WindowTests
             // No folder is looked through again: from the first moment the page says what is done, or what came of it.
             Press("Back"); string first = window.Told; bool searched = first.Contains("Searching"); bool ended = Soon(() => { searched |= window.Told.Contains("Searching"); return window.Here == Page.Work && window.Told.EndsWith(". 1 game"); });
             Check("the one game is found", ended); Check("nothing said Searching: " + first.Substring(first.LastIndexOf(". ") + 2), !searched && (first.EndsWith(". Comparing") || first.EndsWith(". 1 game")));
+        });
+
+        Case("A file that is not included has Open folder, which leads to the folder it lies in", delegate
+        {
+            string folder = Path.Combine(pile, "Old, [mixed] & more's"), empty = Put(pile, "Old, [mixed] & more's/nothing (v1.0).gba", new byte[0]); Put(pile, "one/Good.gba", Game(3000, 1)); Put(pile, "misc/what.bin", Enumerable.Repeat((byte)200, 5000).ToArray());
+            string selected = null; bool selects = true; window.Selects = path => { selected = path; return selects; };
+            Add(); Check("one file stays", Soon(() => Text("files") == "1 file not included") && Press("Show files") && Soon(() => window.Here == Page.Check)); Check("its row has the name, the reason and the button", Said("nothing (v1.0).gba, Empty") && Can("Open " + empty) && Text("Open " + empty) == "Open folder");
+            Press("Open " + empty); Check("the folder is opened with the file selected, by its whole path", Soon(() => selected == empty) && opened == null); Check("the row stays as it was", Said("nothing (v1.0).gba, Empty") && window.Here == Page.Check);
+            // Windows cannot select it: the folder itself is opened, as the helper opens any folder.
+            selects = false; Press("Open " + empty); Check("where the file cannot be selected the folder is opened", Soon(() => opened == folder)); File.Delete(empty); selected = opened = null; selects = true;
+            Press("Open " + empty); Check("the file is gone meanwhile: its folder is opened", Soon(() => opened == folder) && selected == null); Directory.Delete(folder); opened = null;
+            Press("Open " + empty); Check("the folder is gone as well: the row says so, and nothing is opened", Soon(() => Said("nothing (v1.0).gba, Folder not found")) && opened == null && selected == null && !Said("nothing (v1.0).gba, Empty"));
+            Directory.CreateDirectory(folder); Press("Open " + empty); Check("it is back: the folder is opened, and the row has its reason again", Soon(() => opened == folder && Said("nothing (v1.0).gba, Empty")));
+            Press("Back"); Check("a folder without a console keeps its choice, and has no such button", Press("Show folders") && Soon(() => window.Part(Path.Combine(pile, "misc")) is Choice) && !window.Every().Any(p => p.AccessibleName == "Open folder"));
+        });
+
+        Case("A file on a handheld that is not included has no Open folder", delegate
+        {
+            StandIn pocket = new StandIn("Pocket Duo", Path.Combine(home, "pocket")); Put(Path.Combine(home, "pocket"), "ROMs/GBA/Own.gba", Game(4000, 1)); Put(Path.Combine(home, "pocket"), "ROMs/GBA/nothing.gba", new byte[0]); cable.All.Add(pocket); cable.There.Add(pocket); cable.Chosen = pocket.Root + "\\ROMs";
+            Check("compared", Sync(pocket.Root)); Check("one file is not included", Soon(() => Text("files") == "1 file not included") && Press("Show files") && Soon(() => window.Here == Page.Check));
+            Check("it has its reason, and nothing to press but Back", Said("nothing.gba, Empty") && !window.Every().Any(p => p.AccessibleName == "Open folder"));
         });
 
         Case("Moving: asked once, never by Enter, and the old folder is left with what is no game", delegate

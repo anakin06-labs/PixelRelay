@@ -294,7 +294,7 @@ namespace PixelRelayHelper
         /// <summary>The folders whose console is asked for.</summary>
         public List<Ask> Asks { get { lock (gate) return plan == null ? new List<Ask>() : plan.Asks.Where(a => a.Answer == null).ToList(); } }
         /// <summary>What stays, with its reason, and what could not be copied.</summary>
-        public List<Stay> Stays { get { lock (gate) return plan == null ? new List<Stay>() : plan.Stays.Concat(plan.Go.Where(m => m.Failed != null || m.Kept != null).Select(m => new Stay { Name = Path.GetFileName(m.To), Reason = m.Failed ?? m.Kept })).ToList(); } }
+        public List<Stay> Stays { get { lock (gate) return plan == null ? new List<Stay>() : plan.Stays.Concat(plan.Go.Where(m => m.Failed != null || m.Kept != null).Select(m => new Stay { Name = Path.GetFileName(m.To), Reason = m.Failed ?? m.Kept, Paths = way == Way.PcToServer ? m.Pieces.Select(p => p.From).ToList() : new List<string>() })).ToList(); } }
 
         public void Dispose() { closed = true; Stop(true); if (watcher != null) watcher.Join(5000); if (cable != null) cable.Dispose(); }
     }

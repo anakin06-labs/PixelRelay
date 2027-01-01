@@ -536,12 +536,14 @@ GraphicsState before = g.Save(); g.SetClip(Style.R(16, 0, W - 32, H), CombineMod
     sealed class Row : Drawn
     {
         readonly string name, under, reason; readonly bool last;
+        /// <summary>The room at the right end that a button of the row has: the reason ends before it.</summary>
+        public float Aside;
         public Row(string name, string under, string reason, bool last) { this.name = name; this.under = under; this.reason = reason; this.last = last; AccessibleName = name + (under == null ? "" : ", " + under) + (reason == null ? "" : ", " + reason); }
         public override void Draw(Graphics g)
         {
-            float right = reason == null ? 200 : Style.Wide(reason, 16, false), room = W - right - 16, y = (H - 1 - (under == null ? 22 : 44)) / 2;
+            float right = reason == null ? 200 : Style.Wide(reason, 16, false), room = W - Aside - right - 16, y = (H - 1 - (under == null ? 22 : 44)) / 2;
             Style.Say(g, Style.Fit(name, 16, true, room), 16, true, Style.Ink, 0, y, room, 22, -1); if (under != null) Style.Say(g, Style.Fit(under, 16, false, room), 16, false, Style.Soft, 0, y + 22, room, 22, -1);
-            if (reason != null) Style.Say(g, reason, 16, false, Style.Soft, 0, (H - 23) / 2, W, 22, 1);
+            if (reason != null) Style.Say(g, reason, 16, false, Style.Soft, 0, (H - 23) / 2, W - Aside, 22, 1);
             if (!last) Style.Fill(g, Style.Rim, 0, H - 1, W, 1);
         }
     }

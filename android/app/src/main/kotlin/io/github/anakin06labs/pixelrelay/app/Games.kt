@@ -160,6 +160,8 @@ internal class GameView(
     fun said(): String = listOf(sign?.word.orEmpty(), why.ifEmpty { at }).filter { it.isNotEmpty() }.joinToString(" · ")
     /** The same beside the list, where the game's row has the mark in view: a tick is not said twice, only what is not as it should be. */
     fun saidBeside(): String = if (sign == null || sign == Sign.SYNCED) (if (played.isEmpty()) "" else "Last played · $played") else said()
+    /** What stands there where the line has no room for all of it: the time alone, as beside the mark on the game's page. The game's row has the mark. */
+    fun shortBeside(): String = if (sign == null || sign == Sign.SYNCED) saidBeside() else said().substringAfter(" · ")
 }
 
 /** Which save of a game is being restored, and which was restored since its details were opened. */

@@ -224,17 +224,26 @@ class GameScreenTest {
         assertTrue("Two different saves" in said.values.first() && "Pick the one to play · Both are kept" in said.values.first() && "Second handheld" in said.values.first(), said.values.first())
     }
 
+    /**
+     * When the save in use was made, which the pages say beside what stands of it: today, yesterday, and over a year ago, each at an hour of two
+     * digits, as long as a save's time is ever written. All lie before any moment of the day at which this runs. The newer save comes a minute later.
+     */
+    private fun made(): List<Pair<String, java.time.Instant>> = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).let {
+        listOf("today" to it.toInstant(), "yesterday" to it.minusMinutes(24).toInstant(), "last year" to it.minusDays(400).minusMinutes(24).toInstant())
+    }
+
     /** The game is open here while the other handheld saves on: its save waits. What the card says of it on Home, on the emulator's page and on the game's, on both screens. */
     private fun newer(unlocked: Boolean, look: (where: String, said: List<String>) -> Unit): List<String> {
         val wrong = mutableListOf<String>(); val app = io.github.anakin06labs.pixelrelay.app.Emulators.known.first { it.id == "retroarch" }.packages.first()
-        for (size in Size.entries) {
-            stage.setUp(unlocked = unlocked); stage.engine.store.setFlag("home:carousel", false); stage.engine.stopForTest = if (unlocked) ({ }) else null; stage.engine.store.setFlag("live:retroarch", true)
+        for (size in Size.entries) for ((day, moment) in made().take(2)) {
+            // Each day on a server of its own: what it held of the day before would be moved in time with it.
+            stage.server.games.clear(); stage.server.saves.clear(); stage.setUp(unlocked = unlocked); stage.engine.store.setFlag("home:carousel", false); stage.engine.stopForTest = if (unlocked) ({ }) else null; stage.engine.store.setFlag("live:retroarch", true)
             io.github.anakin06labs.pixelrelay.app.Foreground.frontForTest = { app }
-            stage.server.hold(5, stage.server.saves.last { it.romId == 5L }.slot, "Game.srm", ByteArray(400) { (it % 7 + if (size == Size.NOVA) 9 else 19).toByte() })
+            stage.server.nextFallsOn(moment.plusSeconds(60)); stage.server.hold(5, stage.server.saves.last { it.romId == 5L }.slot, "Game.srm", ByteArray(400) { (it % 7 + if (size == Size.NOVA) 9 else 19).toByte() })
             stage.until("the newer save waits") { stage.engine.sync(); stage.engine.snapshot.value.statuses.any { it.title == "Game" && it.state == io.github.anakin06labs.pixelrelay.core.GameState.WAITING_FOR_EMULATOR } && !stage.engine.snapshot.value.running }
             for (page in listOf("home", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"))) {
-                stage.open(page, size); stage.settle(1_500); look("$size, $page", stage.card()?.let(stage::wordsIn).orEmpty().map { it.text })
-                wrong += LayoutChecks.laidOut(stage).map { "$size, $page: $it" }; stage.picture(if (unlocked) "newer-restart" else "newer-close")
+                stage.open(page, size); stage.settle(1_500); look("$size, $page, a save of $day", stage.card()?.let(stage::wordsIn).orEmpty().map { it.text })
+                wrong += LayoutChecks.laidOut(stage).map { "$size, $page, a save of $day: $it" }; stage.picture(if (unlocked) "newer-restart" else "newer-close")
             }
             stage.close()
         }
@@ -257,13 +266,13 @@ class GameScreenTest {
 
     @Test
     fun `what the bottom card says is whole for two saves and for a newer one, with the longest name of an emulator and with larger text, on both screens`() {
-        val wrong = mutableListOf<String>(); val long = "Peanuts Native"
+        val wrong = mutableListOf<String>(); val long = "Peanuts Native"; var of = ""
         @Suppress("UNCHECKED_CAST") val labels = io.github.anakin06labs.pixelrelay.app.Emulators.javaClass.getDeclaredField("labels").apply { isAccessible = true }.get(null) as MutableMap<String, String>
         val app = io.github.anakin06labs.pixelrelay.app.Emulators.known.first { it.id == "retroarch" }.packages.first()
         fun look(what: String, size: Size, text: Float, vararg says: String) {
             for (page in listOf("home", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"))) for (carousel in if (page == "home") listOf(false, true) else listOf(false)) {
                 stage.engine.store.setFlag("home:carousel", carousel); stage.open(page, size); stage.settle(1_500)
-                val how = "$what, $size, text x$text, $page" + if (carousel) ", carousel" else ""; val said = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }
+                val how = "$what, a save of $of, $size, text x$text, $page" + if (carousel) ", carousel" else ""; val said = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }
                 for (one in says) if (one !in said) wrong += "$how: the card says $said"
                 stage.picture("card-$what" + (if (carousel) "-carousel" else "") + if (text > 1f) "-large" else "")
                 // The cards beside the middle one are cut at the sides, which shows that there is more. With larger text the card alone is looked at.
@@ -273,16 +282,17 @@ class GameScreenTest {
         try {
             for (text in listOf(1f, 1.3f)) {
                 RuntimeEnvironment.setFontScale(text)
-                for (unlocked in listOf(true, false)) {
-                    stage.server.games.clear(); stage.server.saves.clear(); stage.setUp(unlocked = unlocked, emulators = listOf("retroarch" to long)); labels["retroarch"] = long
+                // With larger text the card alone is looked at: one day is enough for it.
+                for (unlocked in listOf(true, false)) for ((day, moment) in made().filter { text == 1f || it.first == "yesterday" }) {
+                    of = day; stage.server.games.clear(); stage.server.saves.clear(); stage.setUp(unlocked = unlocked, emulators = listOf("retroarch" to long)); labels["retroarch"] = long
                     // Unlock was never done: nothing of the scene before is left of it.
                     if (!unlocked) File(RuntimeEnvironment.getApplication().noBackupFilesDir, "bridge-key.pem").delete()
                     stage.engine.stopForTest = if (unlocked) ({ }) else null; stage.engine.store.setFlag("live:retroarch", true); io.github.anakin06labs.pixelrelay.app.Foreground.frontForTest = { app }
-                    stage.server.hold(5, stage.server.saves.last { it.romId == 5L }.slot, "Game.srm", ByteArray(400) { (it % 7 + 9).toByte() })
+                    stage.server.nextFallsOn(moment.plusSeconds(60)); stage.server.hold(5, stage.server.saves.last { it.romId == 5L }.slot, "Game.srm", ByteArray(400) { (it % 7 + 9).toByte() })
                     stage.until("the newer save waits") { stage.engine.sync(); stage.engine.snapshot.value.statuses.any { it.title == "Game" && it.state == io.github.anakin06labs.pixelrelay.core.GameState.WAITING_FOR_EMULATOR } && !stage.engine.snapshot.value.running }
                     for (size in Size.entries) look(if (unlocked) "restart" else "close", size, text, "Newer save found", if (unlocked) "Closes $long to load it" else "Close $long to load it")
                     io.github.anakin06labs.pixelrelay.app.Foreground.frontForTest = null
-                    if (unlocked) { conflict(); for (size in Size.entries) look("two", size, text, "Two different saves", "Pick the one to play · Both are kept") }
+                    if (unlocked && day == "yesterday") { conflict(); for (size in Size.entries) look("two", size, text, "Two different saves", "Pick the one to play · Both are kept") }
                     stage.close()
                 }
             }

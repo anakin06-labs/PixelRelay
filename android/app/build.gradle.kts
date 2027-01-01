@@ -85,6 +85,8 @@ android {
                 fun files(classes: List<String>) = classes.map { name -> "**/$name.class" }
                 if (group == "others") it.exclude(files(testGroups.values.flatten())) else it.include(files(testGroups.getValue(group)))
             }
+            // For a look at what every test leaves behind: it is written to this file, and no test fails for it (see Alone in the tests).
+            providers.gradleProperty("alone").orNull?.let { file -> it.systemProperty("alone", file) }
             // The tests make many folders. They go to one place of their own, emptied before and after, and not to the computer's temporary files.
             val temp = layout.buildDirectory.dir("tmp/${it.name}/files").get().asFile
             it.systemProperty("java.io.tmpdir", temp.path)

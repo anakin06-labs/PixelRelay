@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import org.junit.Rule
 import org.junit.Test
 import kotlin.system.measureNanoTime
 import kotlin.test.assertEquals
@@ -7,6 +8,7 @@ import kotlin.test.assertTrue
 
 /** A tab of an emulator's page is worked out as LB or RB is pressed, on the thread that draws: with a large library too it must be done within a few frames. */
 class LongListTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     @Test
     fun `with thousands of games, a tab of an emulator's page is there at once`() {
         val games = (0 until 3_000).map { at ->

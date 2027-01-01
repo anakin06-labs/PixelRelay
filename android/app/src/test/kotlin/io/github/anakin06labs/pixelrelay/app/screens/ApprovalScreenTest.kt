@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app.screens
 
+import io.github.anakin06labs.pixelrelay.app.Alone
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -28,6 +29,7 @@ import kotlin.test.assertTrue
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ApprovalScreenTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     @get:Rule val rule = createEmptyComposeRule()
     private val stage = Stage(rule)
     private val server = "http://192.0.2.20:8080"

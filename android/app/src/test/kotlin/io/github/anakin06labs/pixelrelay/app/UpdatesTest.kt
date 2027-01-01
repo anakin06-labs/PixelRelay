@@ -1,6 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
 import com.sun.net.httpserver.HttpServer
+import org.junit.Rule
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,6 +21,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class UpdatesTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val content = ByteArray(300_000) { (it * 7).toByte() }
     private fun sum(of: ByteArray) = MessageDigest.getInstance("SHA-256").digest(of).joinToString("") { "%02x".format(it) }
     private var version = "0.2.2"; private var served = content; private var sha = "sha256:" + sum(content); private var size = content.size.toLong(); private var code = 200; private var more = ""

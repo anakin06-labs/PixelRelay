@@ -5,6 +5,7 @@ import io.github.anakin06labs.pixelrelay.core.plainly
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.HttpResponse
 import kotlinx.coroutines.launch
+import org.junit.Rule
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -29,6 +30,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class EngineRulesTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val server = FakeServer().apply { games += FakeServer.Game(5, "gba", "Game"); games += FakeServer.Game(6, "gba", "Other"); games += FakeServer.Game(7, "snes", "Third") }
     private lateinit var engine: Engine
     private val saves: File = Files.createTempDirectory("saves").toFile()
@@ -3901,10 +3903,10 @@ class EngineRulesTest {
         deviceWith("Twin.gba" to bytes(2))
         val mine = save(saves, "mGBA/Twin.srm", 3).readBytes(); repeat(2) { engine.sync() }
         assertTrue(File(saves, "mGBA/Twin.srm").readBytes().contentEquals(mine)); assertEquals(1, server.saves.size)
-        engine.library.download(engine.library.flow.value.games.filter { it.rom?.id == 40L })
-        quiet("it is here with its save") { File(saves, "mGBA/Twin (2).srm").isFile }
         // Of the same name and size, the two stand as one game in the list until a look has found them to differ and the list was read again: only then is there one to fetch.
         until("the server's game is listed as one that is not here") { engine.library.flow.value.games.any { it.rom?.id == 40L && it.canFetch } }
+        engine.library.download(engine.library.flow.value.games.filter { it.rom?.id == 40L })
+        quiet("it is here with its save") { File(saves, "mGBA/Twin (2).srm").isFile }
         assertTrue(File(roms, "gba/Twin.gba").readBytes().contentEquals(bytes(2)), "a game here was written over"); assertTrue(File(roms, "gba/Twin (2).gba").readBytes().contentEquals(bytes(1)))
         assertTrue(File(saves, "mGBA/Twin (2).srm").readBytes().all { it == 9.toByte() }); assertTrue(File(saves, "mGBA/Twin.srm").readBytes().contentEquals(mine))
     }

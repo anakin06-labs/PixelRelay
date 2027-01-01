@@ -6,6 +6,7 @@ import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import org.junit.Rule
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +22,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PairingAgainTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val app = RuntimeEnvironment.getApplication()
     private val manager = app.getSystemService(NotificationManager::class.java)
     private val service = Robolectric.buildService(PairingService::class.java).create()

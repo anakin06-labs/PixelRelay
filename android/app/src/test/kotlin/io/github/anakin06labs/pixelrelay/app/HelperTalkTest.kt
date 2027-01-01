@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Rule
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -114,6 +115,7 @@ private class StandInHelper(private val library: Map<String, ByteArray>, private
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class HelperTalkTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val server = FakeServer()
     private lateinit var engine: Engine
     private val games: File = Files.createTempDirectory("games").toFile()

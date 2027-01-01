@@ -11,6 +11,7 @@ import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -33,6 +34,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ServerLinkTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val server = FakeServer()
     private lateinit var engine: Engine
     private val scope = CoroutineScope(Dispatchers.Unconfined)

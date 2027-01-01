@@ -2,6 +2,7 @@ package io.github.anakin06labs.pixelrelay.app
 
 import io.github.anakin06labs.pixelrelay.app.EmulatorSettings as S
 import io.github.anakin06labs.pixelrelay.app.FolderBrowser as B
+import org.junit.Rule
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -24,6 +25,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class EmulatorSettingsTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val server = FakeServer()
     private lateinit var engine: Engine
     private val saves: File = Files.createTempDirectory("saves").toFile()

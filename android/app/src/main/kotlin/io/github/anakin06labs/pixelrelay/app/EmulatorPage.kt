@@ -922,9 +922,20 @@ private val DetailLine = 13.25.dp
 
 private val DetailWords = 10.25.sp
 
+/** What is said of a game, with the time of its save behind it where its line has room for both: where it has not, the [short] form stands, the words alone, so that nothing is cut. */
+@Composable
+private fun SaidWords(said: String, short: String) {
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = Alignment.CenterStart) {
+        val room = constraints.maxWidth
+        val fits = remember(said, room) { measure.measure(said, androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontSize = DetailWords), softWrap = false, maxLines = 1).size.width <= room }
+        LineWords(if (fits) said else short, Px.Dim, DetailWords)
+    }
+}
+
 /** The game at the top of the right side: its cover, its name, its mark with its words, its lines, and under them its button. */
 @Composable
-private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, name: String, said: String, about: String, ways: List<GamePage.Way>, /** Beside its words, only for a game that is not supported: any other mark is on its row. */ mark: Sign? = null, buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, name: String, said: String, about: String, ways: List<GamePage.Way>, /** Beside its words, only for a game that is not supported: any other mark is on its row. */ mark: Sign? = null, /** What is said where the line has no room for all of it. */ short: String = said, buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     var moving by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().height(DetailsHeight).onFocusChanged { moving = it.hasFocus }.padding(start = 12.dp, end = 12.dp, top = 11.dp, bottom = 9.dp)) {
         Row(Modifier.height(112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -936,7 +947,7 @@ private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: B
                 // No mark: the game's row beside it has it. Only that a game is not supported is said here in full.
                 for (one in listOf(said, about)) Row(Modifier.height(DetailLine), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (mark != null && one == said) SignMark(mark, 11.5.dp, spoken = null)
-                    LineWords(one, Px.Dim, DetailWords)
+                    if (one == said && short != said) SaidWords(said, short) else LineWords(one, Px.Dim, DetailWords)
                 }
                 Ways(ways, DetailWords, DetailLine, 36.dp, tight = true)
             }
@@ -972,7 +983,7 @@ private fun DeviceDetails(engine: Engine, view: GameView, restoring: Restoring, 
     val scope = rememberCoroutineScope()
     val rows = view.rows.orEmpty()
     Column(Modifier.fillMaxSize()) {
-        SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.about, view.ways, Sign.UNSUPPORTED.takeIf { view.unsupported }) {
+        SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.about, view.ways, Sign.UNSUPPORTED.takeIf { view.unsupported }, view.shortBeside()) {
             GameButtons(engine, view, small = true, open = open)
         }
         if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view, view.standing == LookEnd.REFUSED && !engine.refused) }

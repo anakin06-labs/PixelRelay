@@ -59,7 +59,11 @@ class ServerLinkTest {
     private fun asked(path: String) = web.asked.count { it.endsWith(path) }
 
     private fun link() = ServerLink(engine, RuntimeEnvironment.getApplication(), scope)
-    private fun settled(link: ServerLink) { val end = System.currentTimeMillis() + 20_000; while (link.busy) { check(System.currentTimeMillis() < end) { "never answered" }; Thread.sleep(20) } }
+    /**
+     * Waits until what a press began has ended. The page is busy no more a moment before the answer is written down, and on another thread
+     * than this one: the end of the work itself is waited for, which comes after both.
+     */
+    private fun settled(link: ServerLink) { val end = System.currentTimeMillis() + 20_000; while (link.busy || scope.coroutineContext[kotlinx.coroutines.Job]!!.children.any()) { check(System.currentTimeMillis() < end) { "never answered" }; Thread.sleep(20) } }
     private fun connected(address: String = made) = link().also { it.connect(address); settled(it); checkNotNull(it.pairing) { "no code: ${it.message}" } }
 
     /** Runs what waits without waiting: each wait is written down and is over at once. After [stopAfter] waits it never ends. */

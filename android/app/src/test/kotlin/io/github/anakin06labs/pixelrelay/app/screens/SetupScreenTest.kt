@@ -82,6 +82,13 @@ class SetupScreenTest {
     // ---- PR-SETUP-1.5: a button lights up, and the player presses it ----
 
     private fun heading(what: String) = stage.words().any { it.text == what }
+
+    /**
+     * Lets the page's time pass, [every] milliseconds at a time, until [so]. What is waited for is asked on other threads, which take as long as
+     * the computer gives them: it is waited for itself, and not for a number of turns. A search of the network ends by itself after half a
+     * minute; the wait is given up after two of them.
+     */
+    private fun passes(every: Long = 1_000, so: () -> Boolean) { val end = System.nanoTime() + 60_000_000_000L; while (!so() && System.nanoTime() < end) { stage.step(every); Thread.sleep(20) } }
     private fun button(name: String) = stage.things().firstOrNull { it.name == name }
 
     /** What the page waited for has come true: its button is lit, and the page is still there after ten more seconds. */
@@ -119,7 +126,7 @@ class SetupScreenTest {
             step(3); waits("ROMM SERVER", "Next"); assertTrue(heading("WXYZ-2468"), stage.describe())
             stage.step(6_000); stage.until("the server was asked about the code") { web.asked.isNotEmpty() }
             approved.set(true)
-            repeat(40) { if (!stage.engine.store.paired) { stage.step(1_000); Thread.sleep(50) } }
+            passes { stage.engine.store.paired }
             assertTrue(stage.engine.store.paired, "the approved code never connected the handheld: " + web.asked)
             stays("ROMM SERVER", "Next"); assertTrue(heading("Connected"), stage.describe())
         }
@@ -134,7 +141,7 @@ class SetupScreenTest {
             stage.setUp(); stage.engine.disconnect(); step(3)
             stage.tap(stage.begins("I NEED A SERVER")!!); waits("ROMM SERVER", "Continue"); assertTrue(heading("Waiting for server"), stage.describe())
             there.set(true)
-            repeat(40) { if (!heading("Server found")) { stage.step(1_000); Thread.sleep(50) } }
+            passes { heading("Server found") }
             stays("ROMM SERVER", "Continue"); assertTrue(heading("Server found"), stage.describe())
         } finally { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
     }
@@ -157,8 +164,8 @@ class SetupScreenTest {
                 org.robolectric.RuntimeEnvironment.setFontScale(text); server.set(null)
                 stage.engine.store.setupDone = !setup; if (setup) stage.open("home", size) { putExtra("setupPage", 2) } else stage.open("server", size); stage.settle(1_500); stage.tap(stage.begins("I NEED A SERVER")!!); stage.settle(500)
                 for (one in states) {
-                    val how = "$size, x$text, ${if (setup) "setup" else "Settings"}, ${one.name}"; server.set(one.server); var most = 40
-                    while (most-- > 0 && stage.words().none { it.text == one.disko && one.lines.all { want -> stage.words().any { word -> word.text == want } } }) { stage.step(1_000); Thread.sleep(30) }
+                    val how = "$size, x$text, ${if (setup) "setup" else "Settings"}, ${one.name}"; server.set(one.server)
+                    passes { stage.words().any { it.text == one.disko && one.lines.all { want -> stage.words().any { word -> word.text == want } } } }
                     stage.settle(400); val said = stage.words().filter { it.seen.height >= it.bounds.height - 1 }.map { it.text }; stage.picture("need-${one.name}" + (if (setup) "-setup" else "") + if (text > 1f) "-x$text" else "")
                     for (want in one.lines + one.disko + listOf("Setup on a Windows PC", if (setup) "ROMM SERVER" else "SERVER")) if (want !in said) wrong += "$how: '$want' is not to be seen in $said"
                     if (setup != ("3 of 6" in said)) wrong += "$how: the counter"
@@ -185,7 +192,7 @@ class SetupScreenTest {
         stage.server.down = true; stage.engine.library.refreshNow(); val wrong = mutableListOf<String>()
         for (n in 0..12) { stage.step(5_000); stage.settle(); if (!heading("Server not reached") || button("Next")?.dimmed != false || stage.words().any { "Reading" in it.text }) wrong += "after ${n * 5} s: " + stage.words().map { it.text } }
         assertEquals(emptyList(), wrong.take(2))
-        stage.server.down = false; var most = 12; while (stage.begins("Game Boy Advance") == null && most-- > 0) { stage.step(2_500); stage.settle() }
+        stage.server.down = false; passes(2_500) { stage.begins("Game Boy Advance") != null }; stage.settle()
         assertTrue(stage.begins("Game Boy Advance") != null && !heading("Server not reached"), "it did not go on by itself:\n" + stage.describe()); assertTrue(button("Skip")?.dimmed == false)
     }
 
@@ -255,7 +262,7 @@ class SetupScreenTest {
         try {
             for (url in listOf("http://192.0.2.5:8080", "http://192.0.2.135:8080", "http://198.51.100.135:8080", "http://198.51.100.135:18080", "http://a-server-with-a-long-name.local:8080")) for (size in Size.entries) {
                 Discovery.neighborsForTest = { listOf("192.0.2.5") }; Discovery.lookForTest = { asked, _ -> if (asked == "http://192.0.2.5:8080") FoundServer(url, "5.5.2") else null }
-                stage.open("home", size) { putExtra("setupPage", 2) }; var most = 40; while (!heading("Found on your network") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }; stage.settle()
+                stage.open("home", size) { putExtra("setupPage", 2) }; passes { heading("Found on your network") }; stage.settle()
                 val address = url.removePrefix("http://"); val row = stage.words().singleOrNull { it.text.replace("\u200B", "").startsWith("$address ") }; if (row == null) { wrong += "$size: no $address: " + stage.describe(); continue }
                 if (url == "http://192.0.2.135:8080" || url.endsWith("18080")) stage.picture("server-address-" + address.replace(':', '-'))
                 val text = row.layout!!.layoutInput.text.text; for (n in 0 until row.layout.lineCount - 1) {
@@ -386,7 +393,8 @@ class SetupScreenTest {
             val wrong = mutableListOf<String>()
             for (n in 1..20) { stage.step(2_000); Thread.sleep(40); if (!heading("Searching the network")) wrong += "after ${n * 2} s: " + stage.words().map { it.text } }
             assertEquals(emptyList(), wrong.take(2)); stage.picture("searching")
-            there.set(found); var most = 40; while (!heading("Found on your network") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+            // The server has its row the moment it answers, and the line under the cards counts it once that search is over: both are waited for.
+            there.set(found); passes { heading("Found on your network") && heading("Found 1 server") }
             assertTrue(heading("Found on your network") && heading("Found 1 server"), stage.describe())
         }
     }
@@ -403,9 +411,9 @@ class SetupScreenTest {
         serverStep(java.util.concurrent.atomic.AtomicReference(null)) {
             Discovery.neighborsForTest = { rounds.incrementAndGet(); listOf("192.0.2.5") }
             fun wait() = repeat(30) { stage.step(1_000); Thread.sleep(10) }
-            wait(); assertTrue(rounds.get() >= 2, "the page does not search on: $rounds")
+            passes { rounds.get() >= 2 }; assertTrue(rounds.get() >= 2, "the page does not search on: $rounds")
             stage.away(); Thread.sleep(200); val then = rounds.get(); wait(); assertEquals(then, rounds.get(), "it searches behind another app")
-            stage.back(); wait(); assertTrue(rounds.get() > then, "it does not go on"); assertTrue(heading("Searching the network"), stage.describe())
+            stage.back(); passes { rounds.get() > then }; assertTrue(rounds.get() > then, "it does not go on"); assertTrue(heading("Searching the network"), stage.describe())
         }
     }
 
@@ -441,8 +449,8 @@ class SetupScreenTest {
     fun `a server that cannot be connected from the page for a player without one is not called found`() {
         val there = java.util.concurrent.atomic.AtomicReference<FoundServer?>(found)
         serverStep(there) {
-            stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (!heading("Server found") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
-            there.set(null); stage.tap(button("Continue")!!); most = 30; while (!heading("Server not found") && most-- > 0) { stage.step(200); Thread.sleep(40) }
+            stage.tap(stage.begins("I NEED A SERVER")!!); passes { heading("Server found") }
+            there.set(null); stage.tap(button("Continue")!!); passes(200) { heading("Server not found") }
             assertTrue(heading("Server not found") && !heading("Server found") && !heading("There it is!"), stage.describe()); assertTrue(button("Continue")?.dimmed == false, "it cannot be tried again: " + stage.describe())
         }
     }
@@ -451,7 +459,7 @@ class SetupScreenTest {
     fun `Continue leads to the list where the network has an old server and the new one still waits for its account`() {
         Discovery.neighborsForTest = { listOf("192.0.2.5", "192.0.2.6") }; Discovery.lookForTest = { url, _ -> listOf(found, FoundServer("http://192.0.2.6:8080", "5.5.2", fresh = true)).firstOrNull { it.url == url } }
         try {
-            stage.setUp(); stage.engine.disconnect(); step(3); stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (button("Continue")?.dimmed != false && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
+            stage.setUp(); stage.engine.disconnect(); step(3); stage.tap(stage.begins("I NEED A SERVER")!!); passes { button("Continue")?.dimmed == false }
             stage.tap(button("Continue")!!); stage.settle(1_000); assertTrue(heading("Found 2 servers") && heading("I NEED A SERVER"), stage.describe())
         } finally { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
     }
@@ -462,8 +470,8 @@ class SetupScreenTest {
             if (address.endsWith("/api/auth/device/init")) 201 to """{"device_code":"secret","user_code":"WXYZ-2468","verification_path_complete":"/pair?user_code=WXYZ-2468","expires_in":600,"interval":5}""" else 400 to """{"detail":"authorization_pending"}"""
         }.forEveryAddress().use { web ->
             serverStep(java.util.concurrent.atomic.AtomicReference(found)) {
-                stage.tap(stage.begins("I NEED A SERVER")!!); var most = 30; while (!heading("Server found") && most-- > 0) { stage.step(1_000); Thread.sleep(40) }
-                stage.tap(button("Continue")!!); most = 30; while (!heading("WXYZ-2468") && most-- > 0) { stage.step(200); Thread.sleep(40) }
+                stage.tap(stage.begins("I NEED A SERVER")!!); passes { heading("Server found") }
+                stage.tap(button("Continue")!!); passes(200) { heading("WXYZ-2468") }
                 assertTrue(heading("WXYZ-2468"), "it does not lead to the code: " + stage.describe()); assertTrue(web.asked.any { it == "POST http://192.0.2.5:8080/api/auth/device/init" }, web.asked.toString())
                 // B leads back one page.
                 stage.press(Key.B); assertTrue(heading("Server found"), stage.describe())

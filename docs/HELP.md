@@ -310,7 +310,7 @@ No RomM server answered at the address you typed.
 3. Type that address in the app.
 
 - An address with `localhost` works on the PC alone.
-- If the page says "Address on this PC", open **Options** and turn **Handheld access** on.
+- If the page says "Address on this PC", open **Options** and turn **Sync over Wi-Fi** on.
 
 ### The server's code is not accepted
 

@@ -192,7 +192,7 @@ class SetupScreenTest {
         stage.server.down = true; stage.engine.library.refreshNow(); val wrong = mutableListOf<String>()
         for (n in 0..12) { stage.step(5_000); stage.settle(); if (!heading("Server not reached") || button("Next")?.dimmed != false || stage.words().any { "Reading" in it.text }) wrong += "after ${n * 5} s: " + stage.words().map { it.text } }
         assertEquals(emptyList(), wrong.take(2))
-        stage.server.down = false; var most = 12; while (stage.begins("Game Boy Advance") == null && most-- > 0) { stage.step(2_500); stage.settle() }
+        stage.server.down = false; passes(2_500) { stage.begins("Game Boy Advance") != null }; stage.settle()
         assertTrue(stage.begins("Game Boy Advance") != null && !heading("Server not reached"), "it did not go on by itself:\n" + stage.describe()); assertTrue(button("Skip")?.dimmed == false)
     }
 

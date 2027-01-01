@@ -382,14 +382,17 @@ public static class Look {
         string opens; if (!Opens.TryGetValue(g.Console, out opens)) return null; var all = opens.Split(' ');
         foreach (var f in g.Files) {
             if (f.Locked) return "is an encrypted disc"; string ext = f.Ext.TrimStart('.'); if (f.What == 's' || (f.What == 'u' && g.Files.Count > 1)) continue;
+            // A file that itself tells its console goes there under the ending it has: whether an emulator opens it is the player's to judge.
+            // The ending is asked for only where the console is the player's answer for a folder, and the file says nothing.
+            bool tells = f.Console != null;
             if (f.Pack != null) {
                 // An archive whose console is known goes as it is, whether or not that console's emulators open archives: that is the player's to judge.
                 if (f.Pack == "rar") return "is an archive to extract";
-                if (ext != f.Pack) { f.Fit = f.Pack; return "has another ending than its kind"; }
+                if (ext != f.Pack && !tells) { f.Fit = f.Pack; return "has another ending than its kind"; }
                 continue;
             }
             bool good = f.Form != null ? Forms[f.Form].Split(' ').Contains(ext) : !new[] { "chd", "rvz", "wia", "wbfs" }.Contains(ext);
-            if (!good || !all.Contains(ext)) { f.Fit = f.Form ?? f.Fit ?? all[0]; return "has another ending than its kind"; }
+            if ((!good || !all.Contains(ext)) && !tells) { f.Fit = f.Form ?? f.Fit ?? all[0]; return "has another ending than its kind"; }
         }
         return null;
     }

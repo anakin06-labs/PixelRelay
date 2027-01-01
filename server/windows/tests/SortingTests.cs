@@ -121,10 +121,11 @@ static class SortingTests
             foreach (string console in games.Keys) for (int n = 0; n < endings.Length; n++)
             {
                 string name = console + n + endings[n], why = Why(plan, name);
-                if (!File.Exists(Path.Combine(roms, console, name)) && (why == null || !why.StartsWith("Required extension: ."))) wrong.Add(name + ": " + why);
+                if (!File.Exists(Path.Combine(roms, console, name))) wrong.Add(name + ": " + why);
             }
-            Check("each goes to its own console, or the ending it needs is said " + string.Join("; ", wrong), wrong.Count == 0);
-            Check("with the right ending", Why(plan, "zipped.nup") == "Required extension: .zip" && Why(plan, "Game Boy.iso") == "Required extension: .z64");
+            // What a file says of itself decides; whether an emulator opens a file of that ending is the player's to judge.
+            Check("each goes to its own console under the name and ending it has " + string.Join("; ", wrong), wrong.Count == 0);
+            Check("also an archive and a game under an ending of another kind: " + Why(plan, "zipped.nup") + ", " + Why(plan, "Game Boy.iso"), File.Exists(Path.Combine(roms, "gba", "zipped.nup")) && File.Exists(Path.Combine(roms, "n64", "Game Boy.iso")));
             Check("where nothing in it says what it is, its ending does", File.Exists(Path.Combine(roms, "atari2600", "Game Boy.a26")) && File.Exists(Path.Combine(roms, "tg16", "Zipped old one.zip")));
             Check("and never the rest of its name", plan.Asks.Count == 1 && plan.Asks[0].Files.SequenceEqual(new[] { "Super Nintendo.bin" }));
         });

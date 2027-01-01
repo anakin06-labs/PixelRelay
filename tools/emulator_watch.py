@@ -171,7 +171,7 @@ CHECKS = [
     "Installed over the version before it, on a handheld whose saves were copied first: its card in PixelRelay is as it was, and every save is still there",
     "A game's file starts the game, and Disko names it",
     "A save made in it goes to the server and is loaded on a second handheld, and one made there comes back",
-    "A save state goes the same way, both ways",
+    "A save state, where the emulator has them, goes the same way, both ways",
     "A newer save that arrives while the emulator is open waits, and is loaded after it was closed",
     "The same game played on two handhelds apart: both saves are kept, and the player is asked",
     "An earlier save is restored from the game's page, and the emulator loads it",
@@ -183,7 +183,7 @@ ROMM_CHECKS = [
     "The notes are read for anything about saves, save states, devices, sign-in or the folders of consoles",
     "On two handhelds: sign in with the code, a save and a save state both ways, a game downloaded",
     "PixelRelay Helper sets up a new server with it, and brings an older server up to it",
-    "`server/romm-version.txt` and the versions in the README are changed",
+    "`server/romm-version.txt` is changed, and the README when the oldest RomM that works changes",
 ]
 
 

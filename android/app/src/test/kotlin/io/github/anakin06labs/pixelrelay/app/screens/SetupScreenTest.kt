@@ -393,7 +393,8 @@ class SetupScreenTest {
             val wrong = mutableListOf<String>()
             for (n in 1..20) { stage.step(2_000); Thread.sleep(40); if (!heading("Searching the network")) wrong += "after ${n * 2} s: " + stage.words().map { it.text } }
             assertEquals(emptyList(), wrong.take(2)); stage.picture("searching")
-            there.set(found); passes { heading("Found on your network") }
+            // The server has its row the moment it answers, and the line under the cards counts it once that search is over: both are waited for.
+            there.set(found); passes { heading("Found on your network") && heading("Found 1 server") }
             assertTrue(heading("Found on your network") && heading("Found 1 server"), stage.describe())
         }
     }

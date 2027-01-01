@@ -89,6 +89,8 @@ class FakeServer : HttpTransport {
     private fun quoted(text: String) = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
     /** When its clock began, in seconds, and how far apart two saves on it are: a check of a page that shows the time of a save gives it a real day. */
     var began: Long? = null
+    /** The next save that comes falls on this moment, and those before it as long before as they were: a check of what a page says of a save's day and hour does not go by the hour at which it runs. */
+    fun nextFallsOn(moment: java.time.Instant) { began = moment.epochSecond - (clock - 1_000) * 60 }
     private fun stamp(at: Long) = began?.let { java.time.Instant.ofEpochSecond(it + (at - 1_000) * 60).toString().removeSuffix("Z") } ?: "2026-01-01T00:%02d:%02d".format(at / 60 % 60, at % 60)
 
     private fun saveJson(save: Save, asking: String? = null) = "{\"id\":${save.id},\"rom_id\":${save.romId},\"slot\":${quoted(save.slot)},\"content_hash\":\"${RommClient.md5(save.data)}\"," +

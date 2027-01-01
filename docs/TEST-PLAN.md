@@ -3166,7 +3166,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-2029 | app | PR-SAFE-2.1 | a save of PokeDaisy made where the same one lay goes up unasked |
 | TC-SAFE-2030 | app | PR-SAFE-2.1 | a save made in RetroArch's new folder, where an older one lay, is asked about, and nothing is sent or written |
 | TC-SAFE-2031 | app | PR-SAFE-2.1 | a save made in RetroArch's new folder, where none lay, is asked about, and nothing is sent or written |
-| TC-SAFE-2032 | app | PR-SAFE-2.1 | a save made in a folder that was picked for one game, where an older save lay, is asked about and written over nothing, as on the Duo |
+| TC-SAFE-2032 | app | PR-SAFE-2.1 | a save made in a folder that was picked for one game, where an older save lay, is asked about and written over nothing |
 | TC-SAFE-2036 | pc | PR-SAFE-2.2 | the save of a card that was shown is the one sent, whatever the card holds by then |
 | TC-SAFE-2037 | pc | PR-SAFE-2.2 | after a rename the save that was shown is the one sent, the emulator's file holds it, and the file from before is left |
 | TC-SAFE-2039 | pc | PR-SAFE-2.2 | a save made since the question is neither sent for the one that was shown nor written over, and it is asked again with it |

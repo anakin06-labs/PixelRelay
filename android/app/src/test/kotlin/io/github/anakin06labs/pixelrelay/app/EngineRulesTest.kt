@@ -2864,7 +2864,7 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `a save made in a folder that was picked for one game, where an older save lay, is asked about and written over nothing, as on the Duo`() {
+    fun `a save made in a folder that was picked for one game, where an older save lay, is asked about and written over nothing`() {
         // Recorded: Android says nothing of the folder; the card's save of three days ago is known to the server, and the newer one lies in app storage.
         server.games += FakeServer.Game(31, "switch", "Mina"); for (byte in listOf(44, 10)) server.hold(31, "pixelrelay-peanuts", "Mina.prsave", packed("Mina", byte))
         pickedBefore(mapOf("Mina" to 200_000L, "Second" to 200_000L, "Third" to 200_000L), there = 44) { app, folder, _ ->
@@ -2880,9 +2880,10 @@ class EngineRulesTest {
             assertEquals(mapOf(code("Mina") to folder.invariantSeparatorsPath), engine.gameHomes("peanuts"), soFar()); assertEquals(listOf("Mina"), engine.snapshot.value.needUser.map { it.title }, soFar())
             assertEquals(before, server.saves.count { it.romId == 31L }, "it was sent as the newest"); assertTrue(inApp().contentEquals(body(10)), "the newer save in app storage was written over"); assertTrue(File(folder, "save.dat").readBytes().contentEquals(grown))
             // Settled once, it is one save again, and the next one made there goes up unasked.
-            engine.choose(engine.snapshot.value.needUser.single(), Choice.MINE); until("the choice is on the server") { engine.sync(); server.saves.count { it.romId == 31L } == before + 1 && !engine.busy }
+            engine.choose(engine.snapshot.value.needUser.single(), Choice.MINE); // A look at the save states follows every look at the saves, on a thread of its own: it is waited for before the next look is asked for. Asked for anew every moment, the engine is never found at rest on a slow computer.
+            until("the choice is on the server") { engine.sync(); until("quiet") { !engine.busy }; server.saves.count { it.romId == 31L } == before + 1 }
             val again = System.currentTimeMillis(); engine.atOpen(app, again); started("Mina"); File(folder, "save.dat").writeBytes(body(62)); engine.used("peanuts", again); File(folder, "save.dat").setLastModified(System.currentTimeMillis() - 120_000)
-            until("the next one goes up") { engine.sync(); server.saves.count { it.romId == 31L } == before + 2 && !engine.busy }; assertTrue(engine.snapshot.value.needUser.isEmpty(), soFar())
+            until("the next one goes up") { engine.sync(); until("quiet") { !engine.busy }; server.saves.count { it.romId == 31L } == before + 2 }; assertTrue(engine.snapshot.value.needUser.isEmpty(), soFar())
         }
     }
 

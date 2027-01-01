@@ -922,7 +922,7 @@ private val DetailLine = 13.25.dp
 
 private val DetailWords = 10.25.sp
 
-/** What is said of a game with the time of its save: whole where its line has room for it, and in its [short] form where it has not, so that it is never cut. */
+/** What is said of a game, with the time of its save behind it where its line has room for both: where it has not, the [short] form stands, the words alone, so that nothing is cut. */
 @Composable
 private fun SaidWords(said: String, short: String) {
     val measure = androidx.compose.ui.text.rememberTextMeasurer()

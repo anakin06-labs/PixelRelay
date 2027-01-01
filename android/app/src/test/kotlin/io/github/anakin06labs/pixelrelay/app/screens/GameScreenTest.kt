@@ -232,18 +232,39 @@ class GameScreenTest {
         listOf("today" to it.toInstant(), "yesterday" to it.minusMinutes(24).toInstant(), "last year" to it.minusDays(400).minusMinutes(24).toInstant())
     }
 
+    /** Another handheld and another server: nothing the app kept of the scene before is left, such as when the save in use there was made. */
+    private fun anew() {
+        stage.server.games.clear(); stage.server.saves.clear(); val app = RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("pixelrelay", android.content.Context.MODE_PRIVATE).edit().clear().commit(); File(app.filesDir, "ledger").deleteRecursively()
+    }
+
+    /**
+     * The line under the game's name beside the list, read as it stands (UX-EMU-16): what is so of its save, with the time of the save in use behind it
+     * where the line has room for both ([whole]), and the words alone where it has not. It is never cut. Null when it is as it should be.
+     */
+    private fun besideTheList(whole: Boolean?, made: java.time.Instant): String? {
+        val card = stage.card(); val words = "Newer save found"; val all = words + " · " + io.github.anakin06labs.pixelrelay.app.savedLong(made.toEpochMilli())
+        val lines = stage.words().filter { it.text.startsWith(words) && (card == null || card.id !in it.within) }
+        val one = lines.singleOrNull() ?: return "beside the list ${lines.size} lines say it: ${lines.map { it.text }}"
+        if (one.layout?.didOverflowWidth == true || one.seen.width < one.bounds.width - 1) return "beside the list '${one.text}' is cut"
+        val wanted = when (whole) { true -> listOf(all); false -> listOf(words); null -> listOf(all, words) }
+        return if (one.text in wanted) null else "beside the list stands '${one.text}', and not $wanted"
+    }
+
     /** The game is open here while the other handheld saves on: its save waits. What the card says of it on Home, on the emulator's page and on the game's, on both screens. */
     private fun newer(unlocked: Boolean, look: (where: String, said: List<String>) -> Unit): List<String> {
         val wrong = mutableListOf<String>(); val app = io.github.anakin06labs.pixelrelay.app.Emulators.known.first { it.id == "retroarch" }.packages.first()
         for (size in Size.entries) for ((day, moment) in made().take(2)) {
-            // Each day on a server of its own: what it held of the day before would be moved in time with it.
-            stage.server.games.clear(); stage.server.saves.clear(); stage.setUp(unlocked = unlocked); stage.engine.store.setFlag("home:carousel", false); stage.engine.stopForTest = if (unlocked) ({ }) else null; stage.engine.store.setFlag("live:retroarch", true)
+            // Each day on a handheld and a server of its own: what they held of the day before would be moved in time with it, or be taken for this day's.
+            anew(); stage.setUp(unlocked = unlocked); stage.engine.store.setFlag("home:carousel", false); stage.engine.stopForTest = if (unlocked) ({ }) else null; stage.engine.store.setFlag("live:retroarch", true)
             io.github.anakin06labs.pixelrelay.app.Foreground.frontForTest = { app }
             stage.server.nextFallsOn(moment.plusSeconds(60)); stage.server.hold(5, stage.server.saves.last { it.romId == 5L }.slot, "Game.srm", ByteArray(400) { (it % 7 + if (size == Size.NOVA) 9 else 19).toByte() })
             stage.until("the newer save waits") { stage.engine.sync(); stage.engine.snapshot.value.statuses.any { it.title == "Game" && it.state == io.github.anakin06labs.pixelrelay.core.GameState.WAITING_FOR_EMULATOR } && !stage.engine.snapshot.value.running }
             for (page in listOf("home", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"))) {
                 stage.open(page, size); stage.settle(1_500); look("$size, $page, a save of $day", stage.card()?.let(stage::wordsIn).orEmpty().map { it.text })
-                wrong += LayoutChecks.laidOut(stage).map { "$size, $page, a save of $day: $it" }; stage.picture(if (unlocked) "newer-restart" else "newer-close")
+                wrong += LayoutChecks.laidOut(stage).map { "$size, $page, a save of $day: $it" }; stage.picture((if (unlocked) "newer-restart" else "newer-close") + if (day == "today") "-today" else "")
+                // On the nearly square screen the whole line has room for a save of today, and not for one of yesterday at an hour of two digits.
+                if (page == "emu|retroarch") besideTheList(size == Size.DUO || day == "today", moment)?.let { wrong += "$size, a save of $day: $it" }
             }
             stage.close()
         }
@@ -266,7 +287,7 @@ class GameScreenTest {
 
     @Test
     fun `what the bottom card says is whole for two saves and for a newer one, with the longest name of an emulator and with larger text, on both screens`() {
-        val wrong = mutableListOf<String>(); val long = "Peanuts Native"; var of = ""
+        val wrong = mutableListOf<String>(); val long = "Peanuts Native"; var of = ""; var madeAt = java.time.Instant.EPOCH
         @Suppress("UNCHECKED_CAST") val labels = io.github.anakin06labs.pixelrelay.app.Emulators.javaClass.getDeclaredField("labels").apply { isAccessible = true }.get(null) as MutableMap<String, String>
         val app = io.github.anakin06labs.pixelrelay.app.Emulators.known.first { it.id == "retroarch" }.packages.first()
         fun look(what: String, size: Size, text: Float, vararg says: String) {
@@ -274,6 +295,8 @@ class GameScreenTest {
                 stage.engine.store.setFlag("home:carousel", carousel); stage.open(page, size); stage.settle(1_500)
                 val how = "$what, a save of $of, $size, text x$text, $page" + if (carousel) ", carousel" else ""; val said = stage.card()?.let(stage::wordsIn).orEmpty().map { it.text }
                 for (one in says) if (one !in said) wrong += "$how: the card says $said"
+                // With larger text the wide screen may have room for the whole line or not: either way it is whole.
+                if (page == "emu|retroarch" && "Newer save found" in says) besideTheList(if (text > 1f) (if (size == Size.DUO) null else false) else size == Size.DUO || of == "today", madeAt)?.let { wrong += "$how: $it" }
                 stage.picture("card-$what" + (if (carousel) "-carousel" else "") + if (text > 1f) "-large" else "")
                 // The cards beside the middle one are cut at the sides, which shows that there is more. With larger text the card alone is looked at.
                 wrong += LayoutChecks.laidOut(stage, within = stage.card().takeIf { text > 1f }, highlights = stage.things().count { it.highlighted }, mayBeCut = { carousel && it.bounds.center.x !in stage.screen.width / 3..stage.screen.width * 2 / 3 && it.bounds.bottom < stage.card()!!.bounds.top }).map { "$how: $it" }
@@ -284,7 +307,7 @@ class GameScreenTest {
                 RuntimeEnvironment.setFontScale(text)
                 // With larger text the card alone is looked at: one day is enough for it.
                 for (unlocked in listOf(true, false)) for ((day, moment) in made().filter { text == 1f || it.first == "yesterday" }) {
-                    of = day; stage.server.games.clear(); stage.server.saves.clear(); stage.setUp(unlocked = unlocked, emulators = listOf("retroarch" to long)); labels["retroarch"] = long
+                    of = day; madeAt = moment; anew(); stage.setUp(unlocked = unlocked, emulators = listOf("retroarch" to long)); labels["retroarch"] = long
                     // Unlock was never done: nothing of the scene before is left of it.
                     if (!unlocked) File(RuntimeEnvironment.getApplication().noBackupFilesDir, "bridge-key.pem").delete()
                     stage.engine.stopForTest = if (unlocked) ({ }) else null; stage.engine.store.setFlag("live:retroarch", true); io.github.anakin06labs.pixelrelay.app.Foreground.frontForTest = { app }

@@ -362,6 +362,26 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `a result of Search on Home has the highlight under On server however long the emulator's games take to be read`() {
+        val wrong = mutableListOf<String>()
+        // The games of an emulator's page are read on another thread, and on a handheld they come after the page. Held here, and let go so many pictures after the press.
+        for ((list, pictures) in listOf(0, 3, 6, 9, 12, 15, 18, 21).map { false to it } + listOf(0, 9).map { true to it }) {
+            val how = (if (list) "list" else "grid") + ", the games read " + pictures + " pictures after the press"
+            stage.server.games.clear(); stage.library(); stage.engine.store.setFlag("emu:list", list); stage.open("home")
+            stage.press(Key.Y); stage.type("tower")
+            val lost = stage.toResults { it.startsWith("Glass Tower") }
+            if (lost != null) { wrong += "$how: $lost"; stage.close(); continue }
+            val read = java.util.concurrent.CountDownLatch(1); stage.engine.pageReadForTest = { read.await(20, java.util.concurrent.TimeUnit.SECONDS) }
+            stage.send(Key.A); repeat(pictures) { stage.step(16) }
+            read.countDown(); stage.engine.pageReadForTest = null; stage.until("the games are read") { !stage.busy() }
+            repeat(40) { stage.step(16) }; stage.settle(1_000)
+            if (stage.things().none { it.name == "On server" && it.selected == true } || !on().startsWith("Glass Tower")) wrong += "$how: the result leads to '${on()}'"
+            stage.close()
+        }
+        none(wrong)
+    }
+
+    @Test
     fun `while everything is paused one card says so on every page, no emulator says that its sync is off, and Resume ends it`() {
         val wrong = mutableListOf<String>()
         for (size in Size.entries) {

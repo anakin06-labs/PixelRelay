@@ -5049,6 +5049,26 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a thing of the page left that takes the highlight and gives it up leaves it on the thing that has the controller`() {
+        val highlight = Highlight(); val result = Any(); val game = Any(); val other = Any()
+        fun box(left: Float) = androidx.compose.ui.geometry.Rect(left, 0f, left + 100f, 100f)
+        highlight.on(result, box(0f), 14f, false, on = "home")
+        // The game on the page come to has the controller. The result on the page left is moved away with its page and says once more where it is, then learns that it has the controller no longer.
+        highlight.on(game, box(500f), 14f, false, on = "emulator"); highlight.on(result, box(900f), 14f, false, on = "home"); highlight.off(result)
+        assertEquals(box(500f), highlight.at); assertEquals(box(500f), highlight.drawn())
+        // The game goes on saying where it lies, and gives the highlight up itself: then it is on nothing, as ever.
+        highlight.on(game, box(480f), 14f, false, on = "emulator"); assertEquals(box(480f), highlight.at)
+        highlight.off(game); assertNull(highlight.at)
+        // From one thing to the next, whichever of the two speaks first: it is on the next, and gone when that one gives it up.
+        highlight.on(game, box(500f), 14f, false, on = "emulator"); highlight.on(other, box(700f), 14f, false, on = "emulator"); highlight.off(game); assertEquals(box(700f), highlight.at)
+        highlight.off(other); assertNull(highlight.at)
+        highlight.on(game, box(500f), 14f, false, on = "emulator"); highlight.off(game); highlight.on(other, box(700f), 14f, false, on = "emulator"); assertEquals(box(700f), highlight.at)
+        highlight.off(other); assertNull(highlight.at)
+        // Within one page nothing is given back: the thing that has it gives it up, and it is on nothing.
+        highlight.on(game, box(500f), 14f, false, on = "emulator"); highlight.on(other, box(700f), 14f, false, on = "emulator"); highlight.off(other); assertNull(highlight.at)
+    }
+
+    @Test
     fun `on another page the highlight does not glide, but is on its thing from the start, goes with it, and fades in`() {
         val highlight = Highlight(); val a = Any(); val b = Any(); val c = Any()
         fun box(left: Float) = androidx.compose.ui.geometry.Rect(left, 0f, left + 100f, 100f)

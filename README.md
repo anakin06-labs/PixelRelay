@@ -160,7 +160,7 @@ on a computer at home. If you have none, PixelRelay Helper, a small
 program for a Windows PC, sets one up there. It is opened, used and closed.
 
 1. **Get [`PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe) onto the PC.**
-   Download it there, with the PC's browser. Your browser may warn about the download, because the helper is new.
+   Download it there, with the PC's browser.
 2. **Open it and choose Set up server.** It is not signed, so Windows may show
    **Windows protected your PC**: choose **More info**, then **Run anyway**. Where Windows'
    Smart App Control is on, it may not open at all.

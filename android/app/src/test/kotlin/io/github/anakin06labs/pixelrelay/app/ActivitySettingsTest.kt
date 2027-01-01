@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,6 +19,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ActivitySettingsTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val zone = java.time.ZoneId.of("UTC")
     private val day = 86_400_000L
     private fun source(name: String) = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name").readText().replace("\r\n", "\n")

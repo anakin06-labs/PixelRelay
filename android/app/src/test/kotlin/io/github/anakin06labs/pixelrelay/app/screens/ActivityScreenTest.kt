@@ -22,6 +22,7 @@ import kotlin.test.assertTrue
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ActivityScreenTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     @get:Rule val rule = createEmptyComposeRule()
     private val stage = Stage(rule)
 

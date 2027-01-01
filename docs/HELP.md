@@ -30,6 +30,7 @@ its marks, is in the [User guide](GUIDE.md). What is supported for each emulator
 - [I had a server before, and the new one is empty](#i-had-a-server-before-and-the-new-one-is-empty)
 - [Does the PC have to stay on?](#does-the-pc-have-to-stay-on)
 - [How do I update the server?](#how-do-i-update-the-server)
+- [Chrome says the file might be harmful](#chrome-says-the-file-might-be-harmful)
 - [The app says "Server not found"](#the-app-says-server-not-found)
 - [The server's code is not accepted](#the-servers-code-is-not-accepted)
 - [Which folder do I pick in setup?](#which-folder-do-i-pick-in-setup)
@@ -292,6 +293,13 @@ the PC is off waits on the handheld.
 
 PixelRelay Helper sets RomM up and does not change a server that is there. Updating is done as
 [RomM's own guide](https://docs.romm.app/latest/) describes.
+
+### Chrome says the file might be harmful
+
+Chrome says **File might be harmful** when the `.apk` file is downloaded on the handheld.
+
+1. Choose **Download anyway**.
+2. Open Chrome's menu and choose **Downloads**. The file is there.
 
 ### The app says "Server not found"
 

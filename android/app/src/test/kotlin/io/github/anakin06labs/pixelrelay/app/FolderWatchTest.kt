@@ -1,6 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
 import android.os.FileObserver
+import org.junit.Rule
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -17,6 +18,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], shadows = [AndroidWatch::class])
 class FolderWatchTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val watch = FolderWatch(); private val heard = mutableListOf<String>()
     private val both: File = Files.createTempDirectory("both").toFile(); private val other: File = Files.createTempDirectory("other").toFile()
     private fun want(who: String, folder: File, kinds: Int) = FolderWatch.Want(folder, kinds) { event, name -> heard += "$who $name ${event and 0xfff}" }

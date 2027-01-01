@@ -3,6 +3,7 @@ package io.github.anakin06labs.pixelrelay.app
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.HttpResponse
 import io.github.anakin06labs.pixelrelay.core.Step
+import org.junit.Rule
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -21,6 +22,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class RecordTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val server = FakeServer().apply { games += FakeServer.Game(5, "gba", "Game"); games += FakeServer.Game(6, "gba", "Other") }
     private val app = RuntimeEnvironment.getApplication()
     private lateinit var engine: Engine

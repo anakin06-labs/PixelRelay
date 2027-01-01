@@ -97,14 +97,15 @@ jobs:
         if: always() && matrix.name != 'lint-and-build'
         uses: actions/upload-artifact@v4
         with:
-          name: results-${{ matrix.name }}
+          # One name holds one set of results: a job that is run again keeps what it found before under the number of that attempt.
+          name: results-${{ matrix.name }}-attempt${{ github.run_attempt }}
           path: android/${{ matrix.name == 'core' && 'core' || 'app' }}/build/test-results
           if-no-files-found: error
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reports-${{ matrix.name }}
+          name: reports-${{ matrix.name }}-attempt${{ github.run_attempt }}
           path: |
             android/core/build/bench-report.txt
             android/core/build/reports/tests
@@ -127,12 +128,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: results-core
+          pattern: results-core-attempt*
           path: android/core/build/test-results
       - uses: actions/download-artifact@v4
         with:
           pattern: results-app-*
           path: android/app/build/test-results
+      # A job that failed and was run again has results of each attempt. Only what it found the last time it ran is true now; a job
+      # that was not run again has its first results alone, and keeps them.
+      - name: For each job the results of the last time it ran
+        run: |
+          for folder in android/core/build/test-results android/app/build/test-results; do
+            for job in $(ls "$folder" | grep -- '-attempt[0-9]*$' | sed 's/-attempt[0-9]*$//' | sort -u); do
+              last=$(ls -d "$folder/$job"-attempt* | sed 's/.*-attempt//' | sort -n | tail -1)
+              for one in "$folder/$job"-attempt*; do
+                if [ "$one" != "$folder/$job-attempt$last" ]; then echo "left out, from an earlier attempt: $one"; rm -rf "$one"; fi
+              done
+              echo "read: $folder/$job-attempt$last"
+            done
+          done
       - name: Every test has run
         run: python3 android/qa/all-ran.py
       - name: The ship report itself

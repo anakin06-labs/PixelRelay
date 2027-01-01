@@ -3,6 +3,7 @@ package io.github.anakin06labs.pixelrelay.app
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.os.Looper
+import org.junit.Rule
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -28,6 +29,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], shadows = [AndroidWatch::class])
 class SyncServiceTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val app get() = RuntimeEnvironment.getApplication()
     private val server = FakeServer().apply { games += FakeServer.Game(5, "gba", "Game"); games += FakeServer.Game(6, "gba", "Other") }
     private lateinit var engine: Engine

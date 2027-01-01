@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app.screens
 
+import io.github.anakin06labs.pixelrelay.app.Alone
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import io.github.anakin06labs.pixelrelay.app.FakeServer
 import io.github.anakin06labs.pixelrelay.app.GameMover
@@ -27,6 +28,7 @@ import kotlin.test.assertTrue
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GameLibraryScreenTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     @get:Rule val rule = createEmptyComposeRule()
     private val stage = Stage(rule)
 

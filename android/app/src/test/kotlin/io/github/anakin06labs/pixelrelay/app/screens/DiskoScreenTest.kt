@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app.screens
 
+import io.github.anakin06labs.pixelrelay.app.Alone
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -18,6 +19,7 @@ import io.github.anakin06labs.pixelrelay.app.DiskoBubbles.GameFacts
 import io.github.anakin06labs.pixelrelay.app.DiskoBubbles.Stand
 import io.github.anakin06labs.pixelrelay.app.OpenDisko
 import io.github.anakin06labs.pixelrelay.app.Px
+import org.junit.Rule
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -38,6 +40,7 @@ import kotlin.test.assertTrue
 @Config(sdk = [34], qualifiers = "w640dp-h1100dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DiskoScreenTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val retroArch = DiskoBubbles.Emulator("retroarch", "RetroArch")
     private val peanuts = DiskoBubbles.Emulator("peanuts", "Peanuts Native")
     private val now = 1_766_800_000_000L

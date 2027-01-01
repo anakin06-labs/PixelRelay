@@ -6,6 +6,7 @@ import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import org.junit.Rule
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +22,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PairingAgainTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val app = RuntimeEnvironment.getApplication()
     private val manager = app.getSystemService(NotificationManager::class.java)
     private val service = Robolectric.buildService(PairingService::class.java).create()
@@ -41,7 +43,11 @@ class PairingAgainTest {
     @After fun over() { PairingService::class.java.let { service.get().onStartCommand(Intent().setAction("io.github.anakin06labs.pixelrelay.PAIR_CANCEL"), 0, 9) }; ProtectedAccess.wayForTest = null }
 
     private fun until(what: String, so: () -> Boolean) { val end = System.currentTimeMillis() + 10_000; while (!so()) { check(System.currentTimeMillis() < end) { "$what: " + said() }; Thread.sleep(20) } }
-    private fun note() = manager.activeNotifications.single()
+    /** The one notification. A new one comes up before the one it takes the place of is taken away: while there are two, the second of them is waited for to go. */
+    private fun note(): android.service.notification.StatusBarNotification {
+        val end = System.currentTimeMillis() + 10_000
+        while (true) { val up = manager.activeNotifications; if (up.size == 1) return up[0]; check(System.currentTimeMillis() < end) { "there is not one notification, but ${up.size}: " + said() }; Thread.sleep(20) }
+    }
     private fun said() = manager.activeNotifications.map { it.notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString() }
     private fun fields() = note().notification.actions.orEmpty().count { !it.remoteInputs.isNullOrEmpty() }
     private fun type(code: String) {

@@ -41,7 +41,8 @@ namespace PixelRelayHelper
                 {
                     string folder = Path.GetDirectoryName(file);
                     if ((File.Exists(file) || Directory.Exists(file)) && Selects(file)) there = true;
-                    else if (folder != null && Directory.Exists(folder)) { Opens(folder); there = true; }
+                    // With a backslash at its end it can only be the folder: without one Windows may take a program of the same name that lies beside it.
+                    else if (folder != null && Directory.Exists(folder)) { Opens(folder.TrimEnd('\\') + "\\"); there = true; }
                 }
                 catch (IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
                 lock (noFolder) { noFolder.Remove(file); if (!there) noFolder.Add(file); }

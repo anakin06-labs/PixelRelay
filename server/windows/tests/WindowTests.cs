@@ -177,7 +177,8 @@ static class WindowTests
 
         Case("A file that is not included has Open folder, which leads to the folder it lies in", delegate
         {
-            string folder = Path.Combine(pile, "Old, [mixed] & more's"), empty = Put(pile, "Old, [mixed] & more's/nothing (v1.0).gba", new byte[0]); Put(pile, "one/Good.gba", Game(3000, 1)); Put(pile, "misc/what.bin", Enumerable.Repeat((byte)200, 5000).ToArray());
+            // The folder is named to Windows with a backslash at its end, so that a program of the same name beside it cannot be meant.
+            string folder = Path.Combine(pile, "Old, [mixed] & more's") + "\\", empty = Put(pile, "Old, [mixed] & more's/nothing (v1.0).gba", new byte[0]); Put(pile, "one/Good.gba", Game(3000, 1)); Put(pile, "misc/what.bin", Enumerable.Repeat((byte)200, 5000).ToArray());
             string selected = null; bool selects = true; window.Selects = path => { selected = path; return selects; };
             Add(); Check("one file stays", Soon(() => Text("files") == "1 file not included") && Press("Show files") && Soon(() => window.Here == Page.Check)); Check("its row has the name, the reason and the button", Said("nothing (v1.0).gba, Empty") && Can("Open " + empty) && Text("Open " + empty) == "Open folder");
             Press("Open " + empty); Check("the folder is opened with the file selected, by its whole path", Soon(() => selected == empty) && opened == null); Check("the row stays as it was", Said("nothing (v1.0).gba, Empty") && window.Here == Page.Check);

@@ -74,9 +74,12 @@ class GamesFolderScreenTest {
     @Test
     fun `of several folders the one the player picks is the games folder, and back from the next page it is ticked still`() {
         step("Emulation/ROMs"); val picked = File(stage.sdCard, "Emulation/ROMs")
-        assertTrue(stage.has("Which is your games folder?"), stage.describe()); assertEquals(true, row(picked).highlighted)
+        assertTrue(stage.has("Which is your games folder?"), stage.describe())
+        // The rows stand in the order in which the storage names its folders, which is not the same on every computer: the first row is the one that lies highest.
+        assertEquals(true, listOf(picked, stage.games).map(::row).minBy { it.bounds.top }.highlighted, stage.describe())
         stage.press(Key.DOWN); stage.press(Key.UP); stage.press(Key.UP); assertEquals("Browse", on()); stage.press(Key.RIGHT); assertEquals("Rescan", on()); stage.press(Key.DOWN)
-        while (!row(picked).highlighted) stage.press(Key.UP); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == picked }; stage.settle()
+        // Down from "Rescan" is the first row: the one that is picked is that one, or the one under it.
+        if (!row(picked).highlighted) stage.press(Key.DOWN); assertEquals(true, row(picked).highlighted, stage.describe()); stage.press(Key.A); stage.until("it is picked") { library.romsRoot == picked }; stage.settle()
         assertEquals("Next", on(), stage.describe()); assertTrue(stage.has("Got it.")); assertEquals(1, stage.words().count { it.text == "Select" })
         stage.press(Key.A); stage.until("the next page is there") { stage.settle(200); stage.has("SET UP GAME LIBRARY") }; stage.until("its games are read") { library.flow.value.games.any { it.title == "Of Emulation ROMs" && it.here } }
         stage.press(Key.B); stage.settle(); assertTrue(stage.has("GAMES FOLDER"), stage.describe()); assertEquals("Next", on()); assertEquals(1, stage.words().count { it.text == "Select" })

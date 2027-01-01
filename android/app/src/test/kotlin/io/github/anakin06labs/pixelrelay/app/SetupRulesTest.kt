@@ -3,6 +3,7 @@ package io.github.anakin06labs.pixelrelay.app
 import io.github.anakin06labs.pixelrelay.core.LibraryGame
 import io.github.anakin06labs.pixelrelay.core.LocalGame
 import io.github.anakin06labs.pixelrelay.core.RemoteRom
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,6 +22,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SetupRulesTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private fun source(name: String) = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name").readText().replace("\r\n", "\n")
     private fun part(file: String, signature: String) = source(file).substringAfter(signature).substringBefore("\n}\n")
 

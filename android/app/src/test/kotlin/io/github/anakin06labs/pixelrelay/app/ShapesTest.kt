@@ -7,6 +7,7 @@ import io.github.anakin06labs.pixelrelay.core.LocalGame
 import io.github.anakin06labs.pixelrelay.core.RemoteRom
 import io.github.anakin06labs.pixelrelay.core.StateOutcome
 import io.github.anakin06labs.pixelrelay.core.StateStatus
+import org.junit.Rule
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -27,6 +28,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ShapesTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private lateinit var engine: Engine
 
     /** An emulator as a library is made up with it: its id, the id its saves' records carry (null for RetroArch), and a system it plays. */

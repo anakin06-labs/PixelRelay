@@ -290,6 +290,9 @@ class Stage(private val rule: ComposeTestRule) {
         controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup().also { runCatching { it.windowFocusChanged(true) } }
         activity = controller!!.get()
         if (settled) settle()
+        // A save that went up as the scene was made is called synced on the bottom card for a moment, counted from when it went by the computer's clock.
+        // How much of that moment is left when the page opens is up to the computer's speed: it is let pass, and every test finds the page as it stays.
+        if (settled) until("the word that a save was synced just now is over") { (card()?.name?.endsWith("Synced. Just now") != true).also { over -> if (!over) settle(300) } }
     }
 
     /** The handheld was started again since a connection to it last opened, or was not, and is on Wi-Fi, or is not. */

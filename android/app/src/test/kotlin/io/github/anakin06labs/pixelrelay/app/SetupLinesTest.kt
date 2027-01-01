@@ -3,6 +3,7 @@ package io.github.anakin06labs.pixelrelay.app
 import io.github.anakin06labs.pixelrelay.core.LibraryGame
 import io.github.anakin06labs.pixelrelay.core.LocalGame
 import io.github.anakin06labs.pixelrelay.core.RemoteRom
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,6 +20,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SetupLinesTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val either = listOf(false, true)
     private val libraryPhases = LibraryStep.Phase.values().toList()
     private val savesPhases = SavesStep.Phase.values().toList()

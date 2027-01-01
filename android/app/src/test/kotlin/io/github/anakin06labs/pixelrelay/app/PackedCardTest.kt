@@ -1,11 +1,13 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import org.junit.Rule
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PackedCardTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val card = ByteArray(8_650_752) { 0xFF.toByte() }.also { for (at in 100_000 until 180_000) it[at] = (at * 31 % 251).toByte() }
 
     @Test

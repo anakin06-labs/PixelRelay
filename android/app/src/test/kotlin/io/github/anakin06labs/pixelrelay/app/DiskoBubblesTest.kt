@@ -9,6 +9,7 @@ import io.github.anakin06labs.pixelrelay.app.DiskoBubbles.Stand
 import io.github.anakin06labs.pixelrelay.app.DiskoBubbles.Synced
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.GameStatus
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,6 +26,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class DiskoBubblesTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     private val retroArch = Emulator("retroarch", "RetroArch")
     private val time: (Long) -> String = { "Today, 10:40 PM" }
     private val clock: (Long) -> String = { "10:40 PM" }

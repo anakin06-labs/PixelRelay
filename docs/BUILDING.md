@@ -48,7 +48,8 @@ cd android
 | --- | --- |
 | `android/core` | Finding saves, matching them to games, the sync decisions, the hold rules, the PS2 card reader and the RomM client. Plain Kotlin. |
 | `android/app` | The Android app: setup, screens, the background service and protected-folder access. |
-| `android/app/src/main/resources/emulators.json` | The list of emulators the app looks for. |
+| `android/app/src/main/resources/emulators.json` | The list of emulators the app looks for, and of the versions that were tested. |
+| `tools/emulator_watch.py` | Says which emulators have a newer version than the tested one. |
 | `server/windows/helper` | PixelRelay Helper, the program for a Windows PC. `build.cmd` makes it. |
 | `server/windows/tests` | Its tests. |
 | `docs/img` | The pictures of the README. |

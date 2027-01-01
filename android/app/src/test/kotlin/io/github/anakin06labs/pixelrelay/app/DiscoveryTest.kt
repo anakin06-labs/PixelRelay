@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import org.junit.Rule
 import org.junit.After
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -13,6 +14,7 @@ import kotlin.test.assertTrue
  * search of a whole network is given made-up addresses and a made-up answer for each, so that nothing leaves the computer.
  */
 class DiscoveryTest {
+    @get:Rule(order = Int.MIN_VALUE) val alone = Alone()
     @After
     fun tearDown() { Discovery.neighborsForTest = null; Discovery.lookForTest = null }
 

@@ -145,7 +145,7 @@ namespace PixelRelayHelper
     }
 
     /// <summary>One end of the way: what it is, its name, and its size or room. That line is orange while it waits for the player.</summary>
-    struct Cell { public string Kind, Icon, Name, Under; public bool UnderAsks; public string Whole; }
+    struct Cell { public string Kind, Icon, Name, Under; public bool UnderAsks, UnderIsPath; public string Whole; }
 
     /// <summary>The bar at the top of every page: from where, Disko on the line with one count under it, and to where.</summary>
     sealed class Bar : Drawn
@@ -184,7 +184,7 @@ namespace PixelRelayHelper
             // Its letters stand a little apart.
             for (int i = 0; i < kind.Length; i++) Style.Say(g, kind[i].ToString(), 13, true, Style.Label, left + Style.Wide(kind.Substring(0, i), 13, true) + 0.8f * i, y, 60, 16, -1);
             for (int i = 0; i < name.Length; i++) Style.Say(g, name[i], size, true, c.Icon == null ? Style.Label : Style.Ink, left, y + 16 + i * line, NameWide, line, -1);
-            float small = under && Style.Wide(c.Under, 16, false) > 130 ? 15 : 16; if (under) Style.Say(g, Style.Fit(c.Under, small, false, 132), small, false, c.UnderAsks ? Style.Ask : Style.Soft, left, y + 16 + line * name.Length, 130, 20, -1);
+            float small = under && Style.Wide(c.Under, 16, false) > 130 ? 15 : 16; if (under) Style.Say(g, c.UnderIsPath ? Style.FitPath(c.Under, small, false, 132) : Style.Fit(c.Under, small, false, 132), small, false, c.UnderAsks ? Style.Ask : Style.Soft, left, y + 16 + line * name.Length, 130, 20, -1);
         }
     }
 

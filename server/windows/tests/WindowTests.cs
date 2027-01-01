@@ -178,6 +178,14 @@ static class WindowTests
             Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line); Check("a word is made smaller before it is broken", Style.Lines("SM-G998B/DS", 124, sizes, out size, out line).Length == 1 && size == 16); Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line); Check("two lines in full size for a common one", size == 20 && Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line).Length == 2);
         });
 
+        Case("A long server folder keeps its end at the top of the page that asks where the games are", delegate
+        {
+            // What is written is looked at as the player sees it: the top of the page as a picture, where the folder stands under the server's name.
+            Func<string, string> top = library => { using (PixelRelayHelper.Window one = new PixelRelayHelper.Window(new Scene { Page = Page.Source, View = new PixelRelayHelper.View { Way = Way.PcToServer }, Server = library })) using (Bitmap picture = one.Picture()) { System.Text.StringBuilder all = new System.Text.StringBuilder(); for (int y = 0; y < 170 * Style.Scale; y++) for (int x = 0; x < picture.Width; x++) all.Append((char)(picture.GetPixel(x, y).ToArgb() & 0xFFFF)); return all.ToString(); } };
+            const string first = @"C:\Servers\Retro handhelds\Collection\RomM one\library", second = @"C:\Servers\Retro handhelds\Collection\RomM two\library";
+            Check("the same folder is drawn the same", top(first) == top(first)); Check("two servers whose folders differ at the end are told apart", top(first) != top(second)); Check("and two on different drives", top(first) != top("D" + first.Substring(1)));
+        });
+
         Case("The side that is gone is the one that says so", delegate
         {
             string library = Path.Combine(home, "RomM", "library"); Directory.Move(library, Path.Combine(home, "its library")); Join(library, Path.Combine(home, "its library")); Directory.Move(pile, Path.Combine(home, "its games")); Join(pile, Path.Combine(home, "its games")); Action<bool, string> gone = delegate(bool to, string word) { Func<int, string> side = n => window.Told.Split(new[] { ". To " }, StringSplitOptions.None)[n]; bool right = Soon(() => side(to ? 1 : 0).Contains(word)) && !side(to ? 0 : 1).Contains("Not "); Check(side(to ? 1 : 0).Split(',')[0] + ", and it alone, says " + word, right && !CanCopy()); };

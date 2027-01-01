@@ -122,8 +122,9 @@ namespace PixelRelayHelper
             string why = Sorting.Not(folder, null) ?? (Directory.Exists(folder) ? null : "Folder not found");
             if (why == null && !beside.Ask("right at " + folder, GamesFolder.Known(folder, false).MayWrite, true, true)) why = "No write access";
             if (why != null) return why;
-            // The server's own games folder, chosen by hand, is the server.
-            GamesFolder its = GamesFolder.Of(folder); Server at = desk.Server; bool same = its != null && at != null && its.Root.Equals(at.Root, StringComparison.OrdinalIgnoreCase);
+            // The server's own games folder, chosen by hand, is the server. A folder inside it is no place for games of another kind.
+            Server at = desk.Server; bool same = at != null && (folder.Equals(at.Root, StringComparison.OrdinalIgnoreCase) || GamesFolder.In(folder).Root.Equals(at.Root, StringComparison.OrdinalIgnoreCase));
+            if (!same && at != null && Sorting.Not(folder, at.Root) != null) return Sorting.Not(folder, at.Root);
             dest = same ? null : folder; desk.Place = dest; Refresh0(); return null;
         }
 
@@ -142,8 +143,9 @@ namespace PixelRelayHelper
                 ToServer(); string[] to = Folders("Select destination", false, PixelRelay.FolderWindow.ThisPc); if (to.Length == 0) { Refresh0(); return; }
                 string why = Destination(to[0]); if (why != null) { adding = true; refused = why; refusedFolder = chosen.First(); dest = to[0]; desk.Begin(Way.PcToServer, null); Go(Page.Work); return; }
             }
-            Server at = desk.Target; adding = true; refused = null; List<string> all = new List<string>();
-            foreach (string one in chosen) { string not = desk.Refuses(one); if (not == null) all = Sorting.With(all, one, at.Root, out not); if (not != null) { refused = not; refusedFolder = one; break; } }
+            // The server's own games folder is no source on either way; on the way to a folder neither is a folder that lies in that one or holds it.
+            Server at = desk.Target, its = desk.Server; adding = true; refused = null; List<string> all = new List<string>();
+            foreach (string one in chosen) { string not = desk.Refuses(one); if (not == null) all = Sorting.With(all, one, its.Root, out not); if (not != null) { refused = not; refusedFolder = one; break; } }
             // A server that somebody else of this PC set up may not take anything from this person.
             if (refused == null && !beside.Ask("right at " + at.Root, at.Folder.MayWrite, true, true)) { refused = "No write access"; refusedFolder = all[0]; }
             desk.Begin(Way.PcToServer, null, refused == null ? all : null); Go(Page.Work);

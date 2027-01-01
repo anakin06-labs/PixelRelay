@@ -217,6 +217,38 @@ static class WindowTests
             Check("the folder is a games folder now, as a RomM library is", GamesFolder.Of(sorted) != null && GamesFolder.Of(sorted).Root == Path.Combine(sorted, "roms"));
         });
 
+        Case("Organize game folders leaves the server's games where they are, and moves only what has a confirmed copy", delegate
+        {
+            // The server's library lies in the folder that is searched, and has games of its own. The folder the games go to is elsewhere.
+            string all = Path.Combine(home, "everything"), library = Path.Combine(all, "RomM", "library", "roms"), mine = Path.Combine(all, "My games"), sorted = Path.Combine(home, "Sorted");
+            Directory.CreateDirectory(sorted); Put(library, "gba/On the server.gba", Game(6000, 50)); Put(library, "snes/Also there.gba", Game(6100, 51)); desk.Server = helper.Folder = GamesFolder.Of(library);
+            for (int n = 0; n < 3; n++) Put(mine, "gba/Game " + n + ".gba", Game(5000 + n, n)); Put(mine, "gba/Game 1.sav", new byte[] { 1 }); Put(mine, "There.gba", Game(5000, 70)); Put(sorted, "roms/gba/Other name.gba", Game(5000, 70));
+            string[] to = { sorted }; window.Folders = (title, several, begins) => title == "Select destination" ? to : choose; Dictionary<string, string> server = Sums(library), before = Sums(mine);
+            Func<bool> toSource = () => { if (window.Here == Page.Start) Press("Transfer games"); if (window.Here == Page.Games) Press("Organize game folders"); return window.Here == Page.Source; };
+            toSource(); choose = new[] { library }; Press("Browse This PC"); Check("the server's games folder is no source: " + Text("nothing"), window.Here == Page.Work && Text("nothing") == "Folder is the server\u2019s games folder" && Press("Back"));
+            choose = new[] { Path.Combine(library, "gba") }; Press("Browse This PC"); Check("nor a folder in it", Text("nothing") == "Folder is the server\u2019s games folder" && Press("Back"));
+            choose = new[] { Path.Combine(sorted, "roms", "gba") }; Press("Browse This PC"); Check("a folder that lies in the destination is no source: " + Text("nothing"), Text("nothing") == "Folder is the destination" && Press("Back"));
+            to = new[] { Path.Combine(library, "gba") }; choose = new[] { mine }; Press("Browse This PC"); Check("a folder in the server's games folder is no destination: " + Text("nothing"), window.Here == Page.Work && Text("nothing") == "Folder is the server\u2019s games folder" && Press("Back") && !Directory.Exists(Path.Combine(library, "gba", "roms")));
+            to = new[] { sorted }; choose = new[] { all }; Press("Browse This PC"); Check("the folder that holds the server is searched, and the server's games are not among what is found: " + window.Told, Soon(() => Can("Copy")) && window.Told.EndsWith(". 3 games") && Text("have") == "1 already in folder");
+            // Broken off after the second game was copied and before its original went: nothing is deleted that has no confirmed copy.
+            int copied = 0; Moving.Step = step => { if (step == "copied" && ++copied == 2) desk.Stop(); };
+            Check("Move is offered, and asks", Can("Move") && Press("Move") && window.Here == Page.Move && window.Told.Contains("Move 3 games?")); Press("Move"); Check("stopped in the middle: " + window.Told, Soon(() => desk.View.Stage == Stage.Stopped)); Moving.Step = delegate { };
+            List<string> there = Tree(sorted), left = Tree(mine); Check("every game is whole in one place or the other: " + string.Join(" ", left), Enumerable.Range(0, 3).All(n => { string name = "gba/Game " + n + ".gba"; bool here = left.Contains(name), arrived = there.Contains("roms/" + name); return (here || arrived) && (!arrived || File.ReadAllBytes(Path.Combine(sorted, "roms", "gba", "Game " + n + ".gba")).SequenceEqual(Game(5000 + n, n))) && (!here || File.ReadAllBytes(Path.Combine(mine, "gba", "Game " + n + ".gba")).SequenceEqual(Game(5000 + n, n))); }) && left.Count(n => n.StartsWith("gba/Game ") && n.EndsWith(".gba")) > 0);
+            Check("it goes on with Move", Can("Move") && Press("Move") && Soon(() => window.Told.Contains("3 moved")));
+            Check("the games are in the folder by console, under roms: " + string.Join(" ", Tree(sorted)), Tree(sorted).SequenceEqual(new[] { "roms/gba/Game 0.gba", "roms/gba/Game 1.gba", "roms/gba/Game 2.gba", "roms/gba/Other name.gba" }));
+            Check("what is no game is left, and the one the folder had already: " + string.Join(" ", Tree(mine)), Tree(mine).SequenceEqual(new[] { "There.gba", "gba/Game 1.sav" }) && Text("have") == "1 already in folder");
+            Check("nothing of the server was moved, copied or changed", Same(server, Sums(library), null) && Tree(library).Count == 2);
+        });
+
+        Case("A folder with a games folder somewhere below it is no library: the games go below roms in the chosen folder", delegate
+        {
+            string drive = Path.Combine(home, "Drive"), sorted = Path.Combine(drive, "roms"); Put(drive, "Emulation/roms/readme.txt", new byte[] { 1 }); Put(pile, "a/One.gba", Game(3000, 1));
+            string[] to = { drive }; window.Folders = (title, several, begins) => title == "Select destination" ? to : choose; Press("Transfer games"); Press("Organize game folders"); choose = new[] { pile }; Press("Browse This PC");
+            Check("found", Soon(() => Can("Copy")) && Copy() && Soon(() => window.Told.Contains("1 copied"))); { Scene compares = new Scene { Page = Page.Work, Place = drive, Server = "x" }; compares.View.Way = Way.PcToServer; compares.View.Stage = Stage.Looking; compares.View.Compares = compares.View.ToFolder = true; compares.View.Sources.Add(pile); using (PixelRelayHelper.Window shown = new PixelRelayHelper.Window(compares)) { Ring ring = shown.Part("comparing") as Ring; Check("while it compares, the ring has the folder's picture at the right and not the server's", ring != null && ring.From == "Pc" && ring.To == "Pc"); }
+              compares.Place = null; using (PixelRelayHelper.Window shown = new PixelRelayHelper.Window(compares)) { Ring ring = shown.Part("comparing") as Ring; Check("and the server's on the way to the server", ring != null && ring.To == "Server"); } }
+            Check("below roms in the folder that was chosen: " + string.Join(" ", Tree(drive)), Tree(drive).SequenceEqual(new[] { "Emulation/roms/readme.txt", "roms/gba/One.gba" }) && Directory.Exists(sorted));
+        });
+
         Case("Moving: asked once, never by Enter, and the old folder is left with what is no game", delegate
         {
             for (int n = 0; n < 3; n++) Put(pile, "gba/Game " + n + ".gba", Game(5000 + n, n)); Put(pile, "gba/Game 1.sav", new byte[] { 1 }); Put(pile, "There.gba", Game(5000, 70)); Put(roms, "gba/Other name.gba", Game(5000, 70)); Dictionary<string, string> before = Sums(pile); Add(); Soon(() => Can("Copy")); Check("Copy is the main button, and Move stands beside it", Can("Move") && window.Part("Move").Right < window.Part("Copy").Left);

@@ -482,7 +482,7 @@ namespace PixelRelayHelper
             SayTiles(Tiles(s), v.Stage, v.ToHandheld && v.Stage == Stage.Ready); SayNow(v.Now ?? ""); if (main != null && v.Stage != Stage.Done) main.Enabled = v.CanCopy;
             foreach (Press one in parts.OfType<Press>()) { if (one.Name == "Add folder") one.Enabled = v.Stage != Stage.Looking && !v.Gone; if (one.Name == "Stop") one.Enabled = !stopping; if (one.Name == "Move") one.Enabled = v.CanMove; }
             bar.Show(from, to, far, count, v.Stage == Stage.Copying, v.ToHandheld);
-            Ring ring = Part("comparing") as Ring; if (ring != null) { ring.From = from.Icon; ring.Show(v.Compared > 0 ? Words.Files(v.Compared) : ""); }
+            Ring ring = Part("comparing") as Ring; if (ring != null) { ring.From = from.Icon; ring.To = s.Place != null ? to.Icon : null; ring.Show(v.Compared > 0 ? Words.Files(v.Compared) : ""); }
         }
 
         void SayNow(string text) { Line now = parts.FirstOrDefault(p => p.Name == "now") as Line; if (now != null) now.Show(text, Style.Soft, false); }

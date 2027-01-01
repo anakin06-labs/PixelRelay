@@ -281,7 +281,8 @@ class SyncServiceTest {
             catch (gaveUp: IllegalStateException) { throw IllegalStateException("${gaveUp.message}\nHe says ${OpenDisko.said} of ${shows()?.game}; ${engine.toldFrom(Engine.RETROARCH)}; shown $shown") }
             return System.currentTimeMillis() - began
         }
-        fun begins(): Engine { end(running); running = null; OpenDisko.reset(); shown.clear(); return Engine.forTest(app).also { it.unlockedForTest = true; engine = it } }
+        val started = mutableListOf<Engine>()
+        fun begins(): Engine { end(running); running = null; OpenDisko.reset(); shown.clear(); return Engine.forTest(app).also { it.unlockedForTest = true; engine = it; started += it } }
         val game = engine.library.flow.value.games.first { it.title == "Game" }; val over = java.util.concurrent.CountDownLatch(1)
         // Another game of the emulator has a newer save on the server too, and so has the one that is played.
         server.hold(6, "pixelrelay@mGBA", "Other.srm", ByteArray(400) { (it * 3 % 250 + 1).toByte() }); File(saves, "mGBA/Other.srm").let { file -> until("the other game's save is here") { engine.sync(); file.isFile } }
@@ -311,7 +312,11 @@ class SyncServiceTest {
                 pass("$run: what he shows is in the file") { File(app.filesDir, "diag/routine.log").let { it.isFile && it.lastModified() >= opening && "game being played: ${game.key}" in it.readText().substringAfterLast("retroarch: what was noted") } }
                 Thread.sleep(seconds * 1_000); ended(1_000, 4_000, run)
             }
-        } finally { over.countDown(); Foreground.stayedForTest = null; OpenDisko.reset(); ProtectedAccess.keep(app, false) }
+        } finally {
+            // The looks that were held are let go, and end here, with this check's server: none of them goes on into the next check and asks a server that is not there.
+            over.countDown(); runCatching { until("the looks of the apps that were ended are over", 60) { started.none { it.busy } } }
+            Foreground.stayedForTest = null; OpenDisko.reset(); ProtectedAccess.keep(app, false)
+        }
     }
 
     @Test

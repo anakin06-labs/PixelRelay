@@ -117,6 +117,9 @@ later version.
    the app offers no other.
 5. Get the app the way a user does: download it from the release on a device, and install it. Open
    the links of the README, and in the app **Settings**, **Help**, **Questions**.
-6. Where an earlier version was released: on a device that has it, press Update in the app. It must
+6. Get the helper the same way: download `PixelRelay-Helper.exe` from the release with a browser, on a
+   Windows PC that has the current Windows updates. Then open Windows Security, **Protection history**:
+   it must name nothing about the file.
+7. Where an earlier version was released: on a device that has it, press Update in the app. It must
    find this version, install that very file and come back by itself. Saves, folders and the sign-in
    must still be there.

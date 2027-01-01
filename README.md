@@ -175,7 +175,7 @@ program for a Windows PC, sets one up there. It is opened, used and closed.
 | Set up RomM | The server itself. It keeps your games and saves. |
 | Create account | You sign in to your server with it. |
 
-**Options** has **Start with Windows** and **Handheld access**. Leave both on, unless the
+**Options** has **Start with Windows** and **Sync over Wi-Fi**. Leave both on, unless the
 server is for this PC alone.
 
 **After a restart,** open PixelRelay Helper again and choose **Set up server**. It goes on

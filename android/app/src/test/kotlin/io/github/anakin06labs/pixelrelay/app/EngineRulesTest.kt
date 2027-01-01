@@ -3903,6 +3903,8 @@ class EngineRulesTest {
         assertTrue(File(saves, "mGBA/Twin.srm").readBytes().contentEquals(mine)); assertEquals(1, server.saves.size)
         engine.library.download(engine.library.flow.value.games.filter { it.rom?.id == 40L })
         quiet("it is here with its save") { File(saves, "mGBA/Twin (2).srm").isFile }
+        // Of the same name and size, the two stand as one game in the list until a look has found them to differ and the list was read again: only then is there one to fetch.
+        until("the server's game is listed as one that is not here") { engine.library.flow.value.games.any { it.rom?.id == 40L && it.canFetch } }
         assertTrue(File(roms, "gba/Twin.gba").readBytes().contentEquals(bytes(2)), "a game here was written over"); assertTrue(File(roms, "gba/Twin (2).gba").readBytes().contentEquals(bytes(1)))
         assertTrue(File(saves, "mGBA/Twin (2).srm").readBytes().all { it == 9.toByte() }); assertTrue(File(saves, "mGBA/Twin.srm").readBytes().contentEquals(mine))
     }

@@ -48,6 +48,15 @@ class SyncServiceTest {
     /** Waits long enough for a look that was asked for to have been made, and for what it would have sent to be there. */
     private fun quiet() { Thread.sleep(900); until("the look is over") { !engine.snapshot.value.running }; Thread.sleep(300) }
 
+    /**
+     * The service is ended, as when Android ends the app, and with it the thread on which it watched which app is in front. Android ends that thread with
+     * the app's process. Here the app's next start is in the same process, where the thread would go on and speak through Disko for an app that is no more.
+     */
+    private fun end(service: ServiceController<SyncService>?) {
+        val one = service?.get() ?: return; runCatching { service.destroy() }
+        runCatching { (SyncService::class.java.getDeclaredField("watcher").apply { isAccessible = true }.get(one) as android.os.HandlerThread).run { quitSafely(); join(300) } }
+    }
+
     private fun start(): SyncService = Robolectric.buildService(SyncService::class.java).also { running = it }.create().get()
     private fun tell(service: SyncService, action: String) = service.onStartCommand(Intent(app, SyncService::class.java).setAction(action), 0, 1)
     private fun screen(action: String) { app.sendBroadcast(Intent(action)); shadowOf(Looper.getMainLooper()).idle() }
@@ -78,7 +87,7 @@ class SyncServiceTest {
 
     @After
     fun tearDown() {
-        runCatching { running?.destroy() }
+        end(running)
         SyncService.listMillis = 30_000L; SyncService.unseenMillis = 120_000L; SyncService.unlockMillis = 120_000L; ProtectedAccess.wayForTest = null; ProtectedAccess.shut = false; Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
     }
 
@@ -150,10 +159,10 @@ class SyncServiceTest {
         }
         SyncService.unlockMillis = 300; settled(); quiet(); val before = opens.get(); Thread.sleep(900); assertEquals(before, opens.get(), "tried for although nothing is out of reach")
         val from = server.asked.size; ProtectedAccess.shut = true; until("it is tried for") { !ProtectedAccess.shut }; until("a look follows") { server.asked.size > from }
-        running!!.destroy(); running = null; SyncService.unlockMillis = 120_000L; start(); quiet(); ProtectedAccess.shut = true
+        end(running); running = null; SyncService.unlockMillis = 120_000L; start(); quiet(); ProtectedAccess.shut = true
         shadowOf(app.getSystemService(android.net.ConnectivityManager::class.java)).networkCallbacks.single().onAvailable(org.robolectric.shadows.ShadowNetwork.newInstance(78)); until("it is tried for as a network is back", 10) { !ProtectedAccess.shut }
         // Not over a game: Android may ask about the network as it is tried for. It is, as soon as the emulator is left, and once.
-        running!!.destroy(); running = null; SyncService.unlockMillis = 300; engine.store.setFlag("openOff", true); Foreground.frontForTest = { "com.retroarch.aarch64" }; start(); quiet(); ProtectedAccess.shut = true
+        end(running); running = null; SyncService.unlockMillis = 300; engine.store.setFlag("openOff", true); Foreground.frontForTest = { "com.retroarch.aarch64" }; start(); quiet(); ProtectedAccess.shut = true
         val during = opens.get(); repeat(60) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); Thread.sleep(40) }; SyncService.unlockMillis = 120_000L; Thread.sleep(500); assertEquals(during, opens.get(), "tried for over a game"); assertTrue(ProtectedAccess.shut)
         Foreground.frontForTest = { "a.launcher" }; until("it is tried for as the emulator is left", 10) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); !ProtectedAccess.shut }
     }
@@ -169,7 +178,7 @@ class SyncServiceTest {
         engine.give("pokedaisy", folder, "PokeDaisy"); engine.giveStatesOf("pokedaisy", Files.createTempDirectory("states").toFile().path); Foreground.frontForTest = { "a.launcher" }; start(); until("the save that waited is sent") { server.uploads == 1 && !engine.snapshot.value.running && engine.store.firstSyncDone }; quiet()
         fun pass(seconds: Int) { val end = System.currentTimeMillis() + seconds * 1_000L; while (System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); Thread.sleep(40) } }
         // At home: noticed while it is open, and up within seconds.
-        running!!.destroy(); running = null; Foreground.frontForTest = { name }; start(); pass(6); assertTrue(ProtectedAccess.kept); val began = System.currentTimeMillis(); writes(5)
+        end(running); running = null; Foreground.frontForTest = { name }; start(); pass(6); assertTrue(ProtectedAccess.kept); val began = System.currentTimeMillis(); writes(5)
         until("it goes during the game") { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 2 }; val took = System.currentTimeMillis() - began; assertTrue(took < 12_000, "$took ms")
         // A short break of the connection at home, which is not said: what is saved in it is noticed as ever, and is not called synced before it is up.
         fun mark() = engine.tiles().single { it.id == "pokedaisy" }.mark
@@ -181,7 +190,7 @@ class SyncServiceTest {
         // Away, still in the game, for so long that it is said. Nothing is kept open, and its folder is not asked about.
         server.down = true; engine.serverMoved(); until("it is said") { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); engine.standing.away }; pass(4); assertFalse(ProtectedAccess.kept, "debugging stays on through the game"); val from = asked.get(); writes(7); pass(8); assertEquals(from, asked.get(), "its folder was asked about with nowhere to send a save")
         // The server is back in the middle of the game: asked about as before, and what was saved meanwhile goes.
-        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); SyncService.listMillis = 300; running!!.destroy(); running = null; start()
+        server.down = false; io.github.anakin06labs.pixelrelay.core.Reach.forget(); SyncService.listMillis = 300; end(running); running = null; start()
         until("it goes as the server is back", 40) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 4 }; pass(4); assertTrue(ProtectedAccess.kept)
     }
 
@@ -195,7 +204,7 @@ class SyncServiceTest {
         // As the screen goes off, once.
         Thread.sleep(3_500); writes(5); var from = server.asked.size; screen(Intent.ACTION_SCREEN_OFF); until("it goes as the screen goes off", 15) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 2 }; assertEquals(0, whole(from), "everything was looked at"); screen(Intent.ACTION_SCREEN_ON); quiet()
         // While the screen is on, now and then: no more often than that, and with nothing new no look follows.
-        running!!.destroy(); running = null; SyncService.unseenMillis = 700; start(); quiet(); Thread.sleep(1_000); from = server.asked.size; val asked = engine.unseenAsked; Thread.sleep(3_500)
+        end(running); running = null; SyncService.unseenMillis = 700; start(); quiet(); Thread.sleep(1_000); from = server.asked.size; val asked = engine.unseenAsked; Thread.sleep(3_500)
         assertTrue(engine.unseenAsked - asked in 3..6, "asked ${engine.unseenAsked - asked} times"); assertEquals(0, server.asked.drop(from).count { it.startsWith("GET /api/saves") }, "a look with nothing new")
         writes(7); until("it goes while the screen is on", 15) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(40)); server.uploads == 3 }; assertEquals(0, whole(from), "everything was looked at")
         // Told by Android which app is in front, nothing of this runs; nor behind the unlock while no connection stands.
@@ -249,7 +258,7 @@ class SyncServiceTest {
 
     @Test
     fun `started in the middle of a game Disko is back by himself, though Android tells of no app being opened`() {
-        settled(); quiet(); running?.destroy(); running = null; OpenDisko.reset()
+        settled(); quiet(); end(running); running = null; OpenDisko.reset()
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true); Feedback.appOnScreen = false
         shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply {
             packageName = "com.retroarch.aarch64"; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "com.retroarch.aarch64"; name = "RetroArch"; flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED }
@@ -265,8 +274,14 @@ class SyncServiceTest {
         settled(); quiet(); OpenDisko.reset(); org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true); Feedback.appOnScreen = false; val name = "com.retroarch.aarch64"; val shown = java.util.Collections.synchronizedList(mutableListOf<String>())
         shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = name; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = name; this.name = "RetroArch"; flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED } }); Emulators.forgetForTest(app)
         fun shows() = OpenDisko.shows
-        fun pass(what: String, seconds: Int = 30, so: () -> Boolean): Long { val began = System.currentTimeMillis(); until("$what: ${OpenDisko.said} ${shows()?.game} ${engine.toldFrom(Engine.RETROARCH)}, shown $shown", seconds) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)); shows()?.let { "${it.kind} ${it.title} ${it.say}" }?.let { if (shown.lastOrNull() != it) shown += it }; so() }; return System.currentTimeMillis() - began }
-        fun begins(): Engine { running?.let { old -> running = null; runCatching { old.destroy() } }; OpenDisko.reset(); shown.clear(); return Engine.forTest(app).also { it.unlockedForTest = true; engine = it } }
+        // What he says and shows is told as it is when the wait is given up, not as it was when the wait began.
+        fun pass(what: String, seconds: Int = 30, so: () -> Boolean): Long {
+            val began = System.currentTimeMillis()
+            try { until(what, seconds) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)); shows()?.let { "${it.kind} ${it.title} ${it.say}" }?.let { if (shown.lastOrNull() != it) shown += it }; so() } }
+            catch (gaveUp: IllegalStateException) { throw IllegalStateException("${gaveUp.message}\nHe says ${OpenDisko.said} of ${shows()?.game}; ${engine.toldFrom(Engine.RETROARCH)}; shown $shown") }
+            return System.currentTimeMillis() - began
+        }
+        fun begins(): Engine { end(running); running = null; OpenDisko.reset(); shown.clear(); return Engine.forTest(app).also { it.unlockedForTest = true; engine = it } }
         val game = engine.library.flow.value.games.first { it.title == "Game" }; val over = java.util.concurrent.CountDownLatch(1)
         // Another game of the emulator has a newer save on the server too, and so has the one that is played.
         server.hold(6, "pixelrelay@mGBA", "Other.srm", ByteArray(400) { (it * 3 % 250 + 1).toByte() }); File(saves, "mGBA/Other.srm").let { file -> until("the other game's save is here") { engine.sync(); file.isFile } }
@@ -289,6 +304,9 @@ class SyncServiceTest {
                 val run = "run ${round + 1}"; val slow = java.util.concurrent.atomic.AtomicBoolean(); begins().runOfForTest = { if (slow.get()) Thread.sleep(20_000); null }; Foreground.frontForTest = { "home" }; engine.library.refreshNow(); start(); Thread.sleep(1_500)
                 // Android says of a time before this opening that something else was in front since.
                 val opening = System.currentTimeMillis(); Foreground.stayedForTest = { _, since -> since >= opening }; Foreground.frontForTest = { name }; screen(Intent.ACTION_SCREEN_ON); pass("he stands over the emulator") { OpenDisko.emulator == Engine.RETROARCH && OpenDisko.said != null }
+                // The other handheld has saved on since: that save waits for the game, as the emulator is open.
+                server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { (it * (11 + 2 * round) % 250 + 1).toByte() }); running!!.get().onStartCommand(Intent(app, SyncService::class.java).setAction(SyncService.ACTION_SYNC), 0, 7)
+                pass("$run: the newer save waits for its emulator") { engine.snapshot.value.statuses.any { it.title == "Game" && it.state == io.github.anakin06labs.pixelrelay.core.GameState.WAITING_FOR_EMULATOR } }
                 slow.set(true); engine.play.opened(game.key, System.currentTimeMillis()); pass("$run: he names it") { shows()?.game == game.key }; pass("$run: it is noted at once", 5) { engine.store.text("playing:${Engine.RETROARCH}").orEmpty().split('\n').let { it.getOrNull(1) == game.key && (it.getOrNull(2)?.toLongOrNull() ?: 0) >= opening } }
                 pass("$run: what he shows is in the file") { File(app.filesDir, "diag/routine.log").let { it.isFile && it.lastModified() >= opening && "game being played: ${game.key}" in it.readText().substringAfterLast("retroarch: what was noted") } }
                 Thread.sleep(seconds * 1_000); ended(1_000, 4_000, run)
@@ -406,7 +424,7 @@ class SyncServiceTest {
     fun `a service that was stopped asks nothing more when the screen comes on`() {
         settled()
         screen(Intent.ACTION_SCREEN_ON); quiet()
-        running!!.destroy(); running = null
+        end(running); running = null
         server.hold(6, "pixelrelay@mGBA", "Other.srm", ByteArray(400) { 9 }); played(4)
         val before = server.asked.size
         screen(Intent.ACTION_SCREEN_ON); quiet()

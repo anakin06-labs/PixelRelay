@@ -192,6 +192,8 @@ static class SortingTests
             Put("r/Second alone.chd", Disc("cd.chd").Plus(1));
             // The same game twice in the pile, under two names.
             Put("one/Boy.gb", gb); Put("two/Another boy.gb", gb); List<string> before = Tree(roms);
+            // Game by game the plan tells how many files it has compared: eight games of nine files, for the sheet and the playlist only name the others.
+            { List<int> told = new List<int>(); Look().Plan(Shelf.OfServer(Server), told.Add); Check("the files compared are counted as they are compared: " + string.Join(" ", told), told.Count == 8 && told.Last() == 9 && told.Zip(told.Skip(1), (a, b) => a < b).All(x => x)); }
             Plan plan = Organize(); List<string> came = Tree(roms).Except(before).ToList();
             Same("only what is new came", new[] { "gba/Large two.gba", "ps2/Second alone.chd" }, came.Where(p => !p.StartsWith("gb/"))); Check("and one of the two", came.Count(p => p.StartsWith("gb/")) == 1); Check("counted as such", plan.Have == 4 && plan.Twice == 1 && plan.NeedLook == 0);
         });

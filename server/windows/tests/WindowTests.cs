@@ -147,6 +147,34 @@ static class WindowTests
             Check("the one is among those not included", Text("files") == "1 file not included" && Press("Show files") && window.Told.Contains("1 file not included")); Check("with its reason", desk.Stays.Single().Name == "n7.gba" && desk.Stays.Single().Reason == "Read error" && Tree(roms).Count == 399);
         });
 
+        Case("Comparing with the server is said, with a ring that turns and a count that grows", delegate
+        {
+            // The same games on both sides under other names: each is found by what is in it, which takes its time.
+            for (int n = 0; n < 150; n++) { byte[] game = Game(3000, n); Put(pile, "many/n" + n + ".gba", game); Put(roms, "gba/s" + (999 - n) + ".gba", game); }
+            HashSet<string> counts = new HashSet<string>(); bool compared = false, ring = true, mixed = false, back = true; System.Text.RegularExpressions.Regex files = new System.Text.RegularExpressions.Regex("^([0-9,]+) files?$");
+            Add(); bool ended = Soon(() =>
+            {
+                string told = window.Told; bool searching = told.Contains("Searching"), comparing = told.EndsWith(". Comparing"); mixed |= searching && told.Contains("Comparing");
+                if (comparing) { compared = true; Drawn turns = window.Part("comparing"); ring &= turns is Ring; back &= Can("Back"); System.Text.RegularExpressions.Match m = files.Match(Text("comparing") ?? ""); if (m.Success) counts.Add(m.Groups[1].Value); }
+                return Text("nothing") == "150 already on server";
+            });
+            Check("it came to its end: every game is there already", ended && Tree(roms).Count == 150); Check("while the games were compared the count said Comparing, and never Searching with it", compared && !mixed);
+            Check("a ring stood in the workspace, and Back beside it", compared && ring && back); Check("the number of files under the ring grew: " + string.Join(" ", counts.Take(6)), counts.Count > 1);
+            Check("the ring is gone with the comparing", window.Part("comparing") == null && !window.Told.Contains("Comparing"));
+            Press("Back"); Add(); bool again = Soon(() => window.Told.EndsWith(". Comparing")); Check("Back ends the comparing", again && Press("Back") && window.Here == Page.Source && Soon(() => desk.View.Stage == Stage.Idle) && Tree(roms).Count == 150);
+        });
+
+        Case("After a console was answered the games are compared anew, and the page says that and not Searching", delegate
+        {
+            for (int n = 0; n < 150; n++) { byte[] game = Game(3000, n); Put(pile, "many/n" + n + ".gba", game); Put(roms, "gba/s" + (999 - n) + ".gba", game); }
+            Put(pile, "misc/what.bin", Enumerable.Repeat((byte)200, 5000).ToArray()); Add(); Check("one folder has a question", Soon(() => Text("folders") == "1 folder without a console"));
+            Check("the folders", Press("Show folders") && Soon(() => window.Here == Page.Check)); Choice choice = window.Part(Path.Combine(pile, "misc")) as Choice; if (choice != null) { choice.Press(); Application.DoEvents(); }
+            ListBox list = Lists().FirstOrDefault(); Check("its console is chosen", list != null); if (list != null) { list.SelectedIndex = list.FindString("Atari 2600"); SendMessage(list.Handle, 0x100, (IntPtr)Keys.Enter, IntPtr.Zero); }
+            // No folder is looked through again: from the first moment the page says what is done, or what came of it.
+            Press("Back"); string first = window.Told; bool searched = first.Contains("Searching"); bool ended = Soon(() => { searched |= window.Told.Contains("Searching"); return window.Here == Page.Work && window.Told.EndsWith(". 1 game"); });
+            Check("the one game is found", ended); Check("nothing said Searching: " + first.Substring(first.LastIndexOf(". ") + 2), !searched && (first.EndsWith(". Comparing") || first.EndsWith(". 1 game")));
+        });
+
         Case("Moving: asked once, never by Enter, and the old folder is left with what is no game", delegate
         {
             for (int n = 0; n < 3; n++) Put(pile, "gba/Game " + n + ".gba", Game(5000 + n, n)); Put(pile, "gba/Game 1.sav", new byte[] { 1 }); Put(pile, "There.gba", Game(5000, 70)); Put(roms, "gba/Other name.gba", Game(5000, 70)); Dictionary<string, string> before = Sums(pile); Add(); Soon(() => Can("Copy")); Check("Copy is the main button, and Move stands beside it", Can("Move") && window.Part("Move").Right < window.Part("Copy").Left);

@@ -228,11 +228,12 @@ namespace PixelRelayHelper
         /// <summary>The player's word for one folder, and for that folder alone; null takes it back.</summary>
         public void Answer(string folder, string console) { if (console == null) answers.Remove(folder); else answers[folder] = console; }
 
-        public Plan Plan(Shelf shelf) { lock (told) return Make(shelf); }
+        /// <summary>What goes and what stays. The step is told how many of these files were compared with those that are there so far, and throws to stop it.</summary>
+        public Plan Plan(Shelf shelf, Action<int> step = null) { lock (told) return Make(shelf, step ?? delegate { }); }
 
-        Plan Make(Shelf shelf)
+        Plan Make(Shelf shelf, Action<int> step)
         {
-            Plan plan = new Plan(); Dictionary<string, Ask> asks = new Dictionary<string, Ask>(StringComparer.OrdinalIgnoreCase);
+            int compared = 0; Plan plan = new Plan(); Dictionary<string, Ask> asks = new Dictionary<string, Ask>(StringComparer.OrdinalIgnoreCase);
             foreach (string at in closed) plan.Stays.Add(new Stay { Name = Path.GetFileName(at.TrimEnd('\\')), Reason = "File not readable" });
             foreach (string name in misnamed) plan.Stays.Add(new Stay { Name = name, Reason = "Name not allowed in Windows", Files = { name } });
             foreach (Sorted g in games)
@@ -245,7 +246,8 @@ namespace PixelRelayHelper
                     ask.Files.AddRange(g.Files.Select(f => f.Name)); ask.Paths.AddRange(g.Files.Select(f => f.Path)); string says;
                     if (answers.TryGetValue(folder, out says)) { ask.Answer = says; g.Console = says; g.Why = PixelRelay.Look.Check(g); } else continue;
                 }
-                if (g.Why == null && g.Console != null) Place(g, shelf, plan);
+                // A playlist or a disc sheet only names the others, and is not compared.
+                if (g.Why == null && g.Console != null) { Place(g, shelf, plan); step(compared += g.Files.Count(f => !Shelf.IsList(f.Path))); }
                 if (g.Why == null) continue;
                 Found worst = g.Why.Contains("another ending") ? g.Files.FirstOrDefault(f => f.Fit != null && (f.What == 'g' || f.Pack != null)) ?? g.First : g.First;
                 plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("on server", "on handheld") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList(), Paths = g.Files.Select(f => f.Path).ToList() });

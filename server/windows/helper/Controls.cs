@@ -290,14 +290,16 @@ namespace PixelRelayHelper
     /// <summary>A ring that turns for as long as something is waited for, with a word beside it, or between the two that are compared with the word below.</summary>
     sealed class Ring : Drawn
     {
-        string text; readonly bool two; float turn; public Ring(string text, bool two) { this.two = two; Show(text); }
+        string text, from = "Handheld"; readonly bool two; float turn; public Ring(string text, bool two) { this.two = two; Show(text); }
+        /// <summary>The picture at the left, where there are two: what is compared with the server.</summary>
+        public string From { get { return from; } set { Set(ref from, value ?? "Handheld"); } }
         public void Show(string said) { if (Set(ref text, said)) AccessibleName = said; }
         internal override void Pass(double seconds) { base.Pass(seconds); turn = (turn + (float)(360 * seconds)) % 360; Invalidate(); }
         public override void Draw(Graphics g)
         {
             float wide = Style.Wide(text, 16, false), x = two ? W / 2 - 11 : (W - wide - 34) / 2, y = two ? 9 : (H - 22) / 2; RectangleF ring = Style.R(x + 1.5f, y + 1.5f, 19, 19); g.SmoothingMode = SmoothingMode.AntiAlias;
             using (Pen pen = new Pen(Style.Border, 3 * Style.Scale)) g.DrawEllipse(pen, ring); using (Pen pen = new Pen(Style.Accent, 3 * Style.Scale)) g.DrawArc(pen, ring, 45 + turn, 270);
-            if (two) { Icons.Draw(g, "Handheld", W / 2 - 78, 0, 40, Style.Ink, Style.Ground); Icons.Draw(g, "Server", W / 2 + 38, 0, 40, Style.Ink, Style.Ground); Style.Say(g, text, 18, false, Style.Said, 0, 56, W, 28, 0); } else Style.Say(g, text, 16, false, Style.Soft, x + 34, 0, wide + 2, H, -1);
+            if (two) { Icons.Draw(g, from, W / 2 - 78, 0, 40, Style.Ink, Style.Ground); Icons.Draw(g, "Server", W / 2 + 38, 0, 40, Style.Ink, Style.Ground); Style.Say(g, text, 18, false, Style.Said, 0, 56, W, 28, 0); } else Style.Say(g, text, 16, false, Style.Soft, x + 34, 0, wide + 2, H, -1);
         }
     }
 

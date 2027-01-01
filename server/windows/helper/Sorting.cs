@@ -16,6 +16,8 @@ namespace PixelRelayHelper
     public sealed class Move
     {
         public string Title, Console, To; public bool Folder; public List<Piece> Pieces = new List<Piece>();
+        /// <summary>The folder of the player's own that this game was found in, as the page names it: the one that holds the console's games, and not a folder that is this game's alone.</summary>
+        public string Home;
         public bool Arrived; public string Failed;
         /// <summary>It was moved, and why its original is still there all the same, or null.</summary>
         public string Kept;
@@ -280,6 +282,29 @@ namespace PixelRelayHelper
             shelf.Add(c, name, g.Files.Select(entry).ToList(), g.First.Key);
             string at = shelf.FolderOf(c);
             plan.Go.Add(new Move { Title = name, Console = c, Folder = !g.Alone, To = at + "\\" + (g.Alone ? g.First.Name : name), Pieces = g.Files.Select(f => new Piece { From = f.Path, Below = g.To[f], Size = f.Size }).ToList() });
+        }
+
+        /// <summary>
+        /// Says of each game that goes in which folder it was found. That is the folder its files lie in. A folder that holds this one game
+        /// and nothing else of what goes is the game's own: then it is the folder above, where another game of the console is found there
+        /// as well. So a console whose games each have a folder of their own has one place, and games that lie in several places have each of them.
+        /// </summary>
+        public static void Homes(Plan plan, IEnumerable<string> roots)
+        {
+            List<string> tops = roots.Select(r => r.TrimEnd('\\')).ToList(); Func<string, bool> top = at => at == null || tops.Any(t => t.Equals(at.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+            Dictionary<string, int> below = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); Dictionary<Move, string> at0 = new Dictionary<Move, string>();
+            foreach (Move m in plan.Go)
+            {
+                List<string> folders = m.Pieces.Select(p => Path.GetDirectoryName(p.From)).Where(f => f != null).ToList(); if (folders.Count == 0) continue;
+                // The folder all its files are in or below.
+                string all = folders[0]; while (!folders.All(f => Below(f, all)) && Path.GetDirectoryName(all) != null) all = Path.GetDirectoryName(all); at0[m] = all;
+                foreach (string f in folders) for (string up = f; up != null; up = top(up) ? null : Path.GetDirectoryName(up)) { int n; below.TryGetValue(up, out n); below[up] = n + 1; }
+            }
+            // A folder of its own, and the folder above it, which counts when another game of the console is found there too.
+            Dictionary<Move, string> above = at0.Where(x => !top(x.Value) && below[x.Value] == x.Key.Pieces.Count && Path.GetDirectoryName(x.Value) != null).ToDictionary(x => x.Key, x => Path.GetDirectoryName(x.Value));
+            Dictionary<string, int> found = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<Move, string> one in at0) { string key = one.Key.Console + "|" + (above.ContainsKey(one.Key) ? above[one.Key] : one.Value); int n; found.TryGetValue(key, out n); found[key] = n + 1; }
+            foreach (KeyValuePair<Move, string> one in at0) one.Key.Home = above.ContainsKey(one.Key) && found[one.Key.Console + "|" + above[one.Key]] > 1 ? above[one.Key] : one.Value;
         }
 
         /// <summary>Why a game stays, in the player's words.</summary>

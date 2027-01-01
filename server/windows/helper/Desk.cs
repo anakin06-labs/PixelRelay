@@ -28,6 +28,9 @@ namespace PixelRelayHelper
     /// <summary>One console with its games, for the window.</summary>
     public sealed class Tile { public string Id; public int Count, Done; public long Size; public bool Ticked; }
 
+    /// <summary>The games of one console that were found in one folder, for the window: a row of the page of what was found on the ways from a PC.</summary>
+    public sealed class Lot { public string Console, Folder; public int Count, Done; }
+
     /// <summary>How it all stands at one moment.</summary>
     public sealed class View
     {
@@ -41,6 +44,8 @@ namespace PixelRelayHelper
         /// <summary>The games go to a folder the player chose, and not to the server.</summary>
         public bool ToFolder;
         public List<Tile> Tiles = new List<Tile>();
+        /// <summary>On the ways from a PC: where the games of each console were found, the consoles in the order of the tiles, and of one console the folder with the most games first.</summary>
+        public List<Lot> Lots = new List<Lot>();
         /// <summary>The games to copy, of the ticked consoles where consoles are ticked; how much that is; and how many of them have arrived.</summary>
         public int Games, Arrived, Failed; public long Size;
         /// <summary>All games of the plan, ticked or not.</summary>
@@ -250,6 +255,7 @@ namespace PixelRelayHelper
                         lock (gate) { if (turn != mine) throw new StoppedException(); compares = true; }
                         made = now.Plan(to, delegate(int n) { if (turn != mine) throw new StoppedException(); compared = n; });
                     }
+                    if (which == Way.PcToServer) Sorting.Homes(made, roots);
                     if (which == Way.PcToServer) { may = Moving.May(roots, ground) && !made.Go.Any(m => m.Pieces.Any(p => PcSetup.InOneDrive(p.From))); if (may) one = roots.Where(r => Moving.OneDrive0(r, ground)).ToList(); }
                     room = to.Place.Free(own ? to.Ground : to.Root); if (which == Way.HandheldToServer) there = Places.Of(roots[0]).Free(roots[0]);
                 }
@@ -315,6 +321,7 @@ namespace PixelRelayHelper
             if (way == Way.PcToServer && plan.Go.Count == 0 && plan.Have + plan.Twice == 0 && server != null) v.Nothing = Sorting.Nothing(sources, server.Root);
             List<Move> go = Chosen(); v.Games = go.Count; v.Size = go.Sum(m => m.Size); v.Arrived = go.Count(m => m.Arrived); v.Failed = go.Count(m => m.Failed != null); v.Moves = moves; v.MayMove = mayMove; v.Kept = go.Count(m => m.Kept != null); v.All = plan.Go.Count; v.Have = plan.Have + plan.Twice; v.ToCheck = plan.NeedLook + v.Failed + v.Kept; v.Asked = plan.Asks.Count(a => a.Answer == null); v.Out = plan.Stays.Sum(s => Math.Max(1, s.Files.Count)) + v.Failed + v.Kept;
             foreach (string id in Order(plan.Go)) { List<Move> its = plan.Go.Where(m => m.Console == id).ToList(); v.Tiles.Add(new Tile { Id = id, Count = its.Count, Done = its.Count(m => m.Arrived), Size = its.Sum(m => m.Size), Ticked = ticked.Contains(id) }); }
+            if (way == Way.PcToServer) foreach (string id in Order(plan.Go)) foreach (IGrouping<string, Move> at in plan.Go.Where(m => m.Console == id).GroupBy(m => m.Home ?? "", StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)) v.Lots.Add(new Lot { Console = id, Folder = at.Key, Count = at.Count(), Done = at.Count(m => m.Arrived) });
             Copying run = copying; Move now = run == null ? null : run.Now; if (now != null && !now.Arrived) { v.Now = now.Title; v.Part = run.Part; }
             if (stage == Stage.Ready || stage == Stage.Stopped)
             {

@@ -32,15 +32,15 @@ namespace PixelRelayHelper
         /// Opens the folder a file lies in, with the file selected. A file that is gone meanwhile leaves its folder, which is opened as the helper opens
         /// any folder; with the folder gone as well its row says so. It is asked beside the window: a drive that was taken out takes its time.
         /// </summary>
-        void OpenFolder(string file)
+        void OpenFolder(string file, bool select)
         {
             System.Threading.Thread one = new System.Threading.Thread(delegate()
             {
                 bool there = false;
                 try
                 {
-                    string folder = Path.GetDirectoryName(file);
-                    if ((File.Exists(file) || Directory.Exists(file)) && Selects(file)) there = true;
+                    string folder = select ? Path.GetDirectoryName(file) : file;
+                    if (select && (File.Exists(file) || Directory.Exists(file)) && Selects(file)) there = true;
                     // With a backslash at its end it can only be the folder: without one Windows may take a program of the same name that lies beside it.
                     else if (folder != null && Directory.Exists(folder)) { Opens(folder.TrimEnd('\\') + "\\"); there = true; }
                 }

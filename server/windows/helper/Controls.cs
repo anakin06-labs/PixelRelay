@@ -537,14 +537,27 @@ GraphicsState before = g.Save(); g.SetClip(Style.R(16, 0, W - 32, H), CombineMod
     /// <summary>One row of the page "to check": what it is, and at its right the reason, or room for a choice.</summary>
     sealed class Row : Drawn
     {
-        readonly string name, under, reason; readonly bool last;
+        readonly string name; string under, reason; readonly bool last; bool dim, path;
         /// <summary>The room at the right end that a button of the row has: the reason ends before it.</summary>
         public float Aside;
-        public Row(string name, string under, string reason, bool last) { this.name = name; this.under = under; this.reason = reason; this.last = last; AccessibleName = name + (under == null ? "" : ", " + under) + (reason == null ? "" : ", " + reason); }
+        /// <summary>As a line of a table: where the second column begins, which has what else stands under the name, and how wide the last one is, whose words end at its right. 0 for a row of two lines.</summary>
+        public float Column, Last;
+        public Row(string name, string under, string reason, bool last) { this.name = name; this.under = under; this.reason = reason; this.last = last; Say(); }
+        void Say() { AccessibleName = name + (under == null ? "" : ", " + under) + (reason == null ? "" : ", " + reason); }
+        /// <summary>What stands at the right end, what stands under the name (a folder where isPath), and whether the name is gray: nothing of it has happened yet.</summary>
+        public void Show(string said, string below, bool isPath, bool gray) { bool is0 = Set(ref reason, said) | Set(ref under, below) | Set(ref path, isPath) | Set(ref dim, gray); if (is0) Say(); }
         public override void Draw(Graphics g)
         {
+            if (Column > 0)
+            {
+                float end = W - Aside, at = (H - 1 - 22) / 2, wide = end - Last - 12 - Column;
+                Style.Say(g, Style.Fit(name, 16, true, Column - 12), 16, true, dim ? Style.Soft : Style.Ink, 0, at, Column - 12, 22, -1);
+                if (under != null) Style.Say(g, path ? Style.FitPath(under, 15, false, wide) : Style.Fit(under, 15, false, wide), 15, false, Style.Soft, Column, at, wide, 22, -1);
+                if (reason != null) Style.Say(g, reason, 15, false, Style.Soft, end - Last, at, Last, 22, 1);
+                if (!last) Style.Fill(g, Style.Rim, 0, H - 1, W, 1); return;
+            }
             float right = reason == null ? 200 : Style.Wide(reason, 16, false), room = W - Aside - right - 16, y = (H - 1 - (under == null ? 22 : 44)) / 2;
-            Style.Say(g, Style.Fit(name, 16, true, room), 16, true, Style.Ink, 0, y, room, 22, -1); if (under != null) Style.Say(g, Style.Fit(under, 16, false, room), 16, false, Style.Soft, 0, y + 22, room, 22, -1);
+            Style.Say(g, Style.Fit(name, 16, true, room), 16, true, dim ? Style.Soft : Style.Ink, 0, y, room, 22, -1); if (under != null) Style.Say(g, path ? Style.FitPath(under, 16, false, room) : Style.Fit(under, 16, false, room), 16, false, Style.Soft, 0, y + 22, room, 22, -1);
             if (reason != null) Style.Say(g, reason, 16, false, Style.Soft, 0, (H - 23) / 2, W - Aside, 22, 1);
             if (!last) Style.Fill(g, Style.Rim, 0, H - 1, W, 1);
         }
@@ -601,6 +614,8 @@ GraphicsState before = g.Save(); g.SetClip(Style.R(16, 0, W - 32, H), CombineMod
         sealed class Sheet : Drawn { public Sheet() { AccessibleRole = AccessibleRole.Client; } public override void Draw(Graphics g) { } }
         readonly Sheet sheet = new Sheet(); int held = -1; bool up;
         const float Slide = 16;
+        /// <summary>How wide the part is that shows how far the list is scrolled.</summary>
+        public float Thumb0 = 6;
         public Scroller() { AccessibleRole = AccessibleRole.Client; Controls.Add(sheet); }
 
         public void Put(Drawn one) { sheet.Controls.Add(one); Drawn on = one.Controls.OfType<Drawn>().FirstOrDefault() ?? one; on.GotFocus += delegate { if (Framed) Reach(one); }; }
@@ -619,7 +634,7 @@ GraphicsState before = g.Save(); g.SetClip(Style.R(16, 0, W - 32, H), CombineMod
             return false;
         }
 
-        RectangleF Thumb() { float high = Math.Max(Style.S(28), Height * (float)Height / sheet.Height), at = (Height - high) * -sheet.Top / Math.Max(1, sheet.Height - Height); return new RectangleF(Width - Style.S(8), at, Style.S(6), high); }
+        RectangleF Thumb() { float high = Math.Max(Style.S(28), Height * (float)Height / sheet.Height), at = (Height - high) * -sheet.Top / Math.Max(1, sheet.Height - Height); return new RectangleF(Width - Style.S(Thumb0 + 2), at, Style.S(Thumb0), high); }
         public override void Draw(Graphics g)
         {
             if (!Long) return; g.SmoothingMode = SmoothingMode.AntiAlias;

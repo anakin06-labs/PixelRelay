@@ -202,7 +202,7 @@ namespace PixelRelayHelper
         public Asked WithRights(string words)
         {
             Changes(); Process process;
-            try { process = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, Rights.Option + " " + words) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Tools.System32 }); }
+            try { process = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, Rights.Option + " " + words) { UseShellExecute = true, Verb = "runas", WorkingDirectory = Tools.System32 }); }
             // 1223: the player said no. 1260 and 5: the PC's rules did.
             catch (System.ComponentModel.Win32Exception error) { return new Asked { Began = error.NativeErrorCode == 1223 ? Answer.Refused : error.NativeErrorCode == 1260 || error.NativeErrorCode == 5 ? Answer.Forbidden : Answer.Failed }; }
             return new Asked { Began = Answer.Ok, Ends = delegate { using (process) { process.WaitForExit(); return process.ExitCode; } } };

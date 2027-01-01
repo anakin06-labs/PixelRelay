@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="docs/img/top.png" alt="PixelRelay. Your save follows you. Three pictures: you save on one handheld, Disko keeps the save safe on your server, and it is ready on the other handheld." width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/top.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/img/top-light.png">
+    <img src="docs/img/top-light.png" alt="PixelRelay. Your save follows you. Three pictures: you save on one handheld, Disko keeps the save safe on your server, and it is ready on the other handheld." width="100%">
+  </picture>
 </p>
 
 <p align="center">
@@ -12,18 +16,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/home-dark.png" alt="Home: a row of emulator cards, each with its console's pixel picture and how its saves stand; ARMSX2 is highlighted" width="420">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/home-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/img/home.png">
+    <img src="docs/img/home.png" alt="Home: a row of emulator cards, each with its console's pixel picture and how its saves stand; ARMSX2 is highlighted" width="420">
+  </picture>
 </p>
-
-<div align="center">
-<details><summary>Light theme</summary>
-
-<p align="center"><img src="docs/img/top-light.png" alt="The same first picture in the light theme" width="100%"></p>
-
-<p align="center"><img src="docs/img/home.png" alt="Home in the light theme: the same row of emulator cards, ARMSX2 highlighted" width="420"></p>
-
-</details>
-</div>
 
 <p align="center">
   <a href="https://github.com/anakin06-labs/PixelRelay/releases/latest">Download</a> ·
@@ -40,7 +38,7 @@
 <div align="center">
 <table>
   <tr>
-    <td align="left" width="801">
+    <td align="left" width="1200">
 
 <a name="what-it-is"></a>
 **What it is**
@@ -122,15 +120,26 @@ Four steps, in this order.
 
 <div align="center">
 <table>
+  <tbody>
   <tr>
-    <td align="center" valign="top" width="180"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="140"></a><br><b>1 · Server</b><br>On a Windows PC, open PixelRelay Helper and choose <b>Set up server</b>.<br><a href="#set-up-the-server">Guide</a></td>
-    <td align="center" valign="top" width="180"><a href="#add-your-games"><img src="docs/img/step-2.svg" alt="Step 2: your games go onto the server" width="140"></a><br><b>2 · Games</b><br>In the Helper, choose <b>Transfer games</b>. It brings your games onto the server.<br><a href="#add-your-games">Guide</a></td>
-    <td align="center" valign="top" width="180"><a href="#install-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app, on your handheld" width="140"></a><br><b>3 · App</b><br>Install PixelRelay on each handheld.<br><a href="#install-the-app">Guide</a></td>
-    <td align="center" valign="top" width="180"><a href="#connect-the-app"><img src="docs/img/step-4.svg" alt="Step 4: the app on your handheld connects to the server on your PC" width="140"></a><br><b>4 · Connect</b><br>Open PixelRelay and follow its setup.<br><a href="#connect-the-app">Guide</a></td>
+    <td align="center" valign="top" width="300"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="140"></a><br><b>1 · Server</b><br>On a Windows PC, open PixelRelay Helper and choose <b>Set up server</b>.</td>
+    <td align="center" valign="top" width="300"><a href="#add-your-games"><img src="docs/img/step-2.svg" alt="Step 2: your games go onto the server" width="140"></a><br><b>2 · Games</b><br>In the Helper, choose <b>Transfer games</b>. It brings your games onto the server.</td>
+    <td align="center" valign="top" width="300"><a href="#install-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app, on your handheld" width="140"></a><br><b>3 · App</b><br>Install PixelRelay on each handheld.</td>
+    <td align="center" valign="top" width="300"><a href="#connect-the-app"><img src="docs/img/step-4.svg" alt="Step 4: the app on your handheld connects to the server on your PC" width="140"></a><br><b>4 · Connect</b><br>Open PixelRelay and follow its setup.</td>
+  </tr>
+  </tbody>
+  <tbody>
+  <tr>
+    <td align="center"><a href="#set-up-the-server">Guide</a></td>
+    <td align="center"><a href="#add-your-games">Guide</a></td>
+    <td align="center"><a href="#install-the-app">Guide</a></td>
+    <td align="center"><a href="#connect-the-app">Guide</a></td>
   </tr>
   <tr>
     <td align="center" colspan="4"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe"><img alt="Download PixelRelay Helper" height="44" src="docs/img/button-server.svg"></a>&nbsp;&nbsp;<a href="https://github.com/anakin06-labs/PixelRelay/releases/latest"><img alt="Download the APK" height="44" src="docs/img/button-download.svg"></a>&nbsp;&nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><img alt="Get it on Obtainium" height="44" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a></td>
   </tr>
+  </tbody>
+  <tbody>
   <tr>
     <td colspan="4" align="left">
 
@@ -233,7 +242,9 @@ handheld as it is, and its saves are not synced until the server has the same fi
 <summary><b>3 · Install the app</b></summary>
 
 1. On your handheld, download the `.apk` file from the
-   [newest release](https://github.com/anakin06-labs/PixelRelay/releases/latest). With [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D)
+   [newest release](https://github.com/anakin06-labs/PixelRelay/releases/latest). Chrome says
+   **File might be harmful**: choose **Download anyway**, then open the file from Chrome's menu,
+   **Downloads**. With [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D)
    you get updates too.
 2. Open it. If Android asks, allow your browser or file manager to install
    apps.
@@ -285,6 +296,7 @@ and sync carries on in the background.
 
 </td>
 </tr>
+</tbody>
 </table>
 </div>
 
@@ -294,11 +306,11 @@ and sync carries on in the background.
 <table>
   <thead>
   <tr>
-    <th width="108" align="left">Emulator</th>
-    <th width="76" align="left">Version tested</th>
-    <th width="250" align="left">Supported</th>
-    <th width="46" align="center">Save states</th>
-    <th width="213" align="left">Not supported</th>
+    <th width="187" align="left">Emulator</th>
+    <th width="132" align="left">Version tested</th>
+    <th width="433" align="left">Supported</th>
+    <th width="80" align="center">Save states</th>
+    <th width="368" align="left">Not supported</th>
   </tr>
   </thead>
   <tbody>
@@ -438,8 +450,8 @@ PixelRelay has no account of its own, no analytics and no ads.
 <table>
   <thead>
   <tr>
-    <th width="230" align="left">What</th>
-    <th width="544" align="left">Where it goes</th>
+    <th width="357" align="left">What</th>
+    <th width="843" align="left">Where it goes</th>
   </tr>
   </thead>
   <tbody>

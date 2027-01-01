@@ -72,10 +72,15 @@ namespace PixelRelayHelper
             page = Page.Connect; connect.Fits0(its, delegate { if (InvokeRequired) BeginInvoke(go); else go(); }); if (!IsDisposed) Refresh0();
         }
 
+        /// <summary>The third way: the games of a folder are sorted by console into a folder or drive of the player's own, and not into the server.</summary>
+        internal const string Organize = "Organize game folders";
+        /// <summary>That way was taken: once the source is chosen the place is asked for, each time anew.</summary>
+        bool organizing;
+
         internal static Guide Ways(bool server)
         {
             Guide g = new Guide { Title = "Transfer games" }.Foot(null, false, "Back"); if (!server) { g.Under = "Server required"; g.Says = "First, a server."; return g.Card("Server", "Set up server", "On this PC").Card("Network", "Connect server", "Existing RomM server"); }
-            g.Says = "What do you want to do?"; return g.Card("Pc|Right|Server", "Add to server", "From a folder, drive or NAS").Card("Handheld|Both|Server", "Sync with handheld", "Games only");
+            g.Says = "What do you want to do?"; return g.Card("Pc|Right|Server", "Add to server", "From a folder, drive or NAS").Card("Handheld|Both|Server", "Sync with handheld", "Games only").Card("Pc|Right|Folder", Organize, "To a folder or drive");
         }
 
         // ---- from where ----
@@ -109,7 +114,7 @@ namespace PixelRelayHelper
 
         /// <summary>
         /// Takes a folder of the player's own as the place for the games from the PC. Returns why it cannot be used, and then the place stays
-        /// as it was; null when it is taken. No page offers this yet.
+        /// as it was; null when it is taken.
         /// </summary>
         internal string Destination(string chosen)
         {
@@ -130,7 +135,14 @@ namespace PixelRelayHelper
         /// <summary>These folders are looked through for the server. One that cannot be used is said, and nothing is looked through.</summary>
         void Source(IEnumerable<string> chosen)
         {
-            Server at = desk.Server == null ? null : desk.Target; if (at == null) { Go(Page.Games); return; } adding = true; refused = null; List<string> all = new List<string>();
+            if (desk.Server == null) { Go(Page.Games); return; }
+            if (organizing)
+            {
+                // Where they go is asked once the source is known, in Windows' own window. With nothing chosen nothing is kept.
+                ToServer(); string[] to = Folders("Select destination", false, PixelRelay.FolderWindow.ThisPc); if (to.Length == 0) { Refresh0(); return; }
+                string why = Destination(to[0]); if (why != null) { adding = true; refused = why; refusedFolder = chosen.First(); dest = to[0]; desk.Begin(Way.PcToServer, null); Go(Page.Work); return; }
+            }
+            Server at = desk.Target; adding = true; refused = null; List<string> all = new List<string>();
             foreach (string one in chosen) { string not = desk.Refuses(one); if (not == null) all = Sorting.With(all, one, at.Root, out not); if (not != null) { refused = not; refusedFolder = one; break; } }
             // A server that somebody else of this PC set up may not take anything from this person.
             if (refused == null && !beside.Ask("right at " + at.Root, at.Folder.MayWrite, true, true)) { refused = "No write access"; refusedFolder = all[0]; }
@@ -138,7 +150,7 @@ namespace PixelRelayHelper
         }
 
         /// <summary>Back from what was found: to where it was chosen. What arrived stays.</summary>
-        void BackToSource() { refused = null; desk.Begin(Way.PcToServer, null); Go(Page.Source); }
+        void BackToSource() { refused = null; desk.Begin(Way.PcToServer, null); if (organizing) ToServer(); Go(Page.Source); }
 
         // ---- moving ----
 

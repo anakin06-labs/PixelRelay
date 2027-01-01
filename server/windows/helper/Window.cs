@@ -56,6 +56,8 @@ namespace PixelRelayHelper
         public List<Ask> Asks = new List<Ask>(); public List<Stay> Stays = new List<Stay>();
         /// <summary>The folder the games from the PC go to in the place of the server, or null.</summary>
         public string Place;
+        /// <summary>The way "Organize game folders" is gone: the games go to a folder that is chosen after the source.</summary>
+        public bool Organizes;
         /// <summary>The files whose folder was asked for and is not there.</summary>
         public List<string> NoFolder = new List<string>();
         public List<Stick> Sticks = new List<Stick>();
@@ -169,9 +171,9 @@ namespace PixelRelayHelper
             if (page == Page.Start && (DateTime.UtcNow - tickedAt).TotalSeconds > LooksEvery && System.Threading.Interlocked.CompareExchange(ref ticking, 1, 0) == 0) { tickedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Func<bool> here = ServerHere, there = ServerThere; if (here != null) setUp = here() ? 2 : 1; connected = there != null && there() ? 2 : 1; } finally { ticking = 0; } }); }
             Picture one = helper.Look(); Server server = desk.Server;
             // The chosen folder stands for the server on the pages of the way from the PC, and on no other.
-            bool toFolder = dest != null && (page == Page.Source || (page == Page.Work || page == Page.Check || page == Page.Move) && view.Way == Way.PcToServer && !Air);
+            bool toFolder = dest != null && (page == Page.Work || page == Page.Check || page == Page.Move) && view.Way == Way.PcToServer && !Air;
             return new Scene { Page = page, Guide = page == Page.Start ? Setup.First(setUp == 2, memory.Server != null && connected == 2) : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked && (saidNo == 2 || answered), Question = blocked && saidNo != 2 && !answered,
-                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = toFolder ? desk.TargetFree : desk.ServerFree, Place = toFolder ? dest : null, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, NoFolder = NoFolder0(), Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
+                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = toFolder ? desk.TargetFree : desk.ServerFree, Place = toFolder ? dest : null, Organizes = organizing && page == Page.Source, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, NoFolder = NoFolder0(), Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
                 Hand = hand == null ? "" : hand.Name, HandFolder = handFolder == null || hand == null ? null : handFolder.Substring(Math.Min(handFolder.Length, hand.Root.Length + 1)).Replace("\\", " \\ "), Homes = page == Page.Homes ? desk.Homes : null, Pair = hand != null && !adding && (page == Page.Compared || page == Page.Work || page == Page.Check && listOf == Page.Compared) ? Compared0() : null, Came = came, Lost = Lost };
         }
         bool barShown;
@@ -287,7 +289,7 @@ namespace PixelRelayHelper
         {
             if (page == Page.Failed) { if (what == "Close") { asked = true; Close(); } else if (what == "Details") details = true; else if (what == "Copy") Clip(failure); if (!IsDisposed) Refresh0(); return; }
             if (page == Page.Connect) { connect.Press(what); Connected(); if (!IsDisposed) Refresh0(); return; }
-            if (page == Page.Games && what == "Back") { Go(Page.Start); return; } if (page == Page.Games && what == "Add to server") { Fits(delegate { drives = false; Go(Page.Source); }); return; } if (page == Page.Games && what == "Sync with handheld") { Fits(delegate { chosen = null; ToSync(); }); return; }
+            if (page == Page.Games && what == "Back") { Go(Page.Start); return; } if (page == Page.Games && what == "Add to server") { organizing = false; ToServer(); Fits(delegate { drives = false; Go(Page.Source); }); return; } if (page == Page.Games && what == Organize) { organizing = true; ToServer(); drives = false; Go(Page.Source); return; } if (page == Page.Games && what == "Sync with handheld") { Fits(delegate { chosen = null; ToSync(); }); return; }
             if (page == Page.Start || page == Page.Games) { if (what == "Transfer games") { ToGames(); return; } else if (what == "Connect server") { page = Page.Connect; connect.Begin(); } else if (setup != null) { page = Page.Setup; setup.Begin(); } }
             else setup.Press(what);
             if (!IsDisposed) Refresh0();
@@ -459,6 +461,8 @@ namespace PixelRelayHelper
             if (s.Page >= Page.Handhelds && s.Page <= Page.Compared) { SaySync(s, server); return; }
             // A folder of the player's own is said as a source is: what kind of place, its name, and its free room.
             if (s.Place != null) { server = SourceCell(new List<string> { s.Place }); server.Whole = s.Place; }
+            // Before the folder is chosen the right part says so, as the left part does of the source.
+            if (s.Page == Page.Source && s.Organizes) { bar.Show(new Cell { Kind = "Games from", Name = "Not selected" }, new Cell { Kind = "Games to", Name = "Not selected" }, 0, "Where are your games?", false); return; }
             if (s.Page == Page.Source) { bool room = s.Far || s.Place != null; server.Under = room ? Words.Free(s.ServerFree) : Lies(s.Server); server.UnderIsPath = !room; bar.Show(new Cell { Kind = "Games from", Name = "Not selected" }, server, 0, "Where are your games?", false); return; }
             if (s.Refused != null) pc = SourceCell(new List<string> { s.Folder }); pc.Under = v.Moves && v.Stage == Stage.Done && v.Arrived - v.Kept == v.Games ? "Games moved" : v.Size > 0 ? Words.Size(v.Size) : "";
             pocket.Under = v.ToHandheld ? Words.Free(v.Free) : Words.Free(v.FreeFrom); server.Under = v.ToHandheld ? v.OnServer < 0 ? "" : Words.Games(v.OnServer) : Words.Free(v.Stage == Stage.Looking ? s.ServerFree : v.Free);

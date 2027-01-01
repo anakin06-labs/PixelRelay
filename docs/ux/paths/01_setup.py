@@ -500,6 +500,9 @@ SET = ('Setup', [
   ('?', 'Was the last drive taken out?', [('yes', 'The page says again what to do', 'hw42'), ('no', 'The list stays', None)])]),
  ('hw44', 'PixelRelay Helper: searching', 'helper', '44', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. The searching ends', 'hw40'),
+  ('?', 'Is every file looked at?', [('yes', 'The games are compared with the server\'s', 'hw92'), ('not yet', 'The number of files grows', None)])]),
+ ('hw92', 'PixelRelay Helper: comparing with the server', 'helper', '92', [
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. The comparing ends', 'hw40'),
   ('?', 'What was found?', [('games', 'They stand there by console', 'hw45'), ('some, and others are there already', 'The new ones, with how many are there already', 'hw46'), ('every game is there already', 'One line says how many are there already', 'hw52'), ('no games', 'The line says "No games in folder"', None)])]),
  ('hw45', 'PixelRelay Helper: what was found', 'helper', '45', [
   ('Show', 0, 'Clicks Show at the folders', 'The folders to check', 'hw53'),
@@ -542,7 +545,8 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source', 'hw40')]),
  ('hw53', 'PixelRelay Helper: folders to check', 'helper', '53', [
   ('Select console', 0, 'Clicks Console and picks one', 'One answer is for the whole folder, and its games are counted', None),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw45')]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw45'),
+  ('?', 'Was a console picked?', [('yes', 'Back compares the games with the server\'s once more', 'hw92'), ('no', 'Nothing is compared again', None)])]),
  ('hw54', 'PixelRelay Helper: files not included', 'helper', '54', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw45')]),
  ('hw55', 'PixelRelay Helper: stopped', 'helper', '55', [
@@ -823,6 +827,7 @@ HANDS = {
  'hw42': (P, 'that the games are on a USB drive, which is still to be plugged in'),
  'hw43': (P, 'which USB drives are there'),
  'hw44': (P, 'which folder is looked through'),
+ 'hw92': (P, 'that every file was looked at, and that the games are compared with the server\'s'),
  'hw45': (P, 'how many games were found, by console, and what stays out'),
  'hw46': (P, 'how many games are new, and how many the server has already'),
  'hw47': (P, 'how many games would be moved, and what is deleted after that'),

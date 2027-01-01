@@ -164,8 +164,9 @@ CHAPTERS = [
   ('UX-HELP-137', 'What is wrong with a folder is said in one line in the middle of the page, under the bar, in the accent color, and nothing is looked through: "Folder not found · E:\\Old games", "Folder is the server\'s games folder" for the server\'s own folder, and "Entire drive not supported" for the drive Windows is on. Any other drive can be chosen whole.', 'PR-PROJECT-2.19', ''),
  ], [('helper', '40', 'The three sources'), ('helper', '41', 'A USB drive is there already'), ('helper', '42', 'USB drive, with none there yet'), ('helper', '43', 'USB drive, with a drive')]),
  ('Looking through a folder', [
-  ('UX-HELP-60', 'While a folder is looked through, Disko\'s count says "Searching" and how many files were looked at, as in "Searching · 1,250 files". The page is empty until the consoles come. "Back" ends the looking.', 'PR-PROJECT-2.3', ''),
- ], [('helper', '44', 'A folder is being looked through')]),
+  ('UX-HELP-60', 'While a folder is looked through, Disko\'s count says "Searching" and how many files were looked at, as in "Searching · 1,250 files". The workspace is empty meanwhile. "Back" ends the looking.', 'PR-PROJECT-2.3', ''),
+  ('UX-HELP-218', 'Once every file was looked at, the games are compared with the server\'s, by their contents. The count is "Comparing". In the workspace a ring turns between the pictures of the source and the server, with how many files were compared under it, as in "640 files". "Back" ends the comparing. Then the consoles come. The page says the same while the games are compared again, after a console was chosen for a folder.', 'PR-PROJECT-2.3, PR-PROJECT-2.4', ''),
+ ], [('helper', '44', 'A folder is being looked through'), ('helper', '92', 'The games are compared with the server\'s')]),
  ('What was found', [
   ('UX-HELP-11', 'Disko\'s count says how many games will go, as in "412 games". Games that are there already are passed over and not counted. How many those are stands at the foot, as in "400 already on server".', 'PR-PROJECT-2.3, PR-PROJECT-2.6', ''),
   ('UX-HELP-12', 'Each console has its icon in white on a rounded plate in a color of its own, its name, and how many games were found for it, as in "Game Boy Advance", "118 games". Five stand in a row. With more than ten the page scrolls.', 'PR-PROJECT-2.3', ''),

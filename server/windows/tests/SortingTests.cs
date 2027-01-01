@@ -214,11 +214,13 @@ static class SortingTests
             Put("both/a.bin", Psx(1)); Put("both/b.nup", gba); Put("both/x.cue", Text("FILE \"a.bin\" BINARY\nFILE \"b.nup\" BINARY\n"));
             string held = Put("GBA/held.gba", gba.Plus(3)); Plan plan;
             using (new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) plan = Organize("Switch=switch", "ARCADE=arcade");
-            foreach (string[] one in new[] { new[] { "packed.rar", "Extraction required" }, new[] { "packed too.zip", "Extraction required" }, new[] { "pair.zip", "Several games in one file" }, new[] { "Short.m3u", "Disc file missing" }, new[] { "nothing.gba", "Empty" }, new[] { "x.cue", "Files of different consoles" }, new[] { "held.gba", "File not readable" } })
+            foreach (string[] one in new[] { new[] { "packed.rar", "Extraction required" }, new[] { "pair.zip", "Several games in one file" }, new[] { "Short.m3u", "Disc file missing" }, new[] { "nothing.gba", "Empty" }, new[] { "x.cue", "Files of different consoles" }, new[] { "held.gba", "File not readable" } })
                 Check(one[0] + ": " + Why(plan, one[0]), Why(plan, one[0]) == one[1]);
             // A PlayStation 3 disc is a PlayStation 3 game, encrypted or not.
             Check("an encrypted PlayStation 3 disc is not left out: " + Why(plan, "Shut.iso"), Why(plan, "Shut.iso") == null);
-            Same("the rest goes", new[] { "gba/fine.zip", "arcade/board.7z", "ps3/Open.iso", "ps3/Shut.iso" }, Tree(roms));
+            // A .zip whose game tells its console goes there as it is, also where that console's emulators open no archive.
+            Check("a zipped Switch game is not left out: " + Why(plan, "packed too.zip"), Why(plan, "packed too.zip") == null);
+            Same("the rest goes", new[] { "gba/fine.zip", "arcade/board.7z", "ps3/Open.iso", "ps3/Shut.iso", "switch/packed too.zip" }, Tree(roms));
         });
 
         Case("Files that are no games are not mentioned", delegate

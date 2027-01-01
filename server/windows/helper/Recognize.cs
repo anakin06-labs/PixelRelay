@@ -383,9 +383,9 @@ public static class Look {
         foreach (var f in g.Files) {
             if (f.Locked) return "is an encrypted disc"; string ext = f.Ext.TrimStart('.'); if (f.What == 's' || (f.What == 'u' && g.Files.Count > 1)) continue;
             if (f.Pack != null) {
-                if (f.Pack == "rar" || !all.Contains("+")) return "is an archive to extract";
+                // An archive whose console is known goes as it is, whether or not that console's emulators open archives: that is the player's to judge.
+                if (f.Pack == "rar") return "is an archive to extract";
                 if (ext != f.Pack) { f.Fit = f.Pack; return "has another ending than its kind"; }
-                if (f.Inside != null && !all.Contains(f.Inside)) return "is an archive to extract";
                 continue;
             }
             bool good = f.Form != null ? Forms[f.Form].Split(' ').Contains(ext) : !new[] { "chd", "rvz", "wia", "wbfs" }.Contains(ext);

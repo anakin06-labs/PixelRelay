@@ -6729,7 +6729,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-24 | manual | UX-HELP-60, UX-HELP-218 | Looking through a folder |
 | TC-UX-HELP-25 | manual | UX-HELP-11 to UX-HELP-14, UX-HELP-04 to UX-HELP-06, UX-HELP-15, UX-HELP-61, UX-HELP-66 | What was found |
 | TC-UX-HELP-26 | manual | UX-HELP-180 to UX-HELP-182 | Move |
-| TC-UX-HELP-27 | manual | UX-HELP-16 to UX-HELP-18, UX-HELP-219 to UX-HELP-220, UX-HELP-150 to UX-HELP-152, UX-HELP-142, UX-HELP-19 | The folders to check, and the files that are not included |
+| TC-UX-HELP-27 | manual | UX-HELP-16 to UX-HELP-18, UX-HELP-219 to UX-HELP-220, UX-HELP-150, UX-HELP-221, UX-HELP-151 to UX-HELP-152, UX-HELP-142, UX-HELP-19 | The folders to check, and the files that are not included |
 | TC-UX-HELP-28 | manual | UX-HELP-28 to UX-HELP-31, UX-HELP-62, UX-HELP-68, UX-HELP-67, UX-HELP-32 | While games go over |
 | TC-UX-HELP-29 | manual | UX-HELP-33, UX-HELP-143, UX-HELP-63, UX-HELP-213, UX-HELP-34 | Copied or moved |
 | TC-UX-HELP-30 | manual | UX-HELP-45, UX-HELP-199, UX-HELP-184, UX-HELP-46, UX-HELP-200, UX-HELP-183, UX-HELP-24, UX-HELP-201 to UX-HELP-202, UX-HELP-140 | Sync with handheld: which one |

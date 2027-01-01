@@ -12,6 +12,7 @@ from html.parser import HTMLParser
 # A real choice between two things of the same kind: (sheet, the names on its buttons) and what is chosen.
 CHOICES = {
     ('hw40', ('This PC', 'NAS or network')): 'two places to look for a folder',
+    ('hw93', ('This PC', 'NAS or network')): 'two places to look for a folder',
     ('hw41', ('This PC', 'NAS or network')): 'two places to look for a folder',
     ('hw66', ('Select', 'Browse')): 'the folder that was found, or another one',
     ('hw67', ('Select', 'Browse')): 'a new folder, or one that is there',

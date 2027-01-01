@@ -194,7 +194,7 @@ SET = ('Setup', [
   ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. Which way games go is chosen on the PC', 's4.14'),
   ('Back', 0, 'Presses Back', 'The side Upload, as it was left', 's4.28')]),
  ('s4.14', 'Use helper: the three steps', 'setup', '4.14', [
-  ('?', 'Is the helper opened on the PC?', [('yes', '"Transfer games" leads to the two ways', 'hw38'), ('not yet', 'The page stays as it is. Nothing has to be typed or pressed here', None)]),
+  ('?', 'Is the helper opened on the PC?', [('yes', '"Transfer games" leads to the three ways', 'hw38'), ('not yet', 'The page stays as it is. Nothing has to be typed or pressed here', None)]),
   ('?', 'Does the helper see this handheld?', [('yes, over Wi-Fi', 'The page says what to press there next, and "Helper connected"', 's4.24'), ('it works with another handheld', 'The page says "Helper in use"', 's4.27'), ('no', 'The three steps stay. A handheld on a cable, or a server on another device, needs nothing here', None)]),
   ('?', 'Has the server new games?', [('yes, and no more come', 'The page says how many are new, with a tick, and has Continue', 's4.25'), ('yes, and the number still grows', 'The three steps stay until one more look finds the same number', None), ('not yet', 'The app asks the server to look through its library every two minutes', None)]),
   ('Back', 0, 'Presses Back', 'The page "Use helper" was pressed on. The game library reads and compares again', 's4.5')]),
@@ -309,8 +309,8 @@ SET = ('Setup', [
   ('Set up server', 0, 'Clicks the card Set up server', 'A page comes at once: the helper looks at the PC', 'hw2'),
   ('Connect server', 0, 'Clicks the card Connect server', 'A server that is there is used', None),
   ('?', 'Is a server connected already?', [('yes', 'It is looked for', 'hw36'), ('no, but RomM is on this PC', 'Two cards: this PC, or another', 'hw29'), ('no, and none is on this PC', 'The two fields are empty', 'hw31'), ('not known after a moment', 'The page says that it is looked for', 'hw30')]),
-  ('Transfer games', 0, 'Clicks the card Transfer games', 'The two ways games go', 'hw38'),
-  ('?', 'Is there a server for the games?', [('yes', 'The two ways', 'hw38'), ('no', 'The page says that one is needed', 'hw39'), ('its RomM is older than 5.5', 'The page says which version is needed', 'hw81'), ('it does not answer', 'The page says what is not reached', 'hw37')]),
+  ('Transfer games', 0, 'Clicks the card Transfer games', 'The three ways games go', 'hw38'),
+  ('?', 'Is there a server for the games?', [('yes', 'The three ways', 'hw38'), ('no', 'The page says that one is needed', 'hw39'), ('its RomM is older than 5.5', 'The page says which version is needed', 'hw81'), ('it does not answer', 'The page says what is not reached', 'hw37')]),
   ('?', 'Is the job of a card done already?', [('a server on this PC is ready', 'The card Set up server has a green tick', 'hw90'), ('a connected server answers', 'The card Connect server has a green tick', 'hw91'), ('neither', 'No card has a tick', None)]),
   (None, 0, 'Presses Tab, then Space', 'Tab goes from one thing to the next, with a thin frame on it. Space presses it', None)]),
  ('hw2', 'PixelRelay Helper: looking at the PC', 'helper', '2', [
@@ -472,7 +472,15 @@ SET = ('Setup', [
  ('hw38', 'PixelRelay Helper: transfer games', 'helper', '38', [
   ('Add to server', 0, 'Clicks the card Add to server', 'Where the games are', 'hw40'),
   ('Sync with handheld', 0, 'Clicks the card Sync with handheld', 'Which handheld', 'hw56'),
+  ('Organize game folders', 0, 'Clicks the card Organize game folders', 'Where the games are, for a folder of the player\'s own', 'hw93'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
+ ('hw93', 'PixelRelay Helper: organize game folders, the source', 'helper', '93', [
+  ('This PC', 0, 'Clicks the card This PC', 'Windows\' own window, and then once more for the folder the games go to', 'hw44'),
+  ('NAS or network', 0, 'Clicks the card NAS or network', 'Windows\' own window, at the network, and then once more for the folder the games go to', 'hw44'),
+  ('USB drive', 0, 'Clicks the card USB drive', 'The page of the USB drive alone', 'hw42'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The three tasks', 'hw38'),
+  ('?', 'Is a destination chosen?', [('yes', 'The source is looked through, and the bar names the folder where the server stands on the other way', 'hw44'), ('no, the window was closed', 'The three cards are there as before, and nothing is kept', None)]),
+  ('?', 'Can the folder be used?', [('yes', 'The search begins', 'hw44'), ('no', 'One line says why: "Entire drive not supported", "No write access", or "Folder is the destination" for a source that lies in it or holds it', None)])]),
  ('hw39', 'PixelRelay Helper: transfer games, no server yet', 'helper', '39', [
   ('Set up server', 0, 'Clicks the card Set up server', 'The helper looks at the PC', 'hw2'),
   ('Connect server', 0, 'Clicks the card Connect server', 'The address and the games folder, since no RomM is on this PC', 'hw31'),
@@ -481,7 +489,7 @@ SET = ('Setup', [
   ('This PC', 0, 'Clicks the card This PC', 'Windows\' own window. What is chosen is looked through', 'hw44'),
   ('NAS or network', 0, 'Clicks the card NAS or network', 'Windows\' own window, at the network', 'hw44'),
   ('USB drive', 0, 'Clicks the card USB drive', 'The page of the USB drive alone', 'hw42'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two tasks', 'hw38'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The three tasks', 'hw38'),
   ('?', 'Is a folder chosen in Windows\' window?', [('yes', 'It is looked through', 'hw44'), ('no, the window was closed', 'The three cards are there as before', None)]),
   ('?', 'Can the folder be used?', [('yes', 'It is looked through', 'hw44'), ('no', 'One line says why', None)]),
   ('?', 'Is a USB drive there already?', [('yes', 'Its card says how many', 'hw41'), ('no', 'It says "Not connected"', None)])]),
@@ -489,7 +497,7 @@ SET = ('Setup', [
   ('This PC', 0, 'Clicks the card This PC', 'Windows\' own window. What is chosen is looked through', 'hw44'),
   ('NAS or network', 0, 'Clicks the card NAS or network', 'Windows\' own window, at the network', 'hw44'),
   ('USB drive', 0, 'Clicks the card USB drive', 'Its list', 'hw43'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two tasks', 'hw38')]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The three tasks', 'hw38')]),
  ('hw42', 'PixelRelay Helper: USB drive, none there yet', 'helper', '42', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The three cards', 'hw40'),
   ('?', 'Is a drive plugged in?', [('yes', 'Its row comes by itself', 'hw43'), ('not yet', 'The page stays as it is', None)])]),
@@ -557,17 +565,17 @@ SET = ('Setup', [
  ('hw56', 'PixelRelay Helper: cable or Wi-Fi', 'helper', '56', [
   ('USB cable', 0, 'Clicks the card USB cable', 'The page of the cable alone', 'hw59'),
   ('Wi-Fi', 0, 'Clicks the card Wi-Fi', 'The search begins. Windows may ask about the network', 'hw62'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two tasks', 'hw38'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The three tasks', 'hw38'),
   ('?', 'Is a handheld on the cable already?', [('yes', 'The first card says how many', 'hw57'), ('no', 'It says "Not connected"', None)]),
   ('?', 'Is the server on this PC?', [('yes', 'Both ways can be taken', None), ('no', 'The card Wi-Fi is paler', 'hw58')])]),
  ('hw57', 'PixelRelay Helper: cable or Wi-Fi, handhelds on the cable', 'helper', '57', [
   ('USB cable', 0, 'Clicks the card USB cable', 'Their list', 'hw60'),
   ('Wi-Fi', 0, 'Clicks the card Wi-Fi', 'The search begins. Windows may ask about the network', 'hw62'),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two tasks', 'hw38')]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The three tasks', 'hw38')]),
  ('hw58', 'PixelRelay Helper: cable or Wi-Fi, the server on another device', 'helper', '58', [
   ('USB cable', 0, 'Clicks the card USB cable', 'The page of the cable alone', 'hw59'),
   ('Wi-Fi', 0, 'Clicks the paler card', 'Nothing', None),
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The two tasks', 'hw38')]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The three tasks', 'hw38')]),
  ('hw59', 'PixelRelay Helper: cable, no handheld yet', 'helper', '59', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The two ways, cable and Wi-Fi', 'hw56'),
   ('?', 'Is a handheld set to File transfer?', [('yes, connected and unlocked', 'Its row comes by itself', 'hw60'), ('not yet', 'The page stays as it is', None)])]),
@@ -666,7 +674,7 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'Which handheld. The games that arrived stay', 'hw60')]),
  ('hw81', 'PixelRelay Helper: a RomM the app cannot use', 'helper', '81', [
   ('Try again', 0, 'Clicks Try again, or presses Enter', 'The server is looked at once more', None),
-  ('?', 'Is its RomM 5.5 or newer now?', [('yes, from Set up server', '"Server ready"', 'hw82'), ('yes, with a connected server', '"Server connected"', 'hw35'), ('yes, from Transfer games', 'The two ways games go', 'hw38'), ('not yet', 'The page stays as it is', None)]),
+  ('?', 'Is its RomM 5.5 or newer now?', [('yes, from Set up server', '"Server ready"', 'hw82'), ('yes, with a connected server', '"Server connected"', 'hw35'), ('yes, from Transfer games', 'The three ways games go', 'hw38'), ('not yet', 'The page stays as it is', None)]),
   ('RomM guide', 0, 'Clicks RomM guide', 'RomM\'s own guide opens in the browser', None),
   ('Open folder', 0, 'Clicks Open folder', 'The server\'s folder opens in Windows, for the update', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1')]),
@@ -704,12 +712,12 @@ SET = ('Setup', [
  ('hw90', 'PixelRelay Helper: start, a server on this PC is ready', 'helper', '90', [
   ('Set up server', 0, 'Clicks the card Set up server', 'The helper looks at the PC, and "Server ready" comes with the address of today', 'hw2'),
   ('Connect server', 0, 'Clicks the card Connect server', 'Two cards: this PC, or another', 'hw29'),
-  ('Transfer games', 0, 'Clicks the card Transfer games', 'The two ways games go, with this server', 'hw38'),
+  ('Transfer games', 0, 'Clicks the card Transfer games', 'The three ways games go, with this server', 'hw38'),
   ('?', 'Is the server still ready?', [('yes', 'The tick stays', None), ('no, it was stopped', 'The tick goes within seconds', 'hw1')])]),
  ('hw91', 'PixelRelay Helper: start, a connected server answers', 'helper', '91', [
   ('Connect server', 0, 'Clicks the card Connect server', 'The connected server is looked for', 'hw36'),
   ('Set up server', 0, 'Clicks the card Set up server', 'A page comes at once: the helper looks at the PC', 'hw2'),
-  ('Transfer games', 0, 'Clicks the card Transfer games', 'The two ways games go, with the server that was used last', 'hw38'),
+  ('Transfer games', 0, 'Clicks the card Transfer games', 'The three ways games go, with the server that was used last', 'hw38'),
   ('?', 'Does the server still answer?', [('yes', 'The tick stays', None), ('no', 'The tick goes within seconds', 'hw1')])])])
 
 # Who the player is on each sheet: what is in the hand, and what this way has told them by now.
@@ -822,7 +830,8 @@ HANDS = {
  'hw35': (P, 'which server is connected, and where its games folder is'),
  'hw36': (P, 'which server is looked for'),
  'hw37': (P, 'which of the two is not reached, the address or the folder'),
- 'hw38': (P, 'that a server is there, and the two ways games can go'),
+ 'hw38': (P, 'that a server is there, and the three ways games can go'),
+ 'hw93': (P, 'that the games go to a folder of their own choice, which is asked for after the source'),
  'hw39': (P, 'that games need a server first'),
  'hw40': (P, 'that the games go to the server. Where they are is asked now'),
  'hw41': (P, 'that the games go to the server, and that a USB drive was found'),

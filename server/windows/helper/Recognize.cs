@@ -439,7 +439,7 @@ public static class Look {
                 if (Has(h, 0, 0x37, 0x7A, 0xBC, 0xAF)) { f.Pack = "7z"; throw new NotSupportedException(); }
                 if (IsText(disc)) { f.What = 'n'; return; }
                 f.Console = Console(disc, ext); if (f.Console == null) Own.TryGetValue(ext, out f.Console);
-                if (f.Console != null) f.Fit = Fits(h, f.Console); if (f.Console == "3ds") Three(f, disc, h); if (f.Console == "ps3") f.Locked = Encrypted(disc);
+                if (f.Console != null) f.Fit = Fits(h, f.Console); if (f.Console == "3ds") Three(f, disc, h);
             }
         } catch (Exception) { if (!never) throw; }
         if (f.Console != null) { f.What = 'g'; if (f.Console == "switch") Switch(f); return; }
@@ -536,6 +536,7 @@ public static class Look {
         return names;
     }
     // A PlayStation 3 disc as it is copied from the console's drive is encrypted: its program does not begin as one does.
+    // Nothing asks this at present: a PlayStation 3 disc is taken as a PlayStation 3 game, encrypted or not.
     static bool Encrypted(Image d) {
         var v = Sector(d, 16); if (Ascii(v, 1, 5) != "CD001") return false; long at = BitConverter.ToUInt32(v, 158);
         foreach (string part in new[] { "PS3_GAME", "USRDIR", "EBOOT.BIN" }) if (!Names(d, at, 2048).TryGetValue(part, out at)) return false;

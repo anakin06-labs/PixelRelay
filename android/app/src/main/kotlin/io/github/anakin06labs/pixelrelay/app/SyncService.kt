@@ -155,7 +155,7 @@ class SyncService : Service() {
         } catch (error: Exception) {
             // Android refuses this when the app is restarted in the background. The periodic worker and
             // the next time the app is opened start the service again.
-            worker.quitSafely()
+            worker.quitSafely(); watcher.quitSafely()
             stopSelf()
             return
         }
@@ -353,7 +353,8 @@ class SyncService : Service() {
         runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) }
         watch.close()
         nudges?.stop()
-        worker.quitSafely()
+        // The watch on the app in front ends with the service: it does not go on beside the next one.
+        worker.quitSafely(); watcher.quitSafely()
         super.onDestroy()
     }
 

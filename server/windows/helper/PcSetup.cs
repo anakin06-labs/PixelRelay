@@ -292,7 +292,7 @@ namespace PixelRelayHelper
             doing = Doing.Downloading; string winget = m.OnPath("winget.exe");
             if (winget != null)
             {
-                Ran ran; using (Seeing()) ran = m.Do(Tool.Winget, winget, "install --exact --id Docker.DockerDesktop --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --override \"" + Quietly + "\"", 0); write("winget ended: 0x" + ran.Code.ToString("X8"));
+                Ran ran; using (Seeing()) ran = m.Do(Tool.Winget, winget, "install --exact --id Docker.DockerDesktop --source winget --silent --accept-package-agreements --disable-interactivity --override \"" + Quietly + "\"", 0); write("winget ended: 0x" + ran.Code.ToString("X8"));
                 Answer said = OfWinget(ran); if (said != Answer.Failed) return said; write("Downloading Docker from docker.com");
             }
             doing = Doing.Downloading; string file = Path.Combine(m.Own, "PixelRelay", "Docker Desktop Installer.exe"); Answer got = m.Fetch("https://desktop.docker.com/win/main/" + (m.Facts().IsArm ? "arm64" : "amd64") + "/Docker%20Desktop%20Installer.exe", file, "Docker Inc"); if (got != Answer.Ok) return got;

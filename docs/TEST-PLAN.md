@@ -1172,7 +1172,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Set the server up with "Handheld access" on. Read the last page, and open its address in the handheld's browser.
+1. Set the server up with "Sync over Wi-Fi" on. Read the last page, and open its address in the handheld's browser.
 2. Press "Allow" and try again. Delete the server's rule in Windows' firewall, choose "Set up server" again, and press "Allow".
 3. Stop the server in Docker, set up another with "Install new server" and the option off, and open its address on the PC and on the handheld.
 
@@ -1185,7 +1185,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Read the address on the last page, press "Copy", and paste it in a browser. Press "Options", read the folder there, and press "Open folder".
-2. Give the PC another address, open the helper again and choose "Set up server". Press "Options", turn "Handheld access" off and on, and go back.
+2. Give the PC another address, open the helper again and choose "Set up server". Press "Options", turn "Sync over Wi-Fi" off and on, and go back.
 
 **Expected result.** The address opens the server, and the button said "Copied". Under "Server location" stands the folder the server is in, and Windows opens that one. Afterward the page has the new address, and it opens the server as well. The page says that the PC has to stay on and signed in for saves to sync.
 
@@ -1274,7 +1274,7 @@ for the build at hand. Results are not kept in this document.
 
 **Priority.** A. **Minutes.** 4.
 
-**Precondition.** Somebody goes through "Set up server" for the first time on a PC in a home network, with "Handheld access" on, and has just made the RomM account.
+**Precondition.** Somebody goes through "Set up server" for the first time on a PC in a home network, with "Sync over Wi-Fi" on, and has just made the RomM account.
 
 **Steps.**
 
@@ -8792,7 +8792,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks Start with Windows: Its switch changes, and its line says what holds now.
-2. Clicks Handheld access: Its switch changes, and its line says what holds now.
+2. Clicks Sync over Wi-Fi: Its switch changes, and its line says what holds now.
 3. Clicks Open folder: The folder opens in Windows.
 4. Clicks Back, or presses Esc: The page it was opened from. The switches stay as they are. The screen is then "PixelRelay Helper: a server that was ready before".
 

@@ -258,7 +258,7 @@ namespace PixelRelayHelper
         /// <summary>Whether Windows has to be asked, by how the PC is and what the player chose.</summary>
         bool Permits { get { return found.AsksForFeatures || (found.AsksForNetwork && kept.Handhelds); } }
         bool Its { get { return found.Server != null && Same(found.Server, kept.Folder); } }
-        const string Another = "Existing Docker found", Old = "Previous server data found", There = "Existing server found", Fresh = "Install new server", Server0 = "Use existing server", Access = "Handheld access";
+        const string Another = "Existing Docker found", Old = "Previous server data found", There = "Existing server found", Fresh = "Install new server", Server0 = "Use existing server", Access = "Sync over Wi-Fi";
         /// <summary>What has to be asked before the steps are shown, or null.</summary>
         string Question() { return found.Server != null && !Same(found.Server, spot.Folder) && spot.Is != SpotIs.Server ? There : found.OldData && spot.Is != SpotIs.Server ? Old : found.OtherDocker && !found.Docker ? Another : null; }
         const string OfOld = "data"; string There0 { get { return found.Server ?? OfOld; } }

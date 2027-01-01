@@ -343,7 +343,7 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The page with the folder', 'hw3')]),
  ('hw7', 'PixelRelay Helper: options', 'helper', '7', [
   ('Start with Windows', 0, 'Clicks the row', 'Its switch changes, and its line says what holds now', None),
-  ('Handheld access', 0, 'Clicks the row', 'Its switch changes, and its line says what holds now', None),
+  ('Sync over Wi-Fi', 0, 'Clicks the row', 'Its switch changes, and its line says what holds now', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The page it was opened from. The switches stay as they are', 'hw4')]),
  ('hw8', 'PixelRelay Helper: permission required', 'helper', '8', [
   ('Cancel', 0, 'Clicks Cancel', 'The question whether to stop here', 'hw19'),
@@ -672,7 +672,7 @@ SET = ('Setup', [
   ('?', 'Can handhelds reach it?', [('yes', 'The page stays as it is', None), ('no', 'The page says what blocks them, with Allow', 'hw25'), ('they are not to', 'The address is for this PC only', 'hw26')])]),
  ('hw83', 'PixelRelay Helper: options of a server that is ready', 'helper', '83', [
   ('Start with Windows', 0, 'Clicks Start with Windows', 'Its switch changes, and its line says what holds now', None),
-  ('Handheld access', 0, 'Clicks Handheld access', 'Its switch changes, and its line says what holds now', None),
+  ('Sync over Wi-Fi', 0, 'Clicks Sync over Wi-Fi', 'Its switch changes, and its line says what holds now', None),
   ('Open folder', 0, 'Clicks Open folder', 'The folder opens in Windows', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The page it was opened from. The switches stay as they are', 'hw82')]),
  ('hw84', 'PixelRelay Helper: what is missing where, over Wi-Fi', 'helper', '84', [

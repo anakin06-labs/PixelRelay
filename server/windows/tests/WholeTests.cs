@@ -147,7 +147,7 @@ static class WholeTests
 
         Case("Install again while Windows still asks: the old question is never used with other choices", delegate { m.Is.Wsl = null; Asks(delegate { if (hands.Did.Contains("wsl")) m.Is.Wsl = new Version(2, 6, 0); }); }, delegate
         {
-            Install(); Title(Permission); Press("Cancel"); Press("Options"); Press("Handheld access"); Press("Back"); Press("Install"); Check("it waits", Title(Permission) && m.Asks.Count == 1); Yes.Set(); Check("then Windows is asked for what is wanted now: " + m.All, Soon(() => window.Setting.Here == At.Account) && m.All.StartsWith("rights: wsl rule=8080 | rights: wsl | "));
+            Install(); Title(Permission); Press("Cancel"); Press("Options"); Press("Sync over Wi-Fi"); Press("Back"); Press("Install"); Check("it waits", Title(Permission) && m.Asks.Count == 1); Yes.Set(); Check("then Windows is asked for what is wanted now: " + m.All, Soon(() => window.Setting.Here == At.Account) && m.All.StartsWith("rights: wsl rule=8080 | rights: wsl | "));
             Check("and only that is done: " + hands.All, hands.All == "wsl" && ServerFile.In(m.RomM).OnlyHere);
         });
 
@@ -174,25 +174,25 @@ static class WholeTests
             Case("A server for this PC alone, picked with Change, stays so" + (ours ? "" : ", also one made by hand"), put, delegate
             {
                 string before = File.ReadAllText(file); Open(); Change(In("Servers\\RomM")); Press("Next"); Check("it is one that is there and stopped, not one to be installed", Title(Stopped) && Can("Start server"));
-                Press("Options"); Check(ours ? "its access is shown as it is" : "of one made by hand it is not to be chosen", ours ? !window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value : window.Setting.Show().Bits.All(b => b.Text != "Handheld access")); Press("Back"); Press("Start server");
+                Press("Options"); Check(ours ? "its access is shown as it is" : "of one made by hand it is not to be chosen", ours ? !window.Setting.Show().Bits.Single(b => b.Text == "Sync over Wi-Fi").On.Value : window.Setting.Show().Bits.All(b => b.Text != "Sync over Wi-Fi")); Press("Back"); Press("Start server");
                 Check("started, its address is the one on this PC", Title(Ready) && Text("label") == "Address on this PC" && Address("localhost:8080")); Check("its file is as it was, and no rule was made", File.ReadAllText(file) == before && !Rule);
             });
         }
 
         Case("A server for this PC alone is opened when the player turns the switch on", delegate { Ours(In("Servers\\RomM"), In("Servers\\RomM"), false); }, delegate
         {
-            Open(); Change(In("Servers\\RomM")); Press("Next"); Press("Options"); Press("Handheld access"); Press("Back"); Press("Start server"); Soon(() => window.Setting.Here == At.Ready || window.Setting.Here == At.Account); Check("its file lets them in, and the rule is made", !ServerFile.In(In("Servers\\RomM")).OnlyHere && Rule && Files.Length == 1);
+            Open(); Change(In("Servers\\RomM")); Press("Next"); Press("Options"); Press("Sync over Wi-Fi"); Press("Back"); Press("Start server"); Soon(() => window.Setting.Here == At.Ready || window.Setting.Here == At.Account); Check("its file lets them in, and the rule is made", !ServerFile.In(In("Servers\\RomM")).OnlyHere && Rule && Files.Length == 1);
         });
 
         Case("A new server beside a closed one begins with the usual access", delegate { Ours(In("Servers\\RomM"), In("Servers\\RomM"), false); }, delegate
         {
-            Open(); Press("Next"); Press("Install"); Title(Found); Press(Fresh); Press("Options"); Check("on", Title("Options") && window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value);
-            Press("Back"); Press("Back"); Press("Next"); Press("Use existing server"); Check("the closed one, chosen after all", Title(Stopped)); Press("Options"); Check("is still closed", !window.Setting.Show().Bits.Single(b => b.Text == "Handheld access").On.Value);
+            Open(); Press("Next"); Press("Install"); Title(Found); Press(Fresh); Press("Options"); Check("on", Title("Options") && window.Setting.Show().Bits.Single(b => b.Text == "Sync over Wi-Fi").On.Value);
+            Press("Back"); Press("Back"); Press("Next"); Press("Use existing server"); Check("the closed one, chosen after all", Title(Stopped)); Press("Options"); Check("is still closed", !window.Setting.Show().Bits.Single(b => b.Text == "Sync over Wi-Fi").On.Value);
         });
 
         Case("A server that runs is opened to handhelds from its own page, and closed again", delegate { m.Opened = m.Up = true; Ours(m.RomM, m.RomM, false); Answers(8080, Beat); }, delegate
         {
-            Open(); Check("for this PC alone", Title(Ready) && Text("label") == "Address on this PC" && m.All == ""); Press("Options"); Press("Handheld access"); Press("Back"); Check("its file lets them in, it is started anew, and the rule is made: " + m.All, Soon(() => window.Setting.Here == At.Ready && Rule) && !ServerFile.In(m.RomM).OnlyHere && m.All.Contains(" up -d") && !m.All.Contains(" pull") && Files.Length == 1);
+            Open(); Check("for this PC alone", Title(Ready) && Text("label") == "Address on this PC" && m.All == ""); Press("Options"); Press("Sync over Wi-Fi"); Press("Back"); Check("its file lets them in, it is started anew, and the rule is made: " + m.All, Soon(() => window.Setting.Here == At.Ready && Rule) && !ServerFile.In(m.RomM).OnlyHere && m.All.Contains(" up -d") && !m.All.Contains(" pull") && Files.Length == 1);
         });
 
         // ---- a RomM the app cannot use ----

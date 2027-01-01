@@ -345,7 +345,7 @@ server gets another name. A port that another program uses, or that Windows keep
 opens it in Windows. A path too long for its field is shortened in its middle, and the pointer
 shows all of it.
 
-**Who can reach it.** With "Handheld access" on, the firewall has a rule for the
+**Who can reach it.** With "Sync over Wi-Fi" on, the firewall has a rule for the
 server's port on private networks. With it off, the port is tied to this PC, because Docker has
 rules of its own that would let other devices in.
 

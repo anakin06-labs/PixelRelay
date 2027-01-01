@@ -23,6 +23,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("PixelRelay Helper")]
 [assembly: AssemblyProduct("PixelRelay")]
+[assembly: AssemblyCompany("PixelRelay")]
+[assembly: AssemblyCopyright("The PixelRelay contributors. GNU General Public License, version 3.")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
 namespace PixelRelayHelper

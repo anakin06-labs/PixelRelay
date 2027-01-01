@@ -548,7 +548,9 @@ SET = ('Setup', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw45'),
   ('?', 'Was a console picked?', [('yes', 'Back compares the games with the server\'s once more', 'hw92'), ('no', 'Nothing is compared again', None)])]),
  ('hw54', 'PixelRelay Helper: files not included', 'helper', '54', [
-  ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw45')]),
+  ('Open folder', 0, 'Clicks Open folder at a file', 'Its folder opens in Windows, with the file selected. The list stays', None),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The page from which Show was pressed', 'hw45'),
+  ('?', 'Is the folder there?', [('yes', 'It opens. With the file gone, the folder alone', None), ('no', 'The row says "Folder not found" in the place of its reason', None)])]),
  ('hw55', 'PixelRelay Helper: stopped', 'helper', '55', [
   ('Copy', 0, 'Clicks Copy, or presses Enter', 'It goes on with what is left', 'hw48'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The choice of the source. The games that arrived stay', 'hw40')]),

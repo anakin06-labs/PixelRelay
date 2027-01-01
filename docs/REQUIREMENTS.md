@@ -479,6 +479,9 @@ is written in section 3.
   alone.
 - **PR-FIND-4.3** A new version or fork of a working emulator is recognized without a new
   version of the app.
+- **PR-FIND-4.4** For every synced emulator, and every fork that is tested apart, the list of
+  emulators names where its versions are published and which one was tested. The README names
+  the same versions. A newer one is noticed and tested (RELEASING.md).
 
 #### PR-FIND-5 Two versions of one emulator share a save
 **Requirement.** Each installed version of an emulator has its own card, and the

@@ -1727,6 +1727,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-127 | app | PR-FIND-4.2 | a Switch emulator is Soon, and one added before is no longer looked after |
 | TC-FIND-128 | pc | PR-FIND-4 | the list of emulators is well formed, and no app is listed twice |
 | TC-FIND-130 | app | PR-FIND-4 | an older list does not bring back an emulator that was taken out |
+| TC-FIND-2090 | app | PR-FIND-4.4 | every emulator that is synced says where its versions are published and which one was tested, as the README does |
+| TC-FIND-2091 | app | PR-FIND-4.4 | a newer list that names the tested versions is taken as one that does not |
 | TC-FIND-131 | app | PR-FIND-4.3 | a newer list of emulators is taken once a day, also on a device where that was once switched off |
 | TC-FIND-132 | app | PR-FIND-4.2 | a system whose saves are Soon is never called safe, and its saves are left alone |
 | TC-FIND-1100 | app | PR-FIND-4.1 | Emulators holds App storage, Save states, Disko and Earlier saves, and nothing else |

@@ -23,6 +23,10 @@ A security problem is reported [in private](SECURITY.md), and not as an issue.
 Say what you want to do, and when you run into it: "I play X on two handhelds and ..." is a better start
 than a setting. An emulator can be added when its saves can be told apart by game and put back safely.
 
+New versions of the emulators that are synced are noticed by themselves: each opens an issue with the label
+`emulator`, with a list of what to test. If you have that version, say in the issue what you tried and what
+happened. How it goes on from there is in [RELEASING.md](docs/RELEASING.md).
+
 ## Change the code
 
 Pull requests are welcome, for a correction, a new emulator or a feature.

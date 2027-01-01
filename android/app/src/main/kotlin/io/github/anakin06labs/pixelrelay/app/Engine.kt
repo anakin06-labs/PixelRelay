@@ -352,6 +352,8 @@ class Engine private constructor(private val context: Context) {
 
     /** Tests only: what Android says of an app: installed, not, or no answer. */
     @Volatile internal var presentForTest: ((String) -> Boolean?)? = null
+    /** Tests only: what happens before the games of an emulator's page are read, such as a slow card. */
+    @Volatile internal var pageReadForTest: (() -> Unit)? = null
     /** Whether an emulator is installed, in any of the versions that share its saves. Null when that cannot be told: one that is not known to be gone is here. */
     private fun installedNow(emulatorId: String): Boolean? {
         val family = Emulators.familyOf(emulatorId)

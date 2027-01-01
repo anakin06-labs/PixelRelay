@@ -66,6 +66,11 @@ private const val THERE = 0.4f
  */
 class Highlight {
     private var owner: Any? = null
+    /** What a thing said of itself as it took the highlight, or as it moved under it. */
+    private class Said(val who: Any, val where: Rect, val corner: Float, val onAccent: Boolean, val toScroll: (Rect) -> Float, val on: Any?, val laid: Boolean)
+    private var said: Said? = null
+    /** The thing it was on when a thing of another page took it, until that thing says itself that it has it no longer. */
+    private var before: Said? = null
     /** The thing it is on, in the app's own frame; null while the controller is on nothing that shows it (touch). */
     var at by mutableStateOf<Rect?>(null)
         private set
@@ -115,6 +120,7 @@ class Highlight {
         if (laid) sides = where
         @Suppress("NAME_SHADOWING") val where = sides?.takeIf { !laid }?.let { where.copy(left = it.left, right = it.right) } ?: where
         if (owner !== who) {
+            before = said?.takeIf { it.who === owner }
             keep()
             // A thing of another page is not glided to: what lies between the two is nothing the player went through.
             val turned = known && page != on
@@ -122,11 +128,24 @@ class Highlight {
             if (turned) since = 0f
         }
         page = on
+        said = Said(who, where, corner, onAccent, toScroll, on, laid)
         at = where; held = null; this.toScroll = toScroll; this.corner = minOf(corner, where.minDimension / 2); this.onAccent = onAccent
     }
 
-    /** [who] has it no longer. Only the one it is on can take it away: it is never on two things, and never lost to a third. */
-    fun off(who: Any) { if (owner === who) { held = drawn(); keep(); owner = null; at = null } }
+    /**
+     * [who] has it no longer. Only the one it is on can take it away: it is never on two things, and never lost to a third.
+     * A thing of the page left says where it lies once more as its page is moved away, before it knows that the controller is on
+     * a thing of the page come to, and takes the highlight from that one. As it gives it up, the thing of the other page has it
+     * again, unless that one gave it up itself meanwhile: a page that is opened does not lose its highlight to the page left.
+     */
+    fun off(who: Any) {
+        if (before?.who === who) before = null
+        if (owner !== who) return
+        val back = before?.takeIf { it.on != page }
+        before = null; said = null
+        held = drawn(); keep(); owner = null; at = null
+        if (back != null) on(back.who, back.where, back.corner, back.onAccent, back.toScroll, back.on, back.laid)
+    }
 
     /** While it lies on its thing the thing says where it is: a glide sets out from there, standing. */
     private fun keep() {

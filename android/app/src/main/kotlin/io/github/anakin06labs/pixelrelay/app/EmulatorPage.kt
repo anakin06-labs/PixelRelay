@@ -311,6 +311,7 @@ internal class EmulatorModel(val items: List<EmulatorPage.Item>, val games: Map<
 
 /** Reads what an emulator's page lists. It looks at folders, so never on the screen's own thread. */
 internal fun Engine.emulatorModel(entries: List<Entry>, id: String, off: Boolean, unread: Boolean = false): EmulatorModel {
+    pageReadForTest?.invoke()
     val here = pageGames(entries, id)
     val there = entries.mapNotNull { it.game }.filter { it.canFetch && id in library.owners(it.system) }.distinctBy { it.key }
     val limited = limitsOf(id)

@@ -364,7 +364,8 @@ class Stage(private val rule: ComposeTestRule) {
     fun live(millis: Long) { var at = System.currentTimeMillis(); val end = at + millis; while (at < end) { Thread.sleep(16); val now = System.currentTimeMillis(); step(now - at); at = now } }
 
     /** Whether the app is reading something for the page on another thread: what it finds is not on the page yet. */
-    private fun busy(): Boolean = Thread.getAllStackTraces().any { (thread, stack) -> thread.name.startsWith("DefaultDispatcher-worker") && stack.isNotEmpty() && stack.none { it.className.endsWith("CoroutineScheduler\$Worker") && it.methodName in setOf("park", "tryPark") } }
+    /** Whether something is being read for the page on another thread. */
+    fun busy(): Boolean = Thread.getAllStackTraces().any { (thread, stack) -> thread.name.startsWith("DefaultDispatcher-worker") && stack.isNotEmpty() && stack.none { it.className.endsWith("CoroutineScheduler\$Worker") && it.methodName in setOf("park", "tryPark") } }
 
     private fun signature(): String = things().joinToString("\n") { it.toString() + (it.scroll?.at ?: "") } + "\n" + words().joinToString("|") { it.text + it.bounds.box() }
 

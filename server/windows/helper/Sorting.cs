@@ -60,8 +60,13 @@ namespace PixelRelayHelper
 
         /// <summary>The folder itself is not there yet. It is made with the first game.</summary>
         public readonly bool Fresh;
-        Shelf(string root, bool inside, bool handheld) { Root = root; this.inside = inside; this.handheld = handheld; Fresh = handheld && !Place.There(root); folders = Fresh ? new List<Entry>() : Place.List(root).Where(e => e.Folder).ToList(); }
-        public static Shelf OfServer(GamesFolder at) { return new Shelf(at.Root, at.Inside, false); }
+        /// <summary>A folder the player chose in the place of the server: the games are sorted into it as into a server's games folder.</summary>
+        public readonly bool Own;
+        /// <summary>The folder that is there: the one the consoles are in, or the one above it until the first game has made it.</summary>
+        public string Ground { get { return Fresh && !Place.There(Root) ? Root.Substring(0, Root.LastIndexOf('\\')) : Root; } }
+        Shelf(string root, bool inside, bool handheld, bool own = false) { Root = root; this.inside = inside; this.handheld = handheld; Own = own; Fresh = (handheld || own) && !Place.There(root); folders = Fresh ? new List<Entry>() : Place.List(root).Where(e => e.Folder).ToList(); }
+        /// <summary>A server's games folder, or with own a folder of the player's in its place, which need not be there yet.</summary>
+        public static Shelf OfServer(GamesFolder at, bool own = false) { return new Shelf(at.Root, at.Inside, false, own); }
         /// <summary>A handheld's own games folder. Its console folders keep their names; a new one has the name the app would give it.</summary>
         public static Shelf OfHandheld(string root) { return new Shelf(root, false, true); }
 
@@ -250,7 +255,7 @@ namespace PixelRelayHelper
                 if (g.Why == null && g.Console != null) { Place(g, shelf, plan); step(compared += g.Files.Count(f => !Shelf.IsList(f.Path))); }
                 if (g.Why == null) continue;
                 Found worst = g.Why.Contains("another ending") ? g.Files.FirstOrDefault(f => f.Fit != null && (f.What == 'g' || f.Pack != null)) ?? g.First : g.First;
-                plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("on server", "on handheld") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList(), Paths = g.Files.Select(f => f.Path).ToList() });
+                plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("on server", "on handheld") : shelf.Own ? Reason(g.Why, worst.Fit).Replace("on server", "in folder") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList(), Paths = g.Files.Select(f => f.Path).ToList() });
             }
             return plan;
         }
@@ -308,7 +313,7 @@ namespace PixelRelayHelper
             if (server != null && Below(folder, server)) return "Folder is the server\u2019s games folder";
             return folder.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase) ? "Entire drive not supported" : null;
         }
-        static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
+        internal static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
         /// <summary>Why nothing was found in these folders, where the server's own library lies in each of them: it is passed over, and it was all there is.</summary>
         public static string Nothing(IEnumerable<string> folders, string server) { return server != null && folders.Any() && folders.All(f => !Places.IsHandheld(f) && Below(server, f)) ? Not(server, server) : null; }
     }

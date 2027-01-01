@@ -221,6 +221,16 @@ static class SortingTests
             Same("the rest goes", new[] { "gba/fine.zip", "arcade/board.7z", "ps3/Open.iso", "ps3/Shut.iso" }, Tree(roms));
         });
 
+        Case("A folder of the player's own gets the games as a library has them, and is made with the first game", delegate
+        {
+            string own = Path.Combine(home, "Sorted"), its = Path.Combine(own, "roms"); Directory.CreateDirectory(own); Put("x/New.gba", gba); Put("x/Boy.gb", gb);
+            Shelf shelf = Shelf.OfServer(GamesFolder.Known(its, false), true); Plan plan = Look().Plan(shelf);
+            Check("both go, and looking made nothing", plan.Go.Count == 2 && !Directory.Exists(its) && shelf.Ground == own); Check("copied", Copy(plan, shelf) == End.Done);
+            Same("by console under roms", new[] { "roms/gb/Boy.gb", "roms/gba/New.gba" }, Tree(own));
+            Shelf again = Shelf.OfServer(GamesFolder.Known(its, false), true); Plan second = Look().Plan(again); Check("the second time they are there already", second.Go.Count == 0 && second.Have == 2 && again.Ground == its);
+            bool gone = false; try { Shelf.OfServer(GamesFolder.Known(Path.Combine(home, "no server", "roms"), false)); } catch (IOException) { gone = true; } Check("a server's folder that is gone is still not taken for a new one", gone);
+        });
+
         Case("Files that are no games are not mentioned", delegate
         {
             Put("GBA/Game.gba", gba); Put("GBA/notes.txt", Text("a note")); foreach (string one in new[] { "cover.jpg", "Game.srm", "Game.sav", "tool.exe" }) Put("GBA/" + one, Bytes(512)); Put("GBA/bios/gba_bios.bin", gba.Plus(1)); Put("GBA/[BIOS] Console.bin", gba.Plus(2));

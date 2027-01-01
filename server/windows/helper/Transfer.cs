@@ -88,7 +88,7 @@ namespace PixelRelayHelper
             {
                 const float wide = (Inner - 32) / 3f; Action<int, string, string, string, string, EventHandler> tile = (at, icon, text, says, called, does) => { Tile0 one = Put(new Tile0(icon, text, says, 2), Margin0 + at * (wide + 16), Top0, wide, 262); one.Name = called; one.Click += does; };
                 tile(0, "Pc", "This PC", "Folder with games", "Browse This PC", delegate { ChooseSource(PixelRelay.FolderWindow.ThisPc); }); tile(1, "Network", "NAS or network", "Shared folder with games", "Browse Network", delegate { ChooseSource(PixelRelay.FolderWindow.Network); });
-                tile(2, "Usb", "USB drive", s.Sticks.Count > 0 ? Words.Number(s.Sticks.Count) + " connected" : "Not connected", "way USB drive", delegate { drives = true; Refresh0(); }); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Games); }); return;
+                tile(2, "Usb", "USB drive", s.Sticks.Count > 0 ? Words.Number(s.Sticks.Count) + " connected" : "Not connected", "way USB drive", delegate { drives = true; Refresh0(); }); back = Button("Back", false, false, Margin0, Foot, delegate { ToServer(); Go(Page.Games); }); return;
             }
             Put(new Head("Usb", "USB drive", ""), Margin0, Top0, Inner, 32).Name = "head"; back = Button("Back", false, false, Margin0, Foot, delegate { drives = false; Refresh0(); });
             if (s.Sticks.Count == 0) { Put(new Todo("", "Plug a USB drive ", "into this PC", false, 20, 0), Margin0, 296, Inner, 64).Name = "ask"; return; }
@@ -102,6 +102,26 @@ namespace PixelRelayHelper
             Middle(new Site(icon, name, says, connected), 0, y, Inner, high).Name = "site " + name; y += high == 50 ? 56 : high + 9;
         }
 
+        /// <summary>The folder the games from the PC go to in the place of the server, or null.</summary>
+        string dest;
+        /// <summary>The server is where the games go again: a folder holds for one visit of this path.</summary>
+        void ToServer() { dest = null; desk.Place = null; }
+
+        /// <summary>
+        /// Takes a folder of the player's own as the place for the games from the PC. Returns why it cannot be used, and then the place stays
+        /// as it was; null when it is taken. No page offers this yet.
+        /// </summary>
+        internal string Destination(string chosen)
+        {
+            string folder; try { folder = Path.GetFullPath(chosen); } catch (ArgumentException) { return "Folder not found"; } catch (NotSupportedException) { return "Folder not found"; } catch (PathTooLongException) { return "Folder not found"; } if (folder.Length > 3) folder = folder.TrimEnd('\\');
+            string why = Sorting.Not(folder, null) ?? (Directory.Exists(folder) ? null : "Folder not found");
+            if (why == null && !beside.Ask("right at " + folder, GamesFolder.Known(folder, false).MayWrite, true, true)) why = "No write access";
+            if (why != null) return why;
+            // The server's own games folder, chosen by hand, is the server.
+            GamesFolder its = GamesFolder.Of(folder); Server at = desk.Server; bool same = its != null && at != null && its.Root.Equals(at.Root, StringComparison.OrdinalIgnoreCase);
+            dest = same ? null : folder; desk.Place = dest; Refresh0(); return null;
+        }
+
         void ChooseSource(string begins)
         {
             string[] chosen = Folders("Select game folders", true, begins); if (chosen.Length > 0) Source(chosen);
@@ -110,8 +130,8 @@ namespace PixelRelayHelper
         /// <summary>These folders are looked through for the server. One that cannot be used is said, and nothing is looked through.</summary>
         void Source(IEnumerable<string> chosen)
         {
-            Server at = desk.Server; if (at == null) { Go(Page.Games); return; } adding = true; refused = null; List<string> all = new List<string>();
-            foreach (string one in chosen) { string not; all = Sorting.With(all, one, at.Root, out not); if (not != null) { refused = not; refusedFolder = one; break; } }
+            Server at = desk.Server == null ? null : desk.Target; if (at == null) { Go(Page.Games); return; } adding = true; refused = null; List<string> all = new List<string>();
+            foreach (string one in chosen) { string not = desk.Refuses(one); if (not == null) all = Sorting.With(all, one, at.Root, out not); if (not != null) { refused = not; refusedFolder = one; break; } }
             // A server that somebody else of this PC set up may not take anything from this person.
             if (refused == null && !beside.Ask("right at " + at.Root, at.Folder.MayWrite, true, true)) { refused = "No write access"; refusedFolder = all[0]; }
             desk.Begin(Way.PcToServer, null, refused == null ? all : null); Go(Page.Work);
@@ -146,7 +166,7 @@ namespace PixelRelayHelper
         {
             // After a move what the server had already is still in the old folder, and is said.
             bool have = v.Have > 0 && v.Games > 0 && (!done || v.Moves);
-            float x = Margin0; if (have) x = Said0("have", Words.Number(v.Have) + (v.ToHandheld ? " already on handheld" : " already on server"), x) + 16;
+            float x = Margin0; if (have) x = Said0("have", Words.Number(v.Have) + (v.ToHandheld ? " already on handheld" : v.ToFolder ? " already in folder" : " already on server"), x) + 16;
             if (v.Asked > 0) x = Shows0("folders", Folders0(v.Asked), false, x) + 16; if (v.Out > 0) Shows0("files", Out(v.Out), true, x);
         }
         static string Folders0(int n) { return Words.Number(n) + (n == 1 ? " folder" : " folders") + " without a console"; }

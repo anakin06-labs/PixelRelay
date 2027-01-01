@@ -197,6 +197,25 @@ static class WindowTests
             Check("it has its reason, and nothing to press but Back", Said("nothing.gba, Empty") && !window.Every().Any(p => p.AccessibleName == "Open folder"));
         });
 
+        Case("The games can go to a folder of the player's own in the place of the server", delegate
+        {
+            string sorted = Path.Combine(home, "Sorted"); Directory.CreateDirectory(sorted); Put(pile, "a/One.gba", Game(3000, 1)); Put(pile, "a/Two.gba", Game(3000, 2)); Put(pile, "a/Boy.gb", Boy(3));
+            Func<bool> toSource = () => { if (window.Here == Page.Start) Press("Transfer games"); if (window.Here == Page.Games) Press("Add to server"); return window.Here == Page.Source; };
+            // No page offers the folder yet: it is given to the window as a page would give it.
+            Check("where the games are is asked, and the server is where they go", toSource() && window.Told.Contains("To Server, "));
+            Check("the drive Windows is on is not taken whole, nor a folder that is not there", window.Destination(Environment.GetEnvironmentVariable("SystemDrive") + "\\") == "Entire drive not supported" && window.Destination(Path.Combine(home, "nowhere")) == "Folder not found" && window.Told.Contains("To Server, "));
+            Check("the folder stands where the server stood, with its free room: " + window.Told, window.Destination(sorted) == null && window.Here == Page.Source && window.Told.Contains("To This PC, " + sorted + ", ") && window.Told.Contains(" free.") && !window.Told.Contains("Server"));
+            Check("nothing is made by choosing", Tree(sorted).Count == 0 && !Directory.Exists(Path.Combine(sorted, "roms")));
+            choose = new[] { sorted }; Press("Browse This PC"); Check("the folder itself is no source: " + Text("nothing"), window.Here == Page.Work && Text("nothing") == "Folder is the destination" && Press("Back") && window.Here == Page.Source);
+            choose = new[] { home }; Press("Browse This PC"); Check("nor a folder that it lies in", Text("nothing") == "Folder is the destination" && Press("Back"));
+            choose = new[] { pile }; Press("Browse This PC"); Check("the games are found, and the folder is named on the page: " + window.Told, Soon(() => window.Told.EndsWith(". 3 games")) && window.Told.Contains("To This PC, " + sorted + ", ") && !window.Told.Contains("Server") && Tree(sorted).Count == 0);
+            Check("copied", Copy() && Soon(() => window.Told.Contains("3 copied"))); Check("by console, in the layout a RomM library has: " + string.Join(" ", Tree(sorted)), Tree(sorted).SequenceEqual(new[] { "roms/gb/Boy.gb", "roms/gba/One.gba", "roms/gba/Two.gba" })); Check("and nothing went to the server", Tree(roms).Count == 0 && window.Told.Contains("To This PC, " + sorted));
+            Check("Done ends the path", Press("Done") && window.Here == Page.Start); Check("the next time the server is where the games go", toSource() && window.Told.Contains("To Server, "));
+            window.Destination(sorted); choose = new[] { pile }; Press("Browse This PC"); Check("what the folder has is known by its contents: " + Text("nothing"), Soon(() => Text("nothing") == "3 already in folder"));
+            Check("the folder is a games folder now, as a RomM library is", GamesFolder.Of(sorted) != null && GamesFolder.Of(sorted).Root == Path.Combine(sorted, "roms"));
+            Press("Back"); Check("Back to the two ways puts the server back", Press("Back") && window.Here == Page.Games && Press("Add to server") && window.Told.Contains("To Server, "));
+        });
+
         Case("Moving: asked once, never by Enter, and the old folder is left with what is no game", delegate
         {
             for (int n = 0; n < 3; n++) Put(pile, "gba/Game " + n + ".gba", Game(5000 + n, n)); Put(pile, "gba/Game 1.sav", new byte[] { 1 }); Put(pile, "There.gba", Game(5000, 70)); Put(roms, "gba/Other name.gba", Game(5000, 70)); Dictionary<string, string> before = Sums(pile); Add(); Soon(() => Can("Copy")); Check("Copy is the main button, and Move stands beside it", Can("Move") && window.Part("Move").Right < window.Part("Copy").Left);

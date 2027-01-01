@@ -81,10 +81,15 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty("robolectric.logging", "stdout")
+            val order = providers.gradleProperty("order").orNull
             providers.gradleProperty("testGroup").orNull?.let { group ->
                 fun files(classes: List<String>) = classes.map { name -> "**/$name.class" }
-                if (group == "others") it.exclude(files(testGroups.values.flatten())) else it.include(files(testGroups.getValue(group)))
+                // In another order the group is told to the one class that runs its tests: see OtherOrder in the tests.
+                if (order != null) it.systemProperty(if (group == "others") "orderNot" else "orderOf", (if (group == "others") testGroups.values.flatten() else testGroups.getValue(group)).joinToString(","))
+                else if (group == "others") it.exclude(files(testGroups.values.flatten())) else it.include(files(testGroups.getValue(group)))
             }
+            // -Porder=<number>: every test once, classes and tests shuffled by that number. Without it, in the usual order.
+            if (order != null) { it.systemProperty("order", order); it.include("**/OtherOrder.class") } else it.exclude("**/OtherOrder*.class")
             // For a look at what every test leaves behind: it is written to this file, and no test fails for it (see Alone in the tests).
             providers.gradleProperty("alone").orNull?.let { file -> it.systemProperty("alone", file) }
             // The tests make many folders. They go to one place of their own, emptied before and after, and not to the computer's temporary files.

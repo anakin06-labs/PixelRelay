@@ -1583,12 +1583,16 @@ move, once the server has them whole.
   do: "Set up server" and "Connect server" (PR-SETUP-4), and "Transfer games". It is opened,
   used and closed. It keeps nothing but what setting up the server needs to go on later, and
   the connected server's address and games folder.
-- **PR-PROJECT-2.8** "Transfer games" has two ways. "Add to server" brings games from a folder
+- **PR-PROJECT-2.8** "Transfer games" has three ways. "Add to server" brings games from a folder
   on this PC, from the network or from a USB drive. The player first says which of the three,
   and each names what it takes: a folder, a shared folder, or a drive that is connected. A handheld is no source there. "Sync with handheld" compares a handheld with
   the server, and the player uploads what the server lacks or downloads what the handheld
-  lacks, one way at a time. Games reach a handheld from the server alone. Both need a server:
-  without one the page leads to setting one up or connecting one.
+  lacks, one way at a time. Games reach a handheld from the server alone. "Organize game
+  folders" sorts the games of such a folder by console into a folder or drive the player
+  chooses, which is not the server: they go below "roms" in it as in a RomM library, by Copy
+  or Move as for the server, and the server's own games are neither searched nor moved by it.
+  All three are offered where a server is set up or connected: without one the page leads to
+  setting one up or connecting one.
 - **PR-PROJECT-2.9** A handheld is reached by cable, with or without PixelRelay on it. Where
   the server runs on this PC, it is also reached over Wi-Fi while "Use helper" is open in the
   app: the app says which games the handheld has and lacks and how much room it has, and puts

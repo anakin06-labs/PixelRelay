@@ -1,0 +1,43 @@
+name: Something does not work
+description: A save, a game, a page of the app, or PixelRelay Helper
+labels: [new]
+body:
+  - type: markdown
+    attributes:
+      value: "This page is public. Leave out your server's address, passwords and codes."
+  - type: dropdown
+    id: about
+    attributes:
+      label: What is it about?
+      options: [A save was lost or replaced, A save does not sync, Games, Setup or the server, PixelRelay Helper on the PC, Something else]
+    validations: { required: true }
+  - type: textarea
+    id: happened
+    attributes:
+      label: What did you do, and what happened?
+      placeholder: "1. I saved in ...  2. On the other handheld I opened ...  3. It showed ..., and I expected ..."
+    validations: { required: true }
+  - type: dropdown
+    id: emulator
+    attributes:
+      label: Emulator
+      options: [None or not sure, RetroArch, ARMSX2, NetherSX2, PPSSPP, Dolphin, Azahar, melonDS, Gopher64, PokeDaisy, Peanuts Native, Another one]
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "PixelRelay: Settings, More, About. The emulator's version, if it is about one."
+      placeholder: "PixelRelay 0.2.1, melonDS 2.0.1"
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Handheld and its Android version
+      placeholder: "Retroid Pocket Duo, Android 16"
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: The log
+      description: "In the app: Settings, Help, Share beside Logs. Drag the file here. It names your games."

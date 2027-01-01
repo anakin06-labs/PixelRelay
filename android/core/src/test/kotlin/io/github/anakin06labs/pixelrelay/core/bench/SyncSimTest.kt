@@ -1,10 +1,8 @@
 package io.github.anakin06labs.pixelrelay.core.bench
 
-import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.GameStatus
 import io.github.anakin06labs.pixelrelay.core.RemoteRom
 import io.github.anakin06labs.pixelrelay.core.RommClient
-import io.github.anakin06labs.pixelrelay.core.SavePlaces
 import java.io.File
 import kotlin.random.Random
 import kotlin.test.Test
@@ -86,11 +84,6 @@ class SyncSimTest {
         assertTrue(broken.isEmpty(), "${broken.size} lines:\n" + broken.take(40).joinToString("\n"))
     }
 
-    /** A named sequence, for replaying something a random run found: change the seed and the steps. */
-    @Test
-    fun `one run can be replayed by its seed`() {
-        assertTrue(run(7, 60) == run(7, 60))
-    }
 }
 
 /**

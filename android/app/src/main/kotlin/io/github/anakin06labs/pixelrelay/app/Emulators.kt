@@ -157,6 +157,8 @@ object Emulators {
     private fun newestList(): String? {
         val link = java.net.URL(LIST).openConnection() as java.net.HttpURLConnection
         link.connectTimeout = 10_000; link.readTimeout = 10_000; link.instanceFollowRedirects = false
+        // Android's own word for the caller names the device.
+        link.setRequestProperty("User-Agent", "PixelRelay")
         try {
             return if (link.responseCode == 200) link.inputStream.use { it.readNBytes(200_001) }.decodeToString() else null
         } finally { link.disconnect() }
@@ -190,13 +192,37 @@ object Emulators {
 
     /** An app's icon, drawn once for each version of it that is installed: where an app lies changes with every install. */
     private val icons = java.util.concurrent.ConcurrentHashMap<String, Pair<String, androidx.compose.ui.graphics.ImageBitmap>>()
-    private fun iconOf(info: android.content.pm.ApplicationInfo, read: () -> android.graphics.drawable.Drawable): androidx.compose.ui.graphics.ImageBitmap? {
+    private fun iconOf(context: Context, info: android.content.pm.ApplicationInfo, read: () -> android.graphics.drawable.Drawable): androidx.compose.ui.graphics.ImageBitmap? {
         val at = info.sourceDir.orEmpty()
         icons[info.packageName]?.takeIf { it.first == at }?.let { return it.second }
-        return runCatching { squareIcon(read()).asImageBitmap() }.getOrNull()?.also { icons[info.packageName] = at to it }
+        return runCatching { squareIcon(read()) }.getOrNull()?.let { drawn ->
+            // Kept, for the day the app is not installed any more: its card on Home goes on showing it, in gray.
+            runCatching { kept(context, info.packageName).let { file -> file.parentFile?.mkdirs(); file.outputStream().use { drawn.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } } }
+            drawn.asImageBitmap().also { icons[info.packageName] = at to it }
+        }
     }
 
     private val looking = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun kept(context: Context, packageName: String) = File(context.filesDir, "icons/$packageName.png")
+    /** The icon an app had when it was last seen installed. Reads a file. Null when none was kept. */
+    fun lastIcon(context: Context, packageName: String): androidx.compose.ui.graphics.ImageBitmap? = runCatching { android.graphics.BitmapFactory.decodeFile(kept(context, packageName).path)?.asImageBitmap() }.getOrNull()
+
+    /** An app came or went: what is installed is looked at anew. */
+    fun changed() { lastLook = null }
+
+    /** Whether an app is installed. Null when Android does not say: it answers nothing at all, or the card the app is on is out. */
+    fun present(context: Context, packageName: String): Boolean? {
+        val packages = context.packageManager
+        fun ask(name: String, how: Int): android.content.pm.ApplicationInfo? = try { packages.getApplicationInfo(name, how) } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }
+        return try {
+            if (ask(packageName, 0) != null) return true
+            // This app is there: an Android that does not know that says nothing of any other.
+            if (ask(context.packageName, 0) == null) return null
+            val left = ask(packageName, android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES)
+            if (left != null && left.flags and android.content.pm.ApplicationInfo.FLAG_EXTERNAL_STORAGE != 0) null else false
+        } catch (_: Exception) { null }
+    }
 
     /**
      * Gives every installed version of an emulator a row: the first one seen goes by the emulator's own
@@ -226,7 +252,7 @@ object Emulators {
                     val info = packages.getApplicationInfo(name, 0)
                     InstalledEmulator(
                         emulator, name, packages.getApplicationLabel(info).toString().replace(Regex("\\s*\\((AArch64|ARM64|64-bit|32-bit)\\)", RegexOption.IGNORE_CASE), "").trim().ifEmpty { emulator.name }.also { labels[emulator.id] = it },
-                        iconOf(info) { packages.getApplicationIcon(info) },
+                        iconOf(context, info) { packages.getApplicationIcon(info) },
                     )
                 }.getOrNull()
             }
@@ -253,7 +279,7 @@ object Emulators {
 
     /** Brings an emulator to the front, for the user to finish its own first-run setup. */
     fun open(context: Context, packageName: String) {
-        runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        Opened.open(context, packageName)
     }
 
     /**
@@ -267,32 +293,5 @@ object Emulators {
         val rest = id.substringAfter(':', "")
         val root = if (volume.equals("primary", ignoreCase = true)) "/storage/emulated/0" else "/storage/$volume"
         return if (rest.isEmpty()) root else "$root/$rest"
-    }
-}
-
-/** An emulator's tile: its own icon, its name, a state tag, and whatever the caller puts underneath. */
-@Composable
-fun EmulatorTile(
-    installed: InstalledEmulator?,
-    name: String,
-    systems: String,
-    tag: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    PixelCard(modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val icon = installed?.icon
-            if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(40.dp))
-            else Box(Modifier.size(40.dp).pixelPanel(Px.PanelHi, shadow = false), contentAlignment = Alignment.Center) {
-                PixelIcon(PxIcon.Question, 20.dp, Px.Dim)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-                Text(systems, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-            }
-            tag()
-        }
-        content()
     }
 }

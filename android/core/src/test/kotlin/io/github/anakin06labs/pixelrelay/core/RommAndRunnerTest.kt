@@ -199,7 +199,7 @@ class RommListsTest {
         assertIs<UploadResult.Stored>(saves.upload(rom, "G.srm", byteArrayOf(4), "gpSP", true))
     }
 
-    // ---- PR-GAME-5: a game's picture is the server's cover (F144) ----
+    // ---- PR-GAME-5: a game's picture is the server's cover ----
 
     @Test
     fun `a game's cover is asked for at the address the server gives, whichever way it writes it`() {

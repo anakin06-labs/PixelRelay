@@ -26,8 +26,13 @@ def said(path):
     return open(path, encoding="utf-8", errors="replace").read().strip() if os.path.isfile(path) else ""
 
 
+def both(one, other):
+    """Two results of one check: failed when one failed, not run when one was not run."""
+    return False if False in (one, other) else None if None in (one, other) else True
+
+
 def junit(folder):
-    """Every test in a folder of JUnit results: name -> passed, or None for one that was skipped."""
+    """Every test in a folder of JUnit results: name -> passed, or None for one that was skipped. Two of one name must both pass."""
     found = {}
     for path in glob.glob(os.path.join(folder, "**", "*.xml"), recursive=True):
         text = open(path, encoding="utf-8", errors="replace").read()
@@ -37,7 +42,9 @@ def junit(folder):
                 continue
             body = case.group(3) or ""
             # One that was skipped has proved nothing.
-            found[html.unescape(name.group(1))] = None if "<skipped" in body else not re.search(r"<(failure|error)\b", body)
+            one = None if "<skipped" in body else not re.search(r"<(failure|error)\b", body)
+            key = html.unescape(name.group(1)).removesuffix("()")
+            found[key] = both(one, found.get(key, True))
     return found
 
 
@@ -54,19 +61,21 @@ def device(path):
         start = re.match(r"== \[(\w+)\] (.*?) \([\d-]+ [\d:]+\)(?: \{(\w+)\})?", line)
         if start:
             now = (start.group(1), start.group(2))
-            runs[now] = [start.group(3) == BUILD, True, False]
+            runs[now] = [start.group(3) == BUILD, True, False, 0]
         elif now and line.strip().startswith(("PASS", "FAIL")):
             runs[now][1] &= line.strip().startswith("PASS")
+            runs[now][3] += 1
         elif now and line.strip() == "END":
             runs[now][2] = True
     found = {}
-    for (name, title), (current, passed, ended) in runs.items():
-        # One that did not reach its end has not been run, unless it had already failed.
-        one = None if not current else False if not passed else True if ended else None
-        # Run for one emulator, it is a check of its own as well: "s_card_wait (armsx2)". One of two is not both.
+    for (name, title), (current, passed, ended, looked) in runs.items():
+        # One that did not reach its end, or looked at nothing, has not been run, unless it had already failed.
+        one = None if not current else False if not passed else True if ended and looked else None
+        # Run for one emulator, it is a check of that emulator alone: "s_card_wait (armsx2)". Its name by itself, which
+        # says nothing of the others, is then never enough.
         of = re.search(r"\(\w+\)$", title)
-        for key in [name] + ([f"{name} {of.group(0)}"] if of else []):
-            found[key] = one if key not in found else False if False in (one, found[key]) else None if None in (one, found[key]) else True
+        key = f"{name} {of.group(0)}" if of else name
+        found[key] = both(one, found.get(key, True))
     return found
 
 
@@ -141,10 +150,10 @@ def main():
                 if results[tier]:
                     marks.append("server ok")
                 else:
-                    marks.append("server: not run on this build with the RomM the helper installs"); not_run += 1
+                    marks.append("server: not run on this build with the RomM the server setup installs"); not_run += 1
                 continue
-            hits = [ok for name, ok in results[tier].items() if text in name] if tier != "device" else \
-                ([results[tier][text]] if text in results[tier] else [])
+            # By its whole name: a check that is gone is not covered by another whose name holds its words.
+            hits = [results[tier][text]] if text in results[tier] else []
             if None in hits:
                 marks.append(f"{tier}: {text} is from an old build, was skipped, or was stopped halfway"); not_run += 1
             elif not hits and tier == "device":

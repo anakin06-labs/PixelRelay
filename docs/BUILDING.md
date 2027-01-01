@@ -49,12 +49,17 @@ cd android
 | `android/core` | Finding saves, matching them to games, the sync decisions, the hold rules, the PS2 card reader and the RomM client. Plain Kotlin. |
 | `android/app` | The Android app: setup, screens, the background service and protected-folder access. |
 | `android/app/src/main/resources/emulators.json` | The list of emulators the app looks for. |
-| `docs/img` | The pictures on this page, drawn from the app's own pixels. |
+| `server/windows/helper` | PixelRelay Helper, the program for a Windows PC. `build.cmd` makes it. |
+| `server/windows/tests` | Its tests. |
+| `docs/img` | The pictures of the README. |
 | `android/app/src/test` | Checks of the app's engine, run on a PC. |
 | `android/qa` | Checks run on a real device, the one-command runner and the ship report. |
 | `docs/REQUIREMENTS.md` | What the app has to do. |
-| `docs/TEST-PLAN.md` | The Master Test Plan: the test cases that prove each requirement. |
+| `docs/TEST-PLAN.md` | The test register: for each requirement, the test cases that prove it. |
 | `docs/DESIGN.md` | How each requirement is built, and why that way. |
+| `docs/HELP.md` | Questions and answers for users. The app's Help opens it. |
+| `docs/GUIDE.md` | The user guide: every page of the app, its marks, and Disko. |
+| `docs/ux` | The UX flow and the UXR guide: every page, drawn and described. |
 
 The app's version lives in one place: `versionName` in
 [android/app/build.gradle.kts](../android/app/build.gradle.kts). Changes are

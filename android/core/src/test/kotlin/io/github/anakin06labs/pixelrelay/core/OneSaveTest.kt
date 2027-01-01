@@ -109,6 +109,20 @@ class OneSaveTest {
         a.file("VBA-M/Game (USA).srm").delete(); a.file("mGBA/Game (USA).srm").delete(); a.play(game, "gpSP", further(v(1), 2)); assertEquals(GameState.SENT, a.state(game))
     }
 
+    @Test
+    fun `an empty save that was deleted is not put back, and one with something in it is`() {
+        for (nothing in listOf(ByteArray(0), ByteArray(512) { 0xFF.toByte() })) {
+            val device = Device(); server.versions.clear(); val path = "mGBA/Game (USA).srm"
+            // As an emulator makes it when a game is opened, and as another device may have left it on the server.
+            device.play(game, "mGBA", nothing); device.sync(); if (game.id !in server.versions) { server.upload(game, "Game (USA).srm", nothing, "mGBA", false); device.sync() }
+            device.file(path).delete(); repeat(2) { val now = device.sync()["Game (USA)"]?.state; assertTrue(now == null || now == GameState.EMPTY, "$now") }
+            assertFalse(device.file(path).exists(), "a save with nothing in it was put back")
+            // Saved in on another device: that one comes, and deleted it is put back.
+            server.upload(game, "Game (USA).srm", v(4), "mGBA", false); device.sync(); assertContentEquals(v(4), device.file(path).readBytes())
+            device.file(path).delete(); device.sync(); assertContentEquals(v(4), device.file(path).readBytes(), "a save was not put back")
+        }
+    }
+
     private val aladdins = listOf(RemoteRom(11, "snes", "Aladdin (USA)"), RemoteRom(12, "genesis", "Aladdin (USA)"))
 
     @Test
@@ -313,6 +327,27 @@ class RetroArchFilesTest {
     private fun list(vararg entries: String) = "{\"version\":\"1.5\",\"items\":[${entries.joinToString(",")}]}"
     private val roms = listOf(RemoteRom(1, "gba", "Game (USA)"), RemoteRom(2, "gba", "Other (USA)"), RemoteRom(3, "genesis", "Oasis (USA)"), RemoteRom(4, "gb", "Game (USA)"))
     private fun root(vararg folders: String) = Files.createTempDirectory("saves").toFile().also { top -> folders.forEach { File(top, it).mkdirs() } }
+    @Test
+    fun `a line of RetroArch's list is about the file at its path, and is told by its name only while that file is not here`() {
+        val gb = RemoteRom(21, "gb", "Tetris"); val gba = RemoteRom(22, "gba", "Tetris"); val moved = RemoteRom(23, "gba", "Moved")
+        val files = mapOf("/storage/emulated/0/ROMs/gb/Tetris.gb" to "gb", "/storage/emulated/0/ROMs/gba/Tetris.gba" to "gba", "/storage/1A2B-3C4D/ROMs/gba/Moved.gba" to "gba")
+        fun at(rom: RemoteRom) = files.keys.first { "/${rom.platform}/${rom.nameNoExtension}." in it }
+        fun list(vararg paths: String) = RetroArchFiles.played("{\"items\":[" + paths.joinToString(",") { "{\"path\":\"$it\",\"core_name\":\"System (mGBA)\"}" } + "]}")
+        val root = Files.createTempDirectory("places").toFile()
+        fun place(rom: RemoteRom, vararg paths: String) = RetroArchPlaces(root, list(*paths), SaveSorting(byCore = false, byGamesFolder = true, besideGames = false), files.map { File(it.key).nameWithoutExtension to it.value }, files = files).game(rom, rom.nameNoExtension, at(rom))
+        // Written with another of Android's names for the same storage, and in other letters.
+        val both = arrayOf("/sdcard/roms/gba/Tetris.gba", "/storage/emulated/0/ROMs/gb/Tetris.gb")
+        for (order in listOf(both, both.reversedArray())) { assertEquals(listOf("gb"), place(gb, *order)); assertEquals(listOf("gba"), place(gba, *order)) }
+        // Only the other of that name was played: nothing is known of this one.
+        assertEquals(emptyList(), place(gb, both[0]))
+        // The file was moved since: its name still leads to it. Of two games of a name the folder says which, and without that nothing does.
+        assertEquals(listOf("gba"), place(moved, "/storage/emulated/0/Old/gba/Moved.gba")); assertEquals(listOf("gb"), place(gb, "/old/gb/Tetris.gb")); assertEquals(emptyList(), place(gb, "/old/games/Tetris.gb"))
+        // Of the two, the one the line has is the one a save under the core's name is of.
+        val games = listOf("gb/Tetris.gb" to "gb", "gba/Tetris.gba" to "gba").map { (path, system) -> LocalGame(system = system, fileName = File(path).name, path = "/storage/emulated/0/ROMs/$path", sizeBytes = 64) }
+        val choice = RetroArchChoice(list(*both)); val save = LocalSave("mGBA", "Tetris", "mGBA/Tetris.srm", File(root, "mGBA/Tetris.srm"))
+        assertEquals("gba", choice(games, save)?.system)
+    }
+
     private fun places(root: File, text: String, sorting: SaveSorting? = null) = RetroArchPlaces(root, RetroArchFiles.played(text), sorting, hereOf(roms))
 
     @Test
@@ -391,8 +426,10 @@ class RetroArchFilesTest {
         assertEquals(SaveFolders("/storage/emulated/0/RetroArch/saves", "/storage/1234-ABCD/My states"),
             read("# savefile_directory = \"/no\"", "savefile_directory = \"/storage/emulated/0/RetroArch/saves/\"", "savestate_directory = \"/storage/1234-ABCD/My states\""))
         assertEquals(SaveFolders(null, "/b", besideGames = true), read("savefile_directory = \"/a\"", "savefiles_in_content_dir = \"true\"", "savestate_directory = \"/b\""), "saves beside the games are in no one folder")
-        assertEquals(SaveFolders("/a", null), read("savefile_directory = \"/a\"", "savestates_in_content_dir = \"true\"", "savestate_directory = \"/b\""))
+        assertEquals(SaveFolders("/a", null, statesBeside = true), read("savefile_directory = \"/a\"", "savestates_in_content_dir = \"true\"", "savestate_directory = \"/b\""))
         for (none in listOf("\"default\"", "\"\"", "\":/saves\"", "\"/cut short")) assertEquals(SaveFolders(null, null), read("savefile_directory = $none"), none)
+        // The states' folder is spoken of and not named: that is said, and is another thing than settings with no such line.
+        assertEquals(SaveFolders("/a", null, statesUnnamed = true), read("savefile_directory = \"/a\"", "savestate_directory = \"default\""))
     }
 
     @Test

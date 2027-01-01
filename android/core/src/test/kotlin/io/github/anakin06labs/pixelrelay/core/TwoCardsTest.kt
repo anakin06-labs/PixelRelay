@@ -127,6 +127,21 @@ class TwoCardsTest {
     }
 
     @Test
+    fun `the cards in the emulator's slots are followed, and no other card in its folder`() {
+        val folder = listOf("Backup.ps2", "MyCard.ps2", "SLUS-20312.ps2", "mcd001.ps2", "mcd002.ps2")
+        fun said(first: String, second: String = "mcd002.ps2", secondOn: Boolean = true) = "[MemoryCards]\nSlot1_Enable = true\nSlot1_Filename = $first\nSlot2_Enable = $secondOn\nSlot2_Filename = $second\nMultitap1_Slot2_Filename = Backup.ps2\n"
+        // Nothing says which: the standard ones, however they are capitalized.
+        assertEquals(listOf("mcd001.ps2", "mcd002.ps2"), CardsInUse.of(folder, null)); assertEquals(listOf("Mcd001.ps2"), CardsInUse.of(listOf("Mcd001.ps2", "MyCard.ps2"), null))
+        assertEquals(listOf("mcd001.ps2", "mcd002.ps2"), CardsInUse.of(folder, said("mcd001.ps2")))
+        // The settings say which.
+        assertEquals(listOf("MyCard.ps2"), CardsInUse.of(folder, said("MyCard.ps2", secondOn = false)))
+        // One card for each game: the card changes with the game started last, and is not followed.
+        assertEquals(listOf("mcd001.ps2", "mcd002.ps2"), CardsInUse.of(folder, said("SLUS-20312.ps2")))
+        // The one named is not there yet: no other is taken for it.
+        assertEquals(emptyList(), CardsInUse.of(folder, said("New.ps2", secondOn = false)))
+    }
+
+    @Test
     fun `a second card that is not there does not stop the first`() {
         one.save(saveOf(burnout, 1))
         two.bytes = null
@@ -246,7 +261,7 @@ class TwoEmulatorsTest {
     }
 
     @Test
-    fun `two emulators' saves of one name, for a game not on the server, keep apart`() {
+    fun `two emulators' saves of one name, for a game the server lacks, are left as they are, and keep apart once the server has the game`() {
         val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
         val server = object : SaveServer {
             override fun currentSaves() = emptyMap<Long, RemoteSave>()
@@ -258,10 +273,9 @@ class TwoEmulatorsTest {
         val here = gamesByName { listOf(gameFile("psp", "Some Game.rom") to null) }
         fun passes() = SyncRunner(ledger, emptyList(), server, here, emptyLayout = SaveLayout.FLAT, keyPrefix = "one:").run(one) +
             SyncRunner(ledger, emptyList(), server, here, emptyLayout = SaveLayout.FLAT, keyPrefix = "two:").run(two)
-        assertEquals(listOf("one:Some Game.psp", "two:Some Game.psp"), passes().map { it.key })
-        passes()
-        assertEquals(1, ledger.record("one:Some Game.psp")!!.versions.size)
-        assertEquals(1, ledger.record("two:Some Game.psp")!!.versions.size)
+        assertEquals(emptyList(), passes().map { it.key })
+        assertEquals(emptyList(), passes().map { it.key })
+        assertNull(ledger.record("one:Some Game.psp")); assertNull(ledger.record("two:Some Game.psp"))
         // The game turns up on the server: each save's history goes to its own emulator's record of the game.
         val rom = RemoteRom(9, "psp", "Some Game")
         val held = mutableMapOf<String, MutableMap<Long, RemoteSave>>()

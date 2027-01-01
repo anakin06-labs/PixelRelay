@@ -7,21 +7,6 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
-/** What to do with a save file found on the device. */
-sealed interface Decision {
-    /** The file is still being written to; look again later. */
-    data object Wait : Decision
-
-    /** The same content was already backed up, or is already waiting for a decision. */
-    data object Nothing : Decision
-
-    /** Back this content up. Call [BackupLedger.markUploaded] once the server has it. */
-    data class Upload(val hash: String) : Decision
-
-    /** The change looks like a restart or a damaged save. It is kept on the device and not uploaded. */
-    data class Hold(val hash: String, val reasons: List<String>) : Decision
-}
-
 @Serializable
 data class SaveVersion(
     val hash: String,
@@ -33,11 +18,21 @@ data class SaveVersion(
 )
 
 @Serializable
-data class HeldChange(val hash: String, val reasons: List<String>, val heldAtMillis: Long)
+data class HeldChange(val hash: String, val reasons: List<String>, val heldAtMillis: Long, /** The kind of each reason. Empty in a record of an earlier version. */ val doubts: List<Doubt> = emptyList()) {
+    /** The plainest thing that speaks against this save. Null when an earlier version wrote down something that is not known here. */
+    val doubt: Doubt? get() = doubts.ifEmpty { reasons.mapNotNull(Doubt::read) }.minOrNull()
+}
 
-/** The versions of a save that are always kept. */
-/** How long after a change was read in seconds the next one is again. */
+/**
+ * Of two different saves the player picked the server's, over the one that was here; or the one here, with [mine]. It stands for these two
+ * alone: once either has changed the question is asked anew (PR-SAFE-2).
+ */
+@Serializable
+data class Picked(val localHash: String, val serverMd5: String, val mine: Boolean = false)
+
+/** Saves of one game made closer together than this are one stretch of play when old versions are cleared (PR-SAFE-4.4). */
 const val RESTED_MILLIS = 10 * 60_000L
+/** The versions of a save that are always kept. */
 const val FEWEST_VERSIONS = 5
 
 @Serializable
@@ -58,12 +53,19 @@ data class SaveRecord(
     var pending: String? = null,
     /** Where the save was last found below the saves folder. A game's save can move when settings change. */
     var sourcePath: String? = null,
+    /**
+     * Of a game in an archive: true when its save is named after the archive, false when the emulator was seen to write the
+     * one named after what is in it. An archive that is renamed takes the first along, and not the second (PR-MATCH-1).
+     */
+    var byFile: Boolean? = null,
     /** The server's hash (MD5) of the save when this device and the server last agreed. */
     var syncedMd5: String? = null,
     /** When this device and the server came to hold the same save, sent or fetched. Null for one last synced by an earlier version. */
     var syncedAtMillis: Long? = null,
     /** Both this device and the server changed the save; waiting for the user to pick one. */
     var conflict: Conflict? = null,
+    /** Picked while the emulator was open: it is put in place once that is closed, and not asked about again (PR-SAFE-2). */
+    var picked: Picked? = null,
     /** The save went together with its game: nothing is asked, and with the game it comes back (PR-SCREEN-2). */
     var leftWithGame: Boolean = false,
     /** The game's name, for showing a save that is no longer on the device. */
@@ -78,6 +80,8 @@ data class SaveRecord(
     var replacedHash: String? = null,
     /** That run of the emulator, and when the save was put in place: started again since, it opened the new save (PR-SYNC-2). */
     var replacedRun: String? = null,
+    /** The save the player put back over it, when it was that and not one that arrived. */
+    var replacedBy: String? = null,
     var replacedAtMillis: Long? = null,
     /** What the two had agreed on before the last fetch, for when what was fetched turns out not to be in its place. */
     var beforeFetch: Agreed? = null,
@@ -104,7 +108,14 @@ data class Conflict(
     val serverMd5: String,
     val reason: String,
     val sinceMillis: Long,
-)
+    /** How large the server's save is, and when it was sent. Null in a record of an earlier version, which has them in its reason alone. */
+    val thereBytes: Long? = null,
+    val sentAtMillis: Long? = null,
+) {
+    /** The same, also of a record that an earlier version wrote. */
+    val sizeThere: Long? get() = thereBytes ?: Regex("On the server: (\\d+) bytes").find(reason)?.groupValues?.get(1)?.toLongOrNull()
+    val sentAt: Long? get() = sentAtMillis ?: Regex("sent (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}) UTC").find(reason)?.groupValues?.get(1)?.let { timeOf(it.replace(' ', 'T') + ":00Z") }
+}
 
 /** A settled copy of a save file, already stored in history. */
 class Captured(val hash: String, val data: ByteArray, val isNew: Boolean)
@@ -149,10 +160,9 @@ data class SaveNote(val hash: String?, /** The signature of the game. */ val gam
  */
 class BackupLedger(
     private val directory: File,
-    private val settings: SuspicionSettings = SuspicionSettings(),
     private val quietMillis: Long = 60_000,
     private val clock: () -> Long = System::currentTimeMillis,
-    /** The wait for a save that has not been read for [RESTED_MILLIS]: seconds, in the app. See [waitFor]. */
+    /** The wait for a save while its emulator is open: seconds, in the app. See [waitFor]. */
     private val soonMillis: Long = quietMillis,
     /** How many versions of each save are kept. Never fewer than [FEWEST_VERSIONS], whatever is asked for. */
     private val maxVersions: () -> Int = { FEWEST_VERSIONS },
@@ -180,62 +190,8 @@ class BackupLedger(
         }
     }
 
-    /**
-     * Looks at a save file and decides what to do with it. [key] identifies the game's save on this
-     * device; [sourcePath] is where the file was found, remembered for showing to the user.
-     */
-    @Synchronized
-    fun consider(key: String, file: File, sourcePath: String? = null): Decision {
-        val size = file.length()
-        val modified = file.lastModified()
-        if (!quiet(key, size, modified)) return Decision.Wait
-        val data = file.readBytes()
-        // The file changed while it was being read: this copy may be half old and half new.
-        if (file.length() != size || file.lastModified() != modified) return Decision.Wait
-        val hash = sha256(data)
-        // A file with no data in it, for a game never backed up, is not a save yet. Nothing is recorded.
-        if (state.saves[key]?.uploadedHash == null && Suspicion.hasNoData(data)) {
-            if (state.saves[key]?.held != null) { state.saves[key]?.held = null; persist() }
-            return Decision.Nothing
-        }
-        // The save as it was agreed, in the place it was in: nothing is new, and the records are not written out again for it (PR-SYNC-6).
-        state.saves[key]?.let { known ->
-            if ((sourcePath == null || known.sourcePath == sourcePath) && known.versions.any { it.hash == hash } && (hash == known.uploadedHash || hash in known.declined)) return Decision.Nothing
-        }
-        val record = state.saves.getOrPut(key) { SaveRecord() }
-        if (sourcePath != null) record.sourcePath = sourcePath
-
-        // A save found here was made when its file was last written, not when this app first read it (PR-SCREEN-2).
-        if (record.versions.none { it.hash == hash }) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }); changeRead(key, modified) }
-
-        val decision = when {
-            hash == record.uploadedHash || hash in record.declined -> Decision.Nothing
-            record.held?.hash == hash && record.uploadedHash != null -> Decision.Nothing
-            // Chosen for upload on an earlier run that did not reach the server: try again.
-            hash == record.pending -> Decision.Upload(hash)
-            hash in record.uploadedHashes -> {
-                val reasons = listOf("the save went back to an earlier version that was already backed up")
-                record.held = HeldChange(hash, reasons, clock())
-                Decision.Hold(hash, reasons)
-            }
-            else -> {
-                // With no earlier backup there is nothing the upload could replace, so nothing to hold.
-                val previous = record.uploadedHash
-                val reasons = if (previous == null) emptyList()
-                else Suspicion.reasons(readVersion(key, previous), data, settings)
-                if (reasons.isEmpty()) {
-                    record.held = null
-                    record.pending = hash
-                    Decision.Upload(hash)
-                } else {
-                    record.held = HeldChange(hash, reasons, clock())
-                    Decision.Hold(hash, reasons)
-                }
-            }
-        }
-        persist()
-        return decision
-    }
+    /** Told of each version made on this device, as it is first read: its record, its title, and what is in it (PR-PROJECT-1.5). */
+    @Volatile var noticed: (String, String?, ByteArray) -> Unit = { _, _, _ -> }
 
     /**
      * Reads a save once it has stopped changing and stores it in history, without deciding anything.
@@ -266,20 +222,44 @@ class BackupLedger(
         // Not the last one of them, and no newer: the save went back. That stands until another is made.
         if (!asItIs) record.backTo = if (twin != null || isNew) null else if (hash != record.versions.last().hash) hash else record.backTo
         if (twin != null) { touch(record, twin.hash); persist(); return Captured(twin.hash, data, false) }
-        if (isNew) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }); changeRead(key, modified) } else touch(record, hash)
+        if (isNew) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }); if (!asItIs) noticed(key, title ?: record.title, data) } else touch(record, hash)
         persist()
         return Captured(hash, data, isNew)
     }
 
     /** Adds bytes that did not come from this device's file, such as a save fetched from the server. */
     @Synchronized
-    fun addVersion(key: String, data: ByteArray, madeAt: Long? = null): String {
+    fun addVersion(key: String, data: ByteArray, madeAt: Long? = null, /** It was made on this device. */ here: Boolean = false): String {
         val record = state.saves.getOrPut(key) { SaveRecord() }
         val hash = sha256(data)
         // When it was made is the server's own time for a save that was downloaded: arriving is not playing.
-        if (record.versions.none { it.hash == hash }) storeVersion(record, key, hash, data, madeAt) else touch(record, hash)
+        if (record.versions.none { it.hash == hash }) { storeVersion(record, key, hash, data, madeAt); if (here) noticed(key, record.title, data) } else touch(record, hash)
         persist()
         return hash
+    }
+
+    /**
+     * Whether a save was here before the one that was [shown], and not made since (PR-SAFE-1): only such a one may be replaced by it. One that this
+     * device and the server had in common was: the question would be over had they agreed on anything since. Else it goes by when each was seen,
+     * and one that cannot be told is not from before.
+     */
+    @Synchronized
+    fun wasBefore(key: String, hash: String, shown: String): Boolean {
+        val record = state.saves[key] ?: return false
+        if (hash == record.uploadedHash || hash in record.uploadedHashes || hash in record.agreedBefore) return true
+        val at = record.versions.indexOfFirst { it.hash == hash }; val of = record.versions.indexOfFirst { it.hash == shown }
+        return at >= 0 && at < of && record.versions[at].seenAtMillis < record.versions[of].seenAtMillis
+    }
+
+    /** Whether a save was made after [than], as far as is known: of two that the server had, the one it had later; else the one that was seen here later. */
+    @Synchronized
+    fun wasSince(key: String, hash: String, than: String): Boolean {
+        val record = state.saves[key] ?: return false
+        if (hash == than) return false
+        // As the server had them, the oldest first.
+        val sent = record.agreedBefore.filter { it !in record.uploadedHashes } + record.uploadedHashes.filter { it != record.uploadedHash } + listOfNotNull(record.uploadedHash)
+        if (hash in sent && than in sent) return sent.lastIndexOf(hash) > sent.lastIndexOf(than)
+        return record.versions.indexOfFirst { it.hash == hash } > record.versions.indexOfFirst { it.hash == than }
     }
 
     /** A version seen again counts as recent, so it is not the next one dropped. */
@@ -398,12 +378,13 @@ class BackupLedger(
     private fun storeVersion(record: SaveRecord, key: String, hash: String, data: ByteArray, madeAt: Long? = null) {
         versionFile(key, hash).apply { parentFile.mkdirs() }.let { replaceFile(it, data) }
         record.versions += SaveVersion(hash, data.size.toLong(), madeAt?.let { minOf(it, clock()) } ?: clock())
-        // History is bounded: the oldest versions go first, but never one the server holds, one waiting
-        // for a decision, or the newest few.
+        // History is bounded, but never one the server holds, one waiting for a decision, or the newest goes. First goes one
+        // that was followed within minutes by the next: a game that saves all the time does not push out the saves of other days.
         val keep = setOfNotNull(record.uploadedHash, record.pending, record.held?.hash, record.conflict?.localHash, record.replacedHash)
         val most = maxVersions().coerceAtLeast(FEWEST_VERSIONS)
         while (record.versions.size > most) {
-            val drop = record.versions.firstOrNull { it.hash !in keep && it.hash != hash } ?: break
+            val may = record.versions.filter { it.hash !in keep && it.hash != hash }
+            val drop = may.firstOrNull { one -> record.versions.getOrNull(record.versions.indexOf(one) + 1)?.let { it.seenAtMillis - one.seenAtMillis in 0 until RESTED_MILLIS } == true } ?: may.firstOrNull() ?: break
             record.versions.remove(drop)
             versionFile(key, drop.hash).delete(); cardFile(key, drop.hash).delete()
         }
@@ -490,9 +471,12 @@ class BackupLedger(
         record.there = null
     }
 
-    /** True when exactly these bytes are a version of this save this device has seen, or the server has confirmed. */
+    /**
+     * True when these are a version of this save this device has seen, or the server has confirmed. Empty space at its end, which
+     * an emulator writes one time and not the next, makes it no other save.
+     */
     @Synchronized
-    fun knows(key: String, data: ByteArray): Boolean = state.saves[key]?.let { record -> sha256(data).let { hash -> record.versions.any { it.hash == hash } || hash in record.uploadedHashes } } == true
+    fun knows(key: String, data: ByteArray): Boolean = state.saves[key]?.let { record -> sha256(data).let { hash -> record.versions.any { it.hash == hash } || hash in record.uploadedHashes } || !Suspicion.hasNoData(data) && dataHash(data) in record.uploadedData } == true
 
     /** Where the save recorded under [key] was last found. */
     @Synchronized
@@ -514,7 +498,7 @@ class BackupLedger(
         val now = clock()
         if (modified <= now) {
             state.looks.remove(key)
-            return now - modified >= waitFor(key)
+            return now - modified >= waitFor()
         }
         // Seen first at a time that has not come yet: this device's clock has been put right since.
         val earlier = state.looks[key]?.takeIf { it.firstSeenAtMillis <= now }
@@ -523,51 +507,20 @@ class BackupLedger(
             persist()
             return false
         }
-        return now - earlier.firstSeenAtMillis >= waitFor(key)
+        return now - earlier.firstSeenAtMillis >= waitFor()
     }
 
-    /** When each save was last read after the short wait. In memory only: after a restart the first change is quick again. */
-    private val readSoon = HashMap<String, Long>()
-
     /**
-     * How long a save must have been left alone before it is read (PR-SYNC-2). A player who saves should not wait a
-     * minute, so the first change after a rest is read in seconds. A game that writes its save all the time would
-     * then fill the history and the server with it, so after such a read the long wait stands for [RESTED_MILLIS].
-     * A save that was fetched, or read again and found the same, does not count: only a change does.
+     * How long a save must have been left alone before it is read (PR-SYNC-2): a few seconds, for the first change and for each
+     * one after it. It is there so that no save is read half written, and for nothing else.
      */
-    private fun waitFor(key: String): Long = quietOverride ?: if (clock() - (readSoon[key] ?: Long.MIN_VALUE / 2) >= RESTED_MILLIS) soonMillis else quietMillis
-
-    /** A change was read. Within the long wait, it was the short one that let it through. */
-    private fun changeRead(key: String, modified: Long) { if (quietOverride == null && clock() - modified < quietMillis) readSoon[key] = clock() }
+    private fun waitFor(): Long = quietOverride ?: soonMillis
 
     /**
-     * A shorter quiet period, for as long as it is set. The usual minute guards against reading a save a game
-     * is still writing; when the emulator is known to have just left the screen, a few seconds are enough.
+     * A shorter quiet period, for as long as it is set. The usual wait guards against reading a save a game
+     * is still writing; when the emulator is known to have just left the screen, a moment is enough.
      */
     @Volatile var quietOverride: Long? = null
-
-    /** The user looked at a held change and wants it backed up. Returns the hash to upload. */
-    @Synchronized
-    fun approveHeld(key: String, seenHash: String): String? {
-        val record = requireRecord(key)
-        if (record.held?.hash != seenHash) return null // the save changed while the user was deciding
-        return seenHash
-    }
-
-    /** The user looked at a held change and wants the previous backup kept. The version stays in history. */
-    @Synchronized
-    fun declineHeld(key: String, seenHash: String): Boolean {
-        val record = requireRecord(key)
-        if (record.held?.hash != seenHash) return false
-        record.declined += seenHash
-        record.held = null
-        persist()
-        return true
-    }
-
-    @Synchronized
-    fun held(): Map<String, HeldChange> =
-        state.saves.mapNotNull { (key, record) -> record.held?.let { key to it } }.toMap()
 
     @Synchronized
     fun record(key: String): SaveRecord? = state.saves[key]
@@ -582,10 +535,6 @@ class BackupLedger(
     }
 
     fun readVersion(key: String, hash: String): ByteArray = versionFile(key, hash).readBytes()
-
-    /** Total size of the stored history, so the app can warn when it grows large. */
-    @Synchronized
-    fun historyBytes(): Long = state.saves.values.sumOf { record -> record.versions.sumOf { it.sizeBytes } }
 
     private fun requireRecord(key: String) =
         requireNotNull(state.saves[key]) { "no save is tracked for $key" }

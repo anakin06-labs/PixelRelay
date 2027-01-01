@@ -138,6 +138,8 @@ class PspSavesTest {
         assertEquals("GZLE", GameIds.dolphin(iso))
         val rvz = Files.createTempFile("game", ".rvz").toFile().apply { writeBytes(ByteArray(0x100).also { "RVZ".toByteArray().copyInto(it); it[3] = 1; "GQSE01".toByteArray().copyInto(it, 0x58) }) }
         assertEquals("GQSE", GameIds.dolphin(rvz))
+        // A disc kept in another form begins with that form's own name, which is no game's code.
+        for (form in listOf("CISO", "\u0001\u00c0\u000b\u00b1")) assertNull(GameIds.dolphin(Files.createTempFile("game", ".iso").toFile().apply { writeBytes(ByteArray(0x9000).also { form.toByteArray(Charsets.ISO_8859_1).copyInto(it) }) }))
     }
 
     @Test

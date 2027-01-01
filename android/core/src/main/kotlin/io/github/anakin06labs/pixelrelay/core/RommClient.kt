@@ -137,6 +137,23 @@ object Reach {
 
 class RommException(val code: Int, message: String) : Exception(message)
 
+/** What answered is no RomM: the sign-in page of a hotel, or a router's own page. The server was not reached. */
+class NotRomM(message: String) : java.io.IOException(message)
+
+/** What an error says of the server (PR-SYNC-4): that it did not answer, that it answered with an error, or that it does not know this device. */
+enum class Answer { NONE, ERROR, REFUSED }
+
+/** What [error] says of the server. Null for one that is not about the server: a fault of the app itself, or of a file on this device. */
+fun answerOf(error: Throwable): Answer? = when {
+    error is RommException && (error.code == 401 || error.code == 403) -> Answer.REFUSED
+    // Sent on to another page, or an answer that has nothing in it a RomM would say: something else answered in its place.
+    error is RommException && (error.code == 0 || error.code in 300..399 || error.code == 511) -> Answer.NONE
+    error is RommException -> Answer.ERROR
+    error is java.io.FileNotFoundException || error is java.nio.file.FileSystemException -> null
+    error is java.io.IOException -> Answer.NONE
+    else -> null
+}
+
 data class PairingStart(
     /** Secret the app keeps and polls with. Never shown. */
     val deviceCode: String,
@@ -320,7 +337,7 @@ class RommClient(
     }
 
     fun platforms(): List<RemotePlatform> =
-        parse(get("/api/platforms")).jsonArray.map { it.jsonObject }.map {
+        listIn(parse(get("/api/platforms")), "consoles").map { it.jsonObject }.map {
             RemotePlatform(
                 id = it.long("id"),
                 folder = it.string("fs_slug"),
@@ -421,7 +438,8 @@ class RommClient(
             saveId = save.long("id"),
             md5 = save.string("content_hash").lowercase(),
             fromDevice = (snapshot["device"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull,
-            madeAt = timeOf(save["updated_at"]?.jsonPrimitive?.contentOrNull),
+            // The save inside has no time of its own there: it is as old as the snapshot it came with.
+            madeAt = timeOf(save["updated_at"]?.jsonPrimitive?.contentOrNull) ?: timeOf(snapshot["created_at"]?.jsonPrimitive?.contentOrNull),
         )
     }
 
@@ -444,11 +462,13 @@ class RommClient(
             put("save", buildJsonObject { put("hash", md5(card)); put("shape", "SINGLE"); put("format", "native") })
             put("emulator", CARD_EMULATOR)
         }
+        // The server keeps the name of a card that holds this one game alone: it is the game's, as for any other save.
+        val sent = game.rom.nameNoExtension.ifEmpty { "card" } + ".ps2"
         val boundary = "PixelRelay" + md5(card).take(16)
         val body = ByteArrayOutputStream().apply {
             write("--$boundary\r\nContent-Disposition: form-data; name=\"manifest\"\r\nContent-Type: application/json\r\n\r\n".toByteArray())
             write(manifest.toString().toByteArray())
-            write("\r\n--$boundary\r\nContent-Disposition: form-data; name=\"save\"; filename=\"card.ps2\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
+            write("\r\n--$boundary\r\nContent-Disposition: form-data; name=\"save\"; filename=\"${sent.replace("\"", "%22")}\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
             write(card)
             write("\r\n--$boundary--\r\n".toByteArray())
         }.toByteArray()
@@ -570,12 +590,16 @@ class RommClient(
         .filter { it.long("rom_id") == romId && it["slot"]?.jsonPrimitive?.contentOrNull.orEmpty().let { slot -> slot.isNotEmpty() && wanted(slot) } }
         .let(::currentOf)[romId]
 
+    /** One save the server holds: what tells it from every other, the line it is filed under, and its game. */
+    data class HeldThere(val mark: String, val slot: String, val romId: Long)
+
+    /** Every save the server holds, in one small question. */
+    fun savesHeld(): List<HeldThere> = listIn(parse(get("/api/saves")), "saves").map { it.jsonObject }
+        .map { HeldThere("${it.long("id")} ${it["content_hash"]?.jsonPrimitive?.contentOrNull}", it["slot"]?.jsonPrimitive?.contentOrNull.orEmpty(), it.long("rom_id")) }
+
     /** A short mark of which saves the server holds. It changes when one is added, replaced or removed. */
-    fun savesMark(): String {
-        val body = parse(get("/api/saves"))
-        val saves = listIn(body, "saves")
-        return md5(saves.map { it.jsonObject }.map { "${it.long("id")} ${it["content_hash"]?.jsonPrimitive?.contentOrNull}" }.sorted().joinToString("\n").toByteArray())
-    }
+    fun savesMark(): String = markOf(savesHeld())
+    fun markOf(saves: List<HeldThere>): String = md5(saves.map { it.mark }.sorted().joinToString("\n").toByteArray())
 
     private fun currentOf(saves: List<JsonObject>): Map<Long, RemoteSave> =
         saves
@@ -688,7 +712,7 @@ class RommClient(
         romId = item.long("rom_id"),
         fileName = item["file_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
         md5 = item["content_hash"]?.jsonPrimitive?.contentOrNull?.lowercase(),
-        updatedAtMillis = item["updated_at"]?.jsonPrimitive?.contentOrNull?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0,
+        updatedAtMillis = timeOf(item["updated_at"]?.jsonPrimitive?.contentOrNull) ?: 0,
         sizeBytes = item["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
         folder = item["core"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
         emulator = item["emulator"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
@@ -940,7 +964,7 @@ class RommClient(
         return mapOf("Authorization" to "Bearer $value", "Accept" to "application/json")
     }
 
-    private fun parse(response: HttpResponse): JsonElement = runCatching { json.parseToJsonElement(response.text) }.onFailure { unusable() }.getOrThrow()
+    private fun parse(response: HttpResponse): JsonElement = runCatching { json.parseToJsonElement(response.text) }.getOrElse { unusable(); throw NotRomM("the answer is not one of RomM's") }
 
     private fun unusable() { (transport as? AskedOnce)?.forget() }
 

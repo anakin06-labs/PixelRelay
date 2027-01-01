@@ -37,8 +37,20 @@ class StateSyncTest {
         fun put(path: String, bytes: ByteArray, at: Long = now - 300_000) = File(root, path).apply { parentFile.mkdirs(); writeBytes(bytes); setLastModified(at) }
         var reads = 0
         fun paths() = StateSyncRunner(ledger, listOf(rom), server, keep, clock = { now }).run(root).map { it.path }
-        fun sync(wanted: Boolean = true) = StateSyncRunner(ledger, listOf(rom), server, keep, mayWrite = { !open }, wanted = { wanted }, clock = { now }, read = { reads++; it.readBytes() }, pausedNow = { pausedNow }).run(root)
+        fun sync(wanted: Boolean = true) = StateSyncRunner(ledger, listOf(rom), server, keep, mayWrite = { !open }, wanted = { wanted }, clock = { now }, read = { reads++; it.readBytes() }, pausedNow = { pausedNow }, cores = StateCores(listOf(Played("Game", "", "mGBA")))).run(root)
             .associate { it.slot to it.outcome }
+    }
+
+    @Test
+    fun `a state in step whose record does not say where it lies is noted once, and is no new one at every look`() {
+        val server = Server(); val root = Files.createTempDirectory("states").toFile(); val book = Files.createTempDirectory("ledger").toFile().resolve("states.json")
+        val file = File(root, rom.nameNoExtension + ".state").apply { writeBytes(ByteArray(900) { 1 }); setLastModified(now - 300_000) }; server.time = now - 200_000
+        fun look() = StateSyncRunner(StateLedger(book), listOf(rom), server, Files.createTempDirectory("keep").toFile(), clock = { now }).run(root).single().outcome
+        fun known() = StateLedger(book).madeIn("0", file.name, StateStamp(file.length(), file.lastModified())).isNotEmpty()
+        look(); assertTrue(known())
+        // As it was kept before.
+        book.writeText(book.readText().replace(Regex(",?\"path\":\"[^\"]*\""), "")); assertTrue(!known(), book.readText())
+        assertEquals(StateOutcome.IN_SYNC, look()); assertTrue(known(), "its game's file is read at every look"); assertEquals(1, server.held.size)
     }
 
     @Test
@@ -342,7 +354,7 @@ class StateSyncTest {
 
     @Test
     fun `of two states the server took in the same second, the one it took last is the slot's`() {
-        // The server dates a state to the whole second. Two under different names for one slot, taken in the same second (F38).
+        // The server dates a state to the whole second. Two under different names for one slot, taken in the same second.
         val server = Server(); val b = Device(server)
         server.time = now - 400_000
         val first = ByteArray(600) { 1 }; val last = ByteArray(600) { 2 }
@@ -355,7 +367,7 @@ class StateSyncTest {
         assertContentEquals(last, got.single().readBytes(), "the one the server took first was taken as the slot's")
     }
 
-    // ---- PR-STATE-1: a state never goes backwards (F139) ----
+    // ---- PR-STATE-1: a state never goes backwards ----
 
     @Test
     fun `an older state found where the emulator went back to never goes over the newer one`() {

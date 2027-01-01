@@ -124,7 +124,7 @@ def gather():
                 lines = [l for r in mine for l in r["lines"]]
             text = mine[0]["title"].split(" (")[0] + (" (" + of if of else "") if mine else text
         else:
-            hits = [ok for name, ok in results[tier].items() if text in name]
+            hits = [results[tier][text]] if text in results[tier] else []
             state = ("wait" if None in hits else "pass" if all(hits) else "fail") if hits else "wait" if running or not results[tier] else "none"
         return {"kind": KIND[tier], "text": text, "state": state, "weak": why if state == "pass" or state == "wait" else "", "when": when, "lines": lines}
 
@@ -144,7 +144,7 @@ def gather():
                 "weak" if any(c["weak"] for c in cases) else "wait" if "wait" in states else "pass"
             module["plans"].append({"id": rule, "title": title, "state": state, "cases": cases, "faults": known})
     named = [(t, x) for _, checks in rules.values() for t, x in checks]
-    loose = [n for t in ("pc", "app") for n in results[t] if not any(k == t and x in n for k, x in named)]
+    loose = [n for t in ("pc", "app") for n in results[t] if not any(k == t and x == n for k, x in named)]
     return modules, results, device, runs, items, links, loose, running
 
 

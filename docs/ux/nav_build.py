@@ -22,7 +22,7 @@ for l in io.open('../REQUIREMENTS.md', encoding='utf-8').read().split('\n'):
     name = re.sub(r'^\d+\. ', '', mm.group(2)); rid = 'req-%d' % rk
     art = '<article id="p-%s" hidden><div class="crumb"></div><h1>%s</h1><div id="reqbody-%d" class="md">Loading</div></article>\n' % (rid, name, rk)
     kk = x.index('<div id="pn">'); x = x[:kk] + art + x[kk:]; req_ids.append(rid); nm[rid] = name; rk += 1
-# the Master Test Plan: one page per part of docs/TEST-PLAN.md
+# the Test register: one page per part of docs/TEST-PLAN.md
 x = re.sub(r'<article id="p-tp-\d+" hidden>.*?</article>\n?', '', x, flags=re.S)
 tp_ids = []; tk = 0
 if os.path.exists('../TEST-PLAN.md'):
@@ -37,7 +37,7 @@ uxr = uxr[:2] + ['look'] + uxr[2:] if len(uxr) > 2 else uxr + ['look']
 GROUPS = [('Requirements', req_ids),
           ('UX flow', flow_ids),
           ('UXR guide', uxr),
-          ('Master Test Plan', tp_ids),
+          ('Test register', tp_ids),
           ]
 nm['look'] = 'The look'
 have = set(re.findall(r'<article id="p-([a-z0-9-]+)"', x))

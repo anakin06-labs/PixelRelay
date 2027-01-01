@@ -83,7 +83,12 @@ class SaveSource(
         val games by lazy { engine.keysOf(this).keys }
         // A folder picked for one game holds that game's save under no name of its own: it is shown under the game's (PR-FIND-2).
         val picked = engine.gameHomes(emulator).map { (key, folder) -> folder to io.github.anakin06labs.pixelrelay.core.OneGameTree(key, place(engine, folder) ?: return null) }
-        return io.github.anakin06labs.pixelrelay.core.HomesTree(folders.map { it to (place(engine, it) ?: return null) } + picked, wholeKeyOf(engine), engine.homeBook(id)) { it in games }
+        val followed = engine.followedByAnother(emulator)
+        // Where its files go by names of the app's own, the one a name stands for is looked up in the folder.
+        val real = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
+        fun inFolder(home: String) = real.getOrPut(home) { runCatching { engine.treeAt(home)?.files()?.keys }.getOrNull().orEmpty().let { all -> val name = named(all); all.mapNotNull { file -> name(file)?.let { it to file } }.toMap() } }
+        val anothers = { home: String, path: String -> followed("$home/${inFolder(home)[path] ?: path}") }
+        return io.github.anakin06labs.pixelrelay.core.HomesTree(folders.map { it to (place(engine, it) ?: return null) } + picked, wholeKeyOf(engine), engine.homeBook(id), anothers) { it in games }
     }
 
     /**
@@ -180,11 +185,45 @@ const val ANY_FILE = "Any"
 const val DISC_FILES = ".iso, .chd, .cso"
 
 object SaveSources {
-    /** Whether the saves an emulator keeps of a system's games are "Soon": the game is played, and its save is not looked after yet. */
-    fun notYet(emulator: String, system: String) = system == "wii" || system == "arcade" || emulator == "pokedaisy" && system == "3ds"
+    /**
+     * What the app knows it cannot sync (PR-FIND-8): a line for each emulator, with the console, and where it depends on them the
+     * cores the game was played with or the kinds of its file. No other place names one of these, and nothing about them is kept. To
+     * support one, its line goes and what reads its saves comes: its games then go through the same first look as any other's.
+     */
+    class Limit(val emulator: String, val systems: Set<String>, val cores: Set<String> = emptySet(), val kinds: Set<String> = emptySet())
+
+    private val LIMITS = listOf(
+        // One memory card for all games, whose entries carry no game's number.
+        Limit(Engine.RETROARCH, setOf("dc")),
+        // This core keeps one memory for all games; the others keep one for each.
+        Limit(Engine.RETROARCH, setOf("segacd"), cores = setOf("Genesis Plus GX", "Genesis Plus GX Wide")),
+        // Settings, scores and progress in kinds of file that are not read.
+        Limit(Engine.RETROARCH, setOf("arcade")),
+        // A folder in the console's own storage, which is not read.
+        Limit(Engine.RETROARCH, setOf("wii")),
+        Limit("dolphin", setOf("wii")),
+        // How it keeps them is not established.
+        Limit("pokedaisy", setOf("3ds")),
+        // Kinds of file the game's code cannot be read out of.
+        Limit(Engine.RETROARCH, setOf("ngc"), kinds = setOf("gcz", "ciso")),
+        Limit("dolphin", setOf("ngc"), kinds = setOf("gcz", "ciso")),
+        Limit("azahar", setOf("3ds"), kinds = setOf("cia", "cxi", "zcci", "zcxi", "zcia")),
+    )
+    /** For tests: the table without one of its lines, as it is once that console is supported. */
+    @Volatile internal var limitsForTest: List<Limit>? = null
+    val limits: List<Limit> get() = limitsForTest ?: LIMITS
+
+    /** Systems whose saves a RetroArch core that is a whole emulator keeps its own way: none of them is a file of RetroArch's usual kind. */
+    val keptByTheirCore: Set<String> get() = under(Engine.RETROARCH).flatMap { it.platforms.orEmpty() }.toSet() + "wii"
+
+    /** Whether a line of that table is about this game: its emulator, its console, the ending of its file, and the [core] it was played with last, null where that is not known. */
+    fun limited(emulator: String, system: String, kind: String, core: () -> String?): Boolean = limits.any { line ->
+        line.emulator == Emulators.familyOf(emulator) && system in line.systems && (line.kinds.isEmpty() || kind.lowercase() in line.kinds) &&
+            (line.cores.isEmpty() || core().let { played -> line.cores.any { it.equals(played, ignoreCase = true) } })
+    }
 
     /**
-     * The game files an emulator is checked with, as its page and the README say them (PR-FIND-4). RetroArch names
+     * The game files an emulator is checked with, as the README says them (PR-FIND-4). RetroArch names
      * a save after its game, so any file will do; a PS2 game's code is read by the app, from the kinds of disc image
      * that have been through it.
      */
@@ -237,7 +276,7 @@ object SaveSources {
             gameKeys = { file -> listOfNotNull(GameIds.n3ds(file)) }, protected = false, gameFiles = ".3ds, .cci",
             states = StateKind(StateRules::azahar, beside = StateLines.sibling("sdmc", "states")),
         ) { engine, folder -> engine.treeAt(folder) },
-        // Dolphin: GameCube saves as files carrying the game's code. Its Wii saves are not looked after yet, see [notYet].
+        // Dolphin: GameCube saves as files carrying the game's code. What it keeps besides is in [LIMITS].
         SaveSource(
             "dolphin", "dolphin", setOf("ngc"), SaveRules.EXTENSION, SaveRules::dolphin,
             gameKeys = { file -> listOfNotNull(GameIds.dolphin(file)) }, protected = true, gameFiles = ".iso, .gcm, .rvz, .wia",
@@ -337,10 +376,33 @@ class FirstRun(
     val signs: List<String>,
     /** True for one whose folder the user picks: it may be anywhere, and is known by [signs]. */
     val anywhere: Boolean = false,
+    /** The folder it makes in the one that is picked, and makes its folders in; empty for one that makes them right there. */
+    val inside: String = "",
     /** The memory card it makes as its first game starts, for one that keeps its saves on cards. */
     val card: String? = null,
+    /**
+     * The file it writes in the folder it uses and in no other, for one whose folder the user picks: of several that were picked, the one
+     * where this is the newest is in use (PR-FIND-2.2). Read in each emulator's source, and seen on a handheld.
+     */
+    val tells: String? = null,
 ) {
     fun savesIn(base: String) = if (saves.isEmpty()) base else "$base/$saves"
+    /** Where it makes its folders when the user picks this one: right in it, or in one of its own called [inside], unless the picked one is called so. */
+    fun homeIn(picked: String): String = picked.trimEnd('/').let { if (inside.isEmpty() || java.io.File(it).name.equals(inside, ignoreCase = true)) it else "$it/$inside" }
+
+    /**
+     * Where the emulator lives when it saves in [folder]: the folder that has its own folders in it, around the saves (PR-FIND-2.2). Null where
+     * they are not there, and for one that makes nothing but its saves folder: that alone may be one game's own (PR-FIND-2.6).
+     */
+    fun around(folder: String): String? {
+        if (signs.none { it != saves }) return null
+        val base = if (saves.isEmpty()) folder.trimEnd('/') else java.io.File(folder).takeIf { it.name.equals(saves, ignoreCase = true) }?.parent ?: return null
+        return base.takeIf { signs.all { java.io.File(base, it).isDirectory } }
+    }
+
+    /** The one place where a folder that was picked is judged: where its own folders are, once the emulator has made them. Null before. */
+    fun madeIn(picked: String): String? = homeIn(picked).takeIf { base -> signs.all { java.io.File(base, it).isDirectory } }
+
 
     companion object {
         private val byFamily = mapOf(
@@ -350,8 +412,12 @@ class FirstRun(
             "gopher64" to FirstRun("files/data", "saves", emptyList()),
             "pokedaisy" to FirstRun("files", "saves", listOf("saves")),
             "peanuts" to FirstRun("files", "saves", listOf("saves")),
-            "ppsspp" to FirstRun("files/PSP", "SAVEDATA", listOf("SAVEDATA", "SYSTEM"), anywhere = true),
-            "azahar" to FirstRun("files", "sdmc", listOf("sdmc", "nand", "config"), anywhere = true),
+            "ppsspp" to FirstRun("files/PSP", "SAVEDATA", listOf("SAVEDATA", "SYSTEM"), anywhere = true, inside = "PSP",
+                // Its settings: written as the folder is changed, a game is ended, its settings are left. Not as it is opened.
+                tells = "SYSTEM/ppsspp.ini"),
+            "azahar" to FirstRun("files", "sdmc", listOf("sdmc", "nand", "config"), anywhere = true,
+                // Its log: made anew at every start in the folder it uses then. Its settings are not written before one is changed.
+                tells = "log/azahar_log.txt"),
         )
 
         /** Null for RetroArch, whose own settings say where it saves (PR-FIND-2), and for one that saves beside its games. */

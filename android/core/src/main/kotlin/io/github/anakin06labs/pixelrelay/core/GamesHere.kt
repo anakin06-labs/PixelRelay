@@ -20,9 +20,15 @@ sealed interface Owner {
     /** Several different games here that the emulator would open this one file for. */
     data class Several(val each: List<Owner>) : Owner
     /** Not known at this moment: the games or the server could not be read. */
-    data class Unsure(val game: HereGame? = null, /** The game's file is still being copied in, as far as can be told. */ val arriving: Boolean = false) : Owner
+    data class Unsure(
+        val game: HereGame? = null, /** The game's file is still being copied in, as far as can be told. */ val arriving: Boolean = false,
+        /** No game in the folders that can be read is played with this save, and one of the folders cannot be read now. */ val notSeen: Boolean = false,
+    ) : Owner
     /** No game here is played with this save. */
     object Nobody : Owner
+
+    /** No game that is seen here is played with this save, whether or not one could be in a folder that cannot be read (PR-MATCH-4.5). */
+    val unseen: Boolean get() = this == Nobody || this is Unsure && notSeen
 }
 
 /** Where a game of the server's is on this device. */
@@ -39,10 +45,14 @@ interface GamesHere {
     fun here(rom: RemoteRom): Where
     /** Whether the emulator opens a save at this place for this game, and for no other. */
     fun opens(rom: RemoteRom, place: LocalSave): Boolean
+    /** Whether a save has the name of what is inside an archive, and not of any game's file. */
+    fun byInside(save: LocalSave): Boolean = false
     /** The game file here a save, or a save state, was made for: told on this device alone, with nothing compared. */
     fun fileOf(save: LocalSave): String? = null
     /** Whether a game file is still the one it was when it was compared, read again. Asked before anything of it is moved. */
     fun still(path: String): Boolean = true
+    /** The signatures of the files here that carry one code between them: the save belongs to each of them (PR-MATCH-2.6). Empty for a save of one file. */
+    fun sharing(save: LocalSave): Set<String> = emptySet()
 }
 
 /** What [Ties] answers, as the games here ask it. */
@@ -113,6 +123,8 @@ class GamesByName(
         return of(byStem[named(save.stem)]).ifEmpty { of(byInside[named(save.stem)]) }
     }
 
+    override fun byInside(save: LocalSave): Boolean = named(save.stem).let { it !in byStem && it in byInside }
+
     override fun fileOf(save: LocalSave): String? = candidates(save).let { found -> (found.singleOrNull() ?: choose(found, save))?.path }
 
     override fun owner(save: LocalSave): Owner {
@@ -145,12 +157,30 @@ class GamesByCode(
     private val readable: Boolean = true,
     /** Whether this file is the one its code stands for: of two files with one code, one is (PR-MATCH-2). */
     private val stands: (LocalGame) -> Boolean = { true },
+    /** Every file here with the code a save carries. */
+    private val allOf: (LocalSave) -> List<LocalGame> = { emptyList() },
 ) : GamesOnDevice(ties) {
+    override fun sharing(save: LocalSave): Set<String> = allOf(save).takeIf { it.size > 1 }.orEmpty().mapNotNull(ties::signatureOf).toSet()
     override fun serves(game: LocalGame) = stands(game)
     override fun fileOf(save: LocalSave): String? = gameOf(save)?.path
     override fun owner(save: LocalSave): Owner = if (!readable) Owner.Unsure() else gameOf(save)?.let(::ownerBy) ?: Owner.Nobody
     // Its name says nothing. What is in it does, and that is looked at as it is put in place.
     override fun opens(rom: RemoteRom, place: LocalSave): Boolean = true
+
+    companion object {
+        /**
+         * Of several files with one code, the one their save is filed under on the server (PR-MATCH-2.6). The one it was last
+         * recorded for ([recorded], the newest first) stays, so that it never goes up a second time. Else one the server has comes
+         * before one it lacks: a patched copy beside its game does not keep the game's save from the server.
+         */
+        fun standing(files: List<LocalGame>, recorded: List<String>, ties: Tied): LocalGame {
+            files.singleOrNull()?.let { return it }
+            val was = recorded.firstNotNullOfOrNull { signature -> files.firstOrNull { ties.signatureOf(it) == signature } }
+            val each = files.sortedBy { it.path }.associateWith(ties::of)
+            if (was != null && each[was] != Tie.NotThere) return was
+            return each.entries.firstOrNull { it.value is Tie.Same }?.key ?: was ?: each.entries.firstOrNull { it.value == Tie.Unknown }?.key ?: each.keys.first()
+        }
+    }
 }
 
 /**
@@ -158,9 +188,11 @@ class GamesByCode(
  * game is not seen says nothing then: its save is neither nobody's nor gone.
  */
 class GamesInPart(private val seen: GamesHere) : GamesHere {
-    override fun owner(save: LocalSave): Owner = seen.owner(save).let { if (it == Owner.Nobody) Owner.Unsure() else it }
+    override fun owner(save: LocalSave): Owner = seen.owner(save).let { if (it == Owner.Nobody) Owner.Unsure(notSeen = true) else it }
     override fun fileOf(save: LocalSave): String? = seen.fileOf(save)
+    override fun byInside(save: LocalSave) = seen.byInside(save)
     override fun still(path: String) = seen.still(path)
+    override fun sharing(save: LocalSave) = seen.sharing(save)
     override fun here(rom: RemoteRom): Where = seen.here(rom).let { if (it == Where.NotHere) Where.Unknown else it }
     override fun opens(rom: RemoteRom, place: LocalSave): Boolean = seen.opens(rom, place)
 }

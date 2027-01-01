@@ -28,6 +28,14 @@ class BundleProgressTest {
         assertEquals(emptyList(), reasons(parts, parts + ("Game/empty.mpk" to ByteArray(4096))))
     }
 
+    @Test fun `a save cut short that still holds data is smaller, and one that holds nothing is blank`() {
+        val save = data(8192, 7)
+        // As a cut save is: a little of it, and the rest of its 512 bytes empty.
+        val cut = ByteArray(512).also { save.copyInto(it, 0, 0, 87) }
+        assertTrue(Suspicion.reasons(save, cut).any { "shrank" in it }); assertTrue(Suspicion.reasons(save, cut).none { "blank" in it })
+        assertTrue(Suspicion.reasons(save, ByteArray(512)).any { "blank" in it }); assertTrue(Suspicion.reasons(save, ByteArray(8192)).any { "blank" in it })
+    }
+
     @Test fun `a save of several files replaced by another game's is still held`() {
         val before = SaveBundle.pack(mapOf("Game/a.eep" to data(2048, 3), "Game/b.mpk" to data(40_000, 7)))
         val after = SaveBundle.pack(mapOf("Game/a.eep" to data(2048, 90), "Game/b.mpk" to data(40_000, 120)))

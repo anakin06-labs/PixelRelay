@@ -14,6 +14,8 @@ class HomeBook(private val file: File?) {
         private set
     private val level = mutableMapOf<Pair<String, String>, Long>()
     private val even = mutableSetOf<Pair<String, String>>()
+    /** When an emulator was last seen to write each, by the file's own date. */
+    private val saw = mutableMapOf<String, Long>()
 
     init {
         runCatching {
@@ -21,6 +23,7 @@ class HomeBook(private val file: File?) {
                 val part = line.split('\t')
                 if (part.size == 3 && (part[0] == "used" || part[0] == "main")) { main[part[1]] = part[2]; if (part[0] == "used") seen += part[1] }
                 if (part.size == 2 && part[0] == "latest") latest = part[1]
+                if (part.size == 3 && part[0] == "saw") saw[part[1]] = part[2].toLongOrNull() ?: continue
                 if (part.size == 3 && part[0] == "even") even += part[1] to part[2]
                 if (part.size == 4 && part[0] == "level") level[part[1] to part[2]] = part[3].toLongOrNull() ?: continue
             }
@@ -33,8 +36,12 @@ class HomeBook(private val file: File?) {
     @Synchronized fun seen(key: String): Boolean = key in seen
     @Synchronized fun levelOf(key: String, home: String): Long? = level[key to home]
 
+    /** The date of the last save of this game an emulator was seen to write in the folder it is read from. Zero when none was. */
+    @Synchronized fun sawAt(key: String): Long = saw[key] ?: 0L
+    @Synchronized fun saw(key: String, at: Long) { if (at > (saw[key] ?: 0L)) { saw[key] = at; save() } }
+
     @Synchronized fun use(key: String, home: String) { val new = seen.add(key); val moved = latest != home; latest = home; if (main.put(key, home) != home || new || moved) save() }
-    @Synchronized fun follow(key: String, home: String) { if (main[key] != home) { main[key] = home; seen -= key; save() } }
+    @Synchronized fun follow(key: String, home: String) { if (main[key] != home) { if (main.put(key, home) != null) saw -= key; seen -= key; save() } }
     @Synchronized fun level(key: String, home: String, at: Long) { if (level.put(key to home, at) != at) save() }
 
     /** Whether a folder's copy is the same as the save read now. */
@@ -43,12 +50,19 @@ class HomeBook(private val file: File?) {
     /** The save itself has changed: no copy is the same any more. */
     @Synchronized fun uneven(key: String) { if (even.removeAll { it.first == key }) save() }
 
+    /** A folder that is none of the emulator's: nothing seen in it is kept. */
+    @Synchronized fun leave(home: String) {
+        val gone = main.filterValues { it == home }.keys.toList(); main -= gone.toSet(); seen -= gone.toSet(); saw -= gone.toSet()
+        level.keys.removeAll { it.second == home }; even.removeAll { it.second == home }; if (latest == home) latest = null
+        save()
+    }
+
     /** Everything known is forgotten: the folders were changed by hand. */
-    @Synchronized fun clear() { main.clear(); seen.clear(); level.clear(); even.clear(); latest = null; save() }
+    @Synchronized fun clear() { main.clear(); seen.clear(); saw.clear(); level.clear(); even.clear(); latest = null; save() }
 
     private fun save() {
         val file = file ?: return
-        val lines = main.toSortedMap().map { (if (it.key in seen) "used" else "main") + "\t${it.key}\t${it.value}" } + level.entries.map { "level\t${it.key.first}\t${it.key.second}\t${it.value}" }.sorted() + even.map { "even\t${it.first}\t${it.second}" }.sorted() + listOfNotNull(latest?.let { "latest\t$it" })
+        val lines = main.toSortedMap().map { (if (it.key in seen) "used" else "main") + "\t${it.key}\t${it.value}" } + saw.entries.map { "saw\t${it.key}\t${it.value}" } + level.entries.map { "level\t${it.key.first}\t${it.key.second}\t${it.value}" }.sorted() + even.map { "even\t${it.first}\t${it.second}" }.sorted() + listOfNotNull(latest?.let { "latest\t$it" })
         runCatching { file.parentFile?.mkdirs(); SyncRunner.writeSafely(file, lines.joinToString("\n").toByteArray()) }
     }
 }
@@ -60,6 +74,8 @@ class HomeBook(private val file: File?) {
  * @param homes the folders, each by its name: the emulator's own first, then every other it was seen to save in.
  */
 class HomesTree(private val homes: List<Pair<String, SaveTree>>, private val keyOf: (String) -> String?, private val book: HomeBook,
+    /** Whether a file of a folder is one another emulator's save is followed in: found beside this one's, it is not taken. */
+    private val anothers: (home: String, path: String) -> Boolean = { _, _ -> false },
     /** Whether a save never seen written, in a folder other than the emulator's own, is one of a game here: such a folder may hold much else. */
     private val counts: (String) -> Boolean = { true }) : SaveTree {
     init { require(homes.isNotEmpty()) }
@@ -84,13 +100,17 @@ class HomesTree(private val homes: List<Pair<String, SaveTree>>, private val key
      */
     private fun homeOf(key: String): String {
         val having = homes.map { it.first }.filter { filesOf(key, it).isNotEmpty() }
-        val main = book.mainOf(key)?.takeIf { main -> homes.any { it.first == main } } ?: return having.firstOrNull() ?: book.latest?.takeIf { last -> homes.any { it.first == last } } ?: first.first
+        fun may(home: String) = homes.any { (name, tree) -> name == home && takes(tree, key) }
+        val main = book.mainOf(key)?.takeIf(::may) ?: return having.firstOrNull() ?: book.latest?.takeIf(::may) ?: first.first
         return if (main in having) main else having.firstOrNull { book.levelOf(key, it) == null } ?: main
     }
 
+    /** Whether a game's save may be put in a folder: one that was picked for one game is no other's, wherever the emulator saved last (PR-FIND-2). */
+    private fun takes(tree: SaveTree, key: String) = tree !is OneGameTree || tree.name == key
+
     override fun files(): Map<String, Long> {
         list()
-        return keys().filter { key -> filesOf(key, first.first).isNotEmpty() || book.mainOf(key) != null || counts(key) }.flatMap { key -> filesOf(key, homeOf(key)).entries.map { it.key to it.value } }.toMap() + listing().getValue(first.first).filterKeys { keyOf(it) == null }
+        return keys().filter { key -> filesOf(key, first.first).isNotEmpty() || book.mainOf(key) != null || counts(key) }.filter { key -> homeOf(key).let { home -> filesOf(key, home).keys.none { anothers(home, it) } } }.flatMap { key -> filesOf(key, homeOf(key)).entries.map { it.key to it.value } }.toMap() + listing().getValue(first.first).filterKeys { keyOf(it) == null }
     }
 
     private fun at(path: String): SaveTree = keyOf(path)?.let { tree(homeOf(it)) } ?: first.second
@@ -143,13 +163,14 @@ class HomesTree(private val homes: List<Pair<String, SaveTree>>, private val key
             // Another file of this game's that was not known, or was changed as well: neither is the other's next version.
             // Noted, so that it is asked about once.
             val others = homes.map { it.first }.filter { it != home && filesOf(key, it).isNotEmpty() && (it == now || book.levelOf(key, it) != null) }
-                .filter { book.levelOf(key, home) == null || changed(key, it) != null }
+                // Nor is it where the file here was an older one, not brought up to date yet: what was written goes on from that.
+                .filter { book.levelOf(key, home) == null || changed(key, it) != null || home != now && !book.isEven(key, home) }
             if (others.any { other -> !same(key, home, other) && runCatching { !bytes(key, home).contentEquals(bytes(key, other)) }.getOrDefault(true) }) {
                 apart += key; note(apart)
                 for (one in others + home) book.level(key, one, filesOf(key, one).values.max())
             }
             if (home != now || key in apart) book.uneven(key)
-            book.use(key, home)
+            book.use(key, home); if (at <= System.currentTimeMillis() + 60_000) book.saw(key, at)
         }
         return apart
     }
@@ -159,6 +180,18 @@ class HomesTree(private val homes: List<Pair<String, SaveTree>>, private val key
 
     /** Whether it is known which file this game uses: its emulator was seen to write it. */
     fun seen(key: String): Boolean = book.seen(key)
+
+    /** When it was last seen to write it, by the file's own date. */
+    fun sawAt(key: String): Long = book.sawAt(key)
+
+    /**
+     * What the files say themselves at the first sight of a folder where the emulator alone writes: a save changed after [since] was written
+     * by it, as this app has put nothing there yet.
+     */
+    fun wroteAfter(since: Long, home: String) {
+        list()
+        for (key in keys()) if (book.levelOf(key, home) == null) filesOf(key, home).values.maxOrNull()?.takeIf { it > since && it <= System.currentTimeMillis() + 60_000 }?.let { book.saw(key, it) }
+    }
 
     /** Whether this game has files in more than one folder. */
     fun doubled(key: String): Boolean = homes.count { (name, _) -> filesOf(key, name).isNotEmpty() } > 1
@@ -274,10 +307,11 @@ object OwnWrites {
  * emulator, under a name of their own (PR-FIND-2). Its files are shown as the game's are everywhere else, under the name the
  * game's save has on every device, so that it is one save wherever it lies.
  */
-class OneGameTree(private val name: String, private val inner: SaveTree) : SaveTree {
+class OneGameTree(internal val name: String, private val inner: SaveTree) : SaveTree {
     override val path: String get() = inner.path
     override fun files(): Map<String, Long> = inner.files().mapKeys { "$name/${it.key}" }
-    private fun within(path: String) = path.removePrefix("$name/")
+    /** Another game's file is refused: there is nothing in the folder that would tell it from this game's own. */
+    private fun within(path: String): String { require(path.startsWith("$name/")) { "that folder is one game's own" }; return path.removePrefix("$name/") }
     override fun read(path: String): ByteArray = inner.read(within(path))
     override fun write(path: String, data: ByteArray) = inner.write(within(path), data)
     override fun delete(path: String) = inner.delete(within(path))

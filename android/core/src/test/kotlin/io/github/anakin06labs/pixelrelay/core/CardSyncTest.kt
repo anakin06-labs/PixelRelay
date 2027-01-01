@@ -40,12 +40,12 @@ class CardSyncTest {
         private var nextId = 1L
 
         override fun current(game: CardGame): ChannelSave? {
-            check(reachable) { "could not reach the server" }
+            if (!reachable) throw java.io.IOException("could not reach the server")
             return current[game.rom.id]?.first
         }
 
         override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?): ChannelSave? {
-            check(reachable) { "could not reach the server" }
+            if (!reachable) throw java.io.IOException("could not reach the server")
             if (takesNone) return null
             onPush()
             if (current[game.rom.id]?.first?.snapshotId != expected?.snapshotId) return null
@@ -76,7 +76,7 @@ class CardSyncTest {
         }
     }
 
-    private inner class Device(server: Server) : CardFile {
+    private inner class Device(server: Server, through: CardServer = server) : CardFile {
         var card: ByteArray = CardBuilder.card(emptyMap())
         var modified = 0L
         var running = false
@@ -87,7 +87,7 @@ class CardSyncTest {
         val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now })
         val runner = CardSyncRunner(
             ledger,
-            listOf(burnout, gta), server, clock = { now }, log = { log += it }, wanted = { it.rom.id != burnout.rom.id || gameHere }, pausedNow = { pausedNow },
+            listOf(burnout, gta), through, clock = { now }, log = { log += it }, wanted = { it.rom.id != burnout.rom.id || gameHere }, pausedNow = { pausedNow },
         )
         override val path = "memcards/mcd001.ps2"
         override fun stat() = card.size.toLong() to modified
@@ -149,6 +149,58 @@ class CardSyncTest {
         assertEquals(GameState.WRITING, a.sync()["Burnout"])
     }
 
+    /** The device's cards as the app looks at them: two seconds of quiet for a save that is whole, a minute for the rest. */
+    private fun Device.look() = CardSyncRunner(ledger, listOf(burnout, gta), server, clock = { now }, soonMillis = 2_000).run(this).associate { it.title to it.state }
+    private fun Device.writes(saves: Saves, agoMillis: Long) { save(saves); modified = now - agoMillis }
+
+    @Test
+    fun `a save on a card goes up two seconds after it was written while its emulator is open, and a newer one still waits for it to close`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync(); b.sync()
+        a.running = true; a.writes(played(saveOf(burnout, 1)) + saveOf(gta, 2), 1_500)
+        assertEquals(GameState.WRITING, a.look()["Burnout"])
+        b.save(saveOf(burnout, 1) + played(saveOf(gta, 2))); b.sync()
+        now += 700
+        val states = a.look()
+        assertEquals(GameState.SENT, states["Burnout"])
+        // The other game's newer save is not put on the card under the running emulator, however quiet the card is.
+        assertEquals(GameState.WAITING_FOR_EMULATOR, states["Vice City"])
+        assertContentEquals(saveOf(gta, 2).values.single().getValue("data"), a.on(gta)!!.getValue("data"))
+        a.running = false
+        assertEquals(GameState.RECEIVED, a.look()["Vice City"])
+    }
+
+    @Test
+    fun `a save on a card that looks half written is neither sent nor asked about before a quiet minute`() {
+        val whole = saveOf(burnout, 1).mapValues { (_, files) -> files + ("more" to ByteArray(3000) { 9 }) }
+        a.save(whole); a.sync(); val sent = server.current.getValue(1).first
+        val name = whole.keys.single()
+        // Between two bursts of writing: the save is away, empty, or without one of its files.
+        for (half in listOf(emptyMap(), whole.mapValues { (_, files) -> files.mapValues { ByteArray(it.value.size) } }, mapOf(name to whole.getValue(name) - "more"))) {
+            a.writes(half, 5_000)
+            assertEquals(GameState.WRITING, a.look()["Burnout"], half.keys.toString()); assertEquals(sent, server.current.getValue(1).first)
+        }
+        a.writes(played(whole), 2_500)
+        assertEquals(GameState.SENT, a.look()["Burnout"])
+    }
+
+    @Test
+    fun `a second save on a card soon after the first goes in seconds too`() {
+        a.save(saveOf(burnout, 1)); a.sync()
+        fun playedTo(step: Int, ago: Long) = a.writes(played(saveOf(burnout, 1), step), ago)
+        playedTo(1, 3_000); assertEquals(GameState.SENT, a.look()["Burnout"])
+        now += 120_000; playedTo(2, 3_000); assertEquals(GameState.SENT, a.look()["Burnout"], "the second save waits")
+        now += 10_000; playedTo(3, 1_000); assertEquals(GameState.WRITING, a.look()["Burnout"], "sent while it may still be written")
+        a.modified = now - 3_000; assertEquals(GameState.SENT, a.look()["Burnout"])
+    }
+
+    @Test
+    fun `a card this app has just written is not called still being written because of another save on it that waits for a choice`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync()
+        b.save(saveOf(gta, 5)); assertEquals(GameState.CONFLICT, b.sync()["Vice City"])
+        b.modified = now
+        assertEquals(mapOf("Burnout" to GameState.IN_SYNC, "Vice City" to GameState.CONFLICT), b.look())
+    }
+
     @Test
     fun `a card the server returns with another game damaged is refused`() {
         a.save(saveOf(burnout, 1)); a.sync()
@@ -179,6 +231,22 @@ class CardSyncTest {
         assertEquals(1, b.log.count { "both changed" in it })
         assertEquals(GameState.SENT, b.runner.sendMine("rom:1", b).state)
         assertEquals(GameState.RECEIVED, a.sync()["Burnout"])
+    }
+
+    @Test
+    fun `the save of a card that was shown is the one sent, whatever the card holds by then`() {
+        val first = saveOf(burnout, 1); a.save(first); a.sync(); b.sync()
+        a.save(played(first, 1)); a.sync(); val shown = played(first, 2); b.save(shown); assertEquals(GameState.CONFLICT, b.sync()["Burnout"])
+        fun data(of: Map<String, Map<String, ByteArray>>) = of.values.single().getValue("data")
+        // An older one is on the card again.
+        b.save(first); assertEquals(GameState.SENT, b.runner.sendMine("rom:1", b).state)
+        assertContentEquals(data(shown), b.on(burnout)!!.getValue("data")); assertEquals(GameState.IN_SYNC, b.sync()["Burnout"]); assertEquals(GameState.RECEIVED, a.sync()["Burnout"]); assertContentEquals(data(shown), a.on(burnout)!!.getValue("data"))
+        // One made since the question: it is asked about, and neither sent for the other nor written over.
+        a.save(played(shown, 3)); a.sync(); b.save(played(shown, 4)); assertEquals(GameState.CONFLICT, b.sync()["Burnout"]); val since = played(shown, 5); b.save(since)
+        // Also when it was kept by a press that found no server.
+        server.reachable = false; b.runner.sendMine("rom:1", b); server.reachable = true; assertContentEquals(data(since), b.on(burnout)!!.getValue("data"))
+        assertEquals(GameState.CONFLICT, b.runner.sendMine("rom:1", b).state); assertContentEquals(data(since), b.on(burnout)!!.getValue("data")); assertEquals(GameState.IN_SYNC, a.sync()["Burnout"])
+        assertEquals(GameState.SENT, b.runner.sendMine("rom:1", b).state); assertEquals(GameState.RECEIVED, a.sync()["Burnout"]); assertContentEquals(data(since), a.on(burnout)!!.getValue("data"))
     }
 
     @Test
@@ -364,6 +432,21 @@ class CardSyncTest {
     }
 
     @Test
+    fun `the server's save can be picked over the one on the card also when nothing is in it, and the one that was there can be put back`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync(); val mine = played(saveOf(burnout, 1), 3)
+        // Both changed since they last agreed, and nothing is in the server's.
+        val empty = saveOf(burnout, 1).mapValues { (_, files) -> files.mapValues { ByteArray(it.value.size) } }; server.put(burnout, empty); a.save(mine + saveOf(gta, 2)); val before = a.card
+        repeat(2) { assertEquals(GameState.CONFLICT, a.sync()["Burnout"]) }; assertContentEquals(before, a.card)
+        assertEquals(GameState.RECEIVED, a.runner.takeServers("rom:1", a).state); assertContentEquals(data(empty), a.on(burnout)!!.getValue("data"))
+        for ((name, file) in saveOf(gta, 2).values.single()) assertContentEquals(file, a.on(gta)!!.getValue(name))
+        // The one it took the place of is kept, whole; nothing more is asked, and nothing goes up.
+        val kept = a.ledger.record("rom:1")!!.versions.single { one -> a.ledger.readVersion("rom:1", one.hash).contentEquals(Ps2Card.blobOf(Ps2Card(CardBuilder.card(mine)).folders())) }
+        val there = server.current.getValue(1).first; repeat(2) { assertEquals(GameState.IN_SYNC, a.sync()["Burnout"]) }; assertEquals(there, server.current.getValue(1).first)
+        assertEquals(GameState.SENT, a.runner.takeKept("rom:1", a, kept.hash).state); assertContentEquals(data(mine), a.on(burnout)!!.getValue("data"))
+        for ((name, file) in saveOf(gta, 2).values.single()) assertContentEquals(file, a.on(gta)!!.getValue(name)); assertEquals(GameState.IN_SYNC, a.sync()["Burnout"])
+    }
+
+    @Test
     fun `the copy kept of one game's save holds that save whole and nothing of the others`() {
         val card = CardBuilder.card(saveOf(burnout, 1) + saveOf(gta, 2)); val copy = Ps2Card(card).only { it.startsWith(burnout.saveTarget) }
         assertEquals(card.size, copy.size); assertContentEquals(data(saveOf(burnout, 1)), Ps2Card(copy).foldersOf(burnout.saveTarget).single().files.toMap().getValue("data"))
@@ -371,10 +454,10 @@ class CardSyncTest {
     }
 
     @Test
-    fun `a file on a card that holds nothing is no save, for a game the server lacks`() {
+    fun `nothing is said of a save on a card whose game the server lacks, whether it holds anything or not`() {
         val here = RemoteRom(0, "ps2", "Burnout"); a.save(mapOf(burnout.saveTarget + "-X" to mapOf("icon.sys" to ByteArray(600) { 1 }, "data" to ByteArray(4000))))
-        fun pass() = CardSyncRunner(a.ledger, listOf(gta), server, clock = { now }, onlyHere = mapOf("SLUS-21242" to here)).run(a).single { it.title == "Burnout" }.state
-        assertEquals(GameState.EMPTY, pass()); a.save(saveOf(burnout, 1)); assertEquals(GameState.NO_GAME, pass())
+        fun pass() = CardSyncRunner(a.ledger, listOf(gta), server, clock = { now }, onlyHere = mapOf("SLUS-21242" to here)).run(a).filter { it.title == "Burnout" }
+        assertEquals(emptyList(), pass()); a.save(saveOf(burnout, 1)); assertEquals(emptyList(), pass())
     }
 
     @Test
@@ -386,12 +469,13 @@ class CardSyncTest {
     }
 
     @Test
-    fun `a save on a card whose game the server lacks is kept with its versions, and nothing is sent`() {
+    fun `a save on a card whose game the server lacks is not kept in versions, not listed and not sent, and stays on the card`() {
         val here = RemoteRom(0, "ps2", "Burnout"); val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now })
-        fun pass() = CardSyncRunner(ledger, listOf(gta), server, clock = { now }, onlyHere = mapOf("SLUS-21242" to here)).run(a).single { it.title == "Burnout" }.state
-        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); assertEquals(GameState.NO_GAME, pass())
-        a.save(played(saveOf(burnout, 1)) + saveOf(gta, 2)); assertEquals(GameState.NO_GAME, pass())
-        assertEquals(2, ledger.record("card:SLUS-21242")!!.versions.size); assertEquals(setOf(2L), server.current.keys)
+        fun pass() = CardSyncRunner(ledger, listOf(gta), server, clock = { now }, onlyHere = mapOf("SLUS-21242" to here)).run(a).filter { it.title == "Burnout" }
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); assertEquals(emptyList(), pass())
+        val after = played(saveOf(burnout, 1)); a.save(after + saveOf(gta, 2)); assertEquals(emptyList(), pass())
+        assertEquals(null, ledger.record("card:SLUS-21242")); assertEquals(setOf(2L), server.current.keys)
+        assertContentEquals(data(after), a.on(burnout)!!.getValue("data"))
     }
 
     private fun blob(saves: Saves, game: CardGame) = Ps2Card.blobOf(Ps2Card(CardBuilder.card(saves)).foldersOf(game.saveTarget))
@@ -623,5 +707,155 @@ class CardSyncTest {
         val theirs = server.current.getValue(1).second; val card = a.card
         assertEquals(GameState.CONFLICT, a.runner.takeKept("rom:1", a, first).state)
         assertContentEquals(theirs, server.current.getValue(1).second, "the other device's save was replaced on the server unseen"); assertContentEquals(card, a.card)
+    }
+
+    // ---- PR-DISKO-1 ----
+
+    @Test
+    fun `a look at one game on a memory card sends and fetches that game's save and no other's`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2))
+        fun one(device: Device, game: CardGame) = CardSyncRunner(device.ledger, listOf(burnout, gta), server, clock = { now }, only = game.rom.id).run(device).associate { it.title to it.state }
+        // Only the game asked about is said and sent: the other's save stays on the card, and the server has nothing of it.
+        assertEquals(mapOf("Burnout" to GameState.SENT), one(a, burnout))
+        assertEquals(setOf(1L), server.current.keys)
+        assertContentEquals(saveOf(gta, 2).values.single().getValue("data"), a.on(gta)!!.getValue("data"))
+        // On the other device the same: the one game arrives, and nothing else is fetched.
+        a.sync()
+        assertEquals(mapOf("Vice City" to GameState.RECEIVED), one(b, gta))
+        assertEquals(null, b.on(burnout), "another game's save was fetched by a look at one game")
+        // The look at everything that follows sees to the rest.
+        assertEquals(GameState.RECEIVED, b.sync()["Burnout"])
+    }
+
+    @Test
+    fun `a card is read again only when it has changed, and always while its time is of the last seconds`() {
+        var now = 1_000_000L; var bytes = ByteArray(4) { 1 }; var at = 900_000L; var reads = 0
+        val slow = object : CardFile {
+            override val path = "/cards/one.ps2"
+            override fun stat() = bytes.size.toLong() to at
+            override fun read(): ByteArray { reads++; return bytes.copyOf() }
+            override fun write(data: ByteArray) { bytes = data.copyOf(); at = now }
+            override fun keepUndo(data: ByteArray) = Unit
+            override fun emulatorRunning() = false
+        }
+        val kept = java.util.concurrent.ConcurrentHashMap<String, CardOnce.Kept>(); fun card() = CardOnce(slow, kept) { now }
+        assertEquals(1, card().read()[0].toInt()); assertEquals(1, card().read()[0].toInt()); assertEquals(1, reads)
+        // What a caller does with it changes nothing for the next.
+        card().read()[0] = 9; assertEquals(1, card().read()[0].toInt())
+        // Written in this very second, twice, with the one time a card tells: read each time.
+        now = 2_000_500; at = 2_000_000; bytes = ByteArray(4) { 2 }; assertEquals(2, card().read()[0].toInt()); bytes = ByteArray(4) { 3 }; assertEquals(3, card().read()[0].toInt())
+        now += 10_000; assertEquals(3, card().read()[0].toInt()); val before = reads; card().read(); assertEquals(before, reads)
+        // Written by the app: what was kept says nothing any more.
+        val mine = card(); mine.read(); mine.write(ByteArray(4) { 5 }); assertEquals(5, mine.read()[0].toInt()); assertEquals(5, card().read()[0].toInt())
+    }
+
+    @Test
+    fun `a card that is kept takes a small part of its size, and is read back as it was`() {
+        // As a card is: most of it never written, some saves on it, and pictures that hardly pack.
+        val lots = java.util.Random(7); val card = ByteArray(8 * 1024 * 1024 + 256 * 1024) { 0xFF.toByte() }
+        ByteArray(700_000).also(lots::nextBytes).copyInto(card, 500_000)
+        val kept = CardOnce.Kept(card.size.toLong() to 1L, card)
+        assertTrue(kept.held < 900_000, "${kept.held} bytes are held"); assertTrue(card.contentEquals(kept.bytes())); assertTrue(card.contentEquals(kept.bytes()))
+        val none = CardOnce.Kept(0L to 1L, ByteArray(0)); assertEquals(0, none.bytes()!!.size)
+    }
+
+    // ---- a write that was not finished as the emulator ended ----
+
+    /** The server's way of putting a save on a card: every other byte of the card stays as it was given. */
+    private fun inPlace(server: Server) = object : CardServer by server {
+        override fun merge(save: ChannelSave, card: ByteArray): ByteArray {
+            val theirs = parse(server.ever.getValue(save.saveId)); val made = CardBuilder.console(parse(card).toSortedMap(reverseOrder()).mapValues { theirs[it.key] ?: it.value }, card.size == 32 * 16 * 528)
+            return card.copyOf().also { made.copyInto(it, 0, 0, CardBuilder.NOTE * CardBuilder.block(card)) }
+        }
+    }
+    /** A device whose card is made by the console, with the write of one block left open: the saves on it [were], and are to be [now]. */
+    private fun ended(server: Server, were: Saves, now: Saves, spare: Boolean = true, whole: Boolean = true): Device = Device(server, inPlace(server)).also { a ->
+        val before = CardBuilder.console(were.toSortedMap(reverseOrder()), spare); val after = CardBuilder.console(now.toSortedMap(reverseOrder()), spare); val size = CardBuilder.block(before)
+        val target = (1 until CardBuilder.NOTE).single { b -> (0 until size).any { before[b * size + it] != after[b * size + it] } }
+        a.card = CardBuilder.unfinished(before, after, target, whole); a.modified = this.now - 120_000
+    }
+    private fun data(saves: Saves, game: CardGame) = saves.getValue(game.saveTarget + "-X").getValue("data")
+
+    @Test
+    fun `after an emulator ended in the middle of a write, a save put on the card is still there at the console's next start, and so is every other game's`() {
+        for (spare in listOf(true, false)) {
+            val server = Server(); val were = saveOf(burnout, 1) + saveOf(gta, 2); val played = saveOf(burnout, 1) + played(saveOf(gta, 2))
+            val a = ended(server, were, played, spare); val raw = a.card.copyOf()
+            // What the console will see is what the app reads: the other game's save as it was last written.
+            assertContentEquals(data(played, gta), Ps2Card(Ps2Card.asSeen(raw)).foldersOf(gta.saveTarget).single().files.toMap()["data"]); assertContentEquals(data(were, gta), Ps2Card(raw).foldersOf(gta.saveTarget).single().files.toMap()["data"])
+            a.sync(); assertContentEquals(raw, a.card, "the card was written for the note alone"); assertContentEquals(data(played, gta), data(parse(server.current.getValue(2).second), gta))
+            server.put(burnout, saveOf(burnout, 9)); a.sync(); a.sync(); assertContentEquals(data(saveOf(burnout, 9), burnout), a.on(burnout)!!["data"], "spare $spare")
+            assertContentEquals(raw, a.undo, "the copy to go back to is not the card as it was")
+            // The console starts the next game.
+            val then = parse(CardBuilder.atNextStart(a.card))
+            assertContentEquals(data(saveOf(burnout, 9), burnout), data(then, burnout), "the save that was put there is gone, spare $spare"); assertContentEquals(data(played, gta), data(then, gta), "another game's save went back")
+            assertContentEquals(CardBuilder.atNextStart(a.card), a.card, "a note was left open")
+        }
+    }
+
+    @Test
+    fun `a write whose copy was not whole is dropped as the console drops it, and one that only changed times asks nothing and sends nothing`() {
+        val server = Server(); val were = saveOf(burnout, 1) + saveOf(gta, 2); val half = ended(server, were, saveOf(burnout, 1) + played(saveOf(gta, 2)), whole = false)
+        assertContentEquals(data(were, gta), Ps2Card(Ps2Card.asSeen(half.card)).foldersOf(gta.saveTarget).single().files.toMap()["data"])
+        half.sync(); assertContentEquals(data(were, gta), data(parse(server.current.getValue(2).second), gta))
+        // Synced, and then a note is found open whose block differs in the time of a folder alone, as on every handheld at the first look after an update.
+        val there = Server(); val a = Device(there, inPlace(there)); val card = CardBuilder.console(were.toSortedMap(reverseOrder())); a.card = card; a.modified = now - 120_000; a.sync(); a.sync()
+        val name = "data\u0000\u0000\u0000\u0000".toByteArray(); val at = (0 until card.size - 14).first { i -> name.indices.all { card[i + it] == name[it] } } - 0x40
+        val timed = card.copyOf().also { it[at + 0x1A] = 44; CardBuilder.codes(it) }; val block = at / CardBuilder.block(card); val sent = there.ever.size
+        a.card = CardBuilder.unfinished(card, timed, block); a.modified = now - 110_000; val raw = a.card.copyOf()
+        repeat(2) { assertEquals(mapOf("Burnout" to GameState.IN_SYNC, "Vice City" to GameState.IN_SYNC), a.sync()) }; assertEquals(sent, there.ever.size); assertContentEquals(raw, a.card)
+        // One with other content is progress like any other.
+        a.card = CardBuilder.unfinished(card, CardBuilder.console((saveOf(burnout, 1) + played(saveOf(gta, 2))).toSortedMap(reverseOrder())), (1 until CardBuilder.NOTE).single { b -> val size = CardBuilder.block(card); val after = CardBuilder.console((saveOf(burnout, 1) + played(saveOf(gta, 2))).toSortedMap(reverseOrder())); (0 until size).any { card[b * size + it] != after[b * size + it] } }); a.modified = now - 100_000
+        assertEquals(GameState.SENT, a.sync()["Vice City"]); assertEquals(sent + 1, there.ever.size)
+    }
+
+    @Test
+    fun `a note that cannot be trusted is never carried out, and its card is neither written nor called synced`() {
+        val were = (saveOf(burnout, 1) + saveOf(gta, 2)).toSortedMap(reverseOrder()); val after = CardBuilder.console((saveOf(burnout, 1) + played(saveOf(gta, 2))).toSortedMap(reverseOrder())); val card = CardBuilder.console(were)
+        fun open(number: Int) = CardBuilder.unfinished(card, after, 1, number = number)
+        val size = CardBuilder.block(card); val bad = mapOf(
+            "out of the card" to open(5_000), "the first block, which says what the card is" to open(0), "the copy itself" to open(CardBuilder.COPY), "the note itself" to open(CardBuilder.NOTE),
+            "its two pages name two blocks" to open(1).also { it[CardBuilder.NOTE * size + 528] = 2; CardBuilder.codes(it, CardBuilder.NOTE..CardBuilder.NOTE) },
+            "the second page alone" to open(1).also { it.fill(0xFF.toByte(), CardBuilder.NOTE * size, CardBuilder.NOTE * size + 528) },
+            "a copy whose codes are wrong" to open(1).also { it[CardBuilder.COPY * size + 700] = (it[CardBuilder.COPY * size + 700] + 1).toByte() },
+            "a note whose codes are wrong" to open(1).also { it[CardBuilder.NOTE * size + 513] = 1 },
+        )
+        for ((what, raw) in bad) {
+            assertFailsWith<IllegalArgumentException>(what) { Ps2Card.asSeen(raw) }
+            val server = Server(); val a = Device(server, inPlace(server)); a.card = raw.copyOf(); a.modified = now - 120_000; server.put(burnout, saveOf(burnout, 9))
+            assertFailsWith<SavesFolderUnavailable>(what) { a.sync() }; assertContentEquals(raw, a.card, what); assertEquals(1, server.ever.size, what)
+        }
+        // A card that has no such blocks, or none that lie behind its saves, has no note, whatever stands there.
+        for (other in listOf(CardBuilder.card(were), CardBuilder.card(were, spare = true), ByteArray(4_000), open(1).also { java.nio.ByteBuffer.wrap(it).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(0x44, 5) }, card)) kotlin.test.assertSame(other, Ps2Card.asSeen(other))
+    }
+
+    @Test
+    fun `a choice about a card's save made without the server is kept, carried out later, and asked again when either has changed`() {
+        for (mine in listOf(true, false)) for (moved in listOf(false, true)) {
+            val server = Server(); val a = Device(server); a.save(saveOf(burnout, 1) + saveOf(gta, 2)); server.put(burnout, saveOf(burnout, 9))
+            assertEquals(GameState.CONFLICT, a.sync()["Burnout"]); server.reachable = false; val card = a.card
+            assertEquals(GameState.WAITING_FOR_SERVER, (if (mine) a.runner.sendMine("rom:1", a) else a.runner.takeServers("rom:1", a)).state); assertContentEquals(card, a.card)
+            a.sync(); if (moved) server.put(burnout, saveOf(burnout, 7)); server.reachable = true
+            assertEquals(if (moved) GameState.CONFLICT else if (mine) GameState.SENT else GameState.RECEIVED, a.sync()["Burnout"], "mine $mine, moved $moved")
+            fun data(saves: Saves) = saves.getValue("BASLUS-21242-X").getValue("data")
+            assertContentEquals(data(saveOf(burnout, if (moved) 7 else if (mine) 1 else 9)), data(parse(server.current.getValue(1).second)))
+            assertContentEquals(data(saveOf(burnout, if (moved || mine) 1 else 9)), a.on(burnout)!!.getValue("data")); assertEquals(parse(card).getValue("BASLUS-20552-X").size, a.on(gta)!!.size)
+        }
+    }
+
+    @Test
+    fun `a card's last save that never went up is sent from the copy kept here, without its card, and over no other save`() {
+        val server = Server(); val a = Device(server); a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync(); a.sync()
+        val before = server.current.getValue(1).first
+        // Played with the server away, and the card gone with its emulator after that.
+        server.reachable = false; a.save(played(saveOf(burnout, 1)) + saveOf(gta, 2)); a.sync(); assertFailsWith<java.io.IOException> { a.runner.sendOwed("rom:1") }
+        server.reachable = true; val card = a.card
+        assertTrue(a.runner.sendOwed("rom:1")); assertContentEquals(played(saveOf(burnout, 1)).getValue("BASLUS-21242-X").getValue("data"), parse(server.current.getValue(1).second).getValue("BASLUS-21242-X").getValue("data"))
+        assertContentEquals(card, a.card, "the card here was written"); assertTrue(server.current.getValue(1).first.saveId != before.saveId)
+        // Once there it is owed no more, and the other game of the card owes nothing.
+        assertTrue(!a.runner.sendOwed("rom:1") && !a.runner.sendOwed("rom:2"))
+        // Another handheld was faster.
+        server.reachable = false; a.save(played(saveOf(burnout, 1), 2) + saveOf(gta, 2)); a.sync(); server.reachable = true; val theirs = server.put(burnout, saveOf(burnout, 9))
+        assertTrue(!a.runner.sendOwed("rom:1")); assertEquals(theirs, server.current.getValue(1).first)
     }
 }

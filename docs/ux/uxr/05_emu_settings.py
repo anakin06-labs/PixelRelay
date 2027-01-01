@@ -25,7 +25,7 @@ CHAPTERS = [
   ('UX-ESET-16', 'Waiting: "Waiting for a first save". Button "Choose". No mark. Nothing is wrong and nothing is asked: the app finds the folder at the first save.', 'PR-FIND-1.5', ''),
   ('UX-ESET-17', 'Needs you, locked: "Locked by Android" with the red lock. Button "Unlock".', 'PR-SETUP-2.2', ''),
   ('UX-ESET-18', 'Needs you, several folders: "Found in 2 folders", with the number of folders, and the red mark. Button "Choose".', 'PR-FIND-1', ''),
-  ('UX-ESET-19', 'Needs you, out of reach: the folder, and under it "Cannot be reached", with the red mark. Button "Choose".', 'PR-SAFE-4.3', ''),
+  ('UX-ESET-19', 'Needs you, out of reach: the folder, and under it "Cannot be reached", with the red mark. Button "Choose". While the SD card is out the row says "SD card not found", and after a restart without Wi-Fi "Locked after a restart", each with the gray hourglass and without "Choose" (UX-ALL-81, UX-ALL-82).', 'PR-SAFE-4.3', ''),
   ('UX-ESET-20', 'Needs you, no new saves: the folder, and under it "No new saves here", with the red mark. Button "Choose".', 'PR-FIND-7', ''),
   ('UX-ESET-21', '"No new saves here" is shown once the emulator was opened five times, each at least twelve hours after the one before, and no save changed. Nothing is shown before that. The app never says that it noticed something.', 'PR-FIND-7', ''),
   ('UX-ESET-22', 'A row in the state "Needs you" has at most one button, and it is one of two: "Unlock" or "Choose".', 'PR-FIND-7', ''),
@@ -67,11 +67,12 @@ CHAPTERS = [
  ('What is not on this page', [
   ('UX-ESET-47', 'No sub-titles and no sentences from Disko.', 'PR-DISKO-3', ''),
   ('UX-ESET-48', 'No row or line for "No server connected". The bottom card says it on every page.', 'PR-SCREEN-2', ''),
-  ('UX-ESET-49', 'No "Soon". An emulator that is not supported has no settings page.', 'PR-FIND-4', ''),
+  ('UX-ESET-49', 'An emulator that is not synced has no settings page.', 'PR-FIND-4', ''),
   ('UX-ESET-50', 'No line of its own for when the emulator was opened or last saved.', '', ''),
   ('UX-ESET-51', 'No way to delete a save, and no other way to keep a save out of sync than the "Sync" switch.', 'PR-SAFE-4.1, PR-FIND-6.3', ''),
  ]),
  ('Empty and first moments', [
+  ('UX-ESET-57', 'An emulator that was installed again names no folder until it is known where it saves now. Its rows say "Waiting for a first save" (UX-ESET-16).', 'PR-FIND-2.5', ''),
   ('UX-ESET-52', 'An emulator that has not saved yet shows its folder rows as "Waiting for a first save" (UX-ESET-16).', 'PR-FIND-1.5', ''),
   ('UX-ESET-53', 'While "Sync" is off the rows keep their folders and their buttons, and no row carries a mark. The one bottom card for this emulator says "Sync off", with the button "Turn on" (UX-EMU-65).', 'PR-FIND-6', ''),
   ('UX-ESET-54', 'An emulator that has no save states has no "Save states" row. An emulator that has them and has made none yet shows the row as waiting (UX-ESET-16).', 'PR-STATE-2', ''),

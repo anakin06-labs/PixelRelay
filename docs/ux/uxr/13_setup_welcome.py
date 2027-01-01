@@ -4,14 +4,14 @@ CHAPTERS = [
  ('What is on it', [
   ('UX-SWEL-01', 'Welcome uses the whole width. It has no left and right column.', '', ''),
   ('UX-SWEL-02', 'At the top stands the app\'s name, "PIXELRELAY", and under it the line "Your save follows you."', 'PR-SCREEN-1', ''),
-  ('UX-SWEL-03', 'Under them is one scene, from left to right: a handheld, Disko, a server, a second handheld.', '', ''),
+  ('UX-SWEL-03', 'Under them is one scene in three columns of equal width: a handheld, Disko beside a server, a second handheld.', '', ''),
   ('UX-SWEL-04', 'Disko says "I\'m Disko."', 'PR-DISKO-3', ''),
-  ('UX-SWEL-05', 'Under the scene stand three numbered labels: 1 "YOU SAVE", 2 "IT\'S KEPT SAFE", 3 "READY WHEN YOU ARE".', 'PR-SCREEN-1', ''),
+  ('UX-SWEL-05', 'Under each of the three stands its numbered label, centered under its picture: 1 "YOU SAVE", 2 "IT\'S KEPT SAFE", 3 "READY WHEN YOU ARE". The columns are equal on both screens, however long a label is.', 'PR-SCREEN-1', ''),
   ('UX-SWEL-06', 'Bottom left the counter says "1 of 6" (UX-SUP-02).', 'PR-SETUP-1', ''),
   ('UX-SWEL-07', 'Bottom right stands the main button, "Start".', '', ''),
  ], [('setup', '1', 'Welcome')]),
  ('The main button', [
-  ('UX-SWEL-08', '"Start" is lit from the moment the page opens. The highlight is on it and it shows the letter A.', 'PR-SCREEN-7', ''),
+  ('UX-SWEL-08', '"Start" is lit from the moment the page opens, and the highlight is on it. It shows no letter (UX-SUP-20).', 'PR-SCREEN-7', ''),
   ('UX-SWEL-09', 'Welcome has one state. Nothing on it is checked, looked for or waited for.', '', ''),
  ]),
  ('What a press does', [

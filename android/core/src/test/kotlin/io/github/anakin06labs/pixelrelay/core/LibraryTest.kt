@@ -30,10 +30,22 @@ class LibraryTest {
         storage.game("Emulation/roms/gba/Minish.gba")
         storage.game("Emulation/roms/snes/Zelda.sfc")
         storage.game("Download/gba/Other.gba")
-        for (system in listOf("gba", "snes", "psx", "ps2")) storage.game("ES-DE/downloaded_media/$system/covers/Minish.png")
+        for (system in listOf("gba", "snes", "psx", "ps2")) storage.game("FrontEnd/downloaded_media/$system/covers/Minish.png")
         storage.game("Android/gba/x.gba")
         assertEquals(File(storage, "Emulation/roms").path, RomFolders.detect(listOf(storage))?.path)
         assertNull(RomFolders.detect(listOf(temp())))
+    }
+
+    @Test
+    fun `a folder that is never looked into for games is shown as holding none, as the app itself finds none there`() {
+        val root = temp()
+        root.game("gba/In place.gba"); root.game("BIOS/gba.gba"); root.game("BIOS/psx/scph1001.bin"); root.game("saves/gba/Old.gba")
+        assertEquals(listOf("In place.gba"), RomFolders.scanAny(root).map { it.fileName }, "what the app finds")
+        // The folder browser says of each folder what choosing the folder above would find in it.
+        assertEquals(0, RomFolders.shown(File(root, "BIOS")).size, "a BIOS folder holds no games")
+        assertEquals(0, RomFolders.shown(File(root, "saves")).size)
+        assertEquals(1, RomFolders.shown(File(root, "gba")).size)
+        assertEquals(1, RomFolders.shown(root).size)
     }
 
     @Test
@@ -47,27 +59,65 @@ class LibraryTest {
         zip("Pokemon/Blue hack.zip", "Blue hack.gba"); zip("Pokemon/Two.zip", "One.gba", "Two.gba"); zip("Pokemon/Disc.zip", "Disc.iso")
         assertEquals(setOf("gba" to "Blue hack.zip", "gba" to "Red hack.gba", "nds" to "Dual.nds", "snes" to "Loose.sfc", "gba" to "In place.gba"), RomFolders.scanAny(root).map { it.system to it.fileName }.toSet())
         assertEquals(listOf("Blue hack.zip", "Red hack.gba"), RomFolders.scanAny(File(root, "Pokemon")).map { it.fileName }, "the folder itself is added")
-        assertEquals(File(root, "nds"), RomFolders.folderFor(listOf(root), "nds"), "a download goes where it is known what it is, whatever its ending")
+        assertEquals(File(root, "nds"), RomFolders.folderFor(root, "nds"), "a download goes where it is known what it is, whatever its ending")
         // Every ending that decides is one that system's emulators open.
         for ((ending, system) in RomFolders.OWN) assertTrue(RomFolders.playable(system, "x.$ending"), "$ending is not listed for $system")
     }
 
     @Test
-    fun `a game goes to the folder that holds its system's games, then to the common name, then to a new one`() {
-        val a = temp(); val b = temp()
-        fun goes(system: String) = RomFolders.folderFor(listOf(a, b), system)
+    fun `a folder whose console cannot be told is named with its count, and its games are listed once the console is chosen`() {
+        val roms = temp()
+        roms.game("gba/Minish (USA).gba")
+        // Endings that several systems share, in a folder named after no system: the app cannot tell the console.
+        roms.game("misc/Alpha [!].zip"); roms.game("misc/Béta & Co (Europe).bin"); roms.game("misc/notes.txt")
+        // An ending only one system has says the console by itself: that file is a game already, and is not counted here.
+        roms.game("misc/Loose.sfc")
+        // Folders that hold no games are never asked about.
+        roms.game("media/cover.zip"); roms.game("empty/readme.txt")
+        val misc = File(roms, "misc")
+        assertEquals(listOf(misc.path to 2), RomFolders.unknown(roms).map { it.first.path to it.second })
+        assertEquals(listOf("Loose.sfc", "Minish (USA).gba"), RomFolders.scanAny(roms).map { it.fileName }.sorted())
+        // The console is chosen: the folder's games are that system's, and the folder is not asked about again.
+        val chosen = mapOf(misc.path to "psx")
+        assertEquals(emptyList(), RomFolders.unknown(roms, chosen))
+        // One system's own folder, linked by itself: a folder in it is that system's, and is not asked about.
+        val alone = temp(); alone.game("psx/hacks/Gamma.bin"); alone.game("psx/Delta.chd")
+        assertEquals(emptyList(), RomFolders.unknown(File(alone, "psx")))
+        val games = RomFolders.scanAny(roms, chosen)
+        assertEquals(listOf("psx" to "Alpha [!].zip", "psx" to "Béta & Co (Europe).bin"), games.filter { it.path.startsWith(misc.path) && it.system == "psx" }.map { it.system to it.fileName }.sortedBy { it.second })
+        assertTrue(games.none { it.fileName == "notes.txt" })
+        // While the games are read, the count so far is told after each system's folder, and ends at the number found.
+        val counts = mutableListOf<Int>()
+        assertEquals(games, RomFolders.scanAny(roms, chosen) { counts += it })
+        assertEquals(counts.sorted(), counts); assertEquals(games.size, counts.last()); assertTrue(counts.size >= 2)
+    }
+
+    @Test
+    fun `a game that is still arriving is not a game - a name ending in pixelrelay-partial is never listed`() {
+        val roms = temp()
+        roms.game("gba/Whole (USA).gba"); roms.game("gba/Arriving (USA).gba.pixelrelay-partial"); roms.game("psx/Disc (Europe)/Disc (Europe).chd.pixelrelay-partial")
+        roms.game("misc/Loose.sfc.pixelrelay-partial")
+        assertEquals(listOf("Whole (USA).gba"), RomFolders.scanAny(roms).map { it.fileName })
+        assertEquals(emptyList(), RomFolders.unknown(roms))
+        assertEquals(1, RomFolders.score(roms))
+    }
+
+    @Test
+    fun `a game goes to the main folder's one that holds its system's games, then to the common name, then to a new one`() {
+        val a = temp()
+        fun goes(system: String) = RomFolders.folderFor(a, system)
         assertEquals(File(a, "gc"), goes("ngc"), "none yet: made in the main folder")
         // A front end made both; the first of them by name is not the one it is about.
         for (name in listOf("famicom", "nes", "GameCube")) File(a, name).mkdirs()
         assertEquals(File(a, "nes"), goes("nes"), "both empty: the common name")
         assertEquals(File(a, "GameCube"), goes("ngc"), "the only one there is, whatever it is called")
         a.game("famicom/One.nes"); assertEquals(File(a, "famicom"), goes("nes"), "the one with games")
-        b.game("nes/Two.nes"); b.game("nes/Three.nes"); assertEquals(File(b, "nes"), goes("nes"), "the one with the most, in any linked folder")
+        a.game("nes/Two.nes"); a.game("nes/Three.nes"); assertEquals(File(a, "nes"), goes("nes"), "the one with the most")
         // Files that are no games count for nothing.
-        File(a, "nes/notes.txt").writeText("x"); File(a, "nes/Four.srm").writeText("x"); assertEquals(File(b, "nes"), goes("nes"))
+        File(a, "famicom/notes.txt").writeText("x"); File(a, "famicom/Four.srm").writeText("x"); assertEquals(File(a, "nes"), goes("nes"))
         // One system's own folder can be linked by itself, and another system's game then goes beside it, never into it.
         val own = File(temp(), "psp").apply { mkdirs() }
-        assertEquals(own, RomFolders.folderFor(listOf(own), "psp")); assertEquals(File(own.parentFile, "gba"), RomFolders.folderFor(listOf(own), "gba"))
+        assertEquals(own, RomFolders.folderFor(own, "psp")); assertEquals(File(own.parentFile, "gba"), RomFolders.folderFor(own, "gba"))
     }
 
     @Test
@@ -104,7 +154,7 @@ class LibraryTest {
         card.game("My Launcher/Nintendo - Game Boy Advance/One.gba"); File(card, "My Launcher/Nintendo - GameCube").mkdirs()
         val root = RomFolders.detectAll(listOf(card)).single(); assertEquals("My Launcher", root.name)
         assertEquals(listOf("gba"), RomFolders.scan(root).map { it.system })
-        assertEquals("Nintendo - Game Boy Advance", RomFolders.folderFor(listOf(root), "gba").name); assertEquals("Nintendo - GameCube", RomFolders.folderFor(listOf(root), "ngc").name)
+        assertEquals("Nintendo - Game Boy Advance", RomFolders.folderFor(root, "gba").name); assertEquals("Nintendo - GameCube", RomFolders.folderFor(root, "ngc").name)
     }
 
     @Test

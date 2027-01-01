@@ -10,5 +10,5 @@
  {"id": "disko", "name": "Disko", "about": "The status light over an emulator, and messages outside the app", "rules": ["PR-DISKO-1", "PR-DISKO-2", "PR-DISKO-3"]},
  {"id": "screens", "name": "Screens and wording", "about": "Every page: what it says, how it looks, how it is controlled", "rules": ["PR-SCREEN-1", "PR-SCREEN-2", "PR-SCREEN-3", "PR-SCREEN-4", "PR-SCREEN-5", "PR-SCREEN-6", "PR-SCREEN-7"]},
  {"id": "background", "name": "Running in the background", "about": "Syncing while the app is closed", "rules": ["PR-SYNC-3", "PR-SYNC-7"]},
- {"id": "project", "name": "Privacy and PC tools", "about": "What is published, and the game organizer", "rules": ["PR-PROJECT-1", "PR-PROJECT-2", "PR-PROJECT-3"]}
+ {"id": "project", "name": "Privacy and PC tools", "about": "What is published, and PixelRelay Helper", "rules": ["PR-PROJECT-1", "PR-PROJECT-2", "PR-PROJECT-3"]}
 ]

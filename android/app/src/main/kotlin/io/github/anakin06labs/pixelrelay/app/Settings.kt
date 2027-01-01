@@ -1,11 +1,26 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.height
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import android.Manifest
 import android.content.Intent
@@ -42,8 +57,6 @@ import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.produceState
 import io.github.anakin06labs.pixelrelay.core.SendingDevice
-import io.github.anakin06labs.pixelrelay.core.ActivityLine
-import io.github.anakin06labs.pixelrelay.core.About
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,11 +73,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** A page reached from another: a back button, a title, then the content. */
 @Composable
 fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(ContentTop - BarHeight)) {
         PageBar(title, back)
         content()
     }
@@ -84,288 +98,615 @@ internal fun SettingLine(icon: PxIcon, name: String, value: String = "", done: B
     val requester = remember { androidx.compose.ui.focus.FocusRequester() }
     if (focus) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
     Row(
-        Modifier.place("line:$name").fillMaxWidth().then(if (focus) Modifier.focusRequester(requester) else Modifier).pixelPanel(Color.Transparent, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = 3.dp)
+        Modifier.place("line:$name").fillMaxWidth().focusRequester(requester).highlight(focused, ChipCorner)
             .then(if (pressable) Modifier.clickable(interactionSource = source, indication = null, role = if (action == "On" || action == "Off") Role.Switch else Role.Button, onClick = onClick) else Modifier)
-            .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            .heightIn(min = 36.dp).padding(horizontal = 9.dp, vertical = 4.5.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(icon, 18.dp, if (done == false) Px.Need else Px.Dim)
+        PixelIcon(icon, 13.5.dp, if (done == false) Px.Need else Px.Dim)
         Column(Modifier.weight(1f)) {
-            Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
-            if (value.isNotEmpty()) Text(value, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            if (value.isNotEmpty()) Text(value, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         when {
-            done == true -> PixelIcon(PxIcon.Check, 16.dp, Px.Ink)
-            action == "On" || action == "Off" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(action, color = if (action == "On") Px.Ink else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+            done == true -> PixelIcon(PxIcon.Check, 12.dp, Px.Ink)
+            action == "On" || action == "Off" -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(action, color = if (action == "On") Px.Ink else Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 // The knob stands on the side it is switched to.
-                Box(Modifier.size(38.dp, 20.dp).pixelPanel(if (action == "On") Px.Accent else Px.PanelHi, shadow = false, borderWidth = 0.dp).padding(3.dp), contentAlignment = if (action == "On") Alignment.CenterEnd else Alignment.CenterStart) {
-                    Box(Modifier.size(14.dp).background(if (action == "On") Px.OnAccent else Px.Dim))
+                Box(Modifier.size(28.5.dp, 15.dp).pixelPanel(if (action == "On") Px.Accent else Px.PanelHi, shadow = false, borderWidth = 0.dp).padding(2.5.dp), contentAlignment = if (action == "On") Alignment.CenterEnd else Alignment.CenterStart) {
+                    Box(Modifier.size(10.5.dp).background(if (action == "On") Px.OnAccent else Px.Dim))
                 }
             }
-            done == false && action != null -> Text(action, color = Px.Need, fontFamily = HeadFont, fontSize = 13.sp)
-            action in setOf("Open", "Change", "Manage") -> PixelIcon(PxIcon.Right, 14.dp, Px.Dim)
-            action != null -> Text(action, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+            done == false && action != null -> Text(action, color = Px.Need, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            action in setOf("Open", "Change", "Manage") -> PixelIcon(PxIcon.Right, 10.5.dp, Px.Dim)
+            action != null -> Text(action, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
     }
 }
 
-/** Settings that belong together: their name, and one panel holding their lines. */
+/** How round a row of Settings and of Activity is, and how wide the place of a row's name is. */
+internal val RowCorner = Look.RowCorner
+private val RowNameWidth: Dp @Composable get() = if (LocalTight.current) 124.dp else 178.dp
+internal val RowGap = Look.RowGap
+
+/** Left or right on a row with minus and plus, with choices or with colors (PR-SCREEN-7): left is minus, right is plus. Any other row lets the press pass. */
+private fun sideways(control: SettingsParts.Control, event: androidx.compose.ui.input.key.KeyEvent, step: (Boolean) -> Unit, pick: (Int) -> Unit): Boolean {
+    val right = when (event.key) { Key.DirectionRight -> true; Key.DirectionLeft -> false; else -> return false }
+    val down = event.type == KeyEventType.KeyDown
+    when (control) {
+        is SettingsParts.Control.Steps -> if (down && (if (right) control.more else control.less)) step(right)
+        is SettingsParts.Control.Choice -> if (down) SettingsParts.beside(control.on, right, control.words.size)?.let(pick)
+        is SettingsParts.Control.Diskos -> if (down) SettingsParts.beside(control.on, right, control.words.size)?.let(pick)
+        is SettingsParts.Control.Colors -> if (down) SettingsParts.beside(control.on, right, Px.Accents.size)?.let(pick)
+        else -> return false
+    }
+    return true
+}
+
+/**
+ * The one row of Settings (PR-SCREEN-6): its icon, its name, how it stands now, a mark only when something in it needs
+ * the player, and at the right one control. The highlight stands on the row; A, or a tap, presses its button or flips its
+ * switch, and left and right move what has minus and plus, choices or colors. A row with nothing to press does nothing.
+ */
 @Composable
-internal fun SettingGroup(title: String, lines: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (title.isNotEmpty()) Text(title, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-        Column(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Card).padding(vertical = 4.dp), content = lines)
+internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, step: (Boolean) -> Unit = {}, pick: (Int) -> Unit = {}, /** How high it is at least. */ high: androidx.compose.ui.unit.Dp = 46.dp) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    // A permission was just allowed: its row can be pressed no more, and the highlight stays on it.
+    val place = LocalPlace.current; val could = remember { booleanArrayOf(row.pressable) }
+    if (could[0] != row.pressable) { could[0] = row.pressable; if (focused) androidx.compose.runtime.SideEffect { place?.ask = "row:$id" } }
+    val control = row.control
+    val spoken = listOf(row.name, row.says.joinToString(", ") { it.strong + it.rest }).filter { it.isNotEmpty() }.joinToString(", ")
+    Row(
+        Modifier.place("row:$id").fillMaxWidth().rowCard(focused)
+            .semantics(mergeDescendants = true) { contentDescription = spoken }
+            .onPreviewKeyEvent { sideways(control, it, step, pick) }
+            .rowPress(source, row.pressable, press, on = (control as? SettingsParts.Control.Switch)?.on)
+            .heightIn(min = high).padding(horizontal = 12.dp, vertical = if (control is SettingsParts.Control.Colors || control is SettingsParts.Control.Diskos) 1.dp else 5.5.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.5.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PixelIcon(row.icon, 16.dp, Px.Dim)
+        RowName(row.name, Modifier.width(RowNameWidth))
+        // The mark stands directly before the words it marks.
+        row.mark?.let { SignMark(it, 18.dp) }
+        Column(Modifier.weight(1f)) {
+            for (said in row.says) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // The words wrap: nothing is cut with dots.
+                Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Ink)); append(said.strong); pop()
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Dim)); append(said.rest); pop()
+                    },
+                    fontFamily = AppFont, fontSize = Look.Body, lineHeight = 16.sp, modifier = if (said.end.isEmpty()) Modifier else Modifier.weight(1f),
+                )
+                if (said.end.isNotEmpty()) Text(said.end, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Body, lineHeight = 16.sp, maxLines = 1, softWrap = false)
+            }
+        }
+        if (control != SettingsParts.Control.None) Box(Modifier.widthIn(min = 78.5.dp), contentAlignment = Alignment.CenterEnd) {
+            when (control) {
+                SettingsParts.Control.None -> Unit
+                SettingsParts.Control.Arrow -> PixelIcon(PxIcon.Right, 10.5.dp, Px.Dim)
+                is SettingsParts.Control.Button -> RowButton(control.word, red = control.red)
+                SettingsParts.Control.Busy -> Box(Modifier.width(78.dp)) { WorkingBar() }
+                SettingsParts.Control.Turning -> Box(Modifier.width(78.dp), contentAlignment = Alignment.Center) { WorkingCircle() }
+                SettingsParts.Control.Allowed -> Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PixelIcon(PxIcon.Check, 10.5.dp, Px.Dim); Words("Allowed", Look.Body, color = Px.Dim, lines = 1)
+                }
+                is SettingsParts.Control.Switch -> RowSwitch(control.on)
+                is SettingsParts.Control.Steps -> Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    StepKey(plus = false, lit = control.less) { step(false) }
+                    // As wide for one figure as for two: the keys do not move.
+                    if (control.number.isNotEmpty()) Words(control.number, Look.Line, Modifier.width(24.dp), bold = true, lines = 1, align = androidx.compose.ui.text.style.TextAlign.Center)
+                    StepKey(plus = true, lit = control.more) { step(true) }
+                }
+                is SettingsParts.Control.Choice -> Segments {
+                    control.words.forEachIndexed { at, word ->
+                        Segment(word, at == control.on, Modifier.focusProperties { canFocus = false }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton) { pick(at) })
+                    }
+                }
+                is SettingsParts.Control.Diskos -> Segments {
+                    control.words.forEachIndexed { at, word ->
+                        DiskoSegment(control.of, at, word, at == control.on, Modifier.focusProperties { canFocus = false }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton) { pick(at) })
+                    }
+                }
+                is SettingsParts.Control.Colors -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Px.Accents.forEachIndexed { at, color ->
+                        val on = at == control.on
+                        Box(
+                            Modifier.swatch(color, on).semantics { contentDescription = ACCENT_NAMES.getOrElse(at) { "Color" }; selected = on }.focusProperties { canFocus = false }
+                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton) { pick(at) },
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
+/** One choice of Disko's page: himself, as he is with it. On the accent he stands on a dark ground, or his own color would be lost in it. */
+@Composable
+private fun DiskoSegment(of: SettingsParts.Control.Diskos.Look, at: Int, word: String, on: Boolean, modifier: Modifier) {
+    val starts = of == SettingsParts.Control.Diskos.Look.STARTS
+    Box(
+        Modifier.size(if (starts) 57.dp else 48.dp, 36.dp).drawBehind { if (on) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
+            .semantics { contentDescription = word; selected = on }.then(modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box((if (on) Modifier.background(Color(0xFF17130F), androidx.compose.foundation.shape.RoundedCornerShape(6.dp)) else Modifier).padding(horizontal = 3.5.dp, vertical = 1.5.dp), contentAlignment = Alignment.Center) {
+            when {
+                of == SettingsParts.Control.Diskos.Look.SIZE -> StillDisko(listOf(16.dp, 21.dp, 27.dp)[at])
+                of == SettingsParts.Control.Diskos.Look.CLEAR -> StillDisko(23.dp, Modifier.graphicsLayer { alpha = OpenDisko.CLEAR[at]; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen })
+                at == 0 -> StillDisko(23.dp)
+                else -> Box(Modifier.size(5.dp, 25.dp).background(if (on || Px.dark) Color(0xFFB9B5B0) else Color(0xFF77736E), androidx.compose.foundation.shape.RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp)))
+            }
+        }
+    }
+}
+
+private val ACCENT_NAMES = listOf("Orange", "Pink", "Yellow", "Green", "Blue", "Indigo", "Purple", "White")
+
+/** Minus or plus, at the right of a row. One that cannot go further is dimmed, and a tap on it does nothing. */
+@Composable
+private fun StepKey(plus: Boolean, lit: Boolean, onClick: () -> Unit) {
+    val ink = if (lit) Px.Ink else Px.Dim.copy(alpha = 0.35f)
+    Box(
+        Modifier.size(43.dp, 30.dp).pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = Look.Button)
+            .semantics { contentDescription = if (plus) "Plus" else "Minus" }.focusProperties { canFocus = false }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = lit, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(10.5.dp).drawBehind {
+            val w = 2.dp.toPx()
+            drawRect(ink, androidx.compose.ui.geometry.Offset(0f, (size.height - w) / 2), androidx.compose.ui.geometry.Size(size.width, w))
+            if (plus) drawRect(ink, androidx.compose.ui.geometry.Offset((size.width - w) / 2, 0f), androidx.compose.ui.geometry.Size(w, size.height))
+        })
+    }
+}
+
+/** The name of a page, at the right of its bar: a floating piece that is not pressed. */
+@Composable
+internal fun NamePiece(name: String) {
+    BarPiece { Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 8.dp)) }
+}
+
+/**
+ * The rows of a page of Settings, under its bar (PR-SCREEN-5): they scroll up and down where they do not fit, under the
+ * floating pieces and with room for the bottom card. [first] is the row the highlight stands on as the page opens;
+ * come back to, the page has it where it stood.
+ */
+@Composable
+internal fun RowsUnderBar(first: String?, gap: androidx.compose.ui.unit.Dp = RowGap, content: @Composable ColumnScope.() -> Unit) {
+    val place = LocalPlace.current
+    val shownNow = LocalShown.current
+    androidx.compose.runtime.SideEffect { place?.first = first?.let { "row:$it" } }
+    LaunchedEffect(shownNow, first != null) { if (shownNow && first != null && place?.last?.value == null) place?.ask = "row:$first" }
+    val foot = if (LocalFramed.current) LocalFoot.current else 0.dp
+    UnderPieces(top = ContentTop, bottom = foot) { padding ->
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(gap), content = content)
+    }
+}
+
+/** What Android has allowed the app, read again every moment the page is shown: only what is still to allow is listed. */
+@Composable
+private fun permissionsToAllow(tick: Int): List<SettingsParts.Permission> {
+    val context = LocalContext.current
+    return remember(tick) {
+        listOfNotNull(
+            SettingsParts.Permission.FILES.takeIf { !Engine.hasAllFilesAccess() },
+            SettingsParts.Permission.BACKGROUND.takeIf { !context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName) },
+            SettingsParts.Permission.NOTIFICATIONS.takeIf { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED },
+            SettingsParts.Permission.OVER_APPS.takeIf { !Feedback.canShowPill(context) },
+            SettingsParts.Permission.USAGE.takeIf { !Foreground.allowed(context) },
+        )
+    }
+}
+
+/**
+ * Settings (PR-SCREEN-5): the third tab. Its first page is six rows, one for each part, each saying how the part stands;
+ * a row opens its part, a page of rows of its own with Back and "Settings" in the bar and the part's name on the right.
+ * What cannot be undone asks first, in the one warning (PR-SCREEN-4).
+ */
 @Composable
 fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit) {
     val context = LocalContext.current
     val store = engine.store
     val snapshot by engine.snapshot.collectAsState()
+    val library by engine.library.flow.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     val shownNow = LocalShown.current
     LaunchedEffect(shownNow) { while (shownNow) { delay(1_500); tick++ } }
     val app = Uri.parse("package:${context.packageName}")
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
-    val notifications = remember(tick) { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED }
-    val battery = remember(tick) { context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName) }
-    val usage = remember(tick) { Foreground.allowed(context) }
-    val pill = remember(tick) { Feedback.canShowPill(context) }
-    val paired = remember(tick) { ProtectedAccess.paired(context) }
-    val hasCardEmulator = remember(tick) { paired || Emulators.installed(context).any { Emulators.synced(it.emulator.id) && engine.appStorage(it.emulator.id) } }
+    val toAllow = permissionsToAllow(tick)
+    val unlocked = remember(tick) { ProtectedAccess.paired(context) }
+    val installed = remember(tick / 4) { engine.installedHere().filter { Emulators.synced(it.emulator.id) } }
+    val appStorage = remember(tick / 4, unlocked) { unlocked || installed.any { engine.appStorage(it.emulator.id) } }
+    val lockedCount = remember(tick / 4, unlocked) { if (unlocked) 0 else installed.count { engine.needsUnlock(it.emulator.id) } }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-    TopBar({ Section.SETTINGS })
-    val serverGroup: @Composable () -> Unit = {
-        SettingGroup("Server") {
-        SettingLine(PxIcon.Server, "Address", store.serverUrl.orEmpty(), null, "Change") { open("server") }
-        // The server's own pages open in the device's browser, never inside the app (PR-SETUP-3).
-        if (store.paired) SettingLine(PxIcon.Web, "Website", "Opens in the browser", null, "Open") {
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(store.serverUrl))) }
+    // The part that is open, or none on the first page.
+    var part by rememberSaveable { mutableStateOf(SettingsParts.MORE.takeIf { engine.store.flag(Engine.OPEN_MORE) }) }
+    LaunchedEffect(Unit) { engine.store.setFlag(Engine.OPEN_MORE, false) }
+    // A part another page leads to.
+    val wanted = openPart.value
+    // Back leads from it to the page it was opened from.
+    var from by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(wanted, shownNow) { if (wanted != null && shownNow) { part = wanted; from = true; openPart.value = null } }
+    // Every device that has sent a save, by what the server says of the saves it holds. Asked once the part is opened.
+    var devicesSaid by remember { mutableStateOf(LookEnd.FINE) }
+    // Help begins as it is each time it is opened.
+    var noBrowser by remember(part) { mutableStateOf(false) }
+    var logs by remember(part) { mutableStateOf<SettingsParts.Logs>(SettingsParts.Logs.Ready) }
+    val signOut = androidx.compose.runtime.rememberCoroutineScope()
+    val refused = remember(snapshot) { engine.refused }
+    val devices by produceState<List<SettingsParts.Device>?>(null, part == SettingsParts.SERVER, store.paired, refused) {
+        val answer = if (part != SettingsParts.SERVER || !store.paired) null else withContext(Dispatchers.IO) {
+            runCatching { engine.devicesSending().map { SettingsParts.Device(it.name ?: "Another device", savedLong(it.lastSave), it.id == store.deviceId) } }
         }
+        value = answer?.getOrNull(); devicesSaid = answer?.exceptionOrNull()?.let(LookEnd::of) ?: LookEnd.FINE
+    }
+    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, lockedCount, appStorage, devices, devicesSaid, noBrowser, logs, Px.dark, Px.Accent) {
+        val roots = engine.library.shownRoots
+        SettingsParts.Facts(
+            paired = store.paired, address = store.serverUrl, found = installed.size, appStorage = appStorage, unlocked = unlocked, lockedCount = lockedCount,
+            folders = roots.map { root -> SettingsParts.Folder(root.name, SettingsParts.removable(root.path), library.games.count { it.here && it.local?.path?.startsWith(root.path + "/") == true }) }, gamesKnown = library.known,
+            dark = Px.dark, color = Px.Accents.indexOf(Px.picked), toAllow = toAllow,
+            statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
+            diskoLeft = store.flag(OpenDisko.LEFT), diskoEdge = store.flag(OpenDisko.STARTS_AT_EDGE), diskoSize = OpenDisko.choice(store, OpenDisko.SIZE), diskoClear = OpenDisko.choice(store, OpenDisko.CLEARNESS),
+            devices = devices, devicesSaid = devicesSaid, noBrowser = noBrowser, logs = logs, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null, refused = refused,
+        )
+    }
+    val place = LocalPlace.current
+    val now = part
+    val rows = if (now == null) SettingsParts.first(facts) else SettingsParts.part(now, facts)
+    fun id(row: SettingsParts.Row) = if (now == null) row.id else now + "/" + row.id
+    // A part opens with the highlight on its first row; B goes back to the seven rows, with the highlight on the row that was opened.
+    fun openPart(name: String) { place?.ask = "row:" + name + "/" + SettingsParts.part(name, facts).first().id; part = name }
+    fun closePart() {
+        // Disko's page is behind a row of Emulators, and leads back to that row.
+        if (now == SettingsParts.DISKO) { place?.ask = "row:" + SettingsParts.EMULATORS + "/" + SettingsParts.DISKO; part = SettingsParts.EMULATORS; return }
+        // Left as it is, the page goes away whole: a part taken down first would let the highlight fall on the page beneath.
+        if (from) return open(ONE_UP)
+        place?.ask = "row:$now"; part = null
+    }
+    BackHandler(enabled = now != null && shownNow) { closePart() }
+    // The bottom card leaves out what a row of the open part says with the same button.
+    if (shownNow) androidx.compose.runtime.SideEffect { SettingsParts.shown = now }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SettingsParts.shown = null } }
+    // A smaller number of earlier saves asks once, at the first press of minus, and not again while the player stays in the part.
+    var askedFewer by remember(now) { mutableStateOf(false) }
 
-        // The handhelds that sync with this server are on the server's own page.
-        if (store.paired) SettingLine(PxIcon.Handheld, "Devices", "The handhelds that sync with this server", null, "Open") { open("server") }
-        }
-    }
-    val gamesGroup: @Composable () -> Unit = {
-        SettingGroup("Games") {
-        SettingLine(PxIcon.Folder, "Games folders", engine.library.romsRoots.joinToString("\n") { shortPlace(it.path) }, if (engine.library.romsRoots.isEmpty()) false else null, if (engine.library.romsRoots.isEmpty()) "Add" else "Change") { open("folders") }
-        }
-    }
-    val emulatorsGroup: @Composable () -> Unit = {
-        SettingGroup("Emulators") {
-        if (hasCardEmulator) {
-            if (paired) SettingLine(PxIcon.Key, "App storage", "Unlocked", null, "Manage") { open("pairing") }
-            else SettingLine(PxIcon.Key, "App storage", "Locked by Android", false, "Unlock") { open("pairing") }
-        }
-
-        var statesOn by remember { mutableStateOf(engine.statesOn) }
-        SettingLine(PxIcon.State, "Save states", "All supported emulators", null, if (statesOn) "On" else "Off") { statesOn = !statesOn; engine.statesOn = statesOn }
-        // Disko over an open emulator (PR-DISKO-1): on unless switched off.
-        var atOpen by remember { mutableStateOf(!engine.store.flag("openOff")) }
-        SettingLine(PxIcon.Pad, "Status overlay", "Disko, while an emulator is open", null, if (atOpen) "On" else "Off") { atOpen = !atOpen; engine.store.setFlag("openOff", !atOpen) }
-
-        // How far back a save can be restored. Fewer takes the oldest ones away for good: that is said first, and a second press does it (PR-SCREEN-4).
-        var versions by remember { mutableIntStateOf(engine.versionsKept) }
-        var fewer by remember { mutableStateOf(false) }
-        LaunchedEffect(fewer) { if (fewer) { delay(5_000); fewer = false } }
-        StepLine(PxIcon.Clock, "Earlier saves", if (fewer) "Keep ${fewerVersions(versions)}? Older saves will be deleted. Press Less again" else "$versions kept for each game", versions > KEPT_AMOUNTS.first(), versions < KEPT_AMOUNTS.last()) { up ->
-            if (!up && !fewer) { fewer = true; return@StepLine }
-            fewer = false
-            versions = if (up) KEPT_AMOUNTS.first { it > versions } else fewerVersions(versions)
-            engine.versionsKept = versions
-        }
-
-        }
-    }
-    val appearanceGroup: @Composable () -> Unit = {
-        SettingGroup("Appearance") {
-        SettingLine(PxIcon.Pad, "Theme", "", null, if (Px.dark) "Dark" else "Light") { Px.choose(store, light = Px.dark) }
-        AccentRow(store)
-
-        }
-    }
-    val permissionsGroup: @Composable () -> Unit = {
-        SettingGroup("Permissions") {
-        // One line while there is nothing to do; each that is missing is a line of its own.
-        val files = Engine.hasAllFilesAccess()
-        val stops = remember(tick) { StayRunning.stopsWhenClosed(context) }
-        if (files && notifications && battery && usage && pill && !stops) SettingLine(PxIcon.Key, "All permissions granted", "", true)
-        if (!files) SettingLine(PxIcon.Folder, "Files", "Read saves and games", false, "Allow") {
-            context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app))
-        }
-        if (!notifications) SettingLine(PxIcon.Bell, "Notifications", "When a save needs a decision", false, "Allow") { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        if (!battery) SettingLine(PxIcon.Battery, "Background", "Sync while you play", false, "Allow") {
-            runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) }
-        }
-        if (stops) SettingLine(PxIcon.Alert, "Closing the app", "This device stops closed apps, and sync with them", false, "Unlock") { open("pairing") }
-        if (!usage) SettingLine(PxIcon.Pad, "Usage access", "Sync as soon as you close a game", false, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
-        if (!pill) SettingLine(PxIcon.Check, "Display over other apps", "Status overlay", false, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } }
-        }
-    }
-    val moreGroup: @Composable () -> Unit = {
-        SettingGroup("More") {
-        SettingLine(PxIcon.Gear, "Setup", "Run setup again. No data is erased", null, "Open") { store.setupDone = false; runSetup() }
-        var sure by remember { mutableStateOf("") }
-        LaunchedEffect(sure) { if (sure.isNotEmpty()) { delay(5_000); sure = "" } }
-        SettingLine(
-            PxIcon.Left, "Sign out", if (sure == "over") "Forgets the server, emulators and folders" else "Saves, games and kept versions stay",
-            if (sure == "over") false else null, if (sure == "over") "Confirm" else "",
-        ) {
-            if (sure != "over") sure = "over"
-            else { sure = ""; context.stopService(Intent(context, SyncService::class.java)); kotlin.concurrent.thread { engine.startOver(); context.mainExecutor.execute(runSetup) } }
-        }
-        SettingLine(
-            PxIcon.Alert, "Erase everything", if (sure == "erase") "Forgets server, folders, Unlock and kept versions" else "Saves and games stay",
-            if (sure == "erase") false else null, if (sure == "erase") "Confirm" else "",
-        ) {
-            if (sure != "erase") sure = "erase" else { sure = ""; kotlin.concurrent.thread { engine.eraseEverything() } }
-        }
-        // What the app is, its logs and its developer tools are one page, behind the last line.
-        SettingLine(PxIcon.Question, "About", "PixelRelay ${Engine.appVersion(context)}", null, "Open") { open("about") }
-        }
-    }
-    // A short first page: one row for each part, with one line on how it stands, and each opens a page of its own (PR-SCREEN-7).
-    var part by rememberSaveable { mutableStateOf<String?>(null) }
-    // The part that was last open: its row has the highlight again when the first page is come back to.
-    var left by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(enabled = part != null) { left = part; part = null }
-    val library by engine.library.flow.collectAsState()
-    val missing = listOf(Engine.hasAllFilesAccess(), notifications, battery, usage, pill).count { !it }
-    val found = remember(tick / 4) { Emulators.installed(context).count { Emulators.synced(it.emulator.id) } }
-    val folders = engine.library.romsRoots.size
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        when (part) {
-            null -> SettingGroup("Settings") {
-                SettingLine(PxIcon.Server, "Server", SettingsRows.server(store.paired, store.serverUrl), if (store.paired) null else false, "Open", focus = left == "Server") { part = "Server" }
-                SettingLine(PxIcon.Pad, "Emulators", SettingsRows.emulators(found, hasCardEmulator, paired), if (hasCardEmulator && !paired) false else null, "Open", focus = left == "Emulators") { part = "Emulators" }
-                SettingLine(PxIcon.Folder, "Games", SettingsRows.games(folders, library.games.count { it.here }), if (folders == 0) false else null, "Open", focus = left == "Games") { part = "Games" }
-                SettingLine(PxIcon.Gear, "Appearance", if (Px.dark) "Dark" else "Light", null, "Open", focus = left == "Appearance") { part = "Appearance" }
-                SettingLine(PxIcon.Key, "Permissions", SettingsRows.permissions(missing), if (missing > 0) false else null, "Open", focus = left == "Permissions") { part = "Permissions" }
-                SettingLine(PxIcon.Question, "More", "Setup, sign out, about", null, "Open", focus = left == "More") { part = "More" }
+    // Set below: a press on a row of choices takes the next one, and after the last the first.
+    val picks = remember { arrayOfNulls<(SettingsParts.Row, Int) -> Unit>(1) }
+    val press: (SettingsParts.Row) -> Unit = { row ->
+        when {
+            row.choices != null -> row.choices!!.let { (count, on) -> picks[0]?.invoke(row, (on + 1) % count) }
+            now == null -> openPart(row.id)
+            now == SettingsParts.SERVER -> when (row.id) {
+                "Connect" -> open(SettingsParts.SERVER_PAGE)
+                // The server page of one that refuses this device connects that one again. Another takes its place as with "Use another": the app signs out first, and asks.
+                "Address" -> if (!engine.refused) open(SettingsParts.SERVER_PAGE) else Warnings.ask(SettingsParts.SIGN_OUT) { signOut.launch { withContext(Dispatchers.IO) { engine.disconnect() }; tick++; open(SettingsParts.SERVER_PAGE) } }
+                // The server's own pages open in the device's browser, never inside the app (PR-SETUP-3).
+                "Server website" -> { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(store.serverUrl))) } }
+                else -> Unit
             }
-            else -> {
-                PixelButton("Settings", { left = part; part = null }, primary = false, icon = PxIcon.Left, compact = true, autoFocus = Unit)
-                when (part) { "Server" -> serverGroup(); "Emulators" -> emulatorsGroup(); "Games" -> gamesGroup(); "Appearance" -> appearanceGroup(); "Permissions" -> permissionsGroup(); else -> moreGroup() }
+            now == SettingsParts.EMULATORS -> when (row.id) {
+                "App storage" -> open(SettingsParts.UNLOCK_PAGE)
+                "Save states" -> { engine.statesOn = !engine.statesOn; tick++ }
+                "Disko" -> openPart(SettingsParts.DISKO)
+                else -> Unit
+            }
+            // Disko over an open emulator (PR-DISKO-1): on unless switched off. Syncing goes on either way.
+            now == SettingsParts.DISKO -> { if (row.id == "Show Disko") { store.setFlag("openOff", !store.flag("openOff")); tick++ } }
+            now == SettingsParts.GAMES -> { if (row.id == "Set up game library") SettingsParts.libraryPage()?.let(open) else open(SettingsParts.folderPage(row.id, engine.library.shownRoots.map { it.path })) }
+            now == SettingsParts.PERMISSIONS -> when (SettingsParts.Permission.entries.firstOrNull { it.word == row.id }) {
+                SettingsParts.Permission.FILES -> { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app)) } }
+                SettingsParts.Permission.BACKGROUND -> { runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) } }
+                SettingsParts.Permission.NOTIFICATIONS -> askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                SettingsParts.Permission.OVER_APPS -> { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } }
+                SettingsParts.Permission.USAGE -> { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
+                null -> Unit
+            }
+            now == SettingsParts.HELP -> when (row.id) {
+                // The page of questions opens in the device's browser (PR-SCREEN-5.6).
+                "Questions" -> noBrowser = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Release.QUESTIONS))) }.isFailure
+                // The logs are handed, as one file, to Android's own page for sharing. Gathering them asks the server a question
+                // and looks into folders, so it is done off the screen's own thread.
+                "Logs" -> {
+                    logs = SettingsParts.Logs.Preparing
+                    kotlin.concurrent.thread {
+                        runCatching { Diag.bundle(context, engine) }
+                            .onSuccess { file -> runCatching { Diag.share(context, file) }.onFailure { Diag.error("the page for sharing", it) }; logs = SettingsParts.Logs.Ready }
+                            .onFailure { Diag.error("the file of the logs", it); logs = SettingsParts.Logs.NotMade(Diag.full(it)) }
+                    }
+                }
+                else -> Unit
+            }
+            now == SettingsParts.MORE -> when (row.id) {
+                "Setup" -> { MainActivity.setupOpen.value = true; runSetup() }
+                // The app forgets the server, and nothing else: it stays where it is, and says that no server is connected.
+                "Sign out" -> if (!store.paired) open(SettingsParts.SERVER_PAGE) else Warnings.ask(SettingsParts.SIGN_OUT) { kotlin.concurrent.thread { engine.disconnect(); tick++ } }
+                "Reset app" -> Warnings.ask(SettingsParts.RESET) { kotlin.concurrent.thread { engine.eraseEverything() } }
+                "About" -> open(SettingsParts.ABOUT_PAGE)
+                else -> Unit
+            }
+            else -> Unit
+        }
+    }
+    val step: (SettingsParts.Row, Boolean) -> Unit = { row, up ->
+        if (now == SettingsParts.EMULATORS && row.id == "Earlier saves") {
+            val to = SettingsParts.keptAfter(engine.versionsKept, up)
+            if (up || askedFewer) { engine.versionsKept = to; tick++ }
+            // The row still shows the number as it was while the warning is up.
+            else Warnings.ask(SettingsParts.keepFewer(to)) { askedFewer = true; engine.versionsKept = to; tick++ }
+        }
+    }
+    val pick: (SettingsParts.Row, Int) -> Unit = { row, at ->
+        if (now == SettingsParts.DISKO) {
+            when (row.id) {
+                "Side" -> store.setFlag(OpenDisko.LEFT, at == 0)
+                "Starts as" -> store.setFlag(OpenDisko.STARTS_AT_EDGE, at == 1)
+                "Size" -> store.setText(OpenDisko.SIZE, at.toString())
+                "Transparency" -> store.setText(OpenDisko.CLEARNESS, at.toString())
+            }
+            tick++
+        }
+        // The look changes at once.
+        else if (row.id == "Theme") Px.choose(store, light = at == 1) else if (row.id == "Color") Px.Accents.getOrNull(at)?.let { Px.choose(store, color = it) }
+    }
+
+    picks[0] = pick
+
+    Box(Modifier.fillMaxSize()) {
+        androidx.compose.runtime.key(now) {
+            RowsUnderBar(rows.firstOrNull()?.let(::id), gap = if (now == null) Look.PartGap else RowGap) {
+                for (row in rows) androidx.compose.runtime.key(id(row)) { SetRow(id(row), row, { press(row) }, { step(row, it) }, { pick(row, it) }, high = if (now == null) Look.PartHeight else 46.dp) }
             }
         }
+        // Inside a part the bar holds no tabs: Back with "Settings", and the part's name on the right. LB and RB do nothing there.
+        // Disko's page is behind Emulators and leads back there. A part opened from Activity leads back to that: Back is the arrow alone.
+        if (now == null) TopBar({ Section.SETTINGS }) else PageBar(if (now == SettingsParts.DISKO) SettingsParts.EMULATORS else "Settings".takeIf { !from }, { closePart() }, emulator = false, right = { NamePiece(now) })
     }
-    }
-}
-
-/** The accent colors to choose from, as one row: the one in use is marked, and the page takes a color at once (PR-SCREEN-6). */
-@Composable
-internal fun AccentRow(store: Store) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("COLOR", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        val named = listOf("Orange", "Pink", "Yellow", "Green", "Blue", "Indigo", "Purple", "White")
-        for ((place, color) in Px.Accents.withIndex()) {
-            val source = remember { MutableInteractionSource() }
-            val focused by source.collectIsFocusedAsState()
-            val on = color == Px.Accent
-            Box(
-                Modifier.size(28.dp).pixelPanel(color, border = if (focused || on) Px.Ink else Px.Dim.copy(alpha = 0.5f), shadow = false, borderWidth = if (on || focused) 4.dp else 1.dp)
-                    .semantics { contentDescription = named.getOrElse(place) { "Color" } }
-                    .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { Px.choose(store, color = color) },
-                contentAlignment = Alignment.Center,
-            ) { if (on) PixelIcon(PxIcon.Check, 14.dp, Px.OnAccent) }
-        }
-    }
-}
-
-/** The one line under each row of the first Settings page: how that part stands now. It never repeats the row's name. */
-object SettingsRows {
-    fun server(paired: Boolean, address: String?): String = if (!paired || address.isNullOrEmpty()) "Not connected" else address.removePrefix("http://").removePrefix("https://")
-    fun emulators(found: Int, lockedOnes: Boolean, unlocked: Boolean): String =
-        (if (found == 1) "1 found" else "$found found") + if (!lockedOnes) "" else if (unlocked) ". App storage unlocked" else ". App storage is locked"
-    fun games(folders: Int, games: Int): String = if (folders == 0) "No games folder" else (if (folders == 1) "1 folder" else "$folders folders") + ". " + (if (games == 1) "1 game" else "%,d games".format(games))
-    fun permissions(missing: Int): String = if (missing == 0) "All granted" else if (missing == 1) "1 to allow" else "$missing to allow"
 }
 
 /** How many earlier saves of a game can be kept. */
-internal val KEPT_AMOUNTS = listOf(5, 10, 20, 50)
-internal fun fewerVersions(now: Int): Int = KEPT_AMOUNTS.last { it < now }
+internal val KEPT_AMOUNTS = SettingsParts.KEPT
+internal fun fewerVersions(now: Int): Int = SettingsParts.keptAfter(now, up = false)
 
-/** What Activity can be narrowed to (PR-SCREEN-5). */
-internal enum class Show(val word: String) {
-    ALL("All"), PROBLEMS("Problems"), SAVES("Saves"), GAMES("Games");
-    fun takes(line: ActivityLine): Boolean = when (this) { ALL -> true; PROBLEMS -> line.problem; SAVES -> line.about == About.SAVE; GAMES -> line.about == About.GAME }
-}
+/** A part of Settings that another page leads to: Settings opens it and forgets it. */
+internal val openPart = mutableStateOf<String?>(null)
 
-/** One line of Activity, and how many times in a row it happened. */
-internal class Told(val line: ActivityLine, val times: Int)
+/** In the place of a page: back to the one this was opened from, as it was left. */
+internal const val ONE_UP = "up"
 
-/** The lines of each day, newest first. The same thing said several times on end is one line, with how often (PR-SCREEN-5). */
-internal fun byDay(lines: List<ActivityLine>, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): List<Pair<java.time.LocalDate, List<Told>>> =
-    lines.groupBy { java.time.Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() }.map { (day, said) ->
-        val told = mutableListOf<Told>()
-        for (line in said) {
-            val last = told.lastOrNull()
-            if (last != null && last.line.copy(at = 0) == line.copy(at = 0)) told[told.size - 1] = Told(last.line, last.times + 1) else told += Told(line, 1)
-        }
-        day to told
-    }
+/**
+ * The games the rows of Activity are about, by the server's number of each. One with a save in a second emulator, or with its file
+ * here twice, stands there more than once: the one with its file is what the row opens.
+ */
+internal fun byRom(engine: Engine, entries: List<Entry>): Map<Long, Entry> =
+    entries.mapNotNull { one -> (one.game?.rom?.id ?: one.status?.let(engine::romIdOf))?.let { it to one } }.groupBy({ it.first }, { it.second })
+        .mapValues { (_, all) -> all.lastOrNull { it.game?.here == true } ?: all.last() }
 
-private fun dayWord(day: java.time.LocalDate): String {
-    val today = java.time.LocalDate.now()
-    return when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> day.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM")) }
-}
-
-/** The game a line of Activity opens, by the name the line gives. Two games of one name are left out: the line does not say which it was (PR-MATCH-2). */
-internal fun byName(entries: List<Entry>): Map<String, Entry> = entries.groupBy { it.title }.filterValues { all -> all.distinctBy { it.belongs }.size == 1 }.mapValues { it.value.last() }
-
-/** What the app has done, day by day, newest first (PR-SCREEN-5). The whole sentences are in the logs that can be shared. */
+/**
+ * "Filter" in the bar of Activity (PR-SCREEN-2), where Home has Search and View: Y or a tap opens its menu. While rows are
+ * left out it says which choice is on. Then, and while its menu is open, it is filled with the accent as a chosen tab is:
+ * the see-through look belongs to the highlight alone.
+ */
 @Composable
-fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
-    val snapshot by engine.snapshot.collectAsState()
-    val entries = rememberEntries(engine)
-    val lines = remember(snapshot) { engine.activity.entries().map { (at, said) -> ActivityLine.of(at, said) } }
-    val kept = remember { sticky("activity:show", Show.ALL.name) }
-    var show by remember { mutableStateOf(Show.entries.firstOrNull { it.name == kept.value } ?: Show.ALL) }
-    var filterOpen by rememberSaveable { mutableStateOf(show != Show.ALL) }
-    val days = remember(lines, show) { byDay(lines.filter(show::takes)) }
-    val named = remember(entries) { byName(entries) }
-    val clock = remember { java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT) }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-        TopBar({ Section.ACTIVITY }) {
-            Chip("Filter", { filterOpen = !filterOpen; if (!filterOpen) { show = Show.ALL; kept.value = show.name } }, on = filterOpen) { PixelIcon(PxIcon.Filter, 20.dp, if (filterOpen) Px.OnAccent else Px.Ink) }
+private fun FilterPiece(on: ActivityRows.Show, opened: Boolean, press: () -> Unit) {
+    val word = ActivityRows.filterWord(on); val chosen = on != ActivityRows.Show.ALL; val lit = chosen || opened
+    SidePiece {
+        Row(
+            Modifier.byButton().fillMaxSize().semantics { contentDescription = if (chosen) "Filter: $word" else word }
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = press),
+            horizontalArrangement = Arrangement.spacedBy(PieceNear, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PixelIcon(PxIcon.Filter, 14.dp, Px.Ink)
+            // Filled as a tab is, and as large as one: the letter stands beside it, as LB and RB stand beside the tabs.
+            // The longest word has the room at its sides that a tab's has.
+            Box(Modifier.widthIn(min = tabWidth()).height(FillHeight).drawBehind { if (lit) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                Text(word, color = if (lit) Px.OnAccent else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false)
+            }
+            KeyCap(PadKey.Y)
         }
-        if (filterOpen) Choices(Show.entries.map { it.word }, show.ordinal) { show = Show.entries[it]; kept.value = show.name }
-        if (days.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth()) { Empty(if (show == Show.PROBLEMS) "NO PROBLEMS" else "NO ACTIVITY") }
-        else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for ((day, told) in days) {
-                item(key = day.toString()) { Heading(dayWord(day)) }
-                items(told) { one ->
-                    val line = one.line
-                    val entry = line.game?.let { named[it] }
-                    // Each line takes focus, so a gamepad can scroll the list. One about a game opens that game.
+    }
+}
+
+/**
+ * The menu of "Filter": the three choices, a tick on the one that is on. The highlight is in it from the moment it is open
+ * and stays in it: up and down go along the choices, A picks one, B or a tap beside it closes it and changes nothing.
+ */
+@Composable
+private fun FilterMenu(on: ActivityRows.Show, pick: (ActivityRows.Show) -> Unit, close: () -> Unit) {
+    val place = LocalPlace.current
+    var at by remember { mutableStateOf(on) }
+    LaunchedEffect(Unit) { place?.ask = ActivityRows.choiceId(on) }
+    androidx.activity.compose.BackHandler { close() }
+    // Not over the bar: a tap on another tab goes there.
+    Box(Modifier.fillMaxSize().padding(top = BarHeight).focusProperties { canFocus = false }.semantics { contentDescription = "Close" }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = close))
+    androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides "filter") {
+        Box(Modifier.fillMaxSize().padding(top = ContentTop), contentAlignment = Alignment.TopEnd) {
+            Column(
+                Modifier.width(sideWidth()).pixelPanel(Px.PanelLow, corner = Look.RowCorner).padding(5.dp)
+                    .onPreviewKeyEvent { event ->
+                        val step = when (event.key) { Key.DirectionDown -> true; Key.DirectionUp -> false; Key.DirectionLeft, Key.DirectionRight -> return@onPreviewKeyEvent true; else -> return@onPreviewKeyEvent false }
+                        if (event.type == KeyEventType.KeyDown) { at = ActivityRows.beside(at, step); place?.ask = ActivityRows.choiceId(at) }
+                        true
+                    },
+            ) {
+                for (one in ActivityRows.Show.entries) {
                     val source = remember { MutableInteractionSource() }
                     val focused by source.collectIsFocusedAsState()
                     Row(
-                        Modifier.fillMaxWidth().then(if (entry != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button) { open(gamePage(entry.key, engine.library.pageOwner(entry))) } else Modifier.focusable(interactionSource = source))
-                            .background(if (focused) Px.PanelHi else Color.Transparent).padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                        Modifier.place(ActivityRows.choiceId(one)).fillMaxWidth().height(32.dp).highlight(focused, Look.RowCorner)
+                            .semantics { contentDescription = one.word; selected = one == on }
+                            .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { pick(one) }.padding(horizontal = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                            if (entry != null) FileArt(engine, entry)
-                            else PixelIcon(if (line.problem) PxIcon.Alert else when (line.about) { About.SAVE -> PxIcon.Save; About.GAME -> PxIcon.Pad; About.APP -> PxIcon.Gear }, 18.dp, if (line.problem) Px.Need else Px.Dim)
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(line.game?.let(::shortTitle) ?: line.word, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp, maxLines = if (line.game != null) 1 else 2, overflow = TextOverflow.Ellipsis)
-                            if (line.why.isNotEmpty()) Text(line.why, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (line.game != null) Text(line.word + if (one.times > 1) " ×${one.times}" else "", color = if (line.problem) Px.Need else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
-                        Text(java.time.Instant.ofEpochMilli(line.at).atZone(java.time.ZoneId.systemDefault()).format(clock), color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, maxLines = 1)
+                        Text(one.word, color = if (focused || one == on) Px.Ink else Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, maxLines = 1, modifier = Modifier.weight(1f))
+                        if (one == on) PixelIcon(PxIcon.Check, 14.dp, Px.Accent)
                     }
                 }
             }
         }
+    }
+}
+
+/** The mark of a row of Activity, in its place; a row without one keeps the place empty. */
+@Composable
+private fun RowMark(mark: ActivityRows.Mark?, spoken: String) {
+    Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+        when (mark) {
+            ActivityRows.Mark.UP -> SignMark(Sign.UP, 16.5.dp, spoken = null)
+            ActivityRows.Mark.DOWN -> SignMark(Sign.DOWN, 16.5.dp, spoken = null)
+            ActivityRows.Mark.DONE -> SignMark(Sign.SYNCED, 16.5.dp, spoken = null)
+            ActivityRows.Mark.WRONG -> SignMark(Sign.NEEDS, 16.5.dp, spoken = null)
+            // An earlier save that was put back: the plain mark, neither a move nor a problem.
+            ActivityRows.Mark.RESTORED -> SignTone.QUIET.colors().let { (circle, shape) -> Box(Modifier.size(16.5.dp).drawBehind { drawCircle(circle) }, contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Restore, 10.5.dp, shape) } }
+            null -> Unit
+        }
+    }
+}
+
+/**
+ * One row of Activity (PR-SCREEN-6): on the left what it is about (a game's cover, or the emulator's or the app's mark),
+ * then the name and one line under it, and on the right what happened, its mark and the time. The layout is the same for
+ * every kind of row. No row has a button: one about a game or an emulator opens it, and any other does nothing.
+ */
+@Composable
+private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, /** The name of a save's file, with which the line ends. */ file: String, entry: Entry?, logo: androidx.compose.ui.graphics.ImageBitmap?, /** What stands in the place of what happened for a moment: its emulator is not installed. */ instead: String?, /** Opens what the row is about; null for a row that leads nowhere. */ press: (() -> Unit)?) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val told = row.told
+    val name = if (told.kind.of == ActivityRows.Of.GAME) shortTitle(told.name) else told.name
+    val time = remember(told.at) { ActivityRows.time(told.at) }
+    Row(
+        Modifier.place(row.id).fillMaxWidth().rowCard(focused)
+            .semantics(mergeDescendants = true) { contentDescription = listOf(name, line, instead ?: row.word, time).filter { it.isNotEmpty() }.joinToString(", ") }
+            .rowPress(source, press != null, { press?.invoke() })
+            .heightIn(min = 46.5.dp).padding(horizontal = 9.dp, vertical = 4.5.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(31.5.dp, 37.5.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.5.dp)), contentAlignment = Alignment.Center) {
+            when (told.kind.of) {
+                ActivityRows.Of.GAME -> {
+                    val cover by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, entry?.key) { value = if (entry == null) null else withContext(Dispatchers.IO) { engine.library.cover(entry) } }
+                    val picture = cover
+                    if (picture != null) androidx.compose.foundation.Image(picture, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopCenter)
+                    else Box(Modifier.fillMaxSize().background(Px.PanelHi), contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Cart, 16.5.dp, Px.Dim) }
+                }
+                ActivityRows.Of.EMULATOR ->
+                    if (logo != null) androidx.compose.foundation.Image(logo, contentDescription = null, modifier = Modifier.size(28.5.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)))
+                    else Box(Modifier.fillMaxSize().background(Px.PanelHi), contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Pad, 18.dp, Px.Dim) }
+                ActivityRows.Of.SERVER -> PixelLogo(25.5.dp)
+                ActivityRows.Of.FOLDER -> Box(Modifier.fillMaxSize().background(Px.PanelHi), contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Folder, 16.5.dp, Px.Dim) }
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            OneLine(name, focused, size = Look.Name)
+            if (line.isNotEmpty()) if (file.isEmpty()) OneLine(line, focused, size = Look.Small, color = Px.Dim, bold = false)
+            // Too long, its middle gives way and its end stays, as at Disko and on the bottom card.
+            else OneLine(line, focused, size = Look.Small, color = Px.Dim, bold = false, keeps = fileEnd(file))
+        }
+        Text(instead ?: row.word, color = if (instead != null) Px.Dim else if (told.kind.problem) Px.Need else Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
+        if (instead == null) RowMark(told.kind.mark, row.word)
+        Text(time, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(65.dp))
+    }
+}
+
+/**
+ * Activity (PR-SCREEN-2): the second tab, the record of what the app did. Under the bar stand the four choices, always
+ * there; under them the rows, by day, the newest first, scrolling under the floating pieces. Nothing is settled here:
+ * what still needs the player is in the bottom card. The whole sentences are in the logs that can be shared.
+ */
+@Composable
+fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
+    val snapshot by engine.snapshot.collectAsState()
+    val library by engine.library.flow.collectAsState()
+    val entries = rememberEntries(engine)
+    val shownNow = LocalShown.current
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(shownNow) { while (shownNow) { delay(4_000); tick++ } }
+    val log = remember(snapshot, library.games, tick) { engine.activityHere() }
+    // The choice is kept while the app stays open; Activity opens on "All".
+    val kept = remember { sticky("activity:show", ActivityRows.Show.ALL.name) }
+    var show by remember { mutableStateOf(ActivityRows.Show.entries.firstOrNull { it.name == kept.value } ?: ActivityRows.Show.ALL) }
+    val days = remember(log, show) { ActivityRows.days(log, show) }
+    val games = remember(entries) { byRom(engine, entries) }
+    val found = remember(tick / 8) { engine.installedHere() }
+    // The names of the files of the saves and save states that are here, by the emulator and the game's number, and a state by its slot too.
+    val states by engine.states.collectAsState()
+    val files by produceState(emptyMap<String, String>(), snapshot, library.games, states) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                engine.saveFiles() + states.filter { it.romId != null && it.path != null }.groupBy({ movedKey(stateOwner(it), it.romId!!) + "/" + it.slot }, { it.path!!.substringAfterLast('/') })
+                    .mapNotNull { (key, names) -> names.distinct().singleOrNull()?.let { key to it } }
+            }.getOrDefault(value)
+        }
+    }
+    fun fileOf(told: ActivityRows.Told): String {
+        val key = movedKey(told.about.emulator ?: return "", told.about.rom ?: return "")
+        return files[if (told.state != null) key + "/" + told.state else key].orEmpty()
+    }
+    // The game's page in the emulator it was played in; a game that is not here is under that emulator's "On server".
+    val gameRoute: (Long, String?) -> String? = { rom, emulator ->
+        val entry = games[rom]; val owner = emulator ?: entry?.let { engine.library.pageOwner(it) }
+        if (entry?.game?.here == true) gamePage(entry.key, owner) else owner?.takeIf { id -> found.any { it.emulator.id == id }  }?.let { HomePage.route(it) }
+    }
+    // The row that was pressed and leads nowhere, for as long as it says why.
+    var notHere by remember { mutableStateOf<String?>(null) }
+    var saidAt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(saidAt) { if (notHere != null) { delay(3_000); notHere = null } }
+    fun go(told: ActivityRows.Told, to: String) {
+        if (told.kind.of == ActivityRows.Of.SERVER) openPart.value = SettingsParts.SERVER
+        if (told.kind.of == ActivityRows.Of.FOLDER) openPart.value = SettingsParts.GAMES
+        if (told.kind.of == ActivityRows.Of.GAME) BottomCards.emulatorOf(to)?.let { sticky("emu:$it:games", "").value = EmulatorPage.Tab.SERVER.id }
+        open(to)
+    }
+
+    val place = LocalPlace.current
+    val first = ActivityRows.first(days)
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // The menu is open, and the row the highlight comes back to from it.
+    var menu by remember { mutableStateOf(false) }
+    val before = remember { arrayOfNulls<String>(1) }
+    fun openMenu() { before[0] = place?.last?.value; menu = true }
+    fun closeMenu() { menu = false; place?.ask = before[0] ?: first }
+    LaunchedEffect(shownNow) { if (!shownNow && menu) { menu = false; before[0]?.let { place?.last?.value = it } } }
+    OnPad(PadKey.Y) { if (menu) closeMenu() else openMenu() }
+    // Another choice is a list of its own: from its top, with the highlight on its first row.
+    val chosen = remember { arrayOf(show) }
+    LaunchedEffect(show) { if (chosen[0] != show) { chosen[0] = show; list.scrollToItem(0); place?.ask = first } }
+    androidx.compose.runtime.SideEffect { place?.first = if (menu) ActivityRows.choiceId(show) else first }
+    // The highlight is always on something: the first row as the page opens.
+    LaunchedEffect(shownNow) { if (shownNow && place?.last?.value == null) place?.ask = first }
+
+    Box(Modifier.fillMaxSize()) {
+        val foot = LocalFoot.current
+        if (days.isEmpty()) Box(Modifier.fillMaxSize().padding(top = ContentTop, bottom = foot), contentAlignment = Alignment.Center) {
+            Text("No activity", color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp)
+        }
+        else UnderPieces(top = ContentTop, bottom = foot) { padding ->
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(RowGap)) {
+                for ((day, rows) in days) {
+                    // A day's heading scrolls with its rows.
+                    item(key = day.toString()) { Text(ActivityRows.heading(day), color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 3.dp, top = 4.5.dp)) }
+                    items(rows.size, key = { day.toString() + "/" + rows[it].id }) { at ->
+                        val row = rows[at]
+                        val route = ActivityRows.route(row.told, gameRoute) { id -> found.any { it.emulator.id == id } }
+                        ActivityRow(
+                            engine, row, ActivityRows.line(row.told, fileOf(row.told)), fileOf(row.told),
+                            entry = row.told.about.rom?.let(games::get),
+                            logo = found.firstOrNull { it.emulator.id == row.told.about.emulator }?.icon.takeIf { row.told.kind.of == ActivityRows.Of.EMULATOR },
+                            instead = Engine.NOT_INSTALLED.takeIf { notHere == row.id },
+                            // About an emulator that is not installed: nothing is opened, and that is said on the row for a moment.
+                            press = if (row.told.about.emulator?.let(engine::gone) == true) ({ notHere = row.id; saidAt++ }) else route?.let { to -> { go(row.told, to) } },
+                        )
+                    }
+                }
+            }
+        }
+        if (menu) FilterMenu(show, pick = { if (it == show) closeMenu() else { menu = false; show = it; kept.value = it.name } }, close = { closeMenu() })
+        TopBar({ Section.ACTIVITY }) { FilterPiece(show, menu) { if (menu) closeMenu() else openMenu() } }
     }
 }
 
@@ -374,168 +715,3 @@ fun settingsAt(action: String, line: String): Intent = Intent(action).addFlags(I
     .putExtra(":settings:fragment_args_key", line)
     .putExtra(":settings:show_fragment_args", android.os.Bundle().apply { putString(":settings:fragment_args_key", line) })
 
-/** Connecting a server after setup, or changing to a different one. */
-@Composable
-fun ServerScreen(engine: Engine, back: () -> Unit) {
-    val snapshot by engine.snapshot.collectAsState()
-    var confirm by remember { mutableStateOf(false) }
-    var guide by rememberSaveable { mutableStateOf(false) }
-    if (guide) { androidx.activity.compose.BackHandler { guide = false }; return ServerGuide(step = null) { guide = false } }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val link = remember { ServerLink(engine, context, scope) }
-    Page("Server", back) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Disconnecting leaves this page on the way to another server: it then shows how to connect.
-            val paired = remember(snapshot) { engine.store.paired }
-            if (paired) {
-                PixelCard(Modifier.fillMaxWidth()) {
-                    StageRow("Connected", engine.store.serverUrl.orEmpty(), lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) })
-                    Text(if (confirm) "Forgets the server and its queue" else "Saves, games and kept versions stay", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-                    PixelButton(if (confirm) "Confirm" else "Disconnect", {
-                        if (confirm) { kotlin.concurrent.thread { engine.disconnect() }; confirm = false } else confirm = true
-                    }, primary = false)
-                }
-                // Every device that has sent a save, by what the server says of the saves it holds (PR-SCREEN-5).
-                val devices by produceState<Result<List<SendingDevice>>?>(null, paired) { value = withContext(Dispatchers.IO) { runCatching { engine.devicesSending() } } }
-                val known = devices
-                SettingGroup("Devices") {
-                    if (known == null) SettingLine(PxIcon.Handheld, "Loading")
-                    else if (known.isFailure) SettingLine(PxIcon.Handheld, "Unavailable", "Server cannot be reached")
-                    else if (known.getOrThrow().isEmpty()) SettingLine(PxIcon.Handheld, "No devices", "No saves on the server")
-                    else for (device in known.getOrThrow()) SettingLine(PxIcon.Handheld, (device.name ?: "Another device") + if (device.id == engine.store.deviceId) " · this device" else "", "Last save: ${savedLong(device.lastSave)}")
-                }
-            } else {
-                LaunchedEffect(Unit) { link.keepLooking() }
-                LaunchedEffect(link.pairing?.deviceCode) { link.pairing?.let { if (link.awaitApproval(it)) back() } }
-                ConnectCards(link) { guide = true }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StepLine(number: String, title: String, done: Boolean, hint: String, action: String? = null, onClick: () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (done) PixelIcon(PxIcon.Check, 20.dp, Px.Ink) else Text(number, color = Px.Accent, style = TechText)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = if (done) Px.Dim else Px.Ink)
-            if (!done) Text(hint, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-        }
-        if (!done && action != null) PixelButton(action, onClick, primary = false)
-    }
-}
-
-/**
- * The one-time unlock for emulators that keep saves where other apps cannot reach. Five steps, each
- * ticked as Android reports it, and what the unlock allows said once, briefly. The last two are the two
- * presses in Android's settings, each a row of its own, so both are read before the app is left (PR-SETUP-2).
- */
-@Composable
-fun PairingScreen(engine: Engine, emulatorId: String? = null, back: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val stage by PairingService.stage.collectAsState()
-    var tick by remember { mutableIntStateOf(0) }
-    var confirmForget by remember { mutableStateOf(false) }
-    var details by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { while (true) { delay(1_000); tick++ } }
-    val paired = remember(tick, stage) { ProtectedAccess.paired(context) }
-    val developer = remember(tick) { ProtectedAccess.developerOptionsOn(context) }
-    val wireless = remember(tick) { ProtectedAccess.wirelessDebuggingOn(context) }
-    val usb = remember(tick) { ProtectedAccess.usbDebuggingOn(context) }
-    // Android's own page is opened at the line to press, lit up, so nothing has to be looked for. The line is named
-    // both ways Android's Settings have taken it. A Settings app that knows neither still opens the right page.
-    fun at(action: String, line: String) = settingsAt(action, line)
-    val openDeveloper = { runCatching { context.startActivity(at(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, "toggle_adb_wireless")) }; Unit }
-    // Unlocked while this page was open: back to where the user came from, which shows what was opened.
-    val cameLocked = remember { !ProtectedAccess.paired(context) }
-    LaunchedEffect(paired) { if (paired && cameLocked) back() }
-    // The code is typed into a notification, because Android's code dialog closes when another app is opened.
-    val notify = remember(tick) { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED }
-    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        tick++
-        // Refused before: Android no longer asks, so the app's own notification settings are opened.
-        if (!granted) runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
-    }
-
-    // Which emulators this is for: the one the user came from, or every picked one that keeps its saves out of reach.
-    val names = remember(emulatorId) {
-        val installed = Emulators.installed(context)
-        (emulatorId?.let { id -> installed.filter { it.emulator.id == id } }
-            ?: installed.filter { engine.chosen(it.emulator.id) && engine.appStorage(it.emulator.id) })
-            .map { it.label }
-    }
-    val icon = remember(emulatorId) { emulatorId?.let { id -> Emulators.installed(context).firstOrNull { it.emulator.id == id }?.icon } }
-    val whose = when (names.size) { 0 -> "Some emulators keep their saves in app storage"; 1 -> names[0] + " keeps its saves in app storage"; else -> names.dropLast(1).joinToString(", ") + " and " + names.last() + " keep their saves in app storage" }
-    val waiting = stage == PairingService.Stage.WaitingForDialog || stage == PairingService.Stage.CodeNeeded || stage == PairingService.Stage.Working
-    val ready = developer && wireless && notify
-    val (mood, say, prop) = when {
-        paired -> Triple(Mood.DONE, "Unlocked.", Prop.PADLOCK_OPEN)
-        stage == PairingService.Stage.CodeNeeded -> Triple(Mood.ALERT, "Type the code into my notification.", Prop.PADLOCK)
-        waiting -> Triple(Mood.WORKING, "Open the pairing code.", Prop.PADLOCK)
-        else -> Triple(Mood.ALERT, "Five steps. Once.", Prop.PADLOCK)
-    }
-    StagePage(
-        mood, say, prop, "App storage", "For emulators that keep saves in app storage", icon = icon, back = back, footer = {},
-    ) {
-        if (paired) PixelCard(Modifier.fillMaxWidth()) {
-            StageRow("Unlocked", if (!usb) "Wi-Fi only, while USB debugging is off" else "", lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColor = if (!usb) Px.Need else Px.Dim)
-            StageRule()
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PixelButton(if (confirmForget) "Confirm" else "Lock", {
-                    if (confirmForget) { confirmForget = false; kotlin.concurrent.thread { engine.activity.add(if (ProtectedAccess.forget(context)) "App storage locked again." else "App storage could not be locked: connect to Wi-Fi and try again."); tick++ } } else confirmForget = true
-                }, primary = false)
-            }
-        } else PixelCard(Modifier.fillMaxWidth()) {
-            // Each step is ticked as Android reports it; the one to do next has the button.
-            @Composable fun mark(done: Boolean, number: String) { if (done) Badge(PxIcon.Check, Tone.FINE, 30.dp) else NumberMark(number) }
-            StageRow("Developer options", if (developer) "" else "Tap \"Build number\" 7 times", lead = { mark(developer, "1") }) {
-                if (!developer) PixelButton("Open", { runCatching { context.startActivity(at(Settings.ACTION_DEVICE_INFO_SETTINGS, "build_number")) } })
-            }
-            StageRule()
-            StageRow("Wireless debugging", if (wireless) "" else "Needs Wi-Fi", lead = { mark(wireless, "2") }) {
-                if (!wireless) PixelButton("Open", openDeveloper, primary = developer)
-            }
-            StageRule()
-            StageRow("Notifications", if (notify) "" else "For the pairing code", lead = { mark(notify, "3") }) {
-                if (!notify) PixelButton("Allow", { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }, primary = developer && wireless)
-            }
-            StageRule()
-            // Android opens its settings at the line "Wireless debugging" and no further: that is step 4, and the press there is step 5.
-            val reached = stage == PairingService.Stage.CodeNeeded || stage == PairingService.Stage.Working
-            StageRow(PairingService.OPEN_STEP, PairingService.openLine(stage, ready), lead = { mark(reached, "4") }) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (waiting && !reached) PixelButton("Open", openDeveloper)
-                    if (waiting) PixelButton("Cancel", { PairingService.cancel(context) }, primary = false)
-                    else if (ready) PixelButton("Open", { PairingService.start(context) })
-                }
-            }
-            StageRule()
-            // Nothing to press here: it is pressed in Android's settings, and is done when the device is unlocked.
-            StageRow(PairingService.PAIR_STEP, PairingService.pairLine(stage), lead = { mark(false, "5") })
-        }
-        // What the unlock changes on this device: the main thing always in view, the rest one press away.
-        PixelCard(Modifier.fillMaxWidth()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Uses USB debugging on this device", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
-                PixelButton(if (details) "Less" else "More", { details = !details }, primary = false)
-            }
-            if (details) for (line in listOf(
-                "Reads and writes the emulators' saves",
-                "Sees which emulator runs, and restarts it",
-                "Keeps PixelRelay running once closed",
-                "A debugging port stays open until a restart",
-                "The approval does not expire after a week",
-                "After a restart, it needs Wi-Fi once",
-                "Unexpected \"Allow USB debugging?\" Tap Cancel",
-            )) Row(Modifier.reachable(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("-", color = Px.Need, fontFamily = BodyFont, fontSize = 19.sp)
-                Text(line, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
-            }
-        }
-    }
-}

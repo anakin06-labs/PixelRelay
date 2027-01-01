@@ -63,6 +63,19 @@ object SaveScanner {
     fun extensionOf(fileName: String): String = SAVE_EXTENSIONS.firstOrNull { fileName.endsWith(it, ignoreCase = true) } ?: SAVE_EXTENSIONS.first()
 
     /**
+     * How many games these saves are of, each by its name and the folders it is in. A game's save is counted once, however many cores have a copy of
+     * it in a folder of their own; two games of one name are two where their folders say that they are of different systems.
+     */
+    fun games(saves: List<Pair<String, List<String>>>): Int = saves.groupBy({ it.first.lowercase() }, { (_, folders) ->
+        folders.asReversed().firstNotNullOfOrNull { Matcher.platformsOf(it)?.map(Systems::canon)?.toSet() ?: Systems.of(it)?.let { system -> setOf(system.id) } }
+    }).values.sumOf { systems ->
+        // A folder that says no system may hold a copy of any of them.
+        val apart = mutableListOf<Set<String>>()
+        for (one in systems.filterNotNull().distinct().sortedBy { it.size }) if (apart.none { kept -> kept.any { it in one } }) apart += one
+        apart.size.coerceAtLeast(1)
+    }
+
+    /**
      * @param depth how many folders down saves are looked for; 0 looks only at the files in the folder itself.
      * @param anothers a folder below that is known to be another emulator's: nothing in it is this one's, whatever it looks like (PR-FIND-1).
      */

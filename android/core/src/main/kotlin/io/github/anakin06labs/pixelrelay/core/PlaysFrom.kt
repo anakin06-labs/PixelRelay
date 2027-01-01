@@ -14,14 +14,26 @@ import java.io.File
  */
 interface PlaysFrom {
     /**
-     * The folder this game was last played from here. [nameHere] is the name of its file on this device.
+     * The folder this game was last played from here. [nameHere] is the name of its file on this device, and [fileHere] the file itself.
      * More than one when how saves are sorted is not known and the game has a file in each: which of them the
      * emulator wrote is then told by what is in them. Empty when nothing is known.
      */
-    fun game(rom: RemoteRom, nameHere: String?): List<String>
+    fun game(rom: RemoteRom, nameHere: String?, fileHere: String? = null): List<String>
 
-    /** The folder the games of this game's system were last played from here. */
+    /**
+     * The folder this game was last played from here under the name [called], which its file had before it was renamed (PR-MATCH-1.9): a line whose
+     * file is not here any more, from the folder [fileHere] is in.
+     */
+    fun before(rom: RemoteRom, called: String, fileHere: String?): List<String> = emptyList()
+
+    /** The folder the games of this game's system were last played from here. It counts for a game with no save here alone (PR-FIND-3.4). */
     fun system(rom: RemoteRom): String?
+
+    /** How many games of this game's console the emulator was seen to play here from [folder]. None: only this app ever put a save of that console in it. */
+    fun uses(rom: RemoteRom, folder: String): Int = 1
+
+    /** The place of a save that lay in [folder], for the game as it is here now. */
+    fun again(rom: RemoteRom, folder: String): String? = folder
 
     /** True when each save is kept with its game: no other folder is ever tried for it then. */
     val withGames: Boolean get() = false
@@ -37,16 +49,37 @@ interface PlaysFrom {
 data class GameAt(val folder: String, val name: String)
 
 /** One line of RetroArch's own list of what was played: the game's name, the folder it is in, and the core. */
-data class Played(val stem: String, val parent: String, val core: String, /** The game file's own name, extension included. */ val fileName: String = "", /** Inside an archive, the name of the game in it that was played. */ val inside: String? = null)
+data class Played(val stem: String, val parent: String, val core: String, /** The game file's own name, extension included. */ val fileName: String = "", /** Inside an archive, the name of the game in it that was played. */ val inside: String? = null, /** The game file's whole path, as the list has it. */ val path: String = "")
+
+/**
+ * Which game file here a line of RetroArch's list is about (PR-MATCH-2): the one at the path the line has, whatever others are called. Only a
+ * line whose file is not among those here, as for a game that was moved or one started from a playlist, is told by its name.
+ */
+class PlayedFiles(files: Collection<String>) {
+    private val known = files.mapTo(HashSet(), ::plain)
+    fun knows(line: Played): Boolean = line.path.isNotEmpty() && plain(line.path) in known
+
+    companion object {
+        // Android has several names for the storage inside the device, and tells no large letter from a small one.
+        private val INSIDE = Regex("^(/sdcard|/mnt/sdcard|/storage/self/primary)(?=/)")
+        fun plain(path: String): String = path.replace('\\', '/').replace(INSIDE, "/storage/emulated/0").lowercase()
+        fun same(line: Played, file: String): Boolean = line.path.isNotEmpty() && plain(line.path) == plain(file)
+    }
+}
 
 /** How RetroArch sorts saves into folders, as its own settings say. */
 data class SaveSorting(val byCore: Boolean, val byGamesFolder: Boolean, val besideGames: Boolean)
 
 /**
  * The folders RetroArch's own settings say it keeps saves and save states in. Null for one they do not name. [besideGames] is
- * true when they say that each save is kept in its game's own folder.
+ * true when they say that each save is kept in its game's own folder, and [statesBeside] when they say so of save states.
  */
-data class SaveFolders(val saves: String?, val states: String?, val besideGames: Boolean = false)
+data class SaveFolders(
+    val saves: String?, val states: String?, val besideGames: Boolean = false,
+    /** The settings speak of the save states' folder and do not name it: it is left at "default" (PR-STATE-2.3). */
+    val statesUnnamed: Boolean = false,
+    val statesBeside: Boolean = false,
+)
 
 /**
  * RetroArch's saves in the games folders, as one tree. The first folder's files go by their path in it, another's by its
@@ -62,18 +95,24 @@ class BesideTree(private val folders: List<File>) : SaveTree {
     fun nameOf(file: File): String? = folders.withIndex().firstOrNull { file.path.startsWith(it.value.path + File.separator) }
         ?.let { prefix(it.index) + file.relativeTo(it.value).invariantSeparatorsPath }
 
-    private fun at(path: String): File {
-        val at = folders.indices.drop(1).firstOrNull { path.startsWith(prefix(it)) } ?: 0
-        return File(folders[at], path.removePrefix(prefix(at)))
+    /** The file or folder a path of this tree stands for: the top of a further games folder too. */
+    fun at(path: String): File {
+        val at = folders.indices.drop(1).firstOrNull { "$path/".startsWith(prefix(it)) } ?: return File(folders[0], path)
+        return File(folders[at], "$path/".removePrefix(prefix(at)).trimEnd('/'))
     }
 
-    override fun files(): Map<String, Long> {
+    override fun files(): Map<String, Long> = files(::isSave).mapValues { it.value.lastModified() }
+
+    private fun isSave(name: String) = (listOf(SaveScanner.SAVE_EXTENSIONS.first()) + Beside.ENDINGS).any { name.endsWith(it, ignoreCase = true) }
+
+    /** The files in the games folders whose names are [wanted], by their path in this tree. */
+    internal fun files(wanted: (String) -> Boolean): Map<String, File> {
         // A card that is out is not a folder without saves.
         check(folders.isNotEmpty() && folders.all { it.isDirectory }) { "a games folder is not there" }
         return folders.withIndex().flatMap { (at, folder) ->
             folder.walkTopDown().maxDepth(DEPTH).onEnter { it == folder || !(it.name.startsWith(".") || RomFolders.notForGames(it.name)) }
-                .filter { it.isFile && (listOf(SaveScanner.SAVE_EXTENSIONS.first()) + Beside.ENDINGS).any { end -> it.name.endsWith(end, ignoreCase = true) } }
-                .map { prefix(at) + it.relativeTo(folder).invariantSeparatorsPath to it.lastModified() }.toList()
+                .filter { wanted(it.name) && it.isFile }
+                .map { prefix(at) + it.relativeTo(folder).invariantSeparatorsPath to it }.toList()
         }.toMap()
     }
 
@@ -85,6 +124,99 @@ class BesideTree(private val folders: List<File>) : SaveTree {
     companion object {
         /** A console's folder, one of the user's own in it, and the two RetroArch may add: the game folder's name again, and the core's. */
         const val DEPTH = 5
+    }
+}
+
+/**
+ * RetroArch's save states in the games folders, named and walked as its saves there are ([BesideTree]). Only a file named as
+ * RetroArch names a state is one: beside a game, any other is another emulator's.
+ */
+class BesideStates(folders: List<File>) : StateFolder {
+    private val tree = BesideTree(folders)
+    private val present = { folders.isNotEmpty() && folders.all { it.isDirectory } }
+
+    override fun files(): Map<String, StateStamp> {
+        // A card that is out is not a folder without states: the look ends here, and nothing is concluded from it.
+        if (!present()) throw java.io.FileNotFoundException("a games folder is not there")
+        return tree.files { StateScanner.parse(it) != null }.mapValues { StateStamp(it.value.length(), it.value.lastModified()) }
+    }
+
+    override fun read(path: String): ByteArray = tree.at(path).readBytes()
+    override fun stamp(path: String): StateStamp? = tree.at(path).takeIf { it.isFile }?.let { StateStamp(it.length(), it.lastModified()) }
+    override fun write(path: String, data: ByteArray, atMillis: Long): StateStamp {
+        // Taken out since the look began: nothing is made where the card was.
+        if (!present()) throw java.io.FileNotFoundException("a games folder is not there")
+        return writeState(tree.at(path), data, atMillis)
+    }
+
+    internal fun nameOf(file: File): String? = tree.nameOf(file)
+    /** The folder a path of [files] is in. */
+    fun folderOf(path: String): File = tree.at(path).parentFile
+    /** Whether a folder of this tree has a state of the game called [stem]. */
+    internal fun holds(folder: String, stem: String): Boolean = tree.at(folder).listFiles().orEmpty().any { it.isFile && StateScanner.parse(it.name)?.first.equals(stem, ignoreCase = true) }
+    /** The folders below one of this tree. */
+    internal fun below(folder: String): List<String> = tree.at(folder).listFiles().orEmpty().filter { it.isDirectory }.map { it.name }
+}
+
+/**
+ * Where a save state is kept with its game, as RetroArch sorts states from there: by the games folder's name when [sorting]
+ * says so, then by the core.
+ */
+class StatePlaces(
+    private val states: BesideStates, private val sorting: SaveSorting, private val played: List<Played>,
+    private val corePlatforms: Map<String, Set<String>> = Matcher.DEFAULT_CORE_PLATFORMS,
+) {
+    /** The folder a game's file is in, as the tree of the games folders names it. */
+    private fun at(game: String): GameAt? = File(game).let { file -> states.nameOf(file)?.let { GameAt(it.substringBeforeLast('/', ""), file.parentFile?.name.orEmpty()) } }
+    /** The folders from the game's own down to the one a state is in. Null when the state is not with that game. */
+    private fun below(at: GameAt, path: String): List<String>? {
+        val folder = path.substringBeforeLast('/', "")
+        return if (at.folder.isEmpty() || "$folder/".startsWith(at.folder + "/", ignoreCase = true)) folder.drop(at.folder.length).split('/').filter { it.isNotEmpty() } else null
+    }
+
+    /** Whether a state is with the [game] its name leads to: one of the same name in another console's folder is another game's. */
+    fun holds(game: String, path: String): Boolean = at(game)?.let { below(it, path) == null } != true
+
+    private fun runs(core: String): Set<String>? = Matcher.platformsOf(core, corePlatforms)?.map(Systems::canon)?.toSet()
+    private fun join(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString("/")
+
+    /** The core whose folder a state here is in. Null when it is in none: that its game is in "gba" is nothing to another device. */
+    fun core(game: String?, path: String): String? {
+        val at = game?.let(::at)
+        val below = at?.let { below(it, path) } ?: return path.substringBeforeLast('/', "").substringAfterLast('/').takeIf { runs(it) != null }
+        return (if (below.firstOrNull().equals(at.name, ignoreCase = true)) below.drop(1) else below).lastOrNull()
+    }
+
+    /**
+     * The folder a state that arrives goes in: its game's, and in it the core's where RetroArch sorts by core. Only the core that
+     * made a state opens it, so the core it was [sent] with counts; one sent without goes to the core this game is played with
+     * here. Null while nothing tells the core: the state stays on the server.
+     */
+    fun folder(rom: RemoteRom, game: HereGame, sent: String?): String? {
+        val at = at(game.path) ?: return null
+        val base = join(at.folder, at.name.takeIf { sorting.byGamesFolder })
+        if (!sorting.byCore) return base
+        val here by lazy { states.below(base) }
+        val core = when {
+            sent != null && runs(sent) != null -> sent
+            // Neither a core this app knows nor a console's folder: used when RetroArch has made that folder here.
+            sent != null && Systems.of(sent) == null -> here.firstOrNull { it.equals(sent, ignoreCase = true) }
+            else -> coreHere(rom, game) ?: here.filter { runs(it)?.contains(Systems.canon(rom.platform)) == true }.singleOrNull()
+        }?.takeIf(::safeFolderName) ?: return null
+        return join(base, here.firstOrNull { it.equals(core, ignoreCase = true) } ?: core)
+    }
+
+    /** The core this game was last played with here, else the one a game of its system was. */
+    private fun coreHere(rom: RemoteRom, game: HereGame): String? {
+        val system = Systems.canon(rom.platform)
+        val able = played.filter { runs(it.core)?.contains(system) == true }
+        // Its own line, by its file. One of its name from another folder is another game's.
+        val folder = File(game.path).parentFile?.name.orEmpty()
+        val own = (able.firstOrNull { PlayedFiles.same(it, game.path) } ?: able.firstOrNull { it.stem.equals(game.stem, ignoreCase = true) && (it.path.isEmpty() || it.parent.equals(folder, ignoreCase = true)) })?.core; if (own != null) return own
+        // Its states lie with one core here: it is played with that one, whatever another game was tried with (PR-FIND-3.3).
+        val base = at(game.path)?.let { join(it.folder, it.name.takeIf { sorting.byGamesFolder }) }
+        return base?.let { states.below(it).filter { core -> runs(core)?.contains(system) == true && states.holds(join(it, core), game.stem) }.singleOrNull() }
+            ?: able.firstOrNull { Systems.canon(it.parent) == system || runs(it.core)?.size == 1 }?.core
     }
 }
 
@@ -103,9 +235,13 @@ object RetroArchFiles {
             // "Nintendo - Game Boy Advance (mGBA)": the core's own name, which is also its folder's, is in the brackets.
             val core = Regex("\\(([^()]+)\\)\\s*$").find(said("core_name"))?.groupValues?.get(1)?.trim().orEmpty()
             val stem = path.substringAfterLast('/').let { if ('.' in it) it.substringBeforeLast('.') else it }
-            if (stem.isBlank() || !safeFolderName(core)) null else Played(stem, path.substringBeforeLast('/', "").substringAfterLast('/'), core, path.substringAfterLast('/'), inside)
+            if (stem.isBlank() || !safeFolderName(core)) null else Played(stem, path.substringBeforeLast('/', "").substringAfterLast('/'), core, path.substringAfterLast('/'), inside, path)
         }
     }
+
+    /** The whole path of the game file at the top of that list; for a game in an archive, the archive's. */
+    fun lastPath(text: String): String? = (((runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("items") as? JsonArray)?.firstOrNull() as? JsonObject)
+        ?.let { (it["path"] as? JsonPrimitive)?.contentOrNull }?.substringBefore('#')?.replace('\\', '/')?.ifBlank { null }
 
     private fun on(text: String, name: String): Boolean? = Regex("(?m)^\\s*$name\\s*=\\s*\"?(true|false)\"?").find(text)?.groupValues?.get(1)?.toBooleanStrictOrNull()
 
@@ -116,12 +252,19 @@ object RetroArchFiles {
     fun folders(text: String): SaveFolders {
         fun named(name: String): String? = Regex("(?m)^[ \\t]*$name[ \\t]*=[ \\t]*\"([^\"\\r\\n]*)\"").find(text)?.groupValues?.get(1)?.trim()
             ?.takeIf { it.isNotEmpty() && it != "default" && !it.startsWith(":") && !it.startsWith("~") }?.let { it.trimEnd('/').ifEmpty { null } }
+        val withGames = on(text, "savestates_in_content_dir") == true
+        val states = named("savestate_directory").takeIf { !withGames }
         return SaveFolders(
-            named("savefile_directory").takeIf { on(text, "savefiles_in_content_dir") != true },
-            named("savestate_directory").takeIf { on(text, "savestates_in_content_dir") != true },
+            named("savefile_directory").takeIf { on(text, "savefiles_in_content_dir") != true }, states,
             besideGames = on(text, "savefiles_in_content_dir") == true,
+            statesUnnamed = states == null && !withGames && Regex("(?m)^[ \\t]*savestate_directory[ \\t]*=").containsMatchIn(text),
+            statesBeside = withGames,
         )
     }
+
+    /** How RetroArch sorts save states: apart from saves. What the settings leave out is as RetroArch itself has it at first. */
+    fun stateSorting(text: String): SaveSorting =
+        SaveSorting(on(text, "sort_savestates_enable") ?: true, on(text, "sort_savestates_by_content_enable") ?: false, on(text, "savestates_in_content_dir") ?: false)
 
     /** How RetroArch sorts saves. Null when the settings do not say. */
     fun sorting(text: String): SaveSorting? {
@@ -146,6 +289,7 @@ class RetroArchChoice(private val played: List<Played>, /** For saves kept with 
         }
         games.filter { game -> save.folders.any { it.equals(parent(game), ignoreCase = true) } }.singleOrNull()?.let { return it }
         val last = played.firstOrNull { one -> one.stem.equals(save.stem, ignoreCase = true) && (save.folders.isEmpty() || save.folders.any { it.equals(one.core, ignoreCase = true) || it.equals(one.parent, ignoreCase = true) }) } ?: return null
+        games.singleOrNull { PlayedFiles.same(last, it.path) }?.let { return it }
         val named = games.filter { it.fileName.equals(last.fileName, ignoreCase = true) }
         return named.singleOrNull() ?: named.singleOrNull { parent(it).equals(last.parent, ignoreCase = true) }
     }
@@ -170,18 +314,50 @@ class RetroArchPlaces(
     here: List<Pair<String, String>>,
     private val corePlatforms: Map<String, Set<String>> = Matcher.DEFAULT_CORE_PLATFORMS,
     private val beside: ((RemoteRom) -> GameAt?)? = null,
+    /** The files of the games on this device, by their path: the system each is of. */
+    files: Map<String, String> = emptyMap(),
 ) : PlaysFrom {
+    private val paths = PlayedFiles(files.keys)
+    private val byFile = files.mapKeys { PlayedFiles.plain(it.key) }
+    private val filesNamed = files.entries.groupBy({ it.key.replace('\\', '/').substringAfterLast('/').substringBeforeLast('.').lowercase() }, { it.value })
     private val byName = here.groupBy({ it.first.lowercase() }, { it.second })
     private val folders = mutableMapOf<Pair<Played, GameAt?>, List<String>>()
 
     private fun runs(core: String): Set<String>? = Matcher.platformsOf(core, corePlatforms)?.map(Systems::canon)?.toSet()
 
-    override fun game(rom: RemoteRom, nameHere: String?): List<String> {
+    /** Whether a line is about the game whose file here is [file], called [name]. */
+    private fun isOf(line: Played, name: String?, file: String?): Boolean {
+        if (file != null && paths.knows(line)) return PlayedFiles.same(line, file)
+        if (!line.stem.equals(name, ignoreCase = true)) return false
+        // Its file is not here any more: with several games of that name here, the folder it was in says which, or nothing does.
+        val able = runs(line.core)
+        return file == null || filesNamed[line.stem.lowercase()].orEmpty().count { able?.contains(it) != false } < 2 || File(file).parentFile?.name.equals(line.parent, ignoreCase = true)
+    }
+
+    override fun game(rom: RemoteRom, nameHere: String?, fileHere: String?): List<String> {
         val system = Systems.canon(rom.platform)
         val at = beside?.let { it(rom) ?: return emptyList() }
         // Not sorted by core, a save kept with its game has one place, played or not.
         if (at != null && sorting != null && !sorting.byCore) return listOf(join(at.folder, at.name.takeIf { sorting.byGamesFolder }))
-        return played.filter { it.stem.equals(nameHere, ignoreCase = true) && runs(it.core)?.contains(system) != false }.map { foldersOf(it, at) }.firstOrNull { it.isNotEmpty() }.orEmpty()
+        return played.filter { isOf(it, nameHere, fileHere) && runs(it.core)?.contains(system) != false }.map { foldersOf(it, at) }.firstOrNull { it.isNotEmpty() }.orEmpty()
+    }
+
+    override fun before(rom: RemoteRom, called: String, fileHere: String?): List<String> {
+        val at = beside?.let { it(rom) ?: return emptyList() }; val system = Systems.canon(rom.platform); val parent = fileHere?.let { File(it).parentFile?.name }
+        return played.filter { !paths.knows(it) && it.stem.equals(called, ignoreCase = true) && (parent == null || it.parent.isEmpty() || it.parent.equals(parent, ignoreCase = true)) && runs(it.core)?.contains(system) != false }
+            .map { foldersOf(it, at) }.firstOrNull { it.isNotEmpty() }.orEmpty()
+    }
+
+    override fun uses(rom: RemoteRom, folder: String): Int {
+        // In a folder that is no core's nothing depends on the core.
+        val core = folder.split('/').lastOrNull { runs(it) != null } ?: return 1; val system = Systems.canon(rom.platform)
+        return played.filter { it.core.equals(core, ignoreCase = true) && systemOf(it) == system }.distinctBy { it.stem.lowercase() }.size
+    }
+
+    override fun again(rom: RemoteRom, folder: String): String? {
+        // With its game: the game's own folder as it is now, and in it that of the core.
+        val at = beside?.let { it(rom) ?: return null } ?: return folder
+        return join(at.folder, at.name.takeIf { sorting?.byGamesFolder == true }, folder.split('/').lastOrNull { runs(it) != null }.takeIf { sorting?.byCore != false })
     }
 
     private fun join(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString("/")
@@ -189,7 +365,10 @@ class RetroArchPlaces(
     /** The system the game of one line of the list is for. Null when that cannot be told. */
     private fun systemOf(entry: Played): String? {
         val able = runs(entry.core)
+        byFile[PlayedFiles.plain(entry.path)]?.takeIf { able?.contains(it) != false }?.let { return it }
         return byName[entry.stem.lowercase()].orEmpty().filter { able?.contains(it) != false }.distinct().singleOrNull() ?: able?.singleOrNull()
+            // Its file is gone or has another name now: the folder it was in says for which console it was.
+            ?: Systems.of(entry.parent)?.id?.takeIf { able?.contains(it) == true }
     }
 
     /** The folder last used for each system, worked out once. */

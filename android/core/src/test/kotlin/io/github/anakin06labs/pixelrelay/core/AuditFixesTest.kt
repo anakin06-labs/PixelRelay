@@ -78,13 +78,25 @@ class AuditFixesTest {
     }
 
     @Test
+    fun `old progress over a save fetched under a game that may still be open is a conflict, where the device does not say whether it is`() {
+        for ((then, later, lost) in listOf(Triple("1", RUN_NOT_TOLD, true), Triple(RUN_NOT_TOLD, "1", true), Triple(RUN_NOT_TOLD, RUN_NOT_TOLD, true), Triple(null, RUN_NOT_TOLD, false))) {
+            val roms = listOf(RemoteRom(1, "gba", "Game (USA)")); val base = v(1); val file = put("Game (USA).srm", base); val server = Server(); var run: String? = then
+            val kept = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now })
+            fun pass() = SyncRunner(kept, roms, server, running = { run }).run(saves).single()
+            assertEquals(GameState.SENT, pass().state); val far = v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() }; server.other(1, far); assertEquals(GameState.RECEIVED, pass().state)
+            run = later; file.writeBytes(played(base)); file.setLastModified(now - 120_000)
+            assertEquals(if (lost) GameState.CONFLICT else GameState.SENT, pass().state, "$then, then $later")
+        }
+    }
+
+    @Test
     fun `a game that saves its old progress over a save fetched under it is a conflict, not progress`() {
         val roms = listOf(RemoteRom(1, "gba", "Game (USA)"))
         val base = v(1)
         val file = put("Game (USA).srm", base)
         val server = Server()
         val run: String? = "1"; val started = false
-        fun pass() = SyncRunner(ledger, roms, server, running = { run }, startedSince = { _, _ -> started }).run(saves).single()
+        fun pass() = SyncRunner(ledger, roms, server, running = { run }, startedIn = { _, _ -> started }).run(saves).single()
         assertEquals(GameState.SENT, pass().state)
         // Another device plays a long way on; it arrives here while the game is still open.
         val far = v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() }
@@ -99,20 +111,61 @@ class AuditFixesTest {
     }
 
     @Test
-    fun `after a fetch, a save is only a clash when its emulator ran all the while and the game was not started since`() {
-        // The run as the save is put in place, the run that writes, whether the game was started in between, and whether it is a clash.
-        val cases = listOf(listOf(null, "2", false, false), listOf("1", "2", false, false), listOf("1", "1", true, false), listOf("1", null, false, false), listOf("1", "1", false, true))
+    fun `a game left open behind a restore that saves its old progress over it is a conflict, not progress`() {
+        for (started in listOf(false, true)) {
+            val roms = listOf(RemoteRom(1, "gba", "Game (USA)")); val earlier = v(1); val server = Server(); val file = put("Game (USA).srm", earlier); val ledger = BackupLedger(java.nio.file.Files.createTempDirectory("ledger").toFile(), clock = { now })
+            fun runner() = SyncRunner(ledger, roms, server, running = { "1" }, startedIn = { _, _ -> started })
+            assertEquals(GameState.SENT, runner().run(saves).single().state)
+            // Played a long way on in the same run, then the player goes back to the earlier save while the game is still open behind.
+            val far = v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() }; file.writeBytes(far); file.setLastModified(now - 120_000)
+            assertEquals(GameState.SENT, runner().run(saves).single().state)
+            runner().restoreVersion("rom:1", BackupLedger.sha256(earlier), saves); assertContentEquals(earlier, file.readBytes())
+            // The open game writes what it had in memory: where it was, plus a little. Started anew since, it goes on from the restored one.
+            file.writeBytes(played(if (started) earlier else far)); file.setLastModified(now - 120_000); val before = server.uploads
+            assertEquals(if (started) GameState.SENT else GameState.CONFLICT, runner().run(saves).single().state); assertEquals(before + (if (started) 1 else 0), server.uploads)
+            if (!started) assertContentEquals(earlier, server.current[1]!!.second)
+        }
+    }
+
+    /** What is known of the emulator after a save was put in place under it, and whether the old progress it then wrote is asked about. */
+    private class After(val said: String, val then: String?, val now: String?, val began: Long?, val started: Long?, val asked: Boolean)
+
+    @Test
+    fun `old progress written after a fetch is asked about unless the emulator was closed then, or it or the game was started before the write`() {
+        val before = 30_000L; val later = 90_000L // The save is written a minute after the other one was put in place.
+        val cases = listOf(
+            After("closed as the save was put in place", null, "2", null, null, false),
+            After("the same run still goes on", "1", "1", null, null, true),
+            After("it wrote as it quit, and is closed now", "1", null, null, null, true),
+            After("it wrote as it quit, and was opened again", "1", "2", later, null, true),
+            After("it wrote as it quit, and the game was started again", "1", "2", later, later, true),
+            After("another run, and since when is not told", "1", "2", null, null, true),
+            After("opened anew, and then it wrote", "1", "2", before, null, false),
+            After("the game started anew, and then it wrote", "1", "1", null, before, false),
+            After("the game started anew, it wrote, and is closed now", "1", null, null, before, false),
+            After("not told whether it was open, and closed now", RUN_NOT_TOLD, null, null, null, true),
+        )
         for ((at, case) in cases.withIndex()) {
-            val roms = listOf(RemoteRom(100L + at, "gba", "Case $at (USA)"))
-            val file = put("Case $at (USA).srm", v(1)); val server = Server()
-            var run = case[0] as String?; var started = false
-            fun pass() = SyncRunner(ledger, roms, server, running = { run }, startedSince = { _, _ -> started }).run(saves).single { it.title == "Case $at (USA)" }
-            pass()
-            server.other(100L + at, v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() })
-            assertEquals(GameState.RECEIVED, pass().state)
-            run = case[1] as String?; started = case[2] as Boolean
-            file.writeBytes(played(v(1))); file.setLastModified(now - 120_000)
-            assertEquals(if (case[3] as Boolean) GameState.CONFLICT else GameState.SENT, pass().state, "case $at")
+            val roms = listOf(RemoteRom(100L + at, "gba", "Case $at (USA)")); val server = Server(); val file = put("Case $at (USA).srm", v(1))
+            val kept = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { System.currentTimeMillis() + 3_600_000 })
+            var run = case.then; var placed = Long.MAX_VALUE / 2
+            fun pass() = SyncRunner(kept, roms, server, running = { run }, began = { case.began?.let { placed + it } }, startedIn = { _, time -> case.started?.let { placed + it in time } == true }).run(saves).single { it.title == "Case $at (USA)" }
+            assertEquals(GameState.SENT, pass().state)
+            val far = v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() }; server.other(100L + at, far); assertEquals(GameState.RECEIVED, pass().state)
+            placed = System.currentTimeMillis(); run = case.now; val sent = server.uploads
+            file.writeBytes(played(v(1))); file.setLastModified(placed + 60_000)
+            assertEquals(if (case.asked) GameState.CONFLICT else GameState.SENT, pass().state, case.said)
+            if (case.asked) { assertEquals(sent, server.uploads, case.said); assertContentEquals(far, server.current[100L + at]!!.second, case.said) }
+        }
+    }
+
+    @Test
+    fun `progress made from the save that was put in place is never asked about, however the emulator was closed`() {
+        for (run2 in listOf("1", null, "2", RUN_NOT_TOLD)) {
+            val roms = listOf(RemoteRom(1, "gba", "Game (USA)")); val server = Server(); val file = put("Game (USA).srm", v(1)); val kept = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now }); var run: String? = "1"
+            fun pass() = SyncRunner(kept, roms, server, running = { run }).run(saves).single()
+            pass(); val far = v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() }; server.other(1, far); assertEquals(GameState.RECEIVED, pass().state)
+            run = run2; file.writeBytes(played(far)); file.setLastModified(now - 120_000); assertEquals(GameState.SENT, pass().state, "$run2")
         }
     }
 
@@ -140,7 +193,7 @@ class AuditFixesTest {
         file.writeBytes(v(99)); file.setLastModified(now - 120_000)
         assertEquals(GameState.HELD, runner().run(saves).single().state)
         // Older versions of the app let the user do this; what they recorded still stands.
-        assertTrue(ledger.declineHeld("rom:1", ledger.record("rom:1")!!.held!!.hash))
+        ledger.edit("rom:1") { it.declined += it.held!!.hash; it.held = null }
         assertEquals(GameState.IN_SYNC, runner().run(saves).single().state)
         server.other(1, played(v(1)))
         // Both sides now differ from what was agreed: the user settles it, and nothing is overwritten.

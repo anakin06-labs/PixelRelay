@@ -23,6 +23,12 @@ object Discovery {
     // The last two are what PixelRelay's own setup helper falls back to when the usual ones are taken.
     private val PORTS = listOf(8080, 80, 3000, 8081, 8082)
 
+    /** For tests: the addresses to ask, in place of the networks this device is on. Null in the app itself. */
+    @Volatile internal var neighborsForTest: (() -> List<String>)? = null
+
+    /** For tests: what asks one address, in place of the network. Null in the app itself. */
+    @Volatile internal var lookForTest: ((String, Int) -> FoundServer?)? = null
+
     /** This device's addresses with the last number removed, such as `192.168.1.`. */
     private fun prefixes(): List<String> = runCatching {
         NetworkInterface.getNetworkInterfaces().toList()
@@ -38,7 +44,9 @@ object Discovery {
     fun probe(url: String, timeoutMillis: Int = 1_500): String? = look(url, timeoutMillis)?.version
 
     /** Asks one address whether it is RomM, and whether it still waits for its first account. */
-    fun look(url: String, timeoutMillis: Int = 1_500): FoundServer? = runCatching {
+    fun look(url: String, timeoutMillis: Int = 1_500): FoundServer? = lookForTest?.let { it(url, timeoutMillis) } ?: asked(url, timeoutMillis)
+
+    private fun asked(url: String, timeoutMillis: Int): FoundServer? = if (lookForTest != null) null else runCatching {
         val connection = URI(url.trimEnd('/') + "/api/heartbeat").toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = timeoutMillis
@@ -82,7 +90,7 @@ object Discovery {
      */
     fun find(seen: ((FoundServer) -> Unit)? = null): List<FoundServer> {
         val found = ConcurrentLinkedQueue<FoundServer>()
-        val hosts = neighbors()
+        val hosts = neighborsForTest?.invoke() ?: neighbors()
         val pool = Executors.newFixedThreadPool(96)
         fun ask(host: String, port: Int, timeout: Int) {
             val url = "http://$host" + if (port == 80) "" else ":$port"

@@ -189,19 +189,20 @@ class HomesTest {
         assertTrue(asked > 100 && moved > 1_000, "the play has to reach both: asked $asked, moved $moved")
     }
 
-    // ---- PR-SYNC-2: what a watch on a folder is told of this app's own writing (F146) ----
+    // ---- PR-SYNC-2: what a watch on a folder is told of this app's own writing ----
 
     @Test
     fun `the old save being taken away as this app puts the new one in its place is not news of the emulator`() {
-        val folder = java.nio.file.Files.createTempDirectory("own").toFile(); val save = java.io.File(folder, "Game.srm")
+        val folder = java.nio.file.Files.createTempDirectory("own").toFile(); val save = java.io.File(folder, "Own writing.srm")
+        // A name no other test writes: what the app wrote is kept by name for some seconds, whichever test it was.
         val data = ByteArray(300) { 7 }
         // As the app replaces a save: noted, the old file gone for a moment, the new one in place.
         OwnWrites.wrote(save.path, data)
-        kotlin.test.assertTrue(OwnWrites.named("Game.srm"), "the moment the old file is gone was taken for a write by the emulator")
-        save.writeBytes(data); kotlin.test.assertTrue(OwnWrites.named("Game.srm"))
+        kotlin.test.assertTrue(OwnWrites.named("Own writing.srm"), "the moment the old file is gone was taken for a write by the emulator")
+        save.writeBytes(data); kotlin.test.assertTrue(OwnWrites.named("Own writing.srm"))
         // What the emulator writes over it, however soon, is news.
-        save.writeBytes(ByteArray(300) { 8 }); kotlin.test.assertFalse(OwnWrites.named("Game.srm"), "a save written by the emulator was taken for this app's own")
+        save.writeBytes(ByteArray(300) { 8 }); kotlin.test.assertFalse(OwnWrites.named("Own writing.srm"), "a save written by the emulator was taken for this app's own")
         // And a file this app never wrote is always news, there or not.
-        kotlin.test.assertFalse(OwnWrites.named("Other.srm"))
+        kotlin.test.assertFalse(OwnWrites.named("Never written.srm"))
     }
 }

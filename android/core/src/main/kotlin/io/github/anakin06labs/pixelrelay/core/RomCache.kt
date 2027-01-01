@@ -17,7 +17,8 @@ object RomCache {
         file.parentFile?.mkdirs()
         val part = File(file.parentFile, file.name + ".part")
         part.writeText(Json.encodeToString(serializer, roms))
-        Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        // In one step: whoever reads it meanwhile has the old list or the new one, and never none.
+        Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }
 
     /** The saved list, or null when there is none or it cannot be read. */

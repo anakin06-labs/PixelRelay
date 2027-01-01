@@ -13,9 +13,11 @@ def build_id():
     for part in ("android/app/src/main", "android/core/src/main"):
         for folder, _, names in os.walk(os.path.join(ROOT, part)):
             files += [os.path.join(folder, name) for name in names]
-    # The server's setup files are published with the app, in the same release: a change to one is a change to the release.
-    helper = os.path.join(ROOT, "server", "windows")
-    files += [os.path.join(helper, name) for name in sorted(os.listdir(helper)) if name.lower().endswith(".cmd")]
+    # PixelRelay-Helper.exe is published with the app, in the same release: a change to it is a change to the release. Its sources
+    # and what it carries count, and not what is built from them.
+    helper = os.path.join(ROOT, "server", "windows", "helper")
+    files += [os.path.join(helper, name) for name in sorted(os.listdir(helper)) if name.lower().endswith((".cs", ".cmd", ".ico", ".manifest", ".yml"))]
+    files += [os.path.join(helper, "fonts", name) for name in sorted(os.listdir(os.path.join(helper, "fonts")))] + [os.path.join(ROOT, "server", "romm-version.txt")]
     for name in ("android/build.gradle.kts", "android/settings.gradle.kts", "android/gradle.properties", "android/app/build.gradle.kts",
                  "android/core/build.gradle.kts", "android/app/proguard-rules.pro", "android/gradle/libs.versions.toml"):
         if os.path.isfile(os.path.join(ROOT, name)):

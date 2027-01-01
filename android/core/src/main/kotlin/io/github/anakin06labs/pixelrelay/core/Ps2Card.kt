@@ -6,8 +6,8 @@ import java.security.MessageDigest
 
 /**
  * Reads a PlayStation 2 memory card image, enough to tell which games have saves on it and whether a
- * game's saves have changed. It never writes: changing a card is left to the server, which knows the
- * format in full.
+ * game's saves have changed. It never writes a card's file: changing a card is left to the server, which knows the
+ * format in full. A write the console has not finished is taken into account first, see [asSeen].
  *
  * A card is one fixed-size file shared by every game. Each game keeps its saves in folders named after
  * the game's code, such as `BASLUS-21242...`.
@@ -164,6 +164,63 @@ class Ps2Card(private val data: ByteArray) {
         /** The size of the 8 MB card every PS2 emulator makes. */
         const val NEW_SIZE = 8_650_752
 
+        /**
+         * The card as the console will see it at the next start of any game. Before a console writes a block it puts the new content into one
+         * block kept for that, and the number of the block it is for into another: once before the copy, on that block's first page, and once
+         * more after it, on its second. When the write is over, that note is erased. An emulator that ends in between leaves it open, and the console
+         * finishes the write at its next start: with both numbers there the copy goes to its block, with the first alone the copy was not
+         * whole and nothing goes anywhere; then the note is erased. A card that is read without this shows what is about to be replaced, and
+         * one that is changed without it has a block of it put back afterward (PR-CARD-1, PR-SAFE-1).
+         *
+         * The same array when there is no note, and never changed itself. A note that cannot be trusted is not carried out: what the console
+         * makes of it is not known, so the card cannot be read now, nothing is written to it, and nothing on it is called synced. The next start
+         * of a game settles it.
+         */
+        fun asSeen(card: ByteArray): ByteArray {
+            if (card.size < 0x154 || String(card, 0, 28, Charsets.ISO_8859_1) != MAGIC) return card
+            val head = ByteBuffer.wrap(card).order(ByteOrder.LITTLE_ENDIAN); fun short(at: Int) = head.getShort(at).toInt() and 0xFFFF
+            val page = short(0x28); val inCluster = short(0x2A); val inBlock = short(0x2C); val clusters = head.getInt(0x30)
+            val copy = head.getInt(0x40); val note = head.getInt(0x44)
+            if (page != 512 || inCluster <= 0 || inBlock < 2 || inBlock % inCluster != 0 || clusters <= 0) return card
+            val pages = clusters.toLong() * inCluster; val raw = (card.size / pages).toInt(); val blocks = (pages / inBlock).toInt()
+            // The two blocks lie behind the saves. A card on which they do not, or that has none, keeps no notes.
+            val behind = (head.getInt(0x34).toLong() + head.getInt(0x38)) * inCluster
+            if (raw != page && raw != page + SPARE || card.size.toLong() != pages * raw || copy == note) return card
+            if (listOf(copy, note).any { it !in 1 until blocks || it.toLong() * inBlock < behind }) return card
+            val size = inBlock * raw; val zeroes = card[0x151].toInt() and ERASES_TO_ZERO != 0
+            // The console leaves the highest bit out of account.
+            fun said(at: Int): Int? = head.getInt(note * size + at * raw).let { if (it == END || zeroes && it == 0) null else it and Int.MAX_VALUE }
+            val first = said(0); val second = said(1)
+            if (first == null && second == null) return card
+            fun sure(block: Int, count: Int) = raw == page || (0 until count).all { codesFit(card, block * size + it * raw) }
+            val trusted = first != null && (second == null || second == first) && first in 1 until blocks && first != copy && first != note && sure(note, 2) && (second == null || sure(copy, inBlock))
+            require(trusted) { "the card has a write that was not finished, and what it is cannot be told" }
+            return card.copyOf().also { seen ->
+                if (second != null) card.copyInto(seen, first!! * size, copy * size, (copy + 1) * size)
+                seen.fill(if (zeroes) 0 else 0xFF.toByte(), note * size, (note + 1) * size)
+            }
+        }
+
+        /** Whether the check codes kept after a page are those of what is on it. A page that is erased has none. */
+        private fun codesFit(card: ByteArray, at: Int): Boolean {
+            if ((at until at + 512 + SPARE).all { card[it] == 0xFF.toByte() }) return true
+            for (part in 0 until 4) {
+                var column = 0x77; var even = 0x7F; var odd = 0x7F
+                for (i in 0 until 128) {
+                    val byte = card[at + part * 128 + i].toInt() and 0xFF; val code = CODES[byte]
+                    column = column xor code; if (Integer.bitCount(byte) and 1 == 1) { even = even xor (i.inv() and 0x7F); odd = odd xor i }
+                }
+                val kept = at + 512 + part * 3
+                if (card[kept] != column.toByte() || card[kept + 1] != even.toByte() || card[kept + 2] != odd.toByte()) return false
+            }
+            return true
+        }
+        /** What each byte adds to the first of the three codes: whether the bits under each of these masks are odd in number. */
+        private val CODES = IntArray(256) { byte -> intArrayOf(0x55, 0x33, 0x0F, 0, 0xAA, 0xCC, 0xF0).foldIndexed(0) { at, all, mask -> all or ((Integer.bitCount(byte and mask) and 1) shl at) } }
+        /** The bytes after each page of a card's file that has them: twelve of codes, four unused. */
+        private const val SPARE = 16
+        private const val ERASES_TO_ZERO = 0x10
+
         private const val MAGIC = "Sony PS2 Memory Card Format "
         private const val ENTRY = 512
         private const val END = -1 // 0xFFFFFFFF
@@ -241,4 +298,28 @@ class Ps2Card(private val data: ByteArray) {
         fun fingerprint(folders: List<SaveFolder>): String? = if (folders.isEmpty()) null
         else MessageDigest.getInstance("SHA-256").digest(blobOf(folders)).joinToString("") { "%02x".format(it) }
     }
+}
+
+/**
+ * Which of the cards in a PS2 emulator's folder are followed (PR-FIND-2.8): those its own settings have in its two slots, and
+ * where nothing says so the standard ones, under the names every one of these emulators gives them. A card that belongs to one
+ * game alone is not one of them, and neither is one that merely lies in the folder.
+ */
+object CardsInUse {
+    private val STANDARD = listOf("mcd001.ps2", "mcd002.ps2")
+    /** A card named after a disc: the emulator keeps one for each game. */
+    private val OF_ONE_GAME = Regex("[A-Z]{4}-\\d{5}\\.ps2", RegexOption.IGNORE_CASE)
+
+    /** The names of the cards in the slots, the first slot first. [settings] is the emulator's settings file, null where it has none that can be read. */
+    fun names(settings: String?): List<String> {
+        fun said(name: String) = settings?.let { Regex("(?m)^[ \\t]*$name[ \\t]*=[ \\t]*([^\\r\\n]*)").find(it) }?.groupValues?.get(1)?.trim()
+        return STANDARD.mapIndexedNotNull { at, standard ->
+            val slot = "Slot${at + 1}"
+            if (said(slot + "_Enable").equals("false", ignoreCase = true)) null
+            else said(slot + "_Filename")?.takeIf { it.isNotEmpty() && '/' !in it && !OF_ONE_GAME.matches(it) } ?: standard
+        }.ifEmpty { STANDARD }.distinctBy { it.lowercase() }
+    }
+
+    /** Of the cards in the folder, by name, the ones that are followed. */
+    fun of(cards: List<String>, settings: String?): List<String> = names(settings).mapNotNull { name -> cards.firstOrNull { it == name } ?: cards.firstOrNull { it.equals(name, ignoreCase = true) } }
 }

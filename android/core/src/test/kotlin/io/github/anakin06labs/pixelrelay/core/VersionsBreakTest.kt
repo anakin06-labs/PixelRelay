@@ -444,7 +444,7 @@ class VersionsBreakTest {
         val odd = v(99)
         write(odd)
         assertEquals(GameState.HELD, pass().state)
-        assertTrue(ledger.declineHeld(key, ledger.record(key)!!.held!!.hash)) // as an older version of the app recorded it
+        ledger.edit(key) { it.declined += it.held!!.hash; it.held = null } // as an older version of the app recorded it
         write(old); pass() // back on an earlier save; held as going backwards or in sync, either is fine here
         val status = runner().restoreVersion(key, sha(odd), saves)
         assertTrue(status.state == GameState.SENT || status.state == GameState.IN_SYNC, "restore said ${status.state}: ${status.detail}")

@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -47,37 +48,27 @@ fun Px.choose(store: Store, light: Boolean = !dark, color: Color = picked) {
 }
 
 /**
- * What the glass sits on: two soft glows on the plain background, one in the color of the game last
- * played and one in the accent. They are plain gradients, drawn once, so the panels above need no blur.
+ * What every page stands on (PR-SCREEN-6): the theme's plain base, and one warm glow behind the top of the page, in the
+ * accent the player picked. A plain gradient, drawn once.
  */
 @Composable
 fun Backdrop() {
-    // With no cover to take a color from, the left glow is the accent again, but fainter, so the page is not all one color.
-    val left = Color(0xFFFF9628)
-    val right = Px.Accent
-    val strength = if (Px.dark) 1f else 0.7f
+    val accent = Px.Accent
+    val base = Px.Bg
+    val warm = androidx.compose.ui.graphics.lerp(base, accent, if (Px.dark) 0.2f else 0.24f)
     Box(Modifier.fillMaxSize().drawBehind {
-        // Warm (PR-SCREEN-6): a dark warm page, the accent glowing up from the bottom right, and a fainter warmth at the top left.
-        drawRect(Px.Bg)
-        val corner = Offset(size.width, size.height)
-        drawRect(Brush.radialGradient(0f to right.copy(alpha = 0.42f * strength), 0.55f to right.copy(alpha = 0.10f * strength), 1f to Color.Transparent, center = corner, radius = size.width * 0.75f))
-        drawRect(Brush.radialGradient(listOf(left.copy(alpha = 0.14f * strength), Color.Transparent), Offset.Zero, size.width * 0.5f))
+        drawRect(base)
+        // Wider than it is tall, from the middle of the top edge, and gone before the middle of the page.
+        val reach = size.height * 0.62f
+        scale(size.width * 0.6f / reach, 1f, Offset(size.width / 2, 0f)) {
+            drawCircle(Brush.radialGradient(listOf(warm, base.copy(alpha = 0f)), Offset(size.width / 2, 0f), reach), reach, Offset(size.width / 2, 0f))
+        }
     })
 }
 
 /** A soft light that fades out all round. It is drawn as wide as it reaches, so it never ends in a straight edge. */
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.glow(color: Color, at: Offset, reach: Float) =
     drawCircle(Brush.radialGradient(listOf(color, Color.Transparent), at, reach), reach, at)
-
-/** One color that stands for a picture: its average, a little stronger, so a pale cover still glows. */
-fun tintOf(picture: ImageBitmap): Color? = runCatching {
-    val one = android.graphics.Bitmap.createScaledBitmap(picture.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false), 1, 1, true)
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(one.getPixel(0, 0), hsv)
-    hsv[1] = (hsv[1] * 1.6f).coerceAtMost(1f)
-    hsv[2] = hsv[2].coerceIn(0.45f, 0.9f)
-    Color(android.graphics.Color.HSVToColor(hsv))
-}.getOrNull()
 
 /**
  * The mascot's own progress bar, carried over its head like a character's in a game. With a known end
@@ -122,55 +113,39 @@ fun MascotAtHome(mood: Mood, cover: ImageBitmap?, fraction: Float?, modifier: Mo
     val along = if (!working) 0 else if (back) leg - walk % leg else walk % leg
     val line = Color.White.copy(alpha = if (Px.dark) 0.55f else 1f)
     val edge = if (Px.dark) line else Px.Ink
-    Box(modifier.size(width = 196.dp, height = 112.dp)) {
+    Box(modifier.size(width = 147.5.dp, height = 84.5.dp)) {
         // The floor it all stands on.
-        Box(Modifier.align(Alignment.BottomStart).width(196.dp).height(3.dp).drawBehind { drawRect(Px.PanelHi) })
+        Box(Modifier.align(Alignment.BottomStart).width(147.5.dp).height(2.5.dp).drawBehind { drawRect(Px.PanelHi) })
         // The television, its legs, and the game on its screen.
-        Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).size(width = 92.dp, height = 68.dp).drawBehind {
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 7.5.dp, bottom = 9.dp).size(width = 69.5.dp, height = 51.dp).drawBehind {
             // The screen's light, falling toward the player.
             if (!working && mood != Mood.ASLEEP) glow(Px.Accent.copy(alpha = 0.28f), Offset(-size.width * 0.1f, size.height * 0.6f), size.width * 0.9f)
-            val leg = 6.dp.toPx()
+            val leg = 4.5.dp.toPx()
             drawRect(edge, Offset(leg * 1.6f, size.height), Size(leg, leg * 1.6f))
             drawRect(edge, Offset(size.width - leg * 2.6f, size.height), Size(leg, leg * 1.6f))
             drawRect(Color(0xFF26262B))
-            val b = 3.dp.toPx()
+            val b = 2.5.dp.toPx()
             drawRect(edge, Offset(b / 2, b / 2), Size(size.width - b, size.height - b), style = androidx.compose.ui.graphics.drawscope.Stroke(b))
-            val knob = 7.dp.toPx()
+            val knob = 5.5.dp.toPx()
             drawRect(line, Offset(size.width - knob * 2f, knob * 1.2f), Size(knob, knob))
             drawRect(line, Offset(size.width - knob * 2f, knob * 3f), Size(knob, knob))
         }) {
-            Box(Modifier.padding(start = 7.dp, top = 7.dp).size(width = 62.dp, height = 54.dp).drawBehind { drawRect(Color.Black) }.padding(2.dp)) {
+            Box(Modifier.padding(start = 5.5.dp, top = 5.5.dp).size(width = 46.5.dp, height = 40.5.dp).drawBehind { drawRect(Color.Black) }.padding(2.dp)) {
                 if (cover != null && mood != Mood.ASLEEP) Image(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
                 // A game with no picture still gives it something to play.
-                else if (mood != Mood.ASLEEP) PixelIcon(PxIcon.Pad, 30.dp, Px.Accent, Modifier.align(Alignment.Center))
+                else if (mood != Mood.ASLEEP) PixelIcon(PxIcon.Pad, 22.5.dp, Px.Accent, Modifier.align(Alignment.Center))
             }
         }
         // The controller and its lead, only while it plays. A thumb goes down now and then.
-        if (playing) Box(Modifier.align(Alignment.BottomStart).offset(x = 62.dp, y = if (tick % 3 == 0) (-13).dp else (-14).dp).size(width = 30.dp, height = 12.dp).drawBehind {
+        if (playing) Box(Modifier.align(Alignment.BottomStart).offset(x = 46.5.dp, y = if (tick % 3 == 0) (-13).dp else (-14).dp).size(width = 22.5.dp, height = 9.dp).drawBehind {
             drawRect(Color.Black, Offset(size.width * 0.7f, size.height * 0.35f), Size(size.width * 0.5f, size.height * 0.25f))
             drawRect(Color.Black, size = Size(size.width * 0.72f, size.height))
             val i = size.height * 0.2f
             drawRect(Color(0xFFD9D9E0), Offset(i, i), Size(size.width * 0.72f - i * 2, size.height - i * 2))
         })
-        Box(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = if (playing) 0.dp else 3.dp).offset(x = (along * 3).dp)) {
-            Mascot(mood, 54.dp, Modifier.graphicsLayer { scaleX = if (back) -1f else 1f })
-            if (working) Box(Modifier.align(Alignment.TopCenter).offset(y = (-14).dp)) { MascotBar(fraction, 46.dp) }
+        Box(Modifier.align(Alignment.BottomStart).padding(start = 7.5.dp, bottom = if (playing) 0.dp else 2.5.dp).offset(x = (along * 3).dp)) {
+            Mascot(mood, 40.5.dp, Modifier.graphicsLayer { scaleX = if (back) -1f else 1f })
+            if (working) Box(Modifier.align(Alignment.TopCenter).offset(y = (-14).dp)) { MascotBar(fraction, 34.5.dp) }
         }
-    }
-}
-
-/** What the mascot says: one short sentence in a box with a tail that points at it. */
-@Composable
-fun Speech(text: String, modifier: Modifier = Modifier, left: Boolean = false) {
-    val fill = if (Px.dark) Color(0xEBFFFFFF) else Px.Ink
-    val ink = if (Px.dark) Color(0xFF111111) else Color.White
-    // The tail points at the mascot: out of the right side, or the left when it stands on that side.
-    Box(modifier.padding(start = if (left) 10.dp else 0.dp, end = if (left) 0.dp else 10.dp).drawBehind {
-        drawRect(fill)
-        val t = 10.dp.toPx()
-        if (left) drawRect(fill, Offset(-t, size.height / 2 - t / 2), Size(t, t))
-        else drawRect(fill, Offset(size.width, size.height - t * 2.2f), Size(t, t))
-    }.padding(horizontal = 12.dp, vertical = 9.dp)) {
-        Text(text, color = ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
     }
 }

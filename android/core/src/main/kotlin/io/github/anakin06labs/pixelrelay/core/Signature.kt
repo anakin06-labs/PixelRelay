@@ -21,7 +21,7 @@ data class Signature(val sizeBytes: Long, val pieces: List<String>) {
 
         fun sha1(data: ByteArray): String = MessageDigest.getInstance("SHA-1").digest(data).joinToString("") { "%02x".format(it) }
 
-        fun of(file: File): Signature = RandomAccessFile(file, "r").use { open ->
+        fun of(file: File): Signature = RandomAccessFile(OwnReads.of(file), "r").use { open ->
             val size = open.length()
             Signature(size, starts(size).map { at -> ByteArray(lengthOf(size)).also { open.seek(at); open.readFully(it) }.let(::sha1) })
         }
@@ -29,7 +29,7 @@ data class Signature(val sizeBytes: Long, val pieces: List<String>) {
         /** The checksum of a whole file, read a little at a time: a disc image does not fit in memory. */
         fun md5(file: File): String {
             val digest = MessageDigest.getInstance("MD5")
-            file.inputStream().use { input -> val buffer = ByteArray(1024 * 1024); while (true) { val read = input.read(buffer); if (read < 0) break; digest.update(buffer, 0, read) } }
+            OwnReads.of(file).inputStream().use { input -> val buffer = ByteArray(1024 * 1024); while (true) { val read = input.read(buffer); if (read < 0) break; digest.update(buffer, 0, read) } }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
     }
@@ -274,7 +274,9 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
         of.firstOrNull { listedAs(it)?.romId == rom.id && (known(it) as? Tie.Same)?.rom?.id == rom.id }?.let { return Presence.Here(it, (known(it) as Tie.Same).sure) }
         var unsure = false
         for (game in of.filter { couldBe(it, rom) && File(it.path).isFile && possible(it, rom) && known(it) == null && !apart(it, rom) }.sortedBy { relax(it.stem) != relax(rom.nameNoExtension) }) {
-            try { if (compare(game, rom, quick = true) == Found.OTHER) { links.setApart(game.path, stampOf(game), rom); learned = true; continue } } catch (_: Exception) { unsure = true; continue }
+            // The server does not say: what is known here already may be enough, as for a game whose file was only renamed.
+            fun looked(): Found = try { compare(game, rom, quick = true) } catch (_: Exception) { compare(game, rom, quick = false) }
+            try { if (looked() == Found.OTHER) { links.setApart(game.path, stampOf(game), rom); learned = true; continue } } catch (_: Exception) { unsure = true; continue }
             when (val tie = of(game)) { is Tie.Same -> if (tie.rom.id == rom.id) return Presence.Here(game, tie.sure); Tie.Unknown -> unsure = true; Tie.NotThere -> {} }
         }
         return if (unsure) Presence.Unknown else Presence.NotHere
@@ -302,7 +304,7 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
     private fun everyByte(mine: File, rom: RemoteRom, file: RemoteFile?, theirs: String?): Boolean {
         if (theirs != null) { if (Signature.md5(mine) == theirs.lowercase()) return true; if (plain(mine.name)) return false }
         val size = mine.length()
-        return RandomAccessFile(mine, "r").use { open ->
+        return RandomAccessFile(OwnReads.of(mine), "r").use { open ->
             generateSequence(0L) { it + STRETCH }.takeWhile { it < size }.all { at ->
                 val length = minOf(STRETCH, size - at).toInt()
                 val here = ByteArray(length).also { open.seek(at); open.readFully(it) }
@@ -311,10 +313,10 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
         }
     }
 
-    /** Whether a file that has just been fetched is the one the server has: by its checksum where that is of the file as it is, else by its pieces (PR-MATCH-1). */
-    fun arrivedWhole(file: File, rom: RemoteRom, part: RemoteFile? = null, name: String = part?.name ?: rom.fileName): Boolean {
+    /** Whether a file that has just been fetched is the one the server has: by its checksum where that is of the file as it is, else by its pieces (PR-MATCH-1). [md5]: its checksum, when it was worked out as it came. */
+    fun arrivedWhole(file: File, rom: RemoteRom, part: RemoteFile? = null, name: String = part?.name ?: rom.fileName, md5: String? = null): Boolean {
         val theirs = (if (part == null) rom.md5 else part.md5)?.lowercase()
-        if (theirs != null && plain(name)) return Signature.md5(file) == theirs
+        if (theirs != null && plain(name)) return (md5 ?: Signature.md5(file)) == theirs
         val size = file.length()
         return Signature.of(file).pieces.withIndex().all { (at, mine) -> Signature.sha1(server.piece(rom, part, Signature.starts(size)[at], Signature.lengthOf(size))) == mine }
     }

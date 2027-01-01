@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: FAQ
+    url: https://github.com/anakin06-labs/PixelRelay/blob/main/docs/HELP.md
+    about: Why a save has not arrived, what a message means, how to update. Most answers are here.
+  - name: User guide
+    url: https://github.com/anakin06-labs/PixelRelay/blob/main/docs/GUIDE.md
+    about: How the app is used, and what the marks mean.
+  - name: A security problem
+    url: https://github.com/anakin06-labs/PixelRelay/security/advisories/new
+    about: Report it in private.

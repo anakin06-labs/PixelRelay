@@ -57,8 +57,8 @@ class ShapesTest {
                 GameStatus(if (onServer) key else "${kind.folder}/$title.srm", title, kind.system.takeIf { onServer || kind.source != null }, "${kind.folder}/$title.srm", state, "", kind.source, game = local.path.takeIf { game })
             when (random.nextInt(8)) {
                 0 -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.IN_SYNC, true); played(kind, title) }
-                // Only on this device, with its file here: it can be sent.
-                1 -> { games += LibraryGame(kind.system, title, local, null); statuses += save(GameState.NO_GAME, false); played(kind, title); onlyHere += title }
+                // Only on this device, with its file here: missing on the server, and not looked after, whatever an earlier look left of its save.
+                1 -> { games += LibraryGame(kind.system, title, local, null); statuses += save(GameState.NO_GAME, false); onlyHere += title }
                 // A save whose game is nowhere.
                 2 -> statuses += save(GameState.NO_GAME, false, game = false)
                 3 -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.HELD, true); played(kind, title) }
@@ -99,21 +99,28 @@ class ShapesTest {
      */
     @Test
     fun `every emulator's page holds exactly the games played in it, and home every one of them, for libraries of every shape`() {
-        var localInSeveral = 0; var onStatesAlone = 0
+        var localInSeveral = 0; var onStatesAlone = 0; var missingSeen = 0
         for (seed in 1L..200L) {
             val shape = shape(seed); val entries = use(shape)
-            val home = engine.homeGames(entries)
+            val home = engine.homeGames(entries); val missing = mutableSetOf<String>()
             for (id in shape.added) {
-                val page = engine.playedGames(engine.pageGames(entries, id)).map { it.title }
+                val items = engine.emulatorModel(entries, id, off = false).items
+                val page = EmulatorPage.listed(EmulatorPage.Tab.PLAYED, items).map { it.title }
                 assertEquals(shape.playedIn[id].orEmpty().sorted(), page.sorted(), "library $seed: what the page of $id holds")
+                // A game that is missing on the server is under "On device" only, with no mark, and nothing of it can be pressed.
+                for (item in items.filter { it.title in shape.local }) assertTrue(item.missing && item.sign == null && !item.played && item in EmulatorPage.listed(EmulatorPage.Tab.DEVICE, items), "library $seed: ${item.title}")
+                missing += items.filter { it.missing }.map { it.title }
             }
             assertEquals(shape.added.flatMap { shape.playedIn[it].orEmpty() }.toSet(), home.map { it.title }.toSet().filter { it in shape.playedIn.values.flatten() }.toSet(), "library $seed: what home lists")
-            assertEquals(shape.local, localOnly(home).map { it.title }.toSet(), "library $seed: the games not on the server")
+            assertTrue(shape.local.containsAll(missing), "library $seed: a game is called missing on the server that is not: ${missing - shape.local}")
+            missingSeen += missing.size
+            assertTrue(home.none { it.title in shape.local }, "library $seed: a game missing on the server is among the games played")
             if (shape.statuses.filter { it.state == GameState.NO_GAME && it.title in shape.local }.map { it.source }.distinct().size > 1) localInSeveral++
             onStatesAlone += shape.states.size
         }
         // The libraries made up are of many shapes, the awkward ones included: or the check above proves little.
         assertTrue(localInSeveral > 25, "local-only games in more than one emulator: $localInSeveral libraries")
         assertTrue(onStatesAlone > 25, "games played on save states alone: $onStatesAlone")
+        assertTrue(missingSeen > 25, "games missing on the server that an emulator's page lists: $missingSeen")
     }
 }

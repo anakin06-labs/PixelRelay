@@ -1,5 +1,6 @@
 # Once a week: does PixelRelay still work with the newest RomM? A run that fails is what GitHub tells the owner about.
-# What the Windows helper installs is server/romm-version.txt, which is changed by hand once a newer version has passed here.
+# What PixelRelay Helper installs is server/romm-version.txt with the settings in server/windows/helper/romm-settings.yml, and those are
+# tried here. A newer version that passed is said in an issue, once; the version is then changed by hand.
 name: Newest RomM
 
 on:
@@ -12,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   try:
@@ -34,4 +36,16 @@ jobs:
       - name: Say how it stands
         if: always()
         run: |
-          { grep "^RomM" try.txt; echo; echo "The Windows helper installs RomM $(cat server/romm-version.txt)."; } >> "$GITHUB_STEP_SUMMARY"
+          { grep "^RomM" try.txt; echo; echo "PixelRelay Helper installs RomM $(cat server/romm-version.txt)."; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Say that a newer one can be taken
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tried=$(sed -n 's/^RomM \([0-9][0-9.]*\): PixelRelay works with it\.$/\1/p' try.txt | tail -1)
+          now=$(tr -d '[:space:]' < server/romm-version.txt)
+          if [ -z "$tried" ] || [ "$tried" = "$now" ] || [ "$(printf '%s\n%s\n' "$now" "$tried" | sort -V | tail -1)" != "$tried" ]; then exit 0; fi
+          title="RomM $tried works with PixelRelay"
+          # Said once for each version, also when the issue was closed since.
+          if gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 500 --json title --jq '.[].title' | grep -Fxq "$title"; then exit 0; fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "PixelRelay Helper installs RomM $now. RomM $tried passed the same tests with the same settings. To give it to every new server, change server/romm-version.txt to $tried. Servers that are there keep their version. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

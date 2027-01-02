@@ -310,11 +310,23 @@ namespace PixelRelayHelper
     {
         string text = ""; bool path, hint; readonly float full; readonly bool bold; public float Aside = 18; /// <summary>Whether a path that is too long gets smaller before it is shortened, as any other text does.</summary>
         public bool Shrinks; float size { get { return (path && !Shrinks) || Style.Wide(text, full, bold) <= Room ? full : full - 3; } }
+        /// <summary>What the field is for, in small capitals above what it says, inside it. Null for a field that has its label outside.</summary>
+        public string Label;
         public Field(float size, bool bold) { full = size; this.bold = bold; }
         public void Show(string said, bool isPath, bool isHint) { Set(ref path, isPath); Set(ref hint, isHint); if (Set(ref text, said ?? "")) AccessibleName = text; }
         float Room { get { return W - 18 - Aside; } }
         public bool Cut { get { return Style.Wide(text, size, bold) > Room; } }
-        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, bold ? 16 : 14, Style.Well, Style.Ahead, 2); Style.Say(g, path ? Style.FitPath(text, size, bold, Room) : Style.Fit(text, size, bold && !hint, Room), size, bold && !hint, hint ? Style.Label : Style.Ink, bold ? 20 : 18, 0, W, H, -1); }
+        public override void Draw(Graphics g)
+        {
+            if (Label != null)
+            {
+                Style.Panel(g, 0, 0, W, H, 16, Style.Well, Style.Ahead, 2); string caps = Label.ToUpperInvariant(); float top = (H - 44) / 2;
+                for (int i = 0; i < caps.Length; i++) Style.Say(g, caps[i].ToString(), 13, true, Style.Label, 20 + Style.Wide(caps.Substring(0, i), 13, true) + 0.8f * i, top, 60, 16, -1);
+                Style.Say(g, path ? Style.FitPath(text, size, bold, Room) : Style.Fit(text, size, bold && !hint, Room), size, bold && !hint, hint ? Style.Label : Style.Ink, 20, top + 18, W, 26, -1); return;
+            }
+            Draw0(g);
+        }
+        void Draw0(Graphics g) { Style.Panel(g, 0, 0, W, H, bold ? 16 : 14, Style.Well, Style.Ahead, 2); Style.Say(g, path ? Style.FitPath(text, size, bold, Room) : Style.Fit(text, size, bold && !hint, Room), size, bold && !hint, hint ? Style.Label : Style.Ink, bold ? 20 : 18, 0, W, H, -1); }
     }
 
     // ---- the pages with Disko at their left ----

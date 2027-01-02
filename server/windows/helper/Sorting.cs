@@ -317,7 +317,7 @@ namespace PixelRelayHelper
                 new[] { "too long", "Name too long" }, new[] { "has its name", "Name used by another game" }, new[] { "is an update", "Update without game" }, new[] { "is DLC", "DLC without game" },
                 new[] { "in another place", "Disc in another folder" }, new[] { "not there", "Disc file missing" } })
                 if (Regex.IsMatch(why, one[0])) return one[1];
-            return why.Contains("another ending") ? "Required extension: ." + ending : "Not sorted";
+            return why.Contains("another ending") ? "Required extension: ." + ending : why.Contains("not a game file") ? "Not a game file" : "Not sorted";
         }
 
         // ---- which folders may be looked through ----

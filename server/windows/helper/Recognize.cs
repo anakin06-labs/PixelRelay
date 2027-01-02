@@ -389,7 +389,10 @@ public static class Look {
                 continue;
             }
             bool good = f.Form != null ? Forms[f.Form].Split(' ').Contains(ext) : !new[] { "chd", "rvz", "wia", "wbfs" }.Contains(ext);
-            if (!good || !all.Contains(ext)) { f.Fit = f.Form ?? f.Fit ?? all[0]; return "has another ending than its kind"; }
+            if (!good || !all.Contains(ext)) {
+                // A file that does not tell its console, in a folder answered as one whose games have other endings, is no game of it: no ending is asked for.
+                if (f.Console == null && f.Form == null) return "is not a game file";
+                f.Fit = f.Form ?? f.Fit ?? all[0]; return "has another ending than its kind"; }
         }
         return null;
     }

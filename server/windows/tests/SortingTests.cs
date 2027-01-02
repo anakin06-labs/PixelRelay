@@ -178,7 +178,7 @@ static class SortingTests
         {
             Put("misc/a.bin", Bytes(5000)); Put("misc/b.bin", Bytes(6000)); Sorting it = Look(); string at = Path.Combine(pile, "misc"); Func<Plan> plan = () => it.Plan(Shelf.OfServer(Server));
             Check("asked", plan().NeedLook == 2 && plan().Go.Count == 0); it.Answer(at, "atari2600"); Check("answered", plan().Go.All(m => m.Console == "atari2600") && plan().Go.Count == 2 && plan().NeedLook == 0 && plan().Asks[0].Answer == "atari2600");
-            it.Answer(at, "gba"); Check("changed", plan().Go.All(m => m.Console == "gba") && plan().Go.Count == 2); it.Answer(at, "switch"); Check("an answer its files cannot be is said", plan().Go.Count == 0 && plan().Stays.Count == 2 && plan().Stays.All(s => s.Reason.StartsWith("Required extension: ."))); it.Answer(at, null); Check("taken back", plan().NeedLook == 2 && plan().Go.Count == 0);
+            it.Answer(at, "gba"); Check("changed", plan().Go.All(m => m.Console == "gba") && plan().Go.Count == 2); it.Answer(at, "switch"); Check("an answer its files cannot be is said", plan().Go.Count == 0 && plan().Stays.Count == 2 && plan().Stays.All(s => s.Reason == "Not a game file")); it.Answer(at, null); Check("taken back", plan().NeedLook == 2 && plan().Go.Count == 0);
         });
 
         Case("A game that is there is known by its files, never by its name", delegate

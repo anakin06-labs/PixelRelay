@@ -58,6 +58,8 @@ namespace PixelRelayHelper
         public string Place;
         /// <summary>The way "Organize game folders" is gone: the games go to a folder that is chosen after the source.</summary>
         public bool Organizes;
+        /// <summary>On the page of the two folders: the source that is chosen, the folder the games go to or null, and why the last choice was not taken.</summary>
+        public List<string> From = new List<string>(); public string To, Wrong;
         /// <summary>The files whose folder was asked for and is not there.</summary>
         public List<string> NoFolder = new List<string>();
         public List<Stick> Sticks = new List<Stick>();
@@ -171,9 +173,9 @@ namespace PixelRelayHelper
             if (page == Page.Start && (DateTime.UtcNow - tickedAt).TotalSeconds > LooksEvery && System.Threading.Interlocked.CompareExchange(ref ticking, 1, 0) == 0) { tickedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Func<bool> here = ServerHere, there = ServerThere; if (here != null) setUp = here() ? 2 : 1; connected = there != null && there() ? 2 : 1; } finally { ticking = 0; } }); }
             Picture one = helper.Look(); Server server = desk.Server;
             // The chosen folder stands for the server on the pages of the way from the PC, and on no other.
-            bool toFolder = dest != null && (page == Page.Work || page == Page.Check || page == Page.Move) && view.Way == Way.PcToServer && !Air;
+            bool toFolder = dest != null && (page == Page.Source || (page == Page.Work || page == Page.Check || page == Page.Move) && view.Way == Way.PcToServer && !Air);
             return new Scene { Page = page, Guide = page == Page.Start ? Setup.First(setUp == 2, memory.Server != null && connected == 2) : page == Page.Games ? Ways(desk.Server != null) : page == Page.Setup ? setup.Show() : page == Page.Connect ? connect.Show() : page == Page.Failed ? Broken() : null, View = view, Folder = refusedFolder, OnAir = Air, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked && (saidNo == 2 || answered), Question = blocked && saidNo != 2 && !answered,
-                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = toFolder ? desk.TargetFree : desk.ServerFree, Place = toFolder ? dest : null, Organizes = organizing && page == Page.Source, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, NoFolder = NoFolder0(), Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
+                Server = server == null ? null : server.Library, Named = server == null ? "RomM" : server.Short, Far = server != null && !server.Here, ServerFree = toFolder ? desk.TargetFree : desk.ServerFree, Place = toFolder ? dest : null, Organizes = organizing && page == Page.Source, From = page == Page.Source ? from.ToList() : new List<string>(), To = page == Page.Source ? dest : null, Wrong = page == Page.Source ? wrong : null, Asks = page == Page.Check && files ? new List<Ask>() : asks, Stays = page == Page.Check && !files ? new List<Stay>() : stays, NoFolder = NoFolder0(), Files = files, Several = files && several, Sticks = desk.Sticks, GoesOn = page == Page.Work ? view.Way == Way.PcToServer && view.Stage == Stage.Done && view.Arrived > 0 : brought, Refused = page == Page.Work || page == Page.Homes ? refused : null, Searching = searching, Drives = page == Page.Source && drives, By = chosen == OnWifi && server != null && !server.Here ? null : chosen,
                 Hand = hand == null ? "" : hand.Name, HandFolder = handFolder == null || hand == null ? null : handFolder.Substring(Math.Min(handFolder.Length, hand.Root.Length + 1)).Replace("\\", " \\ "), Homes = page == Page.Homes ? desk.Homes : null, Pair = hand != null && !adding && (page == Page.Compared || page == Page.Work || page == Page.Check && listOf == Page.Compared) ? Compared0() : null, Came = came, Lost = Lost };
         }
         bool barShown;
@@ -192,7 +194,7 @@ namespace PixelRelayHelper
                 case Page.Handhelds: return key + s.By + "|" + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + s.Blocked + s.Question + s.Searching + s.Far;
                 case Page.Homes: return key + s.Refused + "|" + (s.Homes == null ? "?" : string.Join(",", s.Homes.Select(h => h.Root + h.Free).ToArray()));
                 case Page.Compared: { Pair p = s.Pair; return key + s.Lost + (p == null ? "?" + s.View.Gone : string.Join("|", new object[] { p.Up, p.UpSize, p.Down, p.DownSize, p.Both, p.ByCable, p.NotIncluded, p.Connected, p.Fits, s.GoesOn, s.Came })); }
-                case Page.Source: return key + s.Drives + "|" + string.Join(",", s.Sticks.Select(d => d.Root + d.Name).ToArray());
+                case Page.Source: return key + s.Organizes + "|" + string.Join("|", s.From.ToArray()) + "|" + s.To + "|" + s.Wrong + "|" + s.Named;
                 case Page.Work: return key + s.Refused + "|" + s.GoesOn + "|" + s.View.Stage + s.View.Compares + "|" + s.View.MayMove + s.View.Moves + "|" + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + (s.View.FromPc ? string.Join("|", s.View.Lots.Select(x => x.Console + "*" + x.Folder).ToArray()) : "") + "|" + s.View.Asked + "|" + s.View.Out + "|" + s.View.Have;
                 case Page.Check: return key + s.Files + "|" + s.Asks.Count + "|" + s.Stays.Count + "|" + string.Join("|", s.NoFolder.ToArray());
                 default: return key;
@@ -377,7 +379,9 @@ namespace PixelRelayHelper
 
         T Middle<T>(T one, float x, float y, float w, float h) where T : Drawn { one.At(x, y, w, h); middle.Put(one); return one; }
 
-        const float LotHigh = 40, LotHead = 24, LotColumn = 196, LotLast = 104;
+        /// <summary>How high a line of the table of consoles is. Its button is as high as the line allows.</summary>
+        const float LotHigh = 32;
+        const float LotHead = 24, LotColumn = 196, LotLast = 104, LotPress = LotHigh >= 40 ? 32 : LotHigh - 6;
         /// <summary>The name of a row: the console's first row has the name its tile had, any further one the folder as well.</summary>
         static string LotName(List<Lot> all, int at) { return "console " + all[at].Console + (at > 0 && all[at - 1].Console == all[at].Console ? " " + all[at].Folder : ""); }
 
@@ -403,7 +407,7 @@ namespace PixelRelayHelper
             {
                 Lot one = s.View.Lots[i]; string at = one.Folder; Console known = Consoles.Of(one.Console);
                 Row row = Middle(new Row(known == null ? one.Console : known.Label, at, "", i == s.View.Lots.Count - 1) { Aside = open + 12, Column = LotColumn, Last = LotLast }, 0, y, Inner, LotHigh); row.Name = LotName(s.View.Lots, i); y += LotHigh;
-                if (at.Length > 0) { Press press = new Press("Open folder", false, true) { Letter = 14, On = Style.Card, AccessibleName = "Open folder" }; press.At(Inner - open, (LotHigh - 32) / 2, open, 32); press.Name = "Open " + at; press.Click += delegate { OpenFolder(at, false); }; row.Controls.Add(press); }
+                if (at.Length > 0) { Press press = new Press("Open folder", false, true) { Letter = 14, On = Style.Card, AccessibleName = "Open folder" }; press.At(Inner - open, (LotHigh - LotPress) / 2, open, LotPress); press.Name = "Open " + at; press.Click += delegate { OpenFolder(at, false); }; row.Controls.Add(press); }
             }
             if (rows) y += 10;   // taken off again below, as for the tiles
             for (int i = 0; !rows && i < tiles.Count; i += 5)
@@ -424,7 +428,7 @@ namespace PixelRelayHelper
             if (stage == Stage.Done)
             {
                 MakeNotes(s.View, true); Ends(s);
-                Button("Add more", false, false, left, Foot, delegate { drives = false; Go(Page.Source); }); return;
+                Button("Add more", false, false, left, Foot, delegate { drives = false; from = new List<string>(); wrong = null; Go(Page.Source); }); return;
             }
             // A move that was broken off goes on as one, and by a press of its own.
             if (stage == Stage.Stopped && s.View.Moves && s.View.All > 0) { MoveButton(right, 124, delegate { Move0(); }); back = Button("Back", false, false, left, Foot, delegate { BackToSource(); }); return; }
@@ -485,8 +489,13 @@ namespace PixelRelayHelper
             // A folder of the player's own is said as a source is: what kind of place, its name, and its free room.
             if (s.Place != null) { server = SourceCell(new List<string> { s.Place }); server.Whole = s.Place; }
             // Before the folder is chosen the right part says so, as the left part does of the source.
-            if (s.Page == Page.Source && s.Organizes) { bar.Show(new Cell { Kind = "Games from", Name = "Not selected" }, new Cell { Kind = "Games to", Name = "Not selected" }, 0, "Where are your games?", false); return; }
-            if (s.Page == Page.Source) { bool room = s.Far || s.Place != null; server.Under = room ? Words.Free(s.ServerFree) : Lies(s.Server); server.UnderIsPath = !room; bar.Show(new Cell { Kind = "Games from", Name = "Not selected" }, server, 0, "Where are your games?", false); return; }
+            if (s.Page == Page.Source)
+            {
+                // Each end says what is chosen for it, or that nothing is yet; the line under Disko says what is still to do.
+                Cell left = s.From.Count > 0 ? SourceCell(s.From) : new Cell { Kind = "Games from", Name = "Not selected" }, right = server;
+                if (s.Organizes && s.Place == null) right = new Cell { Kind = "Games to", Name = "Not selected" }; else { bool room = s.Far || s.Place != null; right.Under = room ? Words.Free(s.ServerFree) : Lies(s.Server); right.UnderIsPath = !room; }
+                bool ready = s.From.Count > 0 && (!s.Organizes || s.Place != null); bar.Show(left, right, 0, ready ? "Ready to scan" : s.Organizes ? "Select both folders" : "Select games folder", false); return;
+            }
             if (s.Refused != null) pc = SourceCell(new List<string> { s.Folder }); pc.Under = v.Moves && v.Stage == Stage.Done && v.Arrived - v.Kept == v.Games ? "Games moved" : v.Size > 0 ? Words.Size(v.Size) : "";
             pocket.Under = v.ToHandheld ? Words.Free(v.Free) : Words.Free(v.FreeFrom); server.Under = v.ToHandheld ? v.OnServer < 0 ? "" : Words.Games(v.OnServer) : Words.Free(v.Stage == Stage.Looking ? s.ServerFree : v.Free);
             // With a handheld each side says how many games it has, and the handheld its room where games go to it.

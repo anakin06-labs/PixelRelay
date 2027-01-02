@@ -85,9 +85,67 @@ namespace PixelRelayHelper
 
         // ---- from where ----
 
+        /// <summary>The folders chosen as the source on the page of the two folders, before anything is searched; and why the last choice there was not taken.</summary>
+        List<string> from = new List<string>(); string wrong;
+
+        /// <summary>What the source's row says: the folder, or with several each of them as far as they fit.</summary>
+        static string Several0(List<string> folders) { return folders.Count == 0 ? "Not selected" : string.Join(" \u00B7 ", folders.ToArray()); }
+
+        /// <summary>
+        /// One page for where the games are and where they go. Each has a row with its own "Browse"; on the way to the server the second row
+        /// names the server and has none. Nothing starts by itself: the search begins with "Scan", which is lit once both are there.
+        /// </summary>
+        void MakeSource(Scene s)
+        {
+            float wide = Press.Wide("Browse", true), y = Top0 + 8; bool ready = s.From.Count > 0 && (!s.Organizes || s.To != null);
+            Action<string, string, string, bool, bool, EventHandler> row = (label, name, says, chosen, isPath, does) =>
+            {
+                // The button is a part of the page, in front of its row: so the keyboard reaches it in the page's own order.
+                if (does != null) { Press press = Put(new Press("Browse", false, true) { On = Style.Well, AccessibleName = "Browse, " + label }, Margin0 + Inner - 18 - wide, y + 18, wide, 36); press.Name = "Browse " + name; press.Click += does; }
+                Field field = Put(new Field(18, true) { Label = label, Aside = does == null ? 18 : wide + 34 }, Margin0, y, Inner, 72); field.Name = name; field.Show(says, isPath, !chosen);
+                y += 84;
+            };
+            row("Games from", "from", Several0(s.From), s.From.Count > 0, s.From.Count == 1, delegate { BrowseFrom(); });
+            if (s.Organizes) row("Games to", "to", s.To ?? "Not selected", s.To != null, s.To != null, delegate { BrowseTo(); }); else row("Games to", "to", s.Named == "RomM" ? "RomM server" : s.Named, true, false, null);
+            if (s.Wrong != null) Put(new Line(16, true, 0), Margin0, y + 4, Inner, 24).Show(s.Wrong, Style.Ask, false).Name = "wrong";
+            back = Button("Back", false, false, Margin0, Foot, delegate { ToServer(); from = new List<string>(); wrong = null; Go(Page.Games); });
+            main = ButtonTo("Scan", true, false, Margin0 + Inner, Foot, delegate { Scan(); }, 124); main.Enabled = ready;
+        }
+
+        /// <summary>The source, chosen in Windows' own window: one folder or several. One that cannot be used is said, and the row stays as it was.</summary>
+        void BrowseFrom()
+        {
+            string[] chosen = Folders("Select game folders", true, PixelRelay.FolderWindow.ThisPc); if (chosen.Length == 0) return; Server its = desk.Server; if (its == null) { Go(Page.Games); return; }
+            List<string> all = new List<string>(); string not = null;
+            // The server's own games folder is no source on either way; on the way to a folder neither is a folder that lies in that one or holds it.
+            foreach (string one in chosen) { not = desk.Refuses(one); if (not == null) all = Sorting.With(all, one, its.Root, out not); if (not != null) { if (not == "Folder not found") not += " \u00B7 " + one; break; } }
+            if (not == null) { string gone = all.FirstOrDefault(f => !Directory.Exists(f)); if (gone != null) not = "Folder not found \u00B7 " + gone; }
+            wrong = not; if (not == null) from = all; Refresh0();
+        }
+
+        /// <summary>The folder the games go to, chosen in Windows' own window. One that cannot be used is said, and the row stays as it was.</summary>
+        void BrowseTo()
+        {
+            string[] chosen = Folders("Select destination", false, PixelRelay.FolderWindow.ThisPc); if (chosen.Length == 0) return;
+            string had = dest, why = Destination(chosen[0]);
+            // The two may not lie in each other, whichever was chosen last.
+            if (why == null && from.Any(f => desk.Refuses(f) != null)) { why = "Folder is the destination"; dest = had; desk.Place = had; }
+            wrong = why; Refresh0();
+        }
+
+        /// <summary>The search begins, for what the two rows say.</summary>
+        void Scan()
+        {
+            if (desk.Server == null) { Go(Page.Games); return; } if (from.Count == 0 || organizing && dest == null) return; Server at = desk.Target;
+            // A server that somebody else of this PC set up may not take anything from this person.
+            if (!beside.Ask("right at " + at.Root, at.Folder.MayWrite, true, true)) { wrong = "No write access"; Refresh0(); return; }
+            adding = true; refused = null; wrong = null; desk.Begin(Way.PcToServer, null, from.ToList()); Go(Page.Work);
+        }
+
         /// <summary>Of the three places the USB drive was chosen: then only drives are on the page.</summary>
         bool drives;
-        void MakeSource(Scene s)
+        /// <summary>The page of three cards that asked for the source before the page of the two folders. No way leads to it.</summary>
+        void MakeSourceCards(Scene s)
         {
             if (!s.Drives)
             {
@@ -110,7 +168,7 @@ namespace PixelRelayHelper
         /// <summary>The folder the games from the PC go to in the place of the server, or null.</summary>
         string dest;
         /// <summary>The server is where the games go again: a folder holds for one visit of this path.</summary>
-        void ToServer() { dest = null; desk.Place = null; }
+        void ToServer() { dest = null; desk.Place = null; from = new List<string>(); wrong = null; }
 
         /// <summary>
         /// Takes a folder of the player's own as the place for the games from the PC. Returns why it cannot be used, and then the place stays
@@ -152,7 +210,7 @@ namespace PixelRelayHelper
         }
 
         /// <summary>Back from what was found: to where it was chosen. What arrived stays.</summary>
-        void BackToSource() { refused = null; desk.Begin(Way.PcToServer, null); if (organizing) ToServer(); Go(Page.Source); }
+        void BackToSource() { refused = null; wrong = null; desk.Begin(Way.PcToServer, null); Go(Page.Source); }
 
         // ---- moving ----
 

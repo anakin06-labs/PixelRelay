@@ -146,6 +146,17 @@ namespace PixelRelayHelper
             return null;
         }
 
+        /// <summary>
+        /// Where the games go in a folder the player chose for them: the folder itself when it is named "roms", the "roms" it holds,
+        /// or the one in its "library"; else a "roms" that the first game makes in it. Nothing further down is looked at, and nothing is made.
+        /// </summary>
+        public static GamesFolder In(string folder)
+        {
+            if (Same(Path.GetFileName(folder.TrimEnd('\\')), "roms")) return new GamesFolder(folder, false);
+            foreach (string one in new[] { folder, Path.Combine(folder, "library") }) if (Directory.Exists(Path.Combine(one, "roms"))) return new GamesFolder(Path.Combine(one, "roms"), false);
+            return new GamesFolder(Path.Combine(folder, "roms"), false);
+        }
+
         static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
 
         static bool Any(string folder, Predicate<string> wanted)

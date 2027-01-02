@@ -389,7 +389,10 @@ public static class Look {
                 continue;
             }
             bool good = f.Form != null ? Forms[f.Form].Split(' ').Contains(ext) : !new[] { "chd", "rvz", "wia", "wbfs" }.Contains(ext);
-            if (!good || !all.Contains(ext)) { f.Fit = f.Form ?? f.Fit ?? all[0]; return "has another ending than its kind"; }
+            if (!good || !all.Contains(ext)) {
+                // A file that does not tell its console, in a folder answered as one whose games have other endings, is no game of it: no ending is asked for.
+                if (f.Console == null && f.Form == null) return "is not a game file";
+                f.Fit = f.Form ?? f.Fit ?? all[0]; return "has another ending than its kind"; }
         }
         return null;
     }
@@ -439,7 +442,7 @@ public static class Look {
                 if (Has(h, 0, 0x37, 0x7A, 0xBC, 0xAF)) { f.Pack = "7z"; throw new NotSupportedException(); }
                 if (IsText(disc)) { f.What = 'n'; return; }
                 f.Console = Console(disc, ext); if (f.Console == null) Own.TryGetValue(ext, out f.Console);
-                if (f.Console != null) f.Fit = Fits(h, f.Console); if (f.Console == "3ds") Three(f, disc, h); if (f.Console == "ps3") f.Locked = Encrypted(disc);
+                if (f.Console != null) f.Fit = Fits(h, f.Console); if (f.Console == "3ds") Three(f, disc, h);
             }
         } catch (Exception) { if (!never) throw; }
         if (f.Console != null) { f.What = 'g'; if (f.Console == "switch") Switch(f); return; }
@@ -536,6 +539,7 @@ public static class Look {
         return names;
     }
     // A PlayStation 3 disc as it is copied from the console's drive is encrypted: its program does not begin as one does.
+    // Nothing asks this at present: a PlayStation 3 disc is taken as a PlayStation 3 game, encrypted or not.
     static bool Encrypted(Image d) {
         var v = Sector(d, 16); if (Ascii(v, 1, 5) != "CD001") return false; long at = BitConverter.ToUInt32(v, 158);
         foreach (string part in new[] { "PS3_GAME", "USRDIR", "EBOOT.BIN" }) if (!Names(d, at, 2048).TryGetValue(part, out at)) return false;

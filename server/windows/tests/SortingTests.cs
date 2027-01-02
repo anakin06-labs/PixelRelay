@@ -178,7 +178,7 @@ static class SortingTests
         {
             Put("misc/a.bin", Bytes(5000)); Put("misc/b.bin", Bytes(6000)); Sorting it = Look(); string at = Path.Combine(pile, "misc"); Func<Plan> plan = () => it.Plan(Shelf.OfServer(Server));
             Check("asked", plan().NeedLook == 2 && plan().Go.Count == 0); it.Answer(at, "atari2600"); Check("answered", plan().Go.All(m => m.Console == "atari2600") && plan().Go.Count == 2 && plan().NeedLook == 0 && plan().Asks[0].Answer == "atari2600");
-            it.Answer(at, "gba"); Check("changed", plan().Go.All(m => m.Console == "gba") && plan().Go.Count == 2); it.Answer(at, "switch"); Check("an answer its files cannot be is said", plan().Go.Count == 0 && plan().Stays.Count == 2 && plan().Stays.All(s => s.Reason.StartsWith("Required extension: ."))); it.Answer(at, null); Check("taken back", plan().NeedLook == 2 && plan().Go.Count == 0);
+            it.Answer(at, "gba"); Check("changed", plan().Go.All(m => m.Console == "gba") && plan().Go.Count == 2); it.Answer(at, "switch"); Check("an answer its files cannot be is said", plan().Go.Count == 0 && plan().Stays.Count == 2 && plan().Stays.All(s => s.Reason == "Not a game file")); it.Answer(at, null); Check("taken back", plan().NeedLook == 2 && plan().Go.Count == 0);
         });
 
         Case("A game that is there is known by its files, never by its name", delegate
@@ -192,6 +192,8 @@ static class SortingTests
             Put("r/Second alone.chd", Disc("cd.chd").Plus(1));
             // The same game twice in the pile, under two names.
             Put("one/Boy.gb", gb); Put("two/Another boy.gb", gb); List<string> before = Tree(roms);
+            // Game by game the plan tells how many files it has compared: eight games of nine files, for the sheet and the playlist only name the others.
+            { List<int> told = new List<int>(); Look().Plan(Shelf.OfServer(Server), told.Add); Check("the files compared are counted as they are compared: " + string.Join(" ", told), told.Count == 8 && told.Last() == 9 && told.Zip(told.Skip(1), (a, b) => a < b).All(x => x)); }
             Plan plan = Organize(); List<string> came = Tree(roms).Except(before).ToList();
             Same("only what is new came", new[] { "gba/Large two.gba", "ps2/Second alone.chd" }, came.Where(p => !p.StartsWith("gb/"))); Check("and one of the two", came.Count(p => p.StartsWith("gb/")) == 1); Check("counted as such", plan.Have == 4 && plan.Twice == 1 && plan.NeedLook == 0);
         });
@@ -212,9 +214,21 @@ static class SortingTests
             Put("both/a.bin", Psx(1)); Put("both/b.nup", gba); Put("both/x.cue", Text("FILE \"a.bin\" BINARY\nFILE \"b.nup\" BINARY\n"));
             string held = Put("GBA/held.gba", gba.Plus(3)); Plan plan;
             using (new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) plan = Organize("Switch=switch", "ARCADE=arcade");
-            foreach (string[] one in new[] { new[] { "packed.rar", "Extraction required" }, new[] { "packed too.zip", "Extraction required" }, new[] { "pair.zip", "Several games in one file" }, new[] { "Short.m3u", "Disc file missing" }, new[] { "nothing.gba", "Empty" }, new[] { "Shut.iso", "Encrypted disc" }, new[] { "x.cue", "Files of different consoles" }, new[] { "held.gba", "File not readable" } })
+            foreach (string[] one in new[] { new[] { "packed.rar", "Extraction required" }, new[] { "packed too.zip", "Extraction required" }, new[] { "pair.zip", "Several games in one file" }, new[] { "Short.m3u", "Disc file missing" }, new[] { "nothing.gba", "Empty" }, new[] { "x.cue", "Files of different consoles" }, new[] { "held.gba", "File not readable" } })
                 Check(one[0] + ": " + Why(plan, one[0]), Why(plan, one[0]) == one[1]);
-            Same("the rest goes", new[] { "gba/fine.zip", "arcade/board.7z", "ps3/Open.iso" }, Tree(roms));
+            // A PlayStation 3 disc is a PlayStation 3 game, encrypted or not.
+            Check("an encrypted PlayStation 3 disc is not left out: " + Why(plan, "Shut.iso"), Why(plan, "Shut.iso") == null);
+            Same("the rest goes", new[] { "gba/fine.zip", "arcade/board.7z", "ps3/Open.iso", "ps3/Shut.iso" }, Tree(roms));
+        });
+
+        Case("A folder of the player's own gets the games as a library has them, and is made with the first game", delegate
+        {
+            string own = Path.Combine(home, "Sorted"), its = Path.Combine(own, "roms"); Directory.CreateDirectory(own); Put("x/New.gba", gba); Put("x/Boy.gb", gb);
+            Shelf shelf = Shelf.OfServer(GamesFolder.Known(its, false), true); Plan plan = Look().Plan(shelf);
+            Check("both go, and looking made nothing", plan.Go.Count == 2 && !Directory.Exists(its) && shelf.Ground == own); Check("copied", Copy(plan, shelf) == End.Done);
+            Same("by console under roms", new[] { "roms/gb/Boy.gb", "roms/gba/New.gba" }, Tree(own));
+            Shelf again = Shelf.OfServer(GamesFolder.Known(its, false), true); Plan second = Look().Plan(again); Check("the second time they are there already", second.Go.Count == 0 && second.Have == 2 && again.Ground == its);
+            bool gone = false; try { Shelf.OfServer(GamesFolder.Known(Path.Combine(home, "no server", "roms"), false)); } catch (IOException) { gone = true; } Check("a server's folder that is gone is still not taken for a new one", gone);
         });
 
         Case("Files that are no games are not mentioned", delegate

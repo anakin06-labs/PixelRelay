@@ -16,6 +16,8 @@ namespace PixelRelayHelper
     public sealed class Move
     {
         public string Title, Console, To; public bool Folder; public List<Piece> Pieces = new List<Piece>();
+        /// <summary>The folder of the player's own that this game was found in, as the page names it: the one that holds the console's games, and not a folder that is this game's alone.</summary>
+        public string Home;
         public bool Arrived; public string Failed;
         /// <summary>It was moved, and why its original is still there all the same, or null.</summary>
         public string Kept;
@@ -60,8 +62,13 @@ namespace PixelRelayHelper
 
         /// <summary>The folder itself is not there yet. It is made with the first game.</summary>
         public readonly bool Fresh;
-        Shelf(string root, bool inside, bool handheld) { Root = root; this.inside = inside; this.handheld = handheld; Fresh = handheld && !Place.There(root); folders = Fresh ? new List<Entry>() : Place.List(root).Where(e => e.Folder).ToList(); }
-        public static Shelf OfServer(GamesFolder at) { return new Shelf(at.Root, at.Inside, false); }
+        /// <summary>A folder the player chose in the place of the server: the games are sorted into it as into a server's games folder.</summary>
+        public readonly bool Own;
+        /// <summary>The folder that is there: the one the consoles are in, or the one above it until the first game has made it.</summary>
+        public string Ground { get { return Fresh && !Place.There(Root) ? Root.Substring(0, Root.LastIndexOf('\\')) : Root; } }
+        Shelf(string root, bool inside, bool handheld, bool own = false) { Root = root; this.inside = inside; this.handheld = handheld; Own = own; Fresh = (handheld || own) && !Place.There(root); folders = Fresh ? new List<Entry>() : Place.List(root).Where(e => e.Folder).ToList(); }
+        /// <summary>A server's games folder, or with own a folder of the player's in its place, which need not be there yet.</summary>
+        public static Shelf OfServer(GamesFolder at, bool own = false) { return new Shelf(at.Root, at.Inside, false, own); }
         /// <summary>A handheld's own games folder. Its console folders keep their names; a new one has the name the app would give it.</summary>
         public static Shelf OfHandheld(string root) { return new Shelf(root, false, true); }
 
@@ -228,11 +235,12 @@ namespace PixelRelayHelper
         /// <summary>The player's word for one folder, and for that folder alone; null takes it back.</summary>
         public void Answer(string folder, string console) { if (console == null) answers.Remove(folder); else answers[folder] = console; }
 
-        public Plan Plan(Shelf shelf) { lock (told) return Make(shelf); }
+        /// <summary>What goes and what stays. The step is told how many of these files were compared with those that are there so far, and throws to stop it.</summary>
+        public Plan Plan(Shelf shelf, Action<int> step = null) { lock (told) return Make(shelf, step ?? delegate { }); }
 
-        Plan Make(Shelf shelf)
+        Plan Make(Shelf shelf, Action<int> step)
         {
-            Plan plan = new Plan(); Dictionary<string, Ask> asks = new Dictionary<string, Ask>(StringComparer.OrdinalIgnoreCase);
+            int compared = 0; Plan plan = new Plan(); Dictionary<string, Ask> asks = new Dictionary<string, Ask>(StringComparer.OrdinalIgnoreCase);
             foreach (string at in closed) plan.Stays.Add(new Stay { Name = Path.GetFileName(at.TrimEnd('\\')), Reason = "File not readable" });
             foreach (string name in misnamed) plan.Stays.Add(new Stay { Name = name, Reason = "Name not allowed in Windows", Files = { name } });
             foreach (Sorted g in games)
@@ -245,10 +253,11 @@ namespace PixelRelayHelper
                     ask.Files.AddRange(g.Files.Select(f => f.Name)); ask.Paths.AddRange(g.Files.Select(f => f.Path)); string says;
                     if (answers.TryGetValue(folder, out says)) { ask.Answer = says; g.Console = says; g.Why = PixelRelay.Look.Check(g); } else continue;
                 }
-                if (g.Why == null && g.Console != null) Place(g, shelf, plan);
+                // A playlist or a disc sheet only names the others, and is not compared.
+                if (g.Why == null && g.Console != null) { Place(g, shelf, plan); step(compared += g.Files.Count(f => !Shelf.IsList(f.Path))); }
                 if (g.Why == null) continue;
                 Found worst = g.Why.Contains("another ending") ? g.Files.FirstOrDefault(f => f.Fit != null && (f.What == 'g' || f.Pack != null)) ?? g.First : g.First;
-                plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("on server", "on handheld") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList(), Paths = g.Files.Select(f => f.Path).ToList() });
+                plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("on server", "on handheld") : shelf.Own ? Reason(g.Why, worst.Fit).Replace("on server", "in folder") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList(), Paths = g.Files.Select(f => f.Path).ToList() });
             }
             return plan;
         }
@@ -275,6 +284,29 @@ namespace PixelRelayHelper
             plan.Go.Add(new Move { Title = name, Console = c, Folder = !g.Alone, To = at + "\\" + (g.Alone ? g.First.Name : name), Pieces = g.Files.Select(f => new Piece { From = f.Path, Below = g.To[f], Size = f.Size }).ToList() });
         }
 
+        /// <summary>
+        /// Says of each game that goes in which folder it was found. That is the folder its files lie in. A folder that holds this one game
+        /// and nothing else of what goes is the game's own: then it is the folder above, where another game of the console is found there
+        /// as well. So a console whose games each have a folder of their own has one place, and games that lie in several places have each of them.
+        /// </summary>
+        public static void Homes(Plan plan, IEnumerable<string> roots)
+        {
+            List<string> tops = roots.Select(r => r.TrimEnd('\\')).ToList(); Func<string, bool> top = at => at == null || tops.Any(t => t.Equals(at.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+            Dictionary<string, int> below = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); Dictionary<Move, string> at0 = new Dictionary<Move, string>();
+            foreach (Move m in plan.Go)
+            {
+                List<string> folders = m.Pieces.Select(p => Path.GetDirectoryName(p.From)).Where(f => f != null).ToList(); if (folders.Count == 0) continue;
+                // The folder all its files are in or below.
+                string all = folders[0]; while (!folders.All(f => Below(f, all)) && Path.GetDirectoryName(all) != null) all = Path.GetDirectoryName(all); at0[m] = all;
+                foreach (string f in folders) for (string up = f; up != null; up = top(up) ? null : Path.GetDirectoryName(up)) { int n; below.TryGetValue(up, out n); below[up] = n + 1; }
+            }
+            // A folder of its own, and the folder above it, which counts when another game of the console is found there too.
+            Dictionary<Move, string> above = at0.Where(x => !top(x.Value) && below[x.Value] == x.Key.Pieces.Count && Path.GetDirectoryName(x.Value) != null).ToDictionary(x => x.Key, x => Path.GetDirectoryName(x.Value));
+            Dictionary<string, int> found = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<Move, string> one in at0) { string key = one.Key.Console + "|" + (above.ContainsKey(one.Key) ? above[one.Key] : one.Value); int n; found.TryGetValue(key, out n); found[key] = n + 1; }
+            foreach (KeyValuePair<Move, string> one in at0) one.Key.Home = above.ContainsKey(one.Key) && found[one.Key.Console + "|" + above[one.Key]] > 1 ? above[one.Key] : one.Value;
+        }
+
         /// <summary>Why a game stays, in the player's words.</summary>
         public static string Reason(string why, string ending)
         {
@@ -285,7 +317,7 @@ namespace PixelRelayHelper
                 new[] { "too long", "Name too long" }, new[] { "has its name", "Name used by another game" }, new[] { "is an update", "Update without game" }, new[] { "is DLC", "DLC without game" },
                 new[] { "in another place", "Disc in another folder" }, new[] { "not there", "Disc file missing" } })
                 if (Regex.IsMatch(why, one[0])) return one[1];
-            return why.Contains("another ending") ? "Required extension: ." + ending : "Not sorted";
+            return why.Contains("another ending") ? "Required extension: ." + ending : why.Contains("not a game file") ? "Not a game file" : "Not sorted";
         }
 
         // ---- which folders may be looked through ----
@@ -306,7 +338,7 @@ namespace PixelRelayHelper
             if (server != null && Below(folder, server)) return "Folder is the server\u2019s games folder";
             return folder.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase) ? "Entire drive not supported" : null;
         }
-        static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
+        internal static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
         /// <summary>Why nothing was found in these folders, where the server's own library lies in each of them: it is passed over, and it was all there is.</summary>
         public static string Nothing(IEnumerable<string> folders, string server) { return server != null && folders.Any() && folders.All(f => !Places.IsHandheld(f) && Below(server, f)) ? Not(server, server) : null; }
     }
